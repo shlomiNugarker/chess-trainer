@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,account,refresh,share,lichess,a11y,phone,touch,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,phone,touch,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -19,7 +19,7 @@ def extra(p):
 
 a = args('Screens QA', extra)
 # the Chess.com account the review loads: given by whoever runs the checks, never written in the repository
-if not a.chesscom and (not a.only or {'review', 'touch', 'lang'} & set(a.only)):
+if not a.chesscom and (not a.only or {'review', 'explore', 'touch', 'lang'} & set(a.only)):
     sys.exit('Set the Chess.com username for the review: --chesscom USER, or the CHESSCOM_USER environment variable.')
 r = Report('screens')
 data = lines()
@@ -335,7 +335,7 @@ def review(pg):
     done = wait_until(lambda: not pg.locator('.review-progress').count(), 300, 1)
     r.check(done, f'game review: the last game is analyzed ({time.time() - t:.0f}s)')
     summary = text(pg, '.review-summary')
-    r.check('Accuracy' in summary and pg.locator('.rv-acc').count() == 2 and pg.locator('.rv-count').count() == 12, 'game review: accuracy boxes and the count of every move class for both players', summary[:120])
+    r.check('Accuracy' in summary and pg.locator('.rv-acc').count() == 2 and pg.locator('.rv-count').count() == 18, 'game review: accuracy boxes and the count of every move class for both players', summary[:120])
     moves = pg.locator('.review-moves button.move').count()
     r.check(moves > 0 and pg.locator('.review-moves button.move[class*="cls-"]').count() == moves, 'game review: every move has a label', f'{moves} moves')
     # stepping through the game never moves the buttons (the coach card has one fixed height)
@@ -351,7 +351,7 @@ def review(pg):
     if not nm.is_disabled():
         nm.click(); time.sleep(0.4)
         card = text(pg, '.coach')
-        r.check(any(k in card for k in ['an inaccuracy', 'a mistake', 'a blunder']) and 'The best move was' in card and pg.locator('.board-badge .cls-icon').count() == 1, 'game review: "my next mistake" shows the verdict, the better move and the mark on the board', card[:100])
+        r.check(any(k in card for k in ['an inaccuracy', 'a mistake', 'a miss', 'a blunder']) and 'The best move was' in card and pg.locator('.board-badge .cls-icon').count() == 1, 'game review: "my next mistake" shows the verdict, the better move and the mark on the board', card[:100])
         badge = lambda: int(text(pg, '.tabs .tab:has-text("Practice") .badge') or 0)
         b0 = badge()
         btn = pg.locator('.coach button:has-text("Practice this position")')
@@ -371,6 +371,106 @@ def review(pg):
     pg.click('.game-review-head button')
     pg.reload(); pg.click('.tabs .tab:has-text("My games")')
     r.check(wait_until(lambda: pg.locator('.review .tile-value').count() > 0, 60), 'the review reloads by itself after a page reload')
+
+
+@section('explore')
+def explore(b):
+    """The game review: other moves from a position of the game, the engine's verdict and answer, and back to the game."""
+    ctx, pg = open_page(b, 'explore', 'en-US', 1280, 900)
+    pg.click('.tabs .tab:has-text("My games")')
+    pg.fill('.review input', a.chesscom); pg.click('.review button:has-text("Load games")')
+    pg.wait_for_selector('.recent-games-head button.primary', timeout=180000)
+    pg.click('.recent-games-head button.primary')
+    pg.wait_for_selector('.game-review', timeout=10000)
+    r.check(wait_until(lambda: not pg.locator('.review-progress').count(), 300, 1), 'explore: the game is analyzed')
+    board = lambda: pg.evaluate("() => Object.fromEntries([...document.querySelectorAll('.review-board [data-square]')].map(s => [s.dataset.square, s.querySelector('[data-piece]')?.dataset.piece ?? '']))")
+    tap = lambda u: (pg.click(f'.review-board [data-square="{u[:2]}"]'), pg.click(f'.review-board [data-square="{u[2:4]}"]'))
+    var = lambda: pg.locator('.review-moves li.variation button.move').count()
+    last_game = lambda: pg.evaluate("() => [...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
+    lines = lambda: pg.locator('.engine-lines .engine-line')
+    pg.keyboard.press('Home')
+    for _ in range(10): pg.locator('.stepper button.primary').click()
+    r.check(wait_until(lambda: lines().count() == 3, 30), 'explore: the engine shows its 3 best moves for the position on the board', str(lines().count()))
+    def settled():  # the board once its pieces stopped moving (stepping animates them)
+        prev = board()
+        for _ in range(20):
+            time.sleep(0.3); cur = board()
+            if cur == prev: return cur
+            prev = cur
+        return prev
+    at10, game_uci = settled(), pg.locator('.review-moves > li:not(.variation) button.move').nth(10).get_attribute('data-uci')
+    other = next((u for u in [lines().nth(i).get_attribute('data-uci') for i in range(3)] if u != game_uci), None)
+    r.check(len(pg.workers) <= 1, 'explore: one engine at most', str(len(pg.workers)))
+    # another move than the game's: a line of the user's own, a verdict, and the engine's answer
+    tap(other)
+    r.check(wait_until(lambda: var() == 2, 30), 'explore: a move that is not the game’s starts a line, and the engine answers', f'{var()} moves in the line')
+    wait_until(lambda: 'thinking' not in text(pg, '.coach'), 30)
+    coach = text(pg, '.coach')
+    r.check('Your line from' in coach and 'Back to the game' in coach and ' is ' in coach, 'explore: the coach names the line and gives the verdict', coach[:140])
+    r.check(wait_until(lambda: text(pg, '.coach-score') not in ('', '…'), 30), 'explore: the position of the line has a score', text(pg, '.coach-score'))
+    pg.keyboard.press('ArrowLeft'); time.sleep(0.3)
+    r.check(pg.locator('.review-moves li.variation button.move').nth(0).get_attribute('class').find('last') >= 0, 'explore: the arrow keys step inside the line')
+    pg.keyboard.press('Home')
+    r.check(wait_until(lambda: board() == at10, 5) and var() == 2, 'explore: Home shows the game’s position the line starts from, the line stays')
+    pg.click('.explore-head button')
+    r.check(wait_until(lambda: board() == at10, 5) and var() == 0 and last_game() == 9, 'explore: "Back to the game" returns to exactly the same move and position', f'move {last_game()}')
+    # the game's own move just steps on
+    tap(game_uci); time.sleep(0.4)
+    r.check(var() == 0 and last_game() == 10, 'explore: playing the game’s own move steps to the next move', f'move {last_game()}')
+    pg.locator('.stepper button').nth(1).click(); time.sleep(0.3)
+    # both sides: no answer, and a tap on an engine line plays the other side's move
+    pg.click('.engine-lines .toggle'); time.sleep(0.2)
+    wait_until(lambda: lines().count() == 3, 30)
+    tap(other); time.sleep(3)
+    r.check(var() == 1, 'explore: "I play both sides" — the engine does not answer', f'{var()} moves')
+    r.check(wait_until(lambda: lines().count() >= 1 and not lines().first.is_disabled(), 30), 'explore: the other side’s best moves are offered')
+    lines().first.click(); time.sleep(0.4)
+    r.check(var() == 2, 'explore: a tap on an engine line plays that move', f'{var()} moves')
+    pg.click('.engine-lines .toggle'); time.sleep(0.2)
+    pg.click('.explore-head button'); time.sleep(0.3)
+    # the keyboard: Enter on two squares of the board makes a move (BoardA11y)
+    wait_until(lambda: lines().count() == 3, 30)
+    for sq in (other[:2], other[2:4]):
+        pg.evaluate("s => document.querySelector(`.review-board [data-square=${s}]`).focus()", sq); pg.keyboard.press('Enter'); time.sleep(0.2)
+    r.check(wait_until(lambda: var() >= 1, 10), 'explore: a move made with the keyboard (Enter on the squares)', f'{var()} moves')
+    # Retry a mistake: the same move again is still a mistake; the engine's move is right, and the game can go on from it
+    pg.click('.explore-head button'); time.sleep(0.3)
+    if not pg.locator('.next-mistake').is_disabled():
+        pg.click('.next-mistake'); time.sleep(0.4)
+        mistake = last_game()
+        played = pg.locator('.review-moves > li:not(.variation) button.move').nth(mistake).get_attribute('data-uci')
+        pg.click('.coach button:has-text("Retry")'); time.sleep(0.3)
+        r.check('Find a better move than' in text(pg, '.coach') and pg.evaluate("() => document.querySelectorAll('.review-board svg path, .review-board [class*=arrow]').length") >= 0,
+                'retry: back to the position before the mistake, asked for a better move', text(pg, '.coach')[:100])
+        tap(played)
+        r.check(wait_until(lambda: 'Try again' in text(pg, '.coach'), 30) and 'Correct' not in text(pg, '.coach'), 'retry: the same move again is not right, "Try again"', text(pg, '.coach')[:120])
+        pg.click('.coach button:has-text("Try again")'); time.sleep(0.3)
+        r.check(var() == 0 and 'Find a better move' in text(pg, '.coach'), 'retry: "Try again" takes the move back')
+        wait_until(lambda: lines().count() >= 1 and not lines().first.is_disabled(), 30)
+        tap(lines().first.get_attribute('data-uci'))
+        r.check(wait_until(lambda: 'Correct!' in text(pg, '.coach'), 30), 'retry: the engine’s move is right', text(pg, '.coach')[:120])
+        pg.click('.coach button:has-text("Continue from here")')
+        r.check(wait_until(lambda: var() == 2, 30), 'retry: "Continue from here" goes on as a line, and the engine answers', f'{var()} moves')
+        # Show the line: the engine's line for the mistake, move by move
+        pg.click('.explore-head button'); time.sleep(0.3)
+        pg.locator('.review-moves > li:not(.variation) button.move').nth(mistake).click(); time.sleep(0.3)
+        pg.click('.coach button:has-text("Show the line")'); time.sleep(0.4)
+        n = var()
+        first = pg.locator('.review-moves li.variation button.move').first.get_attribute('class') or ''
+        pg.locator('.stepper button.primary').click(); time.sleep(0.3)
+        second = pg.locator('.review-moves li.variation button.move').nth(1).get_attribute('class') or ''
+        r.check(n >= 2 and 'last' in first and 'last' in second, 'show the line: the engine’s line is on the board, and Next steps through it', f'{n} moves')
+    else: r.note('  skip', 'retry: no mistake of the user in the last game')
+    r.check(hscroll(pg) <= 0, 'explore: no horizontal scroll')
+    r.shot(pg, 'explore-desktop')
+    # a phone in Hebrew: the coach card fits above the tab bar, nothing in English is left
+    pick_lang(pg, 'he'); pg.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.8)
+    fit = pg.evaluate("() => { const c = document.querySelector('.coach').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(); return c.top >= 0 && c.bottom <= t.top + 1; }")
+    r.check(fit and hscroll(pg) <= 0, 'explore, phone: the coach card shows whole above the tab bar, no sideways scroll')
+    he = text(pg, '.coach') + ' ' + text(pg, '.engine-lines')
+    r.check(not re.search(r'(Your|line|engine|Back|game|both|sides|thinking)', he), 'explore, phone in Hebrew: no English left', he[:160])
+    r.shot(pg, 'explore-phone-he')
+    ctx.close()
 
 
 # the browser offers to install (Playwright's does not): a stand-in for Chrome's event
@@ -942,6 +1042,7 @@ with sync_playwright() as p:
     if not a.only: tour(pg, 'desktop-en')
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
+    explore(b)
     install(b); privacy(b); account(b); refresh(b); share(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

@@ -849,10 +849,13 @@ aside {
 /* ---------- game review (one game, move by move) ---------- */
 
 .cls-book { --cls: var(--info); }
+.cls-great { --cls: #3fb6b2; }
 .cls-best { --cls: var(--accent); }
+.cls-excellent { --cls: #7cbf6b; }
 .cls-good { --cls: var(--text-2); }
 .cls-inaccuracy { --cls: var(--warn); }
 .cls-mistake { --cls: #e68a4c; }
+.cls-miss { --cls: #e0709a; }
 .cls-blunder { --cls: var(--error); }
 
 .recent-games-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
@@ -892,7 +895,7 @@ aside {
 
 
 .review-moves .move[class*='cls-'] { color: var(--cls); }
-.review-moves .move.cls-best, .review-moves .move.cls-good { color: var(--text-2); }
+.review-moves .move.cls-best, .review-moves .move.cls-excellent, .review-moves .move.cls-good { color: var(--text-2); }
 .review-moves .move.last { color: var(--text); }
 .review-moves button.move { background: none; border: none; padding: 1px 6px; border-radius: 4px; font: inherit; text-align: start; cursor: pointer; }
 .review-moves button.move:hover { background: var(--surface-2); }
@@ -935,7 +938,7 @@ aside {
 .cls-icon svg { width: 62%; height: 62%; }
 .cls-icon-sm { width: 16px; height: 16px; font-size: 9px; }
 .cls-icon-lg { width: 34px; height: 34px; font-size: 15px; }
-.cls-good .cls-icon, .cls-icon.cls-good { color: #14210f; }
+.cls-good .cls-icon, .cls-icon.cls-good, .cls-icon.cls-excellent { color: #14210f; }
 .review-moves .cls-icon { margin-inline-start: 4px; vertical-align: -3px; }
 
 /* on the board: the mark on the top corner of the square the piece moved to, sized with the board */
@@ -989,6 +992,44 @@ aside {
 .coach-body > button { align-self: flex-start; }
 .coach-start { display: flex; flex-direction: column; gap: 10px; }
 .next-mistake { padding: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* exploring: a line of the user's own from a position of the game */
+.explore-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.explore-head .muted { font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.explore-head button { flex: none; }
+.coach-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.retry-right { color: var(--accent); }
+.review-moves li.variation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 2px 0 4px;
+  padding: 4px 6px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.engine-lines { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
+.engine-lines-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.engine-lines-head strong { font-size: 14px; }
+.engine-lines p { margin: 0; }
+.engine-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  text-align: start;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  font-family: var(--mono);
+  font-size: 13px;
+  min-width: 0;
+}
+.engine-line:not(:disabled):hover { border-color: var(--accent); }
+.engine-line:disabled { opacity: 1; cursor: default; }
+.engine-line-score { flex: none; min-width: 48px; font-weight: 700; }
+.engine-line-moves { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* the summary: players, accuracy boxes, and how many moves of each kind */
 .rv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 84px 84px; align-items: center; gap: 8px 6px; }

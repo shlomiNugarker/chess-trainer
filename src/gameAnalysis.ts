@@ -1,5 +1,5 @@
-// Reviewing one game move by move: engine evaluation of every position, a label for every move (book, best,
-// good, inaccuracy, mistake, blunder), accuracy for both players, and where the game left the repertoire.
+// Reviewing one game move by move: engine evaluation of every position, a label for every move (book, great, best,
+// excellent, good, inaccuracy, mistake, miss, blunder), accuracy for both players, and where the game left the repertoire.
 // The engine runs in the browser, so there is no daily limit. Pure logic (tested by scripts/check-review.ts),
 // plus a small device-only cache so a reviewed game opens at once the next time.
 
@@ -8,9 +8,11 @@ import { DROP, winPercent, type Analysis } from './engine.ts';
 import { uciToSan } from './chessUtils.ts';
 import { buildBook, posKey, type Repertoire } from './repertoire.ts';
 
-export type Eval = Pick<Analysis, 'cp' | 'mate' | 'bestMove' | 'pv'>; // side-to-move perspective
-export type MoveClass = 'book' | 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
-export const MISTAKE_CLASSES: MoveClass[] = ['inaccuracy', 'mistake', 'blunder'];
+// side-to-move perspective; `second`: the score of the engine's second-best move, searched only where the move
+// played was the engine's (to find a "great" move, the only good one); reviews stored before it have none
+export type Eval = Pick<Analysis, 'cp' | 'mate' | 'bestMove' | 'pv'> & { second?: Pick<Analysis, 'cp' | 'mate'> };
+export type MoveClass = 'book' | 'great' | 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'miss' | 'blunder';
+export const MISTAKE_CLASSES: MoveClass[] = ['inaccuracy', 'mistake', 'miss', 'blunder'];
 
 export type ParsedGame = {
   moves: Move[]; // verbose, in order
@@ -34,10 +36,14 @@ export function dropOf(before: Pick<Eval, 'cp' | 'mate'>, after: Pick<Eval, 'cp'
   return Math.max(0, winPercent(before) - (100 - winPercent(after)));
 }
 
-/** The app's thresholds (DROP); a move within 2% of the best counts as the best. */
+/**
+ * The app's thresholds (DROP): the engine's move (or within 0.5%) is the best, within 2% excellent, below
+ * DROP.inaccuracy good. Great and miss need the moves around it: `buildReview` gives them.
+ */
 export function classify(drop: number, playedUci: string, bestUci: string, inBook: boolean): MoveClass {
   if (inBook) return 'book';
-  if (playedUci === bestUci || drop < 2) return 'best';
+  if (playedUci === bestUci || drop < 0.5) return 'best';
+  if (drop < 2) return 'excellent';
   if (drop < DROP.inaccuracy) return 'good';
   return drop >= DROP.blunder ? 'blunder' : drop >= DROP.mistake ? 'mistake' : 'inaccuracy';
 }
@@ -119,7 +125,14 @@ export type GameReviewResult = {
   sides: Record<'w' | 'b', SideSummary>;
 };
 
-const emptyCounts = (): Record<MoveClass, number> => ({ book: 0, best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 });
+const emptyCounts = (): Record<MoveClass, number> => ({ book: 0, great: 0, best: 0, excellent: 0, good: 0, inaccuracy: 0, mistake: 0, miss: 0, blunder: 0 });
+
+/** The engine's move, and the only good one: its second-best loses DROP.mistake or more, in a game not yet decided. */
+export const isGreat = (before: Eval) =>
+  !!before.second && winPercent(before) >= 10 && winPercent(before) <= 90 && winPercent(before) - winPercent(before.second) >= DROP.mistake;
+
+/** A miss: the opponent's move before lost DROP.mistake or more, and this one gives back at least half of it. */
+export const isMiss = (drop: number, opponentDrop: number | undefined) => opponentDrop !== undefined && opponentDrop >= DROP.mistake && drop >= opponentDrop / 2;
 
 /** Labels and summary from the evals (one per position; missing ones — still being analyzed — are skipped). */
 export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookPlies: number): GameReviewResult {
@@ -141,7 +154,10 @@ export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookP
     if (!before || !after) return;
     const uci = m.from + m.to + (m.promotion ?? '');
     const drop = dropOf(before, after);
-    const cls = classify(drop, uci, before.bestMove, i < bookPlies);
+    let cls = classify(drop, uci, before.bestMove, i < bookPlies);
+    const opponentDrop = i > 0 && evals[i - 1] ? dropOf(evals[i - 1]!, before) : undefined;
+    if (MISTAKE_CLASSES.includes(cls) && isMiss(drop, opponentDrop)) cls = 'miss';
+    else if (cls === 'best' && uci === before.bestMove && isGreat(before)) cls = 'great';
     moves.push({ ply: i, san: m.san, uci, color: m.color, cls, drop, best: uciToSan(m.before, before.bestMove), bestUci: before.bestMove, pv: before.pv });
     sides[m.color].counts[cls]++;
     accs[m.color].push(cls === 'book' ? 100 : moveAccuracy(drop));
@@ -160,9 +176,15 @@ export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookP
  * `onUpdate` gets the evals so far after every position.
  */
 export async function analyzePositions(
-  engine: { analyze: (fen: string, go: string) => Promise<Analysis>; newGame?: () => Promise<unknown> },
+  engine: { analyze: (fen: string, go: string, lines?: number) => Promise<Analysis>; newGame?: () => Promise<unknown> },
   game: ParsedGame,
-  opts: { depth?: number; refineDepth?: number; onUpdate?: (evals: (Eval | undefined)[], done: number, total: number) => void; cancelled?: () => boolean } = {},
+  opts: {
+    depth?: number;
+    refineDepth?: number;
+    great?: boolean; // also search the second-best move where the engine's move was played (the game review; not My review)
+    onUpdate?: (evals: (Eval | undefined)[], done: number, total: number) => void;
+    cancelled?: () => boolean;
+  } = {},
 ): Promise<(Eval | undefined)[] | null> {
   // what the engine remembers from another game would change the results
   await engine.newGame?.();
@@ -182,6 +204,22 @@ export async function analyzePositions(
     if (opts.cancelled?.()) return null;
     evals[k] = trim(await engine.analyze(game.fens[k], `depth ${refineDepth}`));
     opts.onUpdate?.([...evals], total, total);
+  }
+  if (opts.great) {
+    // the second-best move, only where the engine's own move was played and the game is not decided yet
+    const engineMoves = game.moves
+      .map((_, i) => i)
+      .filter((i) => {
+        const m = game.moves[i];
+        const w = winPercent(evals[i]!);
+        return m.from + m.to + (m.promotion ?? '') === evals[i]!.bestMove && w >= 10 && w <= 90;
+      });
+    for (const i of engineMoves) {
+      if (opts.cancelled?.()) return null;
+      const second = (await engine.analyze(game.fens[i], `depth ${depth}`, 2)).lines?.[1];
+      if (second) evals[i] = { ...evals[i]!, second: { cp: second.cp, mate: second.mate } };
+      opts.onUpdate?.([...evals], total, total);
+    }
   }
   return evals;
 }

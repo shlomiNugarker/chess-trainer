@@ -190,7 +190,7 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
 
 // ---- reviewing one game ----
 {
-  const { parseGame, dropOf, classify, moveAccuracy, gameAccuracy, bookInfo, buildReview, analyzePositions } = await import('../src/gameAnalysis.ts');
+  const { parseGame, dropOf, classify, isGreat, isMiss, moveAccuracy, gameAccuracy, bookInfo, buildReview, analyzePositions } = await import('../src/gameAnalysis.ts');
   assert.equal(parseGame('[Event "x"]\n\n*'), null); // no moves
   const g = parseGame('1. e4 c5 2. Nf3 e6 3. Qe2 Qh4 4. Nxh4 1-0')!;
   assert.equal(g.moves.length, 7);
@@ -204,8 +204,15 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   // classes
   assert.equal(classify(40, 'e2e4', 'd2d4', true), 'book');
   assert.equal(classify(15, 'e2e4', 'e2e4', false), 'best'); // the engine's own move is never a mistake
-  assert.equal(classify(1, 'e2e4', 'd2d4', false), 'best');
+  assert.equal(classify(0.4, 'e2e4', 'd2d4', false), 'best'); // as good as the engine's move
+  assert.equal(classify(1, 'e2e4', 'd2d4', false), 'excellent');
+  assert.equal(classify(2, 'e2e4', 'd2d4', false), 'good');
   assert.equal(classify(5, 'e2e4', 'd2d4', false), 'good');
+  // a miss: the opponent's move before lost DROP.mistake or more, and this one gives back at least half of it
+  assert.ok(isMiss(10, 20) && !isMiss(9, 20) && !isMiss(10, 11) && !isMiss(30, undefined));
+  // great: the second-best move loses DROP.mistake or more, in a game not decided yet
+  const at = (cp: number, second?: number) => ({ cp, mate: null, bestMove: 'e2e4', pv: ['e2e4'], ...(second === undefined ? {} : { second: { cp: second, mate: null } }) });
+  assert.ok(isGreat(at(0, -200)) && !isGreat(at(0, -50)) && !isGreat(at(900, -200)) && !isGreat(at(0)));
   assert.deepEqual([5.9, 6, 12, 20].map((d) => classify(d, 'a', 'b', false)), ['good', 'inaccuracy', 'mistake', 'blunder']);
   // accuracy
   assert.equal(Math.round(moveAccuracy(0)), 100);
@@ -229,6 +236,13 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(r.sides.b.counts.blunder, 1);
   assert.ok(r.sides.w.accuracy! > r.sides.b.accuracy!);
   assert.ok(Math.abs(r.white[0] - 52.8) < 1 && r.white[7] > 90); // White's win% per position
+  // 4.Nxh4 that does not take the queen back is a miss (3...Qh4 lost far more than DROP.mistake); taking it, when
+  // every other move loses, is great
+  const missed = buildReview(g, [...evals.slice(0, 6), ev(900, 'b1c3'), ev(0, 'e8d8')], 2).moves[6];
+  assert.equal(missed.cls, 'miss');
+  const great = buildReview(g, [...evals.slice(0, 6), { ...ev(100, 'f3h4'), second: { cp: -200, mate: null } }, ev(-900, 'e8d8')], 2).moves[6];
+  assert.equal(great.cls, 'great');
+  assert.equal(buildReview(g, evals, 2).sides.w.counts.great, 0); // without the second-best move (a review stored before): not great
   // partial evals (still analyzing): moves without both evals are left out
   assert.equal(buildReview(g, evals.slice(0, 3), 0).moves.length, 2);
   // the engine pass: a quick look at every position, then a longer one around suspects
@@ -238,8 +252,22 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(out.length, 8);
   assert.equal(calls.filter((c) => c === 'depth 10').length, 8); // by depth: the same game always gets the same review
   assert.ok(calls.some((c) => c === 'depth 12')); // 3...Qh4 (White +9 after it) is a suspect: both sides of it get a longer look
+  assert.ok(!calls.some((c) => c.includes('lines'))); // My review: no search of the second-best move
   let stop = false;
   assert.equal(await analyzePositions(fake, g, { depth: 10, cancelled: () => stop, onUpdate: () => { stop = true; } }), null);
+  // the game review: the second-best move, only where the engine's move was played (1.e4 here)
+  const twice: number[] = [];
+  const fake2 = {
+    analyze: async (fen: string, _go: string, lines = 1) => {
+      if (lines === 2) twice.push(g.fens.indexOf(fen));
+      const bestMove = fen === g.fens[0] ? 'e2e4' : 'a2a3';
+      return { cp: 0, mate: null, bestMove, pv: [bestMove], lines: [{ uci: bestMove, cp: 0, mate: null, pv: [bestMove] }, { uci: 'b2b3', cp: -300, mate: null, pv: ['b2b3'] }] };
+    },
+  };
+  const withSecond = (await analyzePositions(fake2, g, { depth: 10, great: true }))!;
+  assert.deepEqual(twice, [0]);
+  assert.deepEqual(withSecond[0]!.second, { cp: -300, mate: null });
+  assert.equal(withSecond[1]!.second, undefined);
 }
 
 // Chess.com months: a copy saved in the middle of a month is fetched again once the month is over, and only then
