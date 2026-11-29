@@ -321,7 +321,7 @@ def review(pg):
     workers = lambda: len(pg.workers)
     pg.wait_for_timeout(1500)  # the browser reports a stopped engine a moment later
     idle = workers()
-    r.check(idle == 2, 'after Stop only the two engines of Play are left', str(idle))
+    r.check(idle == 0, 'after Stop no engine is left (Play, not opened here, has not started its own)', str(idle))
     if pg.locator('.review button:has-text("Analyze")').count():
         pg.locator('.review button:has-text("Analyze")').first.click()
         busy = wait_until(lambda: (pg.wait_for_timeout(100) or workers()) > idle, 10)

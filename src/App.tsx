@@ -25,6 +25,10 @@ export default function App() {
   const [, saveScreen] = useStored<Screen>('screen', 'learn');
   useEffect(() => saveScreen(screen), [screen, saveScreen]);
   const [trainRequest, setTrainRequest] = useState<TrainRequest | null>(null);
+  // Play and My games are rendered the first time they are opened (not with the app: a first visit to Learn
+  // does not pay for a hidden board), and then stay rendered
+  const [opened, setOpened] = useState(() => new Set<Screen>([screen]));
+  if (!opened.has(screen)) setOpened(new Set(opened).add(screen));
   const [practiceView, setPracticeView] = useStored<PracticeView>('practice-view', 'puzzles');
   /** Opens the Practice tab on puzzles or on the review of your mistakes. */
   const openPractice = (v: PracticeView) => {
@@ -97,26 +101,30 @@ export default function App() {
       )}
 
       {/* Trainer and Review stay mounted so a game in progress / loaded games survive tab switches */}
-      <div hidden={screen !== 'play'}>
-        <Trainer trainRequest={trainRequest} active={screen === 'play'} />
-      </div>
-      <div hidden={screen !== 'review'}>
-        <Review
-          active={screen === 'review'}
-          onTrain={(repertoireId) => {
-            setTrainRequest({ repertoireId, nonce: Date.now() });
-            goTo('play');
-          }}
-          onDrill={() => openPractice('mistakes')}
-          onLearn={(repertoireId, moves) => {
-            // open Learn on that repertoire and line (Learn reads both when it mounts)
-            const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
-            writeStored('learn-repertoire', repertoireId);
-            writeStored('learn-line', Math.max(0, rep.lines.findIndex((l) => l.moves === moves)));
-            goTo('learn');
-          }}
-        />
-      </div>
+      {opened.has('play') && (
+        <div hidden={screen !== 'play'}>
+          <Trainer trainRequest={trainRequest} active={screen === 'play'} />
+        </div>
+      )}
+      {opened.has('review') && (
+        <div hidden={screen !== 'review'}>
+          <Review
+            active={screen === 'review'}
+            onTrain={(repertoireId) => {
+              setTrainRequest({ repertoireId, nonce: Date.now() });
+              goTo('play');
+            }}
+            onDrill={() => openPractice('mistakes')}
+            onLearn={(repertoireId, moves) => {
+              // open Learn on that repertoire and line (Learn reads both when it mounts)
+              const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
+              writeStored('learn-repertoire', repertoireId);
+              writeStored('learn-line', Math.max(0, rep.lines.findIndex((l) => l.moves === moves)));
+              goTo('learn');
+            }}
+          />
+        </div>
+      )}
       {screen === 'learn' && (
         <Learn
           onTrain={(repertoireId) => {
