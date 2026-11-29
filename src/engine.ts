@@ -6,7 +6,31 @@ export type Analysis = {
   cp: number | null; // centipawns from side-to-move perspective
   mate: number | null; // mate in N from side-to-move perspective
   pv: string[]; // principal variation in UCI, starting with bestMove
+  lines?: Line[]; // with analyze(…, lines > 1): the best lines, best first (lines[0] is the same as the fields above)
 };
+
+/** One line of a search with several (MultiPV): its first move, score (side to move) and moves, in UCI. */
+export type Line = { uci: string; cp: number | null; mate: number | null; pv: string[] };
+
+/**
+ * The result of a search from the engine's output: the last full score of every line ("multipv N", 1 without it),
+ * skipping bound scores (a search cut short), and the move of "bestmove". Pure, so scripts/ test it.
+ */
+export function readInfo(out: string[]): { bestMove: string; lines: Line[] } {
+  const lines: Line[] = [];
+  let bestMove = '';
+  for (const l of out) {
+    if (l.startsWith('bestmove')) bestMove = l.split(' ')[1] ?? '';
+    if (!l.startsWith('info') || !l.includes(' score ') || l.includes('lowerbound') || l.includes('upperbound')) continue;
+    const m = l.match(/score (cp|mate) (-?\d+)/);
+    const p = l.match(/ pv (.+)$/);
+    if (!m) continue;
+    const n = Number(l.match(/ multipv (\d+)/)?.[1] ?? 1);
+    const pv = p ? p[1].trim().split(/\s+/) : []; // none when the side to move is mated ("score mate 0")
+    lines[n - 1] = { uci: pv[0] ?? '', cp: m[1] === 'cp' ? Number(m[2]) : null, mate: m[1] === 'mate' ? Number(m[2]) : null, pv };
+  }
+  return { bestMove, lines: lines.filter(Boolean) };
+}
 
 /** Fired on window when an engine could not start (detail: false), and if it starts after all (true). */
 export const ENGINE_STATUS = 'chess-trainer:engine-status';
@@ -102,34 +126,20 @@ export class Engine {
     if (this.searching) this.worker?.postMessage('stop');
   }
 
-  /** Search a position. `go` is e.g. "movetime 700" or "depth 14". */
-  async analyze(fen: string, go = 'movetime 700'): Promise<Analysis> {
+  /** Search a position. `go` is e.g. "movetime 700" or "depth 14"; `lines` > 1 also returns the next best lines. */
+  async analyze(fen: string, go = 'movetime 700', lines = 1): Promise<Analysis> {
     const round = this.round;
     await this.ready;
-    let cp: number | null = null;
-    let mate: number | null = null;
-    let bestMove = '';
-    let pv: string[] = [];
-    await this.exec(
-      [`position fen ${fen}`, `go ${go}`],
-      (l) => l.startsWith('bestmove'),
-      (l) => {
-        if (l.startsWith('info') && l.includes(' score ') && !l.includes('lowerbound') && !l.includes('upperbound')) {
-          const m = l.match(/score (cp|mate) (-?\d+)/);
-          if (m) {
-            if (m[1] === 'cp') { cp = Number(m[2]); mate = null; }
-            else { mate = Number(m[2]); cp = null; }
-          }
-          const p = l.match(/ pv (.+)$/);
-          if (p) pv = p[1].trim().split(/\s+/);
-        }
-        if (l.startsWith('bestmove')) bestMove = l.split(' ')[1];
-      },
-      () => round !== this.round,
-    );
+    const out: string[] = [];
+    // sent with every search (cheap): a search skipped by cancel() never sends its commands, so no state to track
+    const cmds = [`setoption name MultiPV value ${lines}`, `position fen ${fen}`, `go ${go}`];
+    await this.exec(cmds, (l) => l.startsWith('bestmove'), (l) => out.push(l), () => round !== this.round);
     if (round !== this.round) return new Promise(() => {});
-    // the last full info line normally ends in bestmove's line; if not, keep just the move itself
-    return { bestMove, cp, mate, pv: pv[0] === bestMove ? pv : bestMove ? [bestMove] : [] };
+    const { bestMove, lines: found } = readInfo(out);
+    const top = found[0];
+    // the last full line normally starts with bestmove's move; if not, keep just the move itself
+    const pv = top && top.pv[0] === bestMove ? top.pv : bestMove ? [bestMove] : [];
+    return { bestMove, cp: top?.cp ?? null, mate: top?.mate ?? null, pv, ...(lines > 1 ? { lines: found } : {}) };
   }
 
   terminate() {

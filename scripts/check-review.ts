@@ -4,6 +4,7 @@ import { Chess } from 'chess.js';
 import { countMoves, openingFromEco, summarize, type GameSummary } from '../src/chesscom.ts';
 import { findDeviations, movesText } from '../src/deviations.ts';
 import { chesscomStyle, summarizeLichess, type LichessGame } from '../src/lichess.ts';
+import { readInfo } from '../src/engine.ts';
 import { REPERTOIRES } from '../src/repertoire.ts';
 import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
 
@@ -374,6 +375,29 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(summarizeLichess(lg({ status: 'aborted' }), 'me'), null);
   assert.equal(summarizeLichess(lg({ speed: 'classical' }), 'me')!.timeClass, 'rapid');
   assert.equal(summarizeLichess(lg({ opening: { eco: 'D02', name: "Queen's Pawn Game: London System" } }), 'me')!.opening, 'London System');
+}
+
+// the engine's output: one line, several lines (MultiPV), a mated side, and a score cut short
+{
+  const one = readInfo([
+    'info depth 10 seldepth 12 multipv 1 score cp 30 nodes 900 pv e2e4 e7e5',
+    'info depth 11 seldepth 14 multipv 1 score cp 25 lowerbound nodes 1200 pv d2d4', // cut short: not a result
+    'info depth 11 seldepth 14 multipv 1 score cp 22 nodes 1500 pv e2e4 c7c5 g1f3',
+    'bestmove e2e4 ponder c7c5',
+  ]);
+  assert.equal(one.bestMove, 'e2e4');
+  assert.deepEqual(one.lines, [{ uci: 'e2e4', cp: 22, mate: null, pv: ['e2e4', 'c7c5', 'g1f3'] }]);
+  const three = readInfo([
+    'info depth 14 multipv 1 score cp 40 pv g1f3 d7d5',
+    'info depth 14 multipv 2 score cp 35 pv e2e4 e7e5',
+    'info depth 14 multipv 3 score mate -4 pv a2a3 d8h4',
+    'info depth 15 multipv 1 score cp 42 pv g1f3 g8f6', // a deeper line 1 replaces the first
+    'bestmove g1f3',
+  ]);
+  assert.deepEqual(three.lines.map((l) => [l.uci, l.cp, l.mate]), [['g1f3', 42, null], ['e2e4', 35, null], ['a2a3', null, -4]]);
+  const mated = readInfo(['info depth 0 score mate 0', 'bestmove (none)']);
+  assert.deepEqual(mated.lines, [{ uci: '', cp: null, mate: 0, pv: [] }]);
+  assert.deepEqual(readInfo(['bestmove e2e4']).lines, []);
 }
 
 console.log('check-review: all good');
