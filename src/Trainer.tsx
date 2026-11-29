@@ -138,15 +138,21 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
   const userColor = mode === 'play' ? playColor : rep.userColor;
 
+  // the engines start the first time Play is opened, not with the app: a visit that only learns lines does not
+  // download and start them (the service worker still keeps them for offline a while later, see src/main.tsx)
   useEffect(() => {
+    if (!active || opponent.current) return;
     opponent.current = new Engine();
     coach.current = new Engine();
     coach.current.ready.then(() => setEngineReady(true));
-    return () => {
+  }, [active]);
+  useEffect(
+    () => () => {
       opponent.current?.terminate();
       coach.current?.terminate();
-    };
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     opponent.current?.setOption('Skill Level', skill);
@@ -305,9 +311,13 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     return true;
   };
 
-  // Start a game once the engines are up
+  // Start a game once the engines are up: the one asked for from My games, or the one kept, or a new one
+  const pendingTrain = useRef<string | null>(null);
   useEffect(() => {
-    if (engineReady && !continueGame()) newGame();
+    if (!engineReady) return;
+    if (pendingTrain.current) newGame({ mode: 'train', repertoireId: pendingTrain.current });
+    else if (!continueGame()) newGame();
+    pendingTrain.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engineReady]);
 
@@ -325,6 +335,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     setMode('train');
     setRepId(trainRequest.repertoireId);
     if (engineReady) newGame({ mode: 'train', repertoireId: trainRequest.repertoireId });
+    else pendingTrain.current = trainRequest.repertoireId; // before the engines are up: wins over a kept game
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trainRequest]);
 

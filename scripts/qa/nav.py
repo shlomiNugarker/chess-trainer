@@ -364,7 +364,7 @@ with sync_playwright() as p:
         # the engine cannot load
         c3 = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}, service_workers='block'); pg = c3.new_page()
         c3.route('**/engine/*.js', lambda route: route.abort())
-        pg.goto(a.url); pg.wait_for_selector('.tabs'); wait(2500)
+        pg.goto(a.url); pg.wait_for_selector('.tabs'); tab(0); wait(2500)  # the engines start with the first visit to Play
         r.check(pg.locator('.engine-failed').count() == 1, 'the engine cannot load: the app says so')
         c3.unroute('**/engine/*.js'); pg.click('.engine-failed button'); pg.wait_for_selector('.tabs'); tab(0); turn()
         r.check(pg.locator('.engine-failed').count() == 0, 'and trying again works')
