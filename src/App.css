@@ -1512,6 +1512,30 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
      minus the tab bar, the step buttons and the start of the explanation: nothing to tap ends up under the tab bar */
   .learn .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
   .game-review .board-wrap { width: min(100%, max(292px, calc(100svh - 334px - env(safe-area-inset-bottom)))); }
+  /* the review fills the screen above the tab bar and the page itself never scrolls: the header, the board and
+     the step buttons stay put, and everything below them (coach, engine lines, summary, moves) scrolls inside */
+  .app:has(> .game-review), .app:has(> * > .game-review) { padding-bottom: 0; }
+  .game-review {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 8px - var(--tabbar-h) - env(safe-area-inset-bottom));
+  }
+  .game-review-head { flex: none; }
+  .game-review main { flex: 1; min-height: 0; }
+  .game-review .board-wrap { flex: none; }
+  .game-review aside {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 12px;
+    position: relative; /* hidden labels for screen readers inside it stay inside, and do not lengthen the page */
+  }
+  .game-review aside > * { flex-shrink: 0; }
+  .game-review .stepper { position: sticky; top: 0; z-index: 2; background: var(--bg); }
+  /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
+  .game-review .coach { height: auto; min-height: var(--coach-h); }
+  .game-review .coach-scroll { overflow: visible; }
 }
 
 .lang-note { font-size: 12px; line-height: 1.5; }

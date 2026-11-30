@@ -487,6 +487,17 @@ def explore(b):
     he = text(pg, '.coach') + ' ' + text(pg, '.engine-lines')
     r.check(not re.search(r'(Your|line|engine|Back|game|both|sides|thinking)', he), 'explore, phone in Hebrew: no English left', he[:160])
     r.shot(pg, 'explore-phone-he')
+    # a small phone: the page never scrolls; the board and the step buttons stay put and the panel under them scrolls,
+    # ending at the tab bar (nothing is hidden under it)
+    pg.set_viewport_size({'width': 375, 'height': 667}); time.sleep(0.8)
+    tops = lambda: pg.evaluate("() => ['.review-board', '.game-review .stepper'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
+    before = tops()
+    lay = pg.evaluate("""() => { const p = document.querySelector('.game-review aside'), t = document.querySelector('.tabs').getBoundingClientRect();
+      const page = document.scrollingElement.scrollHeight - innerHeight; p.scrollTop = p.scrollHeight; window.scrollTo(0, 9999);
+      return { page, scrolls: p.scrollHeight > p.clientHeight, moved: p.scrollTop > 0, gap: Math.round(t.top - p.getBoundingClientRect().bottom), y: scrollY }; }""")
+    time.sleep(0.3)
+    r.check(lay['page'] <= 0 and lay['y'] == 0 and lay['scrolls'] and lay['moved'] and 0 <= lay['gap'] <= 2 and tops() == before,
+            'explore, small phone: the page does not scroll, the panel under the board does, the board and the buttons stay put', f'{lay}, {before} -> {tops()}')
     ctx.close()
 
 
