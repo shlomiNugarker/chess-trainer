@@ -1000,6 +1000,7 @@ aside {
 .coach-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .retry-right { color: var(--accent); }
 .review-moves li.variation {
+  grid-column: 1 / -1; /* a row of its own under the move it branches from, across the list's columns */
   display: flex;
   flex-wrap: wrap;
   gap: 2px;

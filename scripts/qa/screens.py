@@ -404,6 +404,8 @@ def explore(b):
     # another move than the game's: a line of the user's own, a verdict, and the engine's answer
     tap(other)
     r.check(wait_until(lambda: var() == 2, 30), 'explore: a move that is not the game’s starts a line, and the engine answers', f'{var()} moves in the line')
+    wide = pg.evaluate("() => { const v = document.querySelector('.review-moves li.variation').getBoundingClientRect(), l = document.querySelector('.review-moves').getBoundingClientRect(); return v.width / l.width; }")
+    r.check(wide > 0.85, 'explore: the line is a row of its own across the move list', f'{wide:.2f} of the width')
     wait_until(lambda: 'thinking' not in text(pg, '.coach'), 30)
     coach = text(pg, '.coach')
     r.check('Your line from' in coach and 'Back to the game' in coach and ' is ' in coach, 'explore: the coach names the line and gives the verdict', coach[:140])
@@ -439,15 +441,15 @@ def explore(b):
         pg.click('.next-mistake'); time.sleep(0.4)
         mistake = last_game()
         played = pg.locator('.review-moves > li:not(.variation) button.move').nth(mistake).get_attribute('data-uci')
+        best = pg.locator('.coach').get_attribute('data-best')
         pg.click('.coach button:has-text("Retry")'); time.sleep(0.3)
-        r.check('Find a better move than' in text(pg, '.coach') and pg.evaluate("() => document.querySelectorAll('.review-board svg path, .review-board [class*=arrow]').length") >= 0,
-                'retry: back to the position before the mistake, asked for a better move', text(pg, '.coach')[:100])
+        r.check('Find a better move than' in text(pg, '.coach') and not pg.locator('.engine-lines').count(),
+                'retry: back to the position before the mistake, asked for a better move, the engine’s moves hidden', text(pg, '.coach')[:100])
         tap(played)
         r.check(wait_until(lambda: 'Try again' in text(pg, '.coach'), 30) and 'Correct' not in text(pg, '.coach'), 'retry: the same move again is not right, "Try again"', text(pg, '.coach')[:120])
         pg.click('.coach button:has-text("Try again")'); time.sleep(0.3)
         r.check(var() == 0 and 'Find a better move' in text(pg, '.coach'), 'retry: "Try again" takes the move back')
-        wait_until(lambda: lines().count() >= 1 and not lines().first.is_disabled(), 30)
-        tap(lines().first.get_attribute('data-uci'))
+        tap(best)
         r.check(wait_until(lambda: 'Correct!' in text(pg, '.coach'), 30), 'retry: the engine’s move is right', text(pg, '.coach')[:120])
         pg.click('.coach button:has-text("Continue from here")')
         r.check(wait_until(lambda: var() == 2, 30), 'retry: "Continue from here" goes on as a line, and the engine answers', f'{var()} moves')

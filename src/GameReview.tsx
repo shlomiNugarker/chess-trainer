@@ -425,7 +425,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
         <aside ref={panelRef}>
           {/* fixed height: stepping through the game never moves the buttons below; longer text scrolls inside */}
-          <div className={`card coach${current ? ` cls-${current.cls}` : ''}`}>
+          <div className={`card coach${current ? ` cls-${current.cls}` : ''}`} data-best={current?.bestUci}>
             {progress && (
               <div className="review-progress coach-progress" role="progressbar" aria-label={tr('Analyzing the game…')} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
                 <div style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -514,7 +514,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 : tr('No mistakes of yours in this game 🎉')}
           </button>
 
-          {analysisDone && (
+          {/* not while retrying: the engine's moves would give the answer away */}
+          {analysisDone && !explore?.retry && (
             <section className="card engine-lines" aria-label={tr('The engine’s best moves')}>
               <div className="engine-lines-head">
                 <strong>{tr('The engine’s best moves')}</strong>

@@ -214,11 +214,12 @@ export async function analyzePositions(
         const w = winPercent(evals[i]!);
         return m.from + m.to + (m.promotion ?? '') === evals[i]!.bestMove && w >= 10 && w <= 90;
       });
-    for (const i of engineMoves) {
+    for (const [k, i] of engineMoves.entries()) {
       if (opts.cancelled?.()) return null;
       const second = (await engine.analyze(game.fens[i], `depth ${depth}`, 2)).lines?.[1];
       if (second) evals[i] = { ...evals[i]!, second: { cp: second.cp, mate: second.mate } };
-      opts.onUpdate?.([...evals], total, total);
+      // counted on after the positions, so the progress does not stand still at its end while this runs
+      opts.onUpdate?.([...evals], total + k + 1, total + engineMoves.length);
     }
   }
   return evals;
