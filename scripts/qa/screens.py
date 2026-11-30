@@ -349,6 +349,17 @@ def review(pg):
     r.check(pg.locator('.review-moves button.move.last').count() == 1, 'game review: End jumps to the last move')
     nm = pg.locator('.next-mistake')
     if not nm.is_disabled():
+        # forward, the moves up to the mistake play on the board one by one (about 3 seconds at most), not one jump
+        pg.keyboard.press('Home'); time.sleep(0.2)
+        nm.click()
+        at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves button.move')].findIndex(b => b.classList.contains('last'))")
+        seen = set()
+        for _ in range(16):
+            seen.add(at()); time.sleep(0.1)
+        time.sleep(3)
+        end = at()
+        r.check(end > 0 and len([x for x in seen if 0 <= x < end]) >= min(2, end), 'game review: "my next mistake" plays the moves up to it on the board', f'seen {sorted(seen)}, ends at {end}')
+        pg.keyboard.press('End'); time.sleep(0.3)
         nm.click(); time.sleep(0.4)
         card = text(pg, '.coach')
         r.check(any(k in card for k in ['an inaccuracy', 'a mistake', 'a miss', 'a blunder']) and 'The best move was' in card and pg.locator('.board-badge .cls-icon').count() == 1, 'game review: "my next mistake" shows the verdict, the better move and the mark on the board', card[:100])
@@ -409,6 +420,9 @@ def explore(b):
     wait_until(lambda: 'thinking' not in text(pg, '.coach'), 30)
     coach = text(pg, '.coach')
     r.check('Your line from' in coach and 'Back to the game' in coach and ' is ' in coach, 'explore: the coach names the line and gives the verdict', coach[:140])
+    mine_san = pg.locator('.review-moves li.variation button.move').nth(0).inner_text().split('.')[-1].strip()
+    r.check(mine_san in text(pg, '.coach-line') and 'The engine answered' in coach and pg.locator('.board-badge .cls-icon').count() == 1,
+            'explore: on the engine’s answer, the verdict is on the user’s own move (and its mark on the board)', f'{mine_san}: {text(pg, ".coach-line")[:80]}')
     r.check(wait_until(lambda: text(pg, '.coach-score') not in ('', '…'), 30), 'explore: the position of the line has a score', text(pg, '.coach-score'))
     pg.keyboard.press('ArrowLeft'); time.sleep(0.3)
     r.check(pg.locator('.review-moves li.variation button.move').nth(0).get_attribute('class').find('last') >= 0, 'explore: the arrow keys step inside the line')
@@ -439,6 +453,7 @@ def explore(b):
     pg.click('.explore-head button'); time.sleep(0.3)
     if not pg.locator('.next-mistake').is_disabled():
         pg.click('.next-mistake'); time.sleep(0.4)
+        wait_until(lambda: 'Retry' in text(pg, '.coach'), 6)  # the moves up to it play first
         mistake = last_game()
         played = pg.locator('.review-moves > li:not(.variation) button.move').nth(mistake).get_attribute('data-uci')
         best = pg.locator('.coach').get_attribute('data-best')

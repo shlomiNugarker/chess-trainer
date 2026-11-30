@@ -144,12 +144,23 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const review = useMemo(() => (parsed ? buildReview(parsed, evals, book?.plies ?? 0) : null), [parsed, evals, book]);
   const byPly = useMemo(() => new Map((review?.moves ?? []).map((m) => [m.ply, m])), [review]);
   const total = parsed?.moves.length ?? 0;
-  const go = (p: number) => setPly(Math.max(0, Math.min(total, p)));
+  /** Where the board is playing to, move by move (the next mistake), or null; any other step stops it. */
+  const [playTo, setPlayTo] = useState<{ ply: number; ms: number } | null>(null);
+  const go = (p: number) => {
+    setPlayTo(null);
+    setPly(Math.max(0, Math.min(total, p)));
+  };
   const myMistakes = (review?.moves ?? []).filter((m) => m.color === game.color && MISTAKE_CLASSES.includes(m.cls));
 
   // ---- exploring: other moves from any position of the game, with the engine's verdict and (by default) answer ----
   const [explore, setExplore] = useState<Explore | null>(null);
   const [bothSides, setBothSides] = useStored('review-both-sides', false);
+  const playing = playTo && !explore && ply < playTo.ply ? playTo : null; // a move on the board stops it too
+  useEffect(() => {
+    if (!playing) return;
+    const t = setTimeout(() => setPly((p) => p + 1), playing.ms);
+    return () => clearTimeout(t);
+  }, [playing, ply]);
   const movesRef = useScrollToMove<HTMLOListElement>(explore ? `${explore.from}:${explore.at}` : ply);
   const analysisDone = !!parsed && !progress; // the board moves only then: one engine at a time
   const shownFen = !parsed ? '' : explore ? (explore.moves[explore.at - 1]?.fen ?? explore.fen) : parsed.fens[ply];
@@ -193,7 +204,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
       const g = parsed.moves[base];
       if (g && g.from + g.to + (g.promotion ?? '') === m.uci) {
         setExplore(null);
-        setPly(base + 1);
+        go(base + 1);
       } else setExplore({ from: base, fen: parsed.fens[base], moves: [m], at: 1 });
       return true;
     }
@@ -221,14 +232,18 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   };
   const nextMistake = () => {
     if (!myMistakes.length) return;
-    const from = explore?.from ?? ply;
+    const from = explore?.from ?? playing?.ply ?? ply;
     const next = myMistakes.find((m) => m.ply + 1 > from) ?? myMistakes[0];
-    toGame(next.ply + 1);
+    const target = next.ply + 1;
+    if (target <= from) return toGame(target); // back to the first one: no need to watch the game backwards
+    // forward: the moves up to it play quickly on the board, to see how the game got there (about 3 seconds at most)
+    toGame(from);
+    setPlayTo({ ply: target, ms: Math.max(120, Math.min(350, 3000 / (target - from))) });
   };
   /** Play the engine's line for move `m` (a move of the game, or of the variation) on the board, from the position before it. */
-  const showLine = (m: ReviewedMove, fenBeforeMove: string, inVariation: boolean) => {
+  const showLine = (m: ReviewedMove, fenBeforeMove: string, inVariation: boolean, k = explore?.at ?? 0) => {
     if (!parsed) return;
-    const moves = inVariation && explore ? explore.moves.slice(0, explore.at - 1) : [];
+    const moves = inVariation && explore ? explore.moves.slice(0, k - 1) : [];
     const at = moves.length + 1;
     let fen = fenBeforeMove;
     for (const uci of m.pv) {
@@ -255,10 +270,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
         else if (e.key === 'Home') setExplore({ ...explore, at: 0 });
         else if (e.key === 'End') setExplore({ ...explore, at: explore.moves.length });
         else return;
-      } else if (e.key === 'ArrowRight') setPly((p) => Math.min(total, p + 1));
-      else if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
-      else if (e.key === 'Home') setPly(0);
-      else if (e.key === 'End') setPly(total);
+      } else if (e.key === 'ArrowRight') go(ply + 1);
+      else if (e.key === 'ArrowLeft') go(ply - 1);
+      else if (e.key === 'Home') go(0);
+      else if (e.key === 'End') go(total);
       else return;
       e.preventDefault();
     };
@@ -282,6 +297,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const lastMove = inLine ? explore!.moves[explore!.at - 1] : gamePly > 0 ? parsed.moves[gamePly - 1] : undefined;
   const fen = shownFen;
   const fenBefore = inLine ? prevFen! : parsed.fens[Math.max(0, gamePly - 1)]; // where `current` was played
+  // on the engine's answer to the user's move, the coach speaks of the user's move (the answer is named below it)
+  const answered = inLine && explore!.at >= 2 && explore!.moves[explore!.at - 1].by === 'engine' && explore!.moves[explore!.at - 2].by === 'user';
+  const mine = answered ? xVerdict(explore!.at - 1) : undefined;
+  const coachMove = answered ? mine : current;
+  const coachFenBefore = answered ? xFen(explore!.at - 2) : fenBefore;
   const shownEval = inLine ? live[fen] : evals[gamePly];
   const white = inLine ? (shownEval ? whiteWinPercent(shownEval, fen) : NaN) : review.white[gamePly];
   const lines = analysisDone ? live[fen]?.lines : undefined;
@@ -296,10 +316,12 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   // no arrow while retrying: it would give the answer away
   const arrows = !explore?.retry && current && !['great', 'best', 'book'].includes(current.cls) && current.bestUci ? [uciToArrow(current.bestUci, GREEN_ARROW)] : [];
   // the class mark sits on the top corner of the square the piece moved to
+  const badgeMove = answered ? explore!.moves[explore!.at - 2] : lastMove;
+  const badgeCls = answered ? mine?.cls : current?.cls;
   const badgeAt = (() => {
-    if (!lastMove || !current) return null;
-    const file = lastMove.to.charCodeAt(0) - 97;
-    const rank = Number(lastMove.to[1]);
+    if (!badgeMove || !badgeCls) return null;
+    const file = badgeMove.to.charCodeAt(0) - 97;
+    const rank = Number(badgeMove.to[1]);
     const col = orientation === 'white' ? file : 7 - file;
     const row = orientation === 'white' ? 8 - rank : rank - 1;
     return { left: `${(col + 1) * 12.5}%`, top: `${row * 12.5}%` };
@@ -415,9 +437,9 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               }}
             />
             <BoardA11y id="game-review" fen={fen} lastMove={lastMove?.san} />
-            {badgeAt && current && (
+            {badgeAt && badgeCls && (
               <div className="board-badge" style={badgeAt}>
-                <ClassIcon cls={current.cls} size="lg" />
+                <ClassIcon cls={badgeCls} size="lg" />
               </div>
             )}
           </div>
@@ -425,7 +447,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
         <aside ref={panelRef}>
           {/* fixed height: stepping through the game never moves the buttons below; longer text scrolls inside */}
-          <div className={`card coach${current ? ` cls-${current.cls}` : ''}`} data-best={current?.bestUci}>
+          <div className={`card coach${coachMove ? ` cls-${coachMove.cls}` : ''}`} data-best={coachMove?.bestUci}>
             {progress && (
               <div className="review-progress coach-progress" role="progressbar" aria-label={tr('Analyzing the game…')} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
                 <div style={{ width: `${(progress.done / progress.total) * 100}%` }} />
@@ -446,34 +468,35 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             )}
             {explore?.retry ? (
               retryCard(explore)
-            ) : current ? (
+            ) : coachMove ? (
               <>
                 <div className="coach-head">
-                  <ClassIcon cls={current.cls} size="lg" />
+                  <ClassIcon cls={coachMove.cls} size="lg" />
                   <p className="coach-line">
-                    <b dir="ltr">{moveName(current.ply, current.san)}</b> {tr(CLASS_SENTENCE[current.cls])}
+                    <b dir="ltr">{moveName(coachMove.ply, coachMove.san)}</b> {tr(CLASS_SENTENCE[coachMove.cls])}
                   </p>
                   <span className="coach-score" dir="ltr" title={tr('Evaluation (White)')}>{scoreText(shownEval, fen)}</span>
                 </div>
-                {!['great', 'best', 'book'].includes(current.cls) && (
+                {answered && <p className="muted explore-answer">{tr('The engine answered')} <b dir="ltr">{ltr(lastMove!.san)}</b></p>}
+                {!['great', 'best', 'book'].includes(coachMove.cls) && (
                   <div className="coach-body">
                     <p>
-                      {tr('The best move was')} <b>{ltr(current.best)}</b>
-                      {current.drop >= 2 && <span className="muted"> · {tr('lost')} {ltr(`${Math.round(current.drop)}%`)} {tr('of the win chances')}</span>}
+                      {tr('The best move was')} <b>{ltr(coachMove.best)}</b>
+                      {coachMove.drop >= 2 && <span className="muted"> · {tr('lost')} {ltr(`${Math.round(coachMove.drop)}%`)} {tr('of the win chances')}</span>}
                     </p>
-                    {current.pv.length > 1 && (
-                      <p className="muted">{tr('Line:')} <span dir="ltr">{pvToSan(fenBefore, current.pv, 6)}</span></p>
+                    {coachMove.pv.length > 1 && (
+                      <p className="muted">{tr('Line:')} <span dir="ltr">{pvToSan(coachFenBefore, coachMove.pv, 6)}</span></p>
                     )}
                     <div className="buttons coach-actions">
-                      {!inLine && current.color === me && MISTAKE_CLASSES.includes(current.cls) && (
-                        <button className="small primary" onClick={() => retry(current)}>{tr('Retry')}</button>
+                      {!inLine && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls) && (
+                        <button className="small primary" onClick={() => retry(coachMove)}>{tr('Retry')}</button>
                       )}
-                      {current.pv.length > 0 && <button className="small" onClick={() => showLine(current, fenBefore, inLine)}>{tr('Show the line')}</button>}
-                      {!inLine && current.color === me && MISTAKE_CLASSES.includes(current.cls) && !saved.has(current.ply) && (
-                        <button className="small" onClick={() => save([current])}>{tr('Practice this position')}</button>
+                      {coachMove.pv.length > 0 && <button className="small" onClick={() => showLine(coachMove, coachFenBefore, inLine, answered ? explore!.at - 1 : explore?.at)}>{tr('Show the line')}</button>}
+                      {!inLine && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls) && !saved.has(coachMove.ply) && (
+                        <button className="small" onClick={() => save([coachMove])}>{tr('Practice this position')}</button>
                       )}
                     </div>
-                    {!inLine && saved.has(current.ply) && (
+                    {!inLine && saved.has(coachMove.ply) && (
                       <p className="branch-added">✓ {tr('Added to practice')} · <button className="link" onClick={onDrill}>{tr('Practice ›')}</button></p>
                     )}
                   </div>

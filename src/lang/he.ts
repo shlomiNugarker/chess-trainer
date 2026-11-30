@@ -570,6 +570,7 @@ const he: Record<string, string> = {
   // Trainer.tsx: looking back through the game
   'Viewing {0}': 'מציג את {0}',
   'Viewing the start': 'מציג את עמדת הפתיחה',
+  'The engine answered': 'המנוע ענה',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

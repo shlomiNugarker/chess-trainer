@@ -549,6 +549,7 @@ const es: Record<string, string> = {
   // Trainer.tsx: looking back through the game
   'Viewing {0}': 'Viendo {0}',
   'Viewing the start': 'Viendo el inicio',
+  'The engine answered': 'El motor respondió',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx
