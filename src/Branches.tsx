@@ -4,6 +4,7 @@ import type { GameSummary } from './chesscom';
 import { Engine } from './engine';
 import { REPERTOIRES, repName } from './repertoire';
 import { addCustomLine, withCustom } from './customLines';
+import { useHiddenRepertoires } from './hiddenReps';
 import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
 import { saveMistake } from './mistakes';
 import { ltr } from './chessUtils';
@@ -28,7 +29,9 @@ export default function Branches({
 }) {
   useLang();
   const [version, setVersion] = useState(0); // bumps after a branch is added, so it leaves the list
-  const reps = useMemo(() => REPERTOIRES.map(withCustom), [version]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the openings shown in Learn only: a hidden one is out of the way here too (its positions would not come up)
+  const { hidden } = useHiddenRepertoires();
+  const reps = useMemo(() => REPERTOIRES.filter((r) => !hidden.includes(r.id)).map(withCustom), [version, hidden]); // eslint-disable-line react-hooks/exhaustive-deps
   // games walked before show at once; new ones are walked in slices, the page stays responsive meanwhile
   const known = useMemo(() => knownDeviations(games, reps), [games, reps]);
   const [late, setLate] = useState<{ games: GameSummary[]; reps: typeof reps; dv: NonNullable<typeof known> } | null>(null);
