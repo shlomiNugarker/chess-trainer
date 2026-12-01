@@ -85,6 +85,25 @@ const MAX_PLIES = 40;
 
 export type ImportResult = { ok: boolean; text: string };
 
+/** The first move of plain move text ("1.d4 d5 2.Ke4") that cannot be played, with its number ("2.Ke4"); null when
+ *  the text is not moves at all (or every move is legal: the problem is elsewhere). */
+function firstIllegal(pgn: string): string | null {
+  const body = pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^()]*\)/g, ' ');
+  if (/^\s*\d+\.\.\./.test(body)) return null; // starts with a Black move: not a line from the start
+  const tokens = body.split(/\s+/).map((t) => t.replace(/^\d+\.+/, '')).filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*|\$\d+)$/.test(t));
+  if (!tokens.length || !tokens.every((t) => /^([KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](=[QRBN])?|O-O(-O)?)[+#!?]*$/.test(t))) return null;
+  const c = new Chess();
+  for (const t of tokens) {
+    const ply = c.history().length;
+    try {
+      c.move(t.replace(/[!?]+$/, ''));
+    } catch {
+      return ply % 2 === 0 ? `${ply / 2 + 1}.${t}` : `${(ply + 1) / 2}...${t}`;
+    }
+  }
+  return null;
+}
+
 /**
  * Imports lines from PGN text (one or more games, or just moves like "1.e4 c6 2.d4"). Only the main line is used
  * (variations and comments are ignored). A line is added as a branch unless it contradicts the repertoire (a
@@ -102,7 +121,8 @@ export function importPgn(repId: string, text: string): ImportResult[] {
     try {
       c.loadPgn(pgn);
     } catch {
-      results.push({ ok: false, text: which + tr('Could not read the moves.') });
+      const bad = firstIllegal(pgn);
+      results.push({ ok: false, text: which + (bad ? tr(msg`${bad} is not a legal move there.`) : tr('Could not read the moves.')) });
       continue;
     }
     const moves = c.history({ verbose: true });
