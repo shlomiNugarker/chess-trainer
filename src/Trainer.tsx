@@ -76,7 +76,14 @@ const practiceCount = () => practiceMistakes().length;
 
 export default function Trainer({ trainRequest, active = true }: { trainRequest?: TrainRequest | null; active?: boolean }) {
   const [saved] = useState(loadGame); // the game a reload interrupted, continued once the engines are up
-  const [mode, setMode] = useState<Mode>(saved?.mode ?? 'train');
+  // the mode is a setting like the others (kept after a game ends and the app reopens); a game a reload interrupted
+  // goes on in its own mode
+  const [storedMode, storeMode] = useStored<Mode>('mode', 'train');
+  const [mode, setModeNow] = useState<Mode>(saved?.mode ?? storedMode);
+  const setMode = (m: Mode) => {
+    setModeNow(m);
+    storeMode(m);
+  };
   const modeRef = useRef<Mode>(mode); // read by callbacks that must see a mode switch immediately
   const [colorChoice, setColorChoice] = useStored<ColorChoice>('color', 'w');
   const [playColor, setPlayColor] = useState<Color>(saved?.color ?? 'w'); // resolved color in play mode
