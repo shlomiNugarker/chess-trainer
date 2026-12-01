@@ -314,15 +314,18 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(await load(), 8);
   assert.deepEqual(asked, ['2026/12']); // now November is final too
 
-  // the archive list itself needs the network; a month that cannot be fetched falls back to its last copy
+  // a month that cannot be fetched falls back to its last copy
   const list = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {
     if (!url.endsWith('/archives')) throw new TypeError('offline');
     return list(url);
   }) as typeof fetch;
   assert.equal(await load(), 8);
+  // offline altogether: the list of months is kept too, so the games kept show, marked as not refreshed
   online = false;
-  await assert.rejects(load());
+  const kept = await fetchGames('me', () => {});
+  assert.equal(kept.games.length, 8);
+  assert.equal(kept.stale, true);
   // a name that cannot exist is "no such user" without asking (the answer would look like a connection error)
   for (const bad of ['a/b', '\u05e9\u05dc\u05d5\u05dd', 'two words', '']) await assert.rejects(fetchGames(bad, () => {}), /No Chess.com user/);
   await assert.rejects(fetchGames(' Some_Name-1 ', () => {}), /Cannot reach Chess.com/);
