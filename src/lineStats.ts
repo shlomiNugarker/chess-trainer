@@ -1,9 +1,9 @@
 // How well each line of a repertoire is known: "test me" results (mastery.ts) and the move of the line
 // you got wrong most often (from the saved mistakes, which count misses per position).
 
-import type { LineRecord } from './mastery';
-import type { Mistake } from './mistakes';
-import { lineMoves, moveLabel, posKey, type Repertoire } from './repertoire';
+import type { LineRecord } from './mastery.ts';
+import type { Mistake } from './mistakes.ts';
+import { lineMoves, moveLabel, posKey, type Repertoire } from './repertoire.ts';
 
 export type LineStat = {
   tries: number; // "test me" runs
@@ -21,11 +21,18 @@ export function lineStats(rep: Repertoire, mastery: Record<string, LineRecord>, 
     const k = posKey(m.fen);
     missesAt.set(k, (missesAt.get(k) ?? 0) + (m.misses ?? 1));
   }
-  return rep.lines.map((l) => {
+  // a position every line goes through (the first moves) is not what makes one line hard: a miss there would
+  // show as the hardest move of all of them
+  const lines = rep.lines.map((l) => lineMoves(l.moves));
+  const linesAt = new Map<string, number>();
+  for (const moves of lines)
+    for (const k of new Set(moves.filter((mv) => mv.color === rep.userColor).map((mv) => posKey(mv.before)))) linesAt.set(k, (linesAt.get(k) ?? 0) + 1);
+  return rep.lines.map((l, i) => {
     const r = mastery[l.id];
     let hardest: LineStat['hardest'];
-    lineMoves(l.moves).forEach((mv, ply) => {
+    lines[i].forEach((mv, ply) => {
       if (mv.color !== rep.userColor) return;
+      if (rep.lines.length > 1 && linesAt.get(posKey(mv.before)) === rep.lines.length) return;
       const n = missesAt.get(posKey(mv.before)) ?? 0;
       if (n > (hardest?.misses ?? 0)) hardest = { ply, label: moveLabel(ply, mv.san), misses: n };
     });

@@ -5,7 +5,9 @@ import { countMoves, openingFromEco, summarize, type GameSummary } from '../src/
 import { findDeviations, movesText } from '../src/deviations.ts';
 import { chesscomStyle, summarizeLichess, type LichessGame } from '../src/lichess.ts';
 import { readInfo } from '../src/engine.ts';
-import { REPERTOIRES } from '../src/repertoire.ts';
+import { REPERTOIRES, lineMoves } from '../src/repertoire.ts';
+import { lineStats } from '../src/lineStats.ts';
+import type { Mistake } from '../src/mistakes.ts';
 import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
 
 const O = 'https://www.chess.com/openings/';
@@ -426,6 +428,18 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   const mated = readInfo(['info depth 0 score mate 0', 'bestmove (none)']);
   assert.deepEqual(mated.lines, [{ uci: '', cp: null, mate: 0, pv: [] }]);
   assert.deepEqual(readInfo(['bestmove e2e4']).lines, []);
+}
+
+// ---- the hardest move of a line (Learn's line picker) ----
+{
+  const rep = REPERTOIRES.find((r) => r.id === 'london')!;
+  const own = lineMoves(rep.lines[2].moves).find((m, i) => i > 6 && m.color === rep.userColor)!;
+  const miss = (fen: string) => ({ fen, repertoire: 'london', source: 'book', misses: 1 }) as unknown as Mistake;
+  // a miss at the start, which every line shares, is no line's hardest move; one further in is, on the lines that reach it
+  const st = lineStats(rep, {}, [miss(new Chess().fen()), miss(own.before)]);
+  assert.ok(st[2].hardest && st[2].hardest.label.endsWith(own.san));
+  assert.ok(st.every((s) => !s.hardest || s.hardest.ply > 0));
+  assert.ok(st.filter((s) => s.hardest).length < rep.lines.length);
 }
 
 console.log('check-review: all good');
