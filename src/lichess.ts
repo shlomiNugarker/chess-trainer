@@ -27,7 +27,8 @@ export const FIRST_LOAD = 500;
 /** As on Chess.com: enough for every statistic. */
 const MAX_KEPT = 5000;
 
-const noSuchUser = () => new GamesError(tr('No Lichess user with this name.'));
+class NoSuchUser extends GamesError {}
+const noSuchUser = () => new NoSuchUser(tr('No Lichess user with this name.'));
 
 const SPEEDS: Record<string, TimeClass> = { ultraBullet: 'bullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', classical: 'rapid', correspondence: 'daily' };
 const NOT_PLAYED = new Set(['created', 'started', 'aborted', 'noStart', 'unknownFinish']);
@@ -124,13 +125,20 @@ export async function fetchLichessGames(
   username: string,
   onProgress: (fraction: number, games: number) => void,
   cancel?: AbortSignal,
-): Promise<{ games: GameSummary[]; partial: boolean }> {
+): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean }> {
   const user = username.trim().toLowerCase();
   if (!/^[a-z0-9_-]{2,30}$/.test(user)) throw noSuchUser();
   const stop = new AbortController();
   cancel?.addEventListener('abort', () => stop.abort());
-  const total = await gameCount(user, stop.signal);
   const kept = await readKept(user);
+  let total: number;
+  try {
+    total = await gameCount(user, stop.signal);
+  } catch (e) {
+    // offline, or Lichess busy: the games kept from before (a name that does not exist is still an error)
+    if (kept.games.length && !(e instanceof NoSuchUser) && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true };
+    throw e;
+  }
   const want = kept.since ? Math.max(0, total - kept.games.length) : Math.min(total, FIRST_LOAD);
   onProgress(0, 0);
   const q = new URLSearchParams({ max: String(kept.since ? MAX_KEPT : FIRST_LOAD), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
@@ -139,9 +147,11 @@ export async function fetchLichessGames(
   try {
     res = await fetch(`${SITE}/api/games/user/${user}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
   } catch {
-    if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older }; // offline: what was kept
+    if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
     throw new GamesError(tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
+  // Lichess busy or down (429, 5xx, its export answering 404 for everyone): the games kept from before, if any
+  if ((!res.ok || !res.body) && kept.games.length) return { games: kept.games, partial: kept.older, stale: true };
   if (res.status === 429) throw new GamesError(tr('Lichess asks to wait a minute before loading again.'));
   if (!res.ok || !res.body) throw new GamesError(tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
   const fresh: GameSummary[] = [];

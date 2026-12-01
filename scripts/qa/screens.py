@@ -956,6 +956,40 @@ def share(b):
     ctx.close()
 
 
+@section('stale')
+def stale(b):
+    """Chess.com / Lichess down after a good load: the games kept on the device show, with a note (simulated: no network)."""
+    def game(i, user):
+        pgn = '\n'.join(['[Event "x"]', f'[White "{user}"]', f'[Black "opp{i}"]', '[Result "1-0"]', '', '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0'])
+        return {'url': f'https://www.chess.com/game/live/{1000 + i}', 'pgn': pgn, 'rules': 'chess', 'time_class': 'blitz', 'rated': True,
+                'end_time': 1795000000 + i * 3600, 'eco': 'https://www.chess.com/openings/Ruy-Lopez-Opening',
+                'white': {'username': user, 'rating': 1000, 'result': 'win'}, 'black': {'username': f'opp{i}', 'rating': 1000, 'result': 'resigned'}}
+    user = 'qa-player'
+    month = f'https://api.chess.com/pub/player/{user}/games/2026/11'
+    down = {'on': False}
+    def chesscom(route):
+        if down['on']: return route.fulfill(status=500, body='down', headers={'access-control-allow-origin': '*'})
+        body = {'archives': [month]} if route.request.url.endswith('/archives') else {'games': [game(i, user) for i in range(6)]}
+        route.fulfill(status=200, body=json.dumps(body), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+    # not r.watch: the console's "failed to load" lines for the simulated 500 and 404 are the point here
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: r.errors.append(f'[stale] pageerror: {e}'))
+    ctx.route('https://api.chess.com/**', chesscom)
+    pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+    pg.click('.tabs .tab:has-text("My games")')
+    pg.fill('.review input', user); pg.click('.review .search button.primary')
+    r.check(wait_until(lambda: pg.locator('.recent-game').count() > 0, 30) and not pg.locator('.stale-note').count(), 'stale: a good load, no note', str(pg.locator('.recent-game').count()))
+    down['on'] = True
+    pg.click('.review .search button.primary')
+    r.check(wait_until(lambda: pg.locator('.stale-note').count() == 1, 30) and pg.locator('.recent-game').count() > 0,
+            'stale: Chess.com down: the kept games show, and a note says they could not be refreshed', text(pg, '.stale-note')[:90])
+    pg.fill('.review input', 'nobody-here'); ctx.unroute('https://api.chess.com/**')
+    ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=404, body='{}', headers={'access-control-allow-origin': '*'}))
+    pg.click('.review .search button.primary')
+    r.check(wait_until(lambda: 'No Chess.com user' in text(pg, '.review'), 30) and not pg.locator('.stale-note').count(), 'stale: a name that does not exist is still an error')
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -1099,6 +1133,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

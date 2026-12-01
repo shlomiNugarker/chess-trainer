@@ -44,6 +44,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [loading, setLoading] = useState<{ fraction: number; count: number } | null>(null);
   const [partial, setPartial] = useState(false);
+  const [stale, setStale] = useState(false); // the site could not be reached: the games kept on this device
   const [error, setError] = useState('');
   const [timeClass, setTimeClass] = useState<TimeClass | 'all'>('all');
   const download = useRef(new AbortController());
@@ -89,11 +90,12 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     setLoading({ fraction: 0, count: 0 });
     try {
       const fetchFrom = from === 'lichess' ? fetchLichessGames : fetchGames;
-      const { games: all, partial } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal);
+      const { games: all, partial, stale } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal);
       if (token.signal.aborted) return;
       (from === 'lichess' ? setLichessUser : setChesscomUser)(user);
       setGames(all);
       setPartial(partial);
+      setStale(!!stale);
       setTimeClass('all');
       // results of an earlier engine pass show at once
       const known = all.slice(-deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
@@ -270,6 +272,13 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             {site === 'lichess' && <p className="muted loading-note">{tr('Lichess sends the games slowly: a long history can take a minute or two. The next visit only loads the new ones.')}</p>}
             <Progress value={loading.fraction} />
           </div>
+        )}
+        {games && stale && (
+          <p className="muted small-print stale-note" role="status">
+            {site === 'lichess'
+              ? tr('Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.')
+              : tr('Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.')}
+          </p>
         )}
         {games && partial && games.length > 0 && (
           <p className="muted small-print">

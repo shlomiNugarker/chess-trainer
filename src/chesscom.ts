@@ -42,7 +42,8 @@ const API = 'https://api.chess.com/pub/player';
 const DRAW_CODES = new Set(['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient']);
 
 export class ChessComError extends Error {}
-const noSuchUser = () => new ChessComError(tr('No Chess.com user with this name.'));
+class NoSuchUser extends ChessComError {}
+const noSuchUser = () => new NoSuchUser(tr('No Chess.com user with this name.'));
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -132,7 +133,7 @@ function monthOver(url: string): number {
   return m ? Date.UTC(Number(m[1]), Number(m[2]), 1) + DAY : Infinity;
 }
 
-async function getMonth(url: string, past: boolean, signal: AbortSignal): Promise<{ games: ApiGame[] }> {
+async function getMonth(url: string, past: boolean, signal: AbortSignal): Promise<{ games: ApiGame[]; stale?: boolean }> {
   if (!oldCacheGone && typeof caches !== 'undefined') {
     oldCacheGone = true;
     void caches.delete('chesscom-archives-v1').catch(() => {}); // its copies have no fetch time
@@ -155,9 +156,9 @@ async function getMonth(url: string, past: boolean, signal: AbortSignal): Promis
   try {
     data = await getJson<{ games: ApiGame[] }>(url, signal);
   } catch (e) {
-    // offline: the last copy is better than nothing
+    // offline, or Chess.com refusing for now: the last copy is better than nothing
     const hit = await cached(false);
-    if (hit) return hit;
+    if (hit) return { ...hit, stale: true };
     throw e;
   }
   const headers = { 'Content-Type': 'application/json', [FETCHED_AT]: String(Date.now()) };
@@ -176,13 +177,14 @@ export async function fetchGames(
   username: string,
   onProgress: (fraction: number, games: number) => void,
   cancel?: AbortSignal,
-): Promise<{ games: GameSummary[]; partial: boolean }> {
+): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean }> {
   const user = username.trim().toLowerCase();
   if (!/^[a-z0-9_-]+$/.test(user)) throw noSuchUser(); // asking would look like a connection error (no CORS on the answer)
   // one request that fails stops the others too
   const stop = new AbortController();
   cancel?.addEventListener('abort', () => stop.abort());
-  const { archives } = await getJson<{ archives: string[] }>(`${API}/${user}/games/archives`, stop.signal);
+  const { archives, stale: oldList } = await getArchives(user, stop.signal);
+  let stale = oldList;
   const perMonth: GameSummary[][] = new Array(archives.length);
   let next = archives.length - 1; // newest first
   let done = 0;
@@ -192,7 +194,9 @@ export async function fetchGames(
   const worker = async () => {
     while (next >= 0 && count < MAX_GAMES && !stop.signal.aborted) {
       const i = next--;
-      const { games } = await getMonth(archives[i], i < archives.length - 1, stop.signal); // the last archive is this month
+      const month = await getMonth(archives[i], i < archives.length - 1, stop.signal); // the last archive is this month
+      const games = month.games;
+      if (month.stale) stale = true;
       perMonth[i] = games.map((g) => summarize(g, username)).filter((g): g is GameSummary => g !== null);
       count += perMonth[i].length;
       onProgress(Math.min(1, Math.max(++done / archives.length, count / MAX_GAMES)), count);
@@ -206,5 +210,21 @@ export async function fetchGames(
   }
   const all = perMonth.flat().sort((a, b) => a.endTime - b.endTime);
   const partial = next >= 0 || all.length > MAX_GAMES;
-  return { games: all.slice(-MAX_GAMES), partial };
+  return { games: all.slice(-MAX_GAMES), partial, stale };
+}
+
+/** The list of a player's months; kept, so that with Chess.com unreachable the months kept from before still load. */
+async function getArchives(user: string, signal: AbortSignal): Promise<{ archives: string[]; stale: boolean }> {
+  const url = `${API}/${user}/games/archives`;
+  const cache = typeof caches !== 'undefined' ? await caches.open(ARCHIVE_CACHE).catch(() => null) : null;
+  try {
+    const data = await getJson<{ archives: string[] }>(url, signal);
+    if (cache) void cache.put(url, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })).catch(() => {});
+    return { archives: data.archives, stale: false };
+  } catch (e) {
+    if (signal.aborted || e instanceof NoSuchUser) throw e; // a name that does not exist is still an error
+    const kept = await cache?.match(url).then((r) => r?.json() as Promise<{ archives: string[] }> | undefined).catch(() => undefined);
+    if (kept?.archives?.length) return { archives: kept.archives, stale: true };
+    throw e;
+  }
 }
