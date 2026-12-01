@@ -42,6 +42,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
   const [pickedForYou, setPickedForYou] = useState(false); // "Not sure? Recommend for me": say what was chosen
+  const [fromLink, setFromLink] = useState(openedFromLink); // opened from a shared link: say it is that line
   const pickedText = () =>
     tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])} as White, ${shortNameOf(BEGINNER[1])} against ${'1.e4'} and ${shortNameOf(BEGINNER[2])} against ${'1.d4'}. You can change it any time from the opening button.`);
   // a hidden repertoire is not studied here: fall back to the first one shown
@@ -92,10 +93,12 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const next = moves[ply];
   const lang = useLang();
   const text = lineText(rep, line); // name, idea and notes in the current language
+  const sharedText = tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
   const note = current ? text.notes[moveLabel(ply - 1, current.san)] : undefined;
 
   const go = (p: number) => setPly(Math.max(0, Math.min(moves.length, p)));
   const pickLine = (repertoireId: string, idx: number, atPly = 0) => {
+    setFromLink(false); // another line: the note was about the shared one
     setRepId(repertoireId);
     setLineIdx(idx);
     setPly(atPly);
@@ -257,13 +260,20 @@ export default function Learn({ onTrain, onDrill }: Props) {
           <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
         </div>
       )}
+      {fromLink && !showGuide && (
+        <div className="card picked-note" role="status">
+          <p>{sharedText}</p>
+          <button className="ghost small" onClick={() => setFromLink(false)}>{tr('Got it')}</button>
+        </div>
+      )}
       {showGuide && (
         <div className="card guide">
           {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
           <div className="guide-head">
             <strong>{tr('How to learn here')}</strong>
-            <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); }}>{tr('Got it')}</button>
+            <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); }}>{tr('Got it')}</button>
           </div>
+          {fromLink && <p className="guide-picked" role="status">{sharedText}</p>}
           {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
           <ol>
             <li><b>{tr('Learn')}</b> — {tr('step through a line move by move and read why each move is played.')}</li>

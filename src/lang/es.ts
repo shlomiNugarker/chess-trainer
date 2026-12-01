@@ -563,6 +563,7 @@ const es: Record<string, string> = {
   '{0} is not a legal move there.': '{0} no es una jugada legal en esa posición.',
   '(White)': '(blancas)',
   '(Black)': '(negras)',
+  'A line shared with you: {0} — {1}.': 'Te han compartido una línea: {0} — {1}.',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

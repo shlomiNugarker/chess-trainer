@@ -584,6 +584,7 @@ const he: Record<string, string> = {
   '{0} is not a legal move there.': '{0} הוא לא מהלך חוקי בעמדה הזו.',
   '(White)': '(לבן)',
   '(Black)': '(שחור)',
+  'A line shared with you: {0} — {1}.': 'שיתפו איתך קו: {0} — {1}.',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

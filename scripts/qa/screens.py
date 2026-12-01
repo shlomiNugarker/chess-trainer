@@ -934,6 +934,15 @@ def share(b):
     r.check(pg.locator('.opening-picker').count() == 0 and pg.locator('.learn-header').count() == 1, 'share: a first visit from the link skips the opening question and shows Learn')
     r.check(lon['id'] and current_line(pg) == 2 and pg.locator(f'.pick-sheet').count() == 0, 'share: the same line is open', str(current_line(pg)))
     r.check('line=' not in pg.url and 'utm_source=test' in pg.url, 'share: the parameter leaves the address bar, the others stay', pg.url)
+    r.check('A line shared with you' in text(pg, '.learn'), 'share: it says the line was shared', text(pg, '.guide-picked, .picked-note'))
+    ctx.close()
+    # with the guide gone, a card of its own; showing the guide's sentence or the card, Learn must not cut its buttons
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+    ctx.add_init_script("if (!sessionStorage.getItem('s')) { sessionStorage.setItem('s', '1'); localStorage.setItem('chess-trainer:guide-dismissed', 'true'); }")
+    pg = ctx.new_page(); r.watch(pg, 'share-card'); pg.goto(url); pg.wait_for_selector('.learn-header', timeout=60000); time.sleep(0.5)
+    r.check(pg.locator('.picked-note').count() == 1, 'share: without the guide the note is a card of its own')
+    pg.click('.picked-note button'); time.sleep(0.2)
+    r.check(pg.locator('.picked-note').count() == 0, 'share: "Got it" closes it')
     ctx.close()
     # the opening is hidden on the device that opens the link: it is shown again
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
