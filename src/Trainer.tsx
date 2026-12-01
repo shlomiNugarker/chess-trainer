@@ -18,6 +18,7 @@ import { useScrollToMove } from './useScrollToMove';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { dialogOpen, useDialog } from './useDialog';
+import { useSheetSwipe } from './useSheetSwipe';
 import { msg, tr, useLang } from './i18n';
 import { go, useNav } from './nav';
 import { loadGame, saveGame } from './savedGame';
@@ -103,6 +104,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const setSettingsOpen = (sheet: boolean) => go({ sheet });
   const sheet = useRef<HTMLDivElement>(null);
   useDialog(sheet, settingsOpen, () => setSettingsOpen(false));
+  useSheetSwipe(sheet, () => setSettingsOpen(false), settingsOpen);
   const showEvalRef = useRef(showEval);
   showEvalRef.current = showEval;
   const [evalWhite, setEvalWhite] = useState<number | null>(null); // White's win%, null = unknown

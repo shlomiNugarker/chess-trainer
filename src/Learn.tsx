@@ -12,6 +12,7 @@ import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
 import { dayStreak, daysPlayed, daysLabel } from './daily';
 import { useScrollToMove } from './useScrollToMove';
+import { useSwipeStep } from './useSwipeStep';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { readSession, useStored, writeSession } from './storage';
@@ -183,6 +184,9 @@ export default function Learn({ onTrain, onDrill }: Props) {
 
   // the end of a test: on a phone its card (what next) is under the board, so it is scrolled into view above the tab bar
   const doneCard = useRef<HTMLDivElement>(null);
+  // a sideways swipe on the move's note steps through the line (not in a test: the board is the user's then)
+  const noteCard = useRef<HTMLDivElement>(null);
+  useSwipeStep(noteCard, () => go(ply - 1), () => go(ply + 1), !quiz);
   useEffect(() => {
     if (!done || !matchMedia('(max-width: 600px)').matches) return;
     // after the board's last move has settled (its animation and the card's own layout)
@@ -420,7 +424,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
               <span className="pill">{tr('Test')} · {Math.min(ply, moves.length)}/{moves.length}</span>
             </div>
           ) : (
-            <div className="card learn-move">
+            <div ref={noteCard} className="card learn-move">
               <div className="learn-move-head">
                 {current ? <strong className="move-label">{moveLabel(ply - 1, current.san)}</strong> : <strong>{tr('Starting position')}</strong>}
                 {current && <span className="pill">{whose(ply - 1) ? tr('Your move') : tr('Opponent')}</span>}

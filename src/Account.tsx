@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialog } from './useDialog';
+import { useSheetSwipe } from './useSheetSwipe';
 import { deleteCloudData, preloadCloud, signIn, signOut, useCloud } from './cloud';
 import { go } from './nav';
 import { InstallRow } from './InstallCard';
@@ -17,6 +18,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
   const [askDelete, setAskDelete] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   useDialog(panel, !askDelete, onClose); // while the question is open, Escape and Tab belong to it
+  useSheetSwipe(panel, onClose, !askDelete); // and a swipe does not close the panel behind it
 
   const time = cloud.lastSync ? new Date(cloud.lastSync).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '';
   const statusText = {

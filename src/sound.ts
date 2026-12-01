@@ -103,8 +103,19 @@ function tone(c: AudioContext, at: number, freq: number, len: number, gain = 0.1
   osc.stop(at + len);
 }
 
+/** With the sound, a short vibration for a mistake and a success (Android; the web cannot vibrate an iPhone). */
+const BUZZ: Partial<Record<Sound, number[]>> = { error: [20], success: [15, 60, 30] };
+
 export function playSound(kind: Sound, delay = 0) {
   if (!on) return;
+  const buzz = BUZZ[kind];
+  if (buzz && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try {
+      setTimeout(() => navigator.vibrate(buzz), delay * 1000);
+    } catch {
+      /* not allowed here (no tap yet, or a frame): sound only */
+    }
+  }
   const c = audio();
   if (!c) return;
   const t = c.currentTime + 0.01 + delay;

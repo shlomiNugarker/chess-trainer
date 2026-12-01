@@ -97,7 +97,8 @@ with sync_playwright() as p:
         r.check(cur() == 'Learn' and before and last() == before, 'reload in Learn: the same move of the line', f'{before} -> {last()}')
         tab(3); pg.locator('.segmented button:has-text("Puzzles")').click(); wait(2500)
         board = lambda: pg.evaluate("[...document.querySelectorAll('.puzzle-header ~ main [data-square]')].map(s => s.querySelector('[data-piece]')?.dataset.piece ?? '').join()")
-        before = board(); pg.reload(); pg.wait_for_selector('.tabs'); wait(2500)
+        pg.wait_for_function("document.querySelector('.status-text')?.innerText.startsWith('Find the best move')", timeout=20000); wait(300)  # after the opponent's opening move
+        before = board(); pg.reload(); pg.wait_for_selector('.tabs'); pg.wait_for_function("document.querySelector('.status-text')?.innerText.startsWith('Find the best move')", timeout=20000); wait(300)
         r.check(cur() == 'Practice' and before.count(',') > 10 and board() == before, 'reload in a puzzle: the same puzzle')
         pg.locator('.account-tab').click(); wait(500)
         pg.reload(); pg.wait_for_selector('.tabs'); wait(800)

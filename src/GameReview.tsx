@@ -16,6 +16,7 @@ import { BOARD_THEME, GREEN_ARROW, ltr, pvToSan, uciToArrow, uciToSan } from './
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { useScrollToMove } from './useScrollToMove';
+import { useSwipeStep } from './useSwipeStep';
 import { useClickToMove } from './useClickToMove';
 import { readSession, useStored, writeSession } from './storage';
 import { engineMove, moveOf, useLiveAnalysis, type Explore } from './useExplore';
@@ -120,6 +121,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
   const aside = useRef<HTMLElement | null>(null);
+  // a sideways swipe on the coach card steps through the game, or the line being explored (not while retrying)
+  const coachCard = useRef<HTMLDivElement>(null);
 
   // analyze the game once (a stored review opens at once)
   useEffect(() => {
@@ -244,6 +247,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     if (at < 0) return toGame(explore.from - 1);
     setExplore({ ...explore, at: Math.min(explore.moves.length, at) });
   };
+  useSwipeStep(coachCard, () => step(-1), () => step(1), !explore?.retry);
   const nextMistake = () => {
     if (!myMistakes.length) return;
     const from = explore?.from ?? playing?.ply ?? ply;
@@ -474,7 +478,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           }}
         >
           {/* fixed height: stepping through the game never moves the buttons below; longer text scrolls inside */}
-          <div className={`card coach${coachMove ? ` cls-${coachMove.cls}` : ''}`} data-best={coachMove?.bestUci}>
+          <div ref={coachCard} className={`card coach${coachMove ? ` cls-${coachMove.cls}` : ''}`} data-best={coachMove?.bestUci}>
             {progress && (
               <div className="review-progress coach-progress" role="progressbar" aria-label={tr('Analyzing the game…')} aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
                 <div style={{ width: `${(progress.done / progress.total) * 100}%` }} />

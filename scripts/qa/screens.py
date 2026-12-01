@@ -1025,6 +1025,102 @@ def calls(b):
     ctx.close()
 
 
+@section('swipe')
+def swipe(b):
+    """Touch: a sheet swiped down closes (a short drag springs back, a scrolled list scrolls), a swipe on the card under
+    the board steps through the moves (the other way in Hebrew), and a tapped button keeps no hover color."""
+    def phone(locale):
+        ctx = b.new_context(locale=locale, viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); r.watch(pg, f'swipe-{locale}')
+        pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+        return ctx, pg, ctx.new_cdp_session(pg)
+    def drag(cdp, x, y, dx, dy, steps=8, ms=160):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        for i in range(1, steps + 1):
+            time.sleep(ms / steps / 1000)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x + dx * i / steps, 'y': y + dy * i / steps}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        time.sleep(0.5)
+    def center(pg, sel):
+        pg.evaluate("s => document.querySelector(s).scrollIntoView({ block: 'center' })", sel); time.sleep(0.3)  # as a finger would, above the tab bar
+        box = pg.locator(sel).first.bounding_box()
+        return box['x'] + box['width'] / 2, box['y'] + min(box['height'] / 2, 40)
+
+    ctx, pg, cdp = phone('en-US')
+    # each sheet: a short drag from its handle springs back, a long one closes it
+    sheets = [('the opening picker', lambda: pg.click('.opening-btn'), '.pick-sheet'),
+              ('the account panel', lambda: pg.click('.account-tab'), '.account-panel'),
+              ('Play settings', lambda: (pg.click('[data-tab=play]'), time.sleep(0.8), pg.click('.settings-toggle')), '.controls.open')]
+    for name, open_it, sel in sheets:
+        open_it(); time.sleep(0.6)
+        x, y = center(pg, f'{sel} .sheet-handle')
+        drag(cdp, x, y, 0, 30)
+        still = pg.locator(sel).count() == 1 and pg.evaluate(f"getComputedStyle(document.querySelector('{sel}')).transform") in ('none', 'matrix(1, 0, 0, 1, 0, 0)')
+        drag(cdp, x, y, 0, 260)
+        r.check(still and pg.locator(sel).count() == 0, f'swipe: {name}: a short drag springs back, a swipe down closes it')
+    # privacy, from the account panel
+    pg.click('[data-tab=learn]'); time.sleep(0.4); pg.click('.account-tab'); time.sleep(0.4); pg.click('.account-panel button:has-text("Privacy")'); time.sleep(0.6)
+    x, y = center(pg, '.privacy-panel .sheet-handle'); drag(cdp, x, y, 0, 260)
+    r.check(pg.locator('.privacy-panel').count() == 0, 'swipe: the privacy page closes with a swipe down')
+    if pg.locator('.account-panel').count(): pg.keyboard.press('Escape'); time.sleep(0.3)
+    # a long list scrolled down: a drag scrolls it; at its top, the same drag closes the sheet
+    pg.click('.opening-btn'); time.sleep(0.6)
+    pg.evaluate("document.querySelector('.pick-sheet-body').scrollTop = 400"); time.sleep(0.2)
+    box = pg.locator('.pick-sheet-body').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + 60
+    # (a synthetic touch does not scroll the list natively here: what counts is that the sheet is left alone)
+    drag(cdp, x, y, 0, 200)
+    r.check(pg.locator('.pick-sheet').count() == 1 and pg.evaluate("document.querySelector('.pick-sheet').style.transform") == '',
+            'swipe: a list scrolled down is not dragged: the swipe is the list’s (it scrolls back)')
+    pg.evaluate("document.querySelector('.pick-sheet-body').scrollTop = 0"); time.sleep(0.2)
+    drag(cdp, x, y, 0, 260)
+    r.check(pg.locator('.pick-sheet').count() == 0, 'swipe: at its top, the same drag closes it')
+    # Learn: a swipe on the move's note steps through the line (left = next in English)
+    head = lambda: text(pg, '.learn-move-head')
+    h0 = head(); x, y = center(pg, '.learn-move')
+    drag(cdp, x + 80, y, -160, 0, 6, 150); h1 = head()
+    drag(cdp, x - 80, y, 160, 0, 6, 150); h2 = head()
+    r.check(h1 != h0 and h2 == h0, 'swipe: on the note, left is the next move and right the one before', f'{h0[:12]} -> {h1[:12]} -> {h2[:12]}')
+    # a tapped button keeps its own color, not the hover one (hover is for a mouse)
+    btn = pg.locator('.learn .stepper button.primary')
+    bg = pg.evaluate("e => getComputedStyle(e).backgroundColor", btn.element_handle())
+    btn.tap(); time.sleep(0.4)
+    r.check(pg.evaluate("e => getComputedStyle(e).backgroundColor", btn.element_handle()) == bg, 'touch: a tapped button keeps no hover color', bg)
+    ctx.close()
+    # Hebrew: the other way (right = next)
+    ctx, pg, cdp = phone('he-IL')
+    head = lambda: text(pg, '.learn-move-head')
+    h0 = head(); x, y = center(pg, '.learn-move')
+    drag(cdp, x - 80, y, 160, 0, 6, 150)
+    r.check(head() != h0 and '1.' in head(), 'swipe: in Hebrew a swipe to the right is the next move', head()[:14])
+    ctx.close()
+    # a game review: a swipe on the coach card steps through the game (a simulated Chess.com game: no network)
+    ctx, pg, cdp = phone('en-US')
+    user = 'qa-swipe'
+    pgn = chr(10).join(['[Event "x"]', f'[White "{user}"]', '[Black "opp"]', '[Result "1-0"]', '', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 1-0'])
+    g = {'url': 'https://www.chess.com/game/live/3001', 'pgn': pgn, 'rules': 'chess', 'time_class': 'blitz', 'rated': True, 'end_time': 1795000000, 'eco': '',
+         'white': {'username': user, 'rating': 1000, 'result': 'win'}, 'black': {'username': 'opp', 'rating': 1000, 'result': 'resigned'}}
+    month = f'https://api.chess.com/pub/player/{user}/games/2026/11'
+    ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=200, body=json.dumps({'archives': [month]} if route.request.url.endswith('/archives') else {'games': [g]}),
+                                                                   headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+    pg.click('.tabs .tab:has-text("My games")'); pg.fill('.review input', user); pg.click('.review .search button.primary')
+    pg.wait_for_selector('.recent-game', timeout=30000); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
+    wait_until(lambda: not pg.locator('.review-progress').count(), 120, 1)
+    last = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
+    pg.locator('.game-review .stepper button.primary').click(); time.sleep(0.4)
+    m0 = last(); x, y = center(pg, '.game-review .coach')
+    drag(cdp, x + 80, y, -160, 0, 6, 150); m1 = last()
+    drag(cdp, x - 80, y, 160, 0, 6, 150); m2 = last()
+    r.check(m1 == m0 + 1 and m2 == m0, 'swipe: on the coach card of a game review, left is the next move and right the one before', f'{m0} -> {m1} -> {m2}')
+    ctx.close()
+    # a desktop: the account panel is a popover, a drag on it does nothing
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}); pg = ctx.new_page(); pg.goto(a.url); pg.wait_for_selector('.tabs')
+    pg.click('.account-tab'); time.sleep(0.4)
+    box = pg.locator('.account-panel').bounding_box()
+    pg.mouse.move(box['x'] + 40, box['y'] + 20); pg.mouse.down(); pg.mouse.move(box['x'] + 40, box['y'] + 300, steps=8); pg.mouse.up(); time.sleep(0.4)
+    r.check(pg.locator('.account-panel').count() == 1, 'swipe: on a desktop the account popover does not close by dragging')
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -1168,6 +1264,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

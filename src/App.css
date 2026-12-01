@@ -9,7 +9,7 @@
 }
 
 a { color: var(--info); text-decoration: none; }
-a:hover { text-decoration: underline; }
+@media (hover: hover) { a:hover { text-decoration: underline; } }
 p a, .muted a { text-decoration: underline; text-underline-offset: 2px; }
 
 .muted { color: var(--text-3); font-size: 13px; }
@@ -32,7 +32,7 @@ button {
   transition: background 0.15s, border-color 0.15s, transform 0.05s;
 }
 
-button:hover:not(:disabled) { background: #30353e; }
+@media (hover: hover) { button:hover:not(:disabled) { background: #30353e; } }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -43,10 +43,10 @@ button.primary {
   color: var(--on-accent);
   font-weight: 700;
 }
-button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+@media (hover: hover) { button.primary:hover:not(:disabled) { background: var(--accent-hover); } }
 
 button.ghost { background: transparent; }
-button.ghost:hover:not(:disabled) { background: var(--surface-2); }
+@media (hover: hover) { button.ghost:hover:not(:disabled) { background: var(--surface-2); } }
 
 button.small { padding: 3px 10px; font-size: 12px; }
 
@@ -176,7 +176,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; direction: ltr; 
   padding: 8px 16px;
 }
 
-.tab:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) { .tab:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
 
 .tab.active,
 .tab.active:hover:not(:disabled) {
@@ -293,7 +293,7 @@ input[type='range'] { accent-color: var(--accent); width: 100%; direction: ltr; 
 .more-settings summary::-webkit-details-marker { display: none; }
 .more-settings summary::after { content: ' ▾'; }
 .more-settings[open] summary::after { content: ' ▴'; }
-.more-settings summary:hover { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) { .more-settings summary:hover { background: var(--surface-2); color: var(--text); } }
 
 .more-settings-body {
   display: flex;
@@ -669,7 +669,7 @@ aside {
   text-align: start;
 }
 
-.moves button.move:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+@media (hover: hover) { .moves button.move:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
 .moves button.move:disabled { opacity: 1; cursor: default; }
 .moves button.move.mine { color: var(--text); }
 .moves button.move.last { background: rgba(95, 179, 107, 0.22); color: var(--text); font-weight: 700; }
@@ -921,7 +921,7 @@ aside {
 .review-moves .move.cls-best, .review-moves .move.cls-excellent, .review-moves .move.cls-good { color: var(--text-2); }
 .review-moves .move.last { color: var(--text); }
 .review-moves button.move { background: none; border: none; padding: 1px 6px; border-radius: 4px; font: inherit; text-align: start; cursor: pointer; }
-.review-moves button.move:hover { background: var(--surface-2); }
+@media (hover: hover) { .review-moves button.move:hover { background: var(--surface-2); } }
 .review-moves button.move.last { background: rgba(95, 179, 107, 0.22); font-weight: 700; }
 
 .eval-graph { position: relative; height: 88px; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--border); cursor: pointer; flex-shrink: 0; }
@@ -1052,7 +1052,7 @@ aside {
   font-size: 13px;
   min-width: 0;
 }
-.engine-line:not(:disabled):hover { border-color: var(--accent); }
+@media (hover: hover) { .engine-line:not(:disabled):hover { border-color: var(--accent); } }
 .engine-line:disabled { opacity: 1; cursor: default; }
 .engine-line-score { flex: none; min-width: 48px; font-weight: 700; }
 .engine-line-moves { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1231,6 +1231,14 @@ aside {
     border-radius: 2px;
     background: var(--border);
   }
+  /* the handle is 4px tall to see, ~28px to grab: a swipe down from it closes the sheet (useSheetSwipe.ts) */
+  .sheet-handle { position: relative; touch-action: none; }
+  .sheet-handle::before { content: ''; position: absolute; inset: -12px -40px; }
+  .pick-sheet .account-head, .account-panel .account-head { touch-action: none; }
+  /* while the finger drags a sheet: it follows at once, with no transition or entry animation */
+  .sheet-dragging { transition: none !important; animation: none !important; }
+  /* a sideways swipe on the card under the board steps through the moves (useSwipeStep.ts): up and down stay the page's */
+  .learn-move, .game-review .coach { touch-action: pan-y; }
 
   .sheet-done { display: block; padding: 12px; font-size: 15px; }
 
@@ -1454,7 +1462,7 @@ button.danger { background: var(--error); border-color: var(--error); color: #11
   font-weight: 600;
 }
 
-.google-btn:hover:not(:disabled) { background: #f2f2f2; }
+@media (hover: hover) { .google-btn:hover:not(:disabled) { background: #f2f2f2; } }
 
 .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
 
@@ -1600,3 +1608,18 @@ button.link.danger { color: var(--error); }
 /* ---- Learn: share a line ---- */
 .share-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: 13px; }
 .share-line input { flex: 1 1 220px; min-width: 0; font-size: 12px; }
+
+/* ---------- touch ---------- */
+
+/* pressed: what a finger gets instead of hover (hover styles are for a mouse only, under (hover: hover)) */
+button:active:not(:disabled),
+.tab:active,
+.chip:active:not(:disabled),
+.engine-line:active:not(:disabled) { filter: brightness(1.18); }
+button:not(.move):active:not(:disabled) { transform: scale(0.98); }
+@media (prefers-reduced-motion: reduce) {
+  button:not(.move):active:not(:disabled) { transform: none; }
+}
+
+/* a long press on the board drags a piece: no "save image" callout and no text selection (iOS) */
+.board { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }

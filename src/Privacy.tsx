@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useDialog } from './useDialog';
+import { useSheetSwipe } from './useSheetSwipe';
 import { msg, tr } from './i18n';
 
 const ISSUES = 'https://github.com/shlomiNugarker/chess-trainer/issues';
@@ -8,6 +9,7 @@ const ISSUES = 'https://github.com/shlomiNugarker/chess-trainer/issues';
 export default function Privacy({ onClose }: { onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useDialog(panel, true, onClose);
+  useSheetSwipe(panel, onClose);
 
   return (
     <>

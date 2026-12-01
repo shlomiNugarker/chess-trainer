@@ -6,12 +6,14 @@ import { loadMistakes } from './mistakes';
 import { lineStats } from './lineStats';
 import { msg, tr } from './i18n';
 import { useDialog } from './useDialog';
+import { useSheetSwipe } from './useSheetSwipe';
 import { GROUPS, pickerOrder, shortName } from './openingGroups';
 
 /** A panel over the page: a sheet from the bottom on a phone, a centered box on a computer. */
 export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   useDialog(panel, true, onClose);
+  useSheetSwipe(panel, onClose);
   return (
     <>
       <div className="account-backdrop" onClick={onClose} />
