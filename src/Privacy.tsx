@@ -25,6 +25,7 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
 
           <h3>{tr('Without signing in')}</h3>
           <p>{tr('Your progress (lines, puzzles, rating, mistakes and settings, with the Chess.com or Lichess username you typed) is kept in this browser, on this device. It is not sent anywhere, except as described below.')}</p>
+          <p>{tr('If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.')}</p>
 
           <h3>{tr('With Google sign-in')}</h3>
           <p>
@@ -47,7 +48,7 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>
             <a href={ISSUES} target="_blank" rel="noreferrer">{tr('For anything else, write to us in a GitHub issue.')}</a>
           </p>
-          <p className="muted">{tr('Last updated: November 2026')}</p>
+          <p className="muted">{tr('Last updated: December 2026')}</p>
         </div>
       </div>
     </>

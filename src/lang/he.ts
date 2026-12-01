@@ -609,7 +609,8 @@ const he: Record<string, string> = {
   'Deleting your data': 'מחיקת הנתונים שלך',
   'On a device: sign out, then clear this site’s data in the browser settings. In the cloud: in the account panel, “{0}” deletes your progress in the cloud and your sign-in to this app.': 'במכשיר: להתנתק, ואז למחוק את נתוני האתר בהגדרות הדפדפן. בענן: בחלון החשבון, ״{0}״ מוחק את ההתקדמות שלך בענן ואת החשבון שלך באפליקציה.',
   'For anything else, write to us in a GitHub issue.': 'לכל דבר אחר, כתבו לנו ב-GitHub issue.',
-  'Last updated: November 2026': 'עודכן לאחרונה: נובמבר 2026',
+  'Last updated: December 2026': 'עודכן לאחרונה: דצמבר 2026',
+  'If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.': 'אם משהו משתבש באפליקציה, השגיאות האחרונות נשמרות גם הן במכשיר הזה, כדי שתוכל להעתיק אותן מההגדרות לדיווח על באג. הן לא נשלחות לשום מקום.',
 
   // first impressions (a new user's walk through the app)
   'Add your opening (PGN)': 'הוסף את הפתיחה שלך (PGN)',

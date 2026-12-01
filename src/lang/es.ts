@@ -588,7 +588,8 @@ const es: Record<string, string> = {
   'Deleting your data': 'Borrar tus datos',
   'On a device: sign out, then clear this site’s data in the browser settings. In the cloud: in the account panel, “{0}” deletes your progress in the cloud and your sign-in to this app.': 'En un dispositivo: cierra la sesión y borra los datos de este sitio en los ajustes del navegador. En la nube: en el panel de la cuenta, «{0}» borra tu progreso de la nube y tu cuenta en esta app.',
   'For anything else, write to us in a GitHub issue.': 'Para cualquier otra cosa, escríbenos en un issue de GitHub.',
-  'Last updated: November 2026': 'Última actualización: noviembre de 2026',
+  'Last updated: December 2026': 'Última actualización: diciembre de 2026',
+  'If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.': 'Si algo sale mal en la app, sus últimos errores también se guardan en este dispositivo, para que puedas copiarlos desde los ajustes en un informe de error. Nunca se envían a ningún sitio.',
 
   // first impressions (a new user's walk through the app)
   'Add your opening (PGN)': 'Añade tu apertura (PGN)',
