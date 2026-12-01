@@ -1579,6 +1579,16 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
   .game-review .coach-scroll { overflow: visible; }
+  /* the next best move in a line of one's own: pinned to the bottom of the scrolling panel, as it is pinned under the
+     coach's own scroll on a desktop (clip, not hidden: hidden would make the card the scroller and undo the pin) */
+  .game-review .coach { overflow: clip; }
+  .game-review .coach > .explore-next {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: linear-gradient(rgba(95, 179, 107, 0.14), rgba(95, 179, 107, 0.14)), var(--surface);
+    box-shadow: 0 -6px 10px var(--surface);
+  }
 }
 
 .lang-note { font-size: 12px; line-height: 1.5; }
