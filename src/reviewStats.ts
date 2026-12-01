@@ -324,7 +324,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
       title: tr(msg`Your weakest opening ${side}: ${weak.name}`),
       text: weak.repertoireId
         ? tr(msg`You score only ${pct(weak.score)} in ${weak.games} games. There are ready lines for it here — train them.`)
-        : tr(msg`You score only ${pct(weak.score)} in ${weak.games} games. Pick one ready line for this opening and learn it to move 10.`),
+        : tr(msg`You score only ${pct(weak.score)} in ${weak.games} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.`),
       action: weak.repertoireId ? { type: 'train', repertoireId: weak.repertoireId } : undefined,
       weight: o.byColor[color].score - weak.score + weak.games / 5,
     });
@@ -354,7 +354,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
     if (n > 0) {
       tips.push({
         title: tr(msg`Most of your mistakes: in the ${phaseLabel(phase)}`),
-        text: tr(msg`The ${deep.games} analyzed games had ${deep.counts.blunder} blunders (${perGame.toFixed(1)} per game). They are waiting for you in Review.`),
+        text: tr(msg`The ${deep.games} analyzed games had ${deep.counts.blunder} blunders (${perGame.toFixed(1)} per game). They are waiting for you in Practice → My mistakes.`),
         action: { type: 'drill' },
         weight: 40 + perGame * 20,
       });

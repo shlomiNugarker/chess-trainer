@@ -441,16 +441,16 @@ const es: Record<string, string> = {
   'as Black': 'con negras',
   'Your weakest opening {0}: {1}': 'Tu apertura más débil {0}: {1}',
   'You score only {0} in {1} games. There are ready lines for it here — train them.': 'Solo logras un {0} en {1} partidas. Aquí tienes líneas preparadas para ella: entrénalas.',
-  'You score only {0} in {1} games. Pick one ready line for this opening and learn it to move 10.':
-    'Solo logras un {0} en {1} partidas. Elige una línea preparada para esta apertura y apréndela hasta la jugada 10.',
+  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.':
+    'Solo logras un {0} en {1} partidas, y la app aún no tiene líneas para ella. Añade tu propia línea (Aprender → el botón de apertura → Añade tu apertura) o juega una apertura que la app enseña.',
   'A big gap between colors': 'Una gran diferencia entre colores',
   'As White you score {0} and as Black {1}. Put time into your openings with {2}.': 'Con blancas logras un {0} y con negras un {1}. Dedica tiempo a tus aperturas con {2}.',
   'Early losses': 'Derrotas tempranas',
   '{0} of your losses end by move {1}. Before every move ask: what is my opponent threatening, and are all my pieces protected?':
     'El {0} de tus derrotas llegan como mucho en la jugada {1}. Antes de cada jugada pregúntate: ¿qué amenaza mi rival? ¿Están protegidas todas mis piezas?',
   'Most of your mistakes: in the {0}': 'Dónde más fallas: en {0}',
-  'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Review.':
-    'En las {0} partidas analizadas hubo {1} errores graves ({2} por partida). Te esperan en Mis errores.',
+  'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Practice → My mistakes.':
+    'En las {0} partidas analizadas hubo {1} errores graves ({2} por partida). Te esperan en Practicar → Mis errores.',
   'Find your mistakes': 'Encuentra tus errores',
   'Run an engine analysis of your recent games. Every mistake it finds becomes an exercise in Review.':
     'Analiza con el motor tus partidas recientes. Cada error que encuentre se convierte en un ejercicio en Mis errores.',

@@ -462,16 +462,16 @@ const he: Record<string, string> = {
   'Your weakest opening {0}: {1}': 'הפתיחה החלשה {0}: {1}',
   'You score only {0} in {1} games. There are ready lines for it here — train them.':
     'אתה משיג רק {0} ב-{1} משחקים. יש לך כאן קווים מוכנים — תתאמן עליהם.',
-  'You score only {0} in {1} games. Pick one ready line for this opening and learn it to move 10.':
-    'אתה משיג רק {0} ב-{1} משחקים. בחר קו אחד מוכן לפתיחה הזו ולמד אותו עד מהלך 10.',
+  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.':
+    'אתה משיג רק {0} ב-{1} משחקים, ואין עדיין באפליקציה קווים לפתיחה הזו. הוסף קו משלך ("למד" ← כפתור הפתיחה ← "הוסף את הפתיחה שלך"), או שחק פתיחה שהאפליקציה מלמדת.',
   'A big gap between colors': 'פער גדול בין הצבעים',
   'As White you score {0} and as Black {1}. Put time into your openings with {2}.': 'עם לבן אתה משיג {0} ועם שחור {1}. כדאי להשקיע בפתיחות עם {2}.',
   'Early losses': 'הפסדים מוקדמים',
   '{0} of your losses end by move {1}. Before every move ask: what is my opponent threatening, and are all my pieces protected?':
     '{0} מההפסדים שלך נגמרים עד מהלך {1}. לפני כל מהלך שאל: מה היריב מאיים? והאם כל הכלים שלי מוגנים?',
   'Most of your mistakes: in the {0}': 'רוב הטעויות שלך: ב{0}',
-  'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Review.':
-    'ב-{0} המשחקים שנותחו היו {1} בלאנדרים ({2} למשחק). הן מחכות לך במסך החזרה.',
+  'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Practice → My mistakes.':
+    'ב-{0} המשחקים שנותחו היו {1} בלאנדרים ({2} למשחק). הם מחכים לך ב"תרגול" ← "הטעויות שלי".',
   'Find your mistakes': 'מצא את הטעויות שלך',
   'Run an engine analysis of your recent games. Every mistake it finds becomes an exercise in Review.':
     'הרץ ניתוח מנוע על המשחקים האחרונים. כל טעות שתמצא תהפוך לתרגיל במסך החזרה.',
