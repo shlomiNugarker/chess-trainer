@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { openingName, type GameSummary } from './chesscom';
@@ -119,6 +119,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const [saved, setSaved] = useState<Set<number>>(() => new Set()); // plies sent to "My mistakes"
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
+  const aside = useRef<HTMLElement | null>(null);
 
   // analyze the game once (a stored review opens at once)
   useEffect(() => {
@@ -167,7 +168,14 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     const t = setTimeout(() => setPly((p) => p + 1), playing.ms);
     return () => clearTimeout(t);
   }, [playing, ply]);
-  const movesRef = useScrollToMove<HTMLOListElement>(explore ? `${explore.from}:${explore.at}` : ply);
+  const shownKey = explore ? `${explore.from}:${explore.at}:${explore.retry ? 'r' : ''}` : ply;
+  const movesRef = useScrollToMove<HTMLOListElement>(shownKey);
+  // on a phone the panel under the board scrolls: when the board shows another move, back to its top, or the coach
+  // card of that move would stay half hidden under the step buttons (scrolled down to reach a button lower in it)
+  useEffect(() => {
+    const el = aside.current;
+    if (el && el.scrollTop > 0 && matchMedia('(max-width: 600px)').matches) el.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [shownKey]);
   const analysisDone = !!parsed && !progress; // the board moves only then: one engine at a time
   const shownFen = !parsed ? '' : explore ? (explore.moves[explore.at - 1]?.fen ?? explore.fen) : parsed.fens[ply];
   /** The FEN after `k` moves of the variation (0 = the game's position it starts from). */
@@ -459,7 +467,12 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           </div>
         </div>
 
-        <aside ref={panelRef}>
+        <aside
+          ref={(el) => {
+            panelRef(el);
+            aside.current = el;
+          }}
+        >
           {/* fixed height: stepping through the game never moves the buttons below; longer text scrolls inside */}
           <div className={`card coach${coachMove ? ` cls-${coachMove.cls}` : ''}`} data-best={coachMove?.bestUci}>
             {progress && (
