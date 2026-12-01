@@ -13,6 +13,7 @@ import { playSound, useMoveSound } from './sound';
 import { dayStreak, daysPlayed, daysLabel } from './daily';
 import { useScrollToMove } from './useScrollToMove';
 import { useSwipeStep } from './useSwipeStep';
+import { revealAboveTabs } from './revealAboveTabs';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { readSession, useStored, writeSession } from './storage';
@@ -188,15 +189,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const noteCard = useRef<HTMLDivElement>(null);
   useSwipeStep(noteCard, () => go(ply - 1), () => go(ply + 1), !quiz);
   useEffect(() => {
-    if (!done || !matchMedia('(max-width: 600px)').matches) return;
-    // after the board's last move has settled (its animation and the card's own layout)
-    const id = window.setTimeout(() => {
-      const card = doneCard.current;
-      const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
-      const over = card ? card.getBoundingClientRect().bottom - (bar - 12) : 0;
-      if (over > 0) window.scrollBy({ top: over, behavior: 'smooth' });
-    }, 350);
-    return () => clearTimeout(id);
+    if (done) return revealAboveTabs(() => doneCard.current);
   }, [done]);
 
   const startQuiz = () => {

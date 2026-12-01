@@ -23,6 +23,7 @@ import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
+import { revealAboveTabs } from './revealAboveTabs';
 import { useSidePanel } from './useSidePanel';
 
 /**
@@ -238,6 +239,13 @@ export default function Puzzles() {
     { id: 'mates', label: tr('Mates') },
   ];
 
+  // solved on a phone: the rating card and "Next puzzle" come in under the board, below the tab bar; bring them up
+  const nextRow = useRef<HTMLDivElement>(null);
+  const finished = status === 'solved' || status === 'shown';
+  useEffect(() => {
+    if (finished) return revealAboveTabs(() => nextRow.current);
+  }, [finished]);
+
   const streakDays = dayStreak();
   const header = (
     <header className="learn-header puzzle-header">
@@ -287,7 +295,7 @@ export default function Puzzles() {
   if (hint >= 2 && status === 'solving') squareStyles[puzzle.moves[ply].slice(2, 4)] = { backgroundColor: HINT_SQUARE };
   Object.assign(squareStyles, clickStyles);
   const arrows: Arrow[] = wrong ? [uciToArrow(wrong, GREEN_ARROW)] : [];
-  const done = status === 'solved' || status === 'shown';
+  const done = finished;
   const missedNow = status === 'solving' && missed > 0;
   const themes = themeNames(puzzle);
   const side = me === 'w' ? tr('White') : tr('Black');
@@ -371,7 +379,7 @@ export default function Puzzles() {
             </div>
           )}
 
-          <div className="buttons">
+          <div className="buttons" ref={nextRow}>
             {done ? (
               <button className="primary" onClick={() => nextPuzzle()}>{tr('Next puzzle ›')}</button>
             ) : (
