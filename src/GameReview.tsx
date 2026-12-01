@@ -72,7 +72,8 @@ function scoreText(e: Pick<Eval, 'cp' | 'mate'> | undefined, fen: string): strin
   }
   const cp = (e.cp ?? 0) * (toMoveWhite ? 1 : -1);
   const v = Math.abs(cp / 100).toFixed(1);
-  return cp > 0 ? `+${v}` : cp < 0 ? `−${v}` : '0.0';
+  if (v === '0.0') return '0.0'; // a few centipawns either way: even, not "−0.0"
+  return cp > 0 ? `+${v}` : `−${v}`;
 }
 
 /** The round mark of a move class (★ best, ✓ good, a book, ?! ? ??): a colored circle, the same everywhere. */
@@ -479,11 +480,6 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 <button className="small primary" onClick={() => toGame()}>{tr('Back to the game')}</button>
               </div>
             )}
-            {next && (
-              <p className="explore-next" data-uci={next.uci}>
-                {tr('Your move. The best one here:')} <b dir="ltr">{ltr(next.san)}</b>
-              </p>
-            )}
             {explore?.retry ? (
               retryCard(explore)
             ) : coachMove ? (
@@ -535,6 +531,12 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                   {myMistakes.length > 0 && <button onClick={nextMistake}>{tr('To my first mistake')}</button>}
                 </div>
               </div>
+            )}
+            {/* what to play now comes last: after the verdict on the move just played, and the engine's answer */}
+            {next && (
+              <p className="explore-next" data-uci={next.uci}>
+                {tr('Your move. The best one here:')} <b dir="ltr">{ltr(next.san)}</b>
+              </p>
             )}
             </div>
           </div>
