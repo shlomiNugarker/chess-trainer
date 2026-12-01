@@ -797,6 +797,19 @@ def errors(b):
     pg.evaluate("window.dispatchEvent(new ErrorEvent('error', { message: 'Uncaught TypeError: x is undefined', error: new TypeError('x is undefined') }))")
     log = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:error-log') || '[]').map(e => e.message)")
     r.check(log == ['x is undefined'], 'errors: a real error is logged, the browser’s harmless ResizeObserver note is not', str(log))
+    # a file of the app that does not come: gone from the server (a new version was deployed: 404) reloads the page
+    # once; a network failure (offline) does not, and the app goes on as it is. No service worker: it would serve the file
+    def lang_file_fails(how):
+        c = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}, service_workers='block'); p2 = c.new_page()
+        c.route('**/assets/es-*.js', how)
+        p2.goto(a.url); p2.wait_for_selector('.tabs', timeout=60000)
+        p2.evaluate("window.__same = 1")
+        pick_lang(p2, 'es'); p2.wait_for_timeout(2500)  # not time.sleep: the route answers only while Playwright runs
+        same = p2.evaluate("window.__same === 1")
+        c.close()
+        return same
+    r.check(lang_file_fails(lambda route: route.abort()), 'errors: a file that fails on the network does not reload the page')
+    r.check(not lang_file_fails(lambda route: route.fulfill(status=404, body='')), 'errors: a file gone from the server (a new version) reloads the page, once')
     ctx.close()
 
 
@@ -1202,9 +1215,13 @@ def lichess(b):
     r.check('Your openings as White' in txt and 'London System' in txt and 'Caro Kann Defense' in txt, 'lichess: the review, with the openings named the same way as on Chess.com', txt[:200])
     pg.click('.games-site button:has-text("Chess.com")'); time.sleep(0.5)
     r.check(pg.input_value('.search input') == '' and pg.locator('.recent-game').count() == 0, 'lichess: Chess.com keeps its own (empty) username')
+    n_asked = len(asked)
     pg.click('.games-site button:has-text("Lichess")')
-    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20), 'lichess: back on Lichess, the kept games and the new one', str(pg.locator('.recent-game').count()))
-    r.check(any('since=' in u for u in asked if '/api/games/user/' in u), 'lichess: the next load asks only for games since the last one')
+    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 3, 20) and len(asked) == n_asked,
+            'lichess: back on Lichess within minutes, the kept games, and nothing is asked', f'{pg.locator(".recent-game").count()} games, {len(asked) - n_asked} requests')
+    pg.click('.search button.primary')  # Refresh: asks, for the new games only
+    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20), 'lichess: Refresh adds the new one to the kept games', str(pg.locator('.recent-game').count()))
+    r.check(any('since=' in u for u in asked[n_asked:] if '/api/games/user/' in u), 'lichess: the next load asks only for games since the last one')
     pg.locator('.recent-game').first.click(); time.sleep(2)
     r.check('Lichess' in text(pg, '.game-review-head a'), 'lichess: a game review links to Lichess', text(pg, '.game-review-head a'))
     pg.click('.game-review-head button'); time.sleep(0.5)

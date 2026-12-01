@@ -247,8 +247,8 @@ with sync_playwright() as p:
     r.check(got == (25, 50), 'both changes are in the cloud', str(got))
     A.ctx.unroute('**/documents:commit*')
 
-    # the refused write (400) is how A learns that B was first, and Chrome logs it
-    r.errors[noted:] = [e for e in r.errors[noted:] if not (e.startswith('[A]') and 'status of 400' in e)]
+    # the refused write (400) is how A learns that B was first: Chrome logs it, and Firestore too ("RPC_ERROR")
+    r.errors[noted:] = [e for e in r.errors[noted:] if not (e.startswith('[A]') and ('status of 400' in e or 'RPC_ERROR' in e))]
 
     # ---- a change made on the device while a sync is running is not lost ----
     B.set('skill', 14)
@@ -312,9 +312,11 @@ with sync_playwright() as p:
     D.page.locator('.google-btn').click()
     r.check(wait_until(lambda: D.page.locator('.sync-status.warn').count() > 0, 10), 'Firebase cannot load: an error is shown')
     D.ctx.unroute('**/assets/firebase-*.js')
+    D.page.evaluate('window.__old = 1')
     D.page.locator('.google-btn').click()  # loads the page again: Chrome does not fetch a failed module twice
     D.page.wait_for_timeout(3000)
-    r.check(D.page.locator('.account-panel').count() == 0, 'trying again loads a fresh page')
+    # a fresh page (the account panel is open there again: a reload keeps what was open, see nav.ts)
+    r.check(D.page.evaluate('window.__old === undefined') and D.page.locator('.tabs').count() == 1, 'trying again loads a fresh page')
     r.check(D.sign_in(), 'and signing in works there')
     D.ctx.close()
     # ---- too much for one document ----

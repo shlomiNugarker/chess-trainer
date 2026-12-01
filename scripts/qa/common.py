@@ -13,15 +13,37 @@ _CHOSEN = "try { localStorage.getItem('chess-trainer:openings-chosen') || localS
 _new_context, _new_page = Browser.new_context, Browser.new_page
 
 
+# Chess.com's API turns away a headless Chromium (Cloudflare: no CORS header, so the app sees a network error), but not
+# a plain HTTP client: the checks fetch it from Python and hand the answer to the page, so the review sections run with
+# the real API. A check that mocks Chess.com itself routes it later, and a later route wins.
+def _chesscom(route):
+    import urllib.request, urllib.error
+    req = route.request
+    for attempt in range(4):  # Chess.com turns away 1 request in ~25 of a burst (403); the app's own retry is in check-review
+        try:
+            with urllib.request.urlopen(urllib.request.Request(req.url, headers={'User-Agent': 'Mozilla/5.0 (chess-trainer QA)'}), timeout=30) as res:
+                status, body, ctype = res.status, res.read(), res.headers.get('content-type', 'application/json')
+        except urllib.error.HTTPError as e:
+            status, body, ctype = e.code, e.read(), e.headers.get('content-type', 'application/json')
+        except Exception:
+            return route.abort()
+        if status not in (403, 429): break
+        time.sleep(1 + attempt)
+    if status >= 400 and status != 404: print(f'  (chess.com {status}: {req.method} {req.url})', flush=True)
+    route.fulfill(status=status, body=body, headers={'content-type': ctype, 'access-control-allow-origin': '*'})
+
+
 def _context(self, *a, first_visit=False, **k):
     ctx = _new_context(self, *a, **k)
     if not first_visit: ctx.add_init_script(_CHOSEN)
+    ctx.route('https://api.chess.com/**', _chesscom)
     return ctx
 
 
 def _page(self, *a, first_visit=False, **k):
     pg = _new_page(self, *a, **k)
     if not first_visit: pg.add_init_script(_CHOSEN)
+    pg.route('https://api.chess.com/**', _chesscom)
     return pg
 
 
