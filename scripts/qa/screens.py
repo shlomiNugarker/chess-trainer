@@ -792,6 +792,11 @@ def errors(b):
     r.check(pg.locator('.screen-error').count() == 0 and pg.locator('.board:visible').count() == 1, 'errors: "Try again" brings the screen back')
     pg.click('.account-tab'); time.sleep(0.4); pg.click('.error-log-row button:has-text("Clear")'); time.sleep(0.3)
     r.check(synced and pg.locator('.error-log-row').count() == 0, 'errors: "Clear" empties the log, and its row goes')
+    pg.keyboard.press('Escape'); time.sleep(0.3)
+    pg.evaluate("window.dispatchEvent(new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' }))")
+    pg.evaluate("window.dispatchEvent(new ErrorEvent('error', { message: 'Uncaught TypeError: x is undefined', error: new TypeError('x is undefined') }))")
+    log = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:error-log') || '[]').map(e => e.message)")
+    r.check(log == ['x is undefined'], 'errors: a real error is logged, the browser’s harmless ResizeObserver note is not', str(log))
     ctx.close()
 
 

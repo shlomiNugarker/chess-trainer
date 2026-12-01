@@ -36,13 +36,21 @@ export function errorReport(entries: ErrorEntry[] = readErrorLog()): string {
 }
 
 const RELOADED = 'chess-trainer:reloaded-for-update';
+/**
+ * Not errors of the app: the browser's harmless note that a resize was handled in the next frame (the board resizing
+ * with the page does that), and "Script error." from another site's script, which carries no details at all.
+ */
+const NOISE = /^(ResizeObserver loop|Script error\.?$)/;
 
 /**
  * Errors nothing else caught go to the log. And a page left open while a new version was deployed asks for a file of
  * its old version that is gone: it reloads, once (a second failure within a minute is a real error, not a loop).
  */
 export function installErrorHandlers() {
-  window.addEventListener('error', (e) => logError('window', e.error ?? e.message));
+  window.addEventListener('error', (e) => {
+    if (NOISE.test(e.message ?? '')) return;
+    logError('window', e.error ?? e.message);
+  });
   window.addEventListener('unhandledrejection', (e) => logError('promise', e.reason));
   window.addEventListener('vite:preloadError', (e) => {
     try {
