@@ -775,6 +775,13 @@ def languages(b):
     # English sentences that must not show (explanations of openings stay English, so only the interface's own texts)
     english = [k for k in re.findall(r"^  '([^'{]+)':", src, re.M) if len(k.split()) >= 3]
     left = lambda pg: [k for k in english if k in pg.evaluate('document.body.innerText')]
+    # Play's settings sheet on a phone, its options open: the longest language never runs past the screen
+    for locale in ('es-ES', 'he-IL'):
+        ctx, pg = open_page(b, f'settings-{locale}', locale, 360, 740)
+        pg.click('[data-tab=play]'); time.sleep(1); pg.click('.settings-toggle'); time.sleep(0.4); pg.locator('.more-settings summary').click(); time.sleep(0.3)
+        wide = pg.evaluate("[...document.querySelectorAll('.controls.open *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 0.5).map(e => e.className || e.tagName)")
+        r.check(not wide and hscroll(pg) <= 0, f'settings sheet, {locale}, 360px: every option inside the screen', str(wide[:4]))
+        ctx.close()
     # a link's language wins over the browser's, is kept, and leaves the address bar (the other parameters stay)
     ctx, pg = open_page(b, 'lang-link', 'en-US', 1280, 900, a.url.rstrip('/') + '/?lang=he&utm_source=facebook#x')
     time.sleep(0.5)

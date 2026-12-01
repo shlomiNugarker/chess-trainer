@@ -1211,6 +1211,10 @@ aside {
   .more-settings summary { padding: 8px 0; font-size: 14px; }
   .more-settings-body { flex-direction: column; align-items: stretch; gap: 14px; padding: 6px 0 0; }
   .more-settings-body > label { min-width: 0; font-size: 13px; }
+  /* never wider than the sheet: a long option (Spanish) wraps, and the select fits */
+  .more-settings, .more-settings-body { min-width: 0; max-width: 100%; }
+  .more-settings-body .toggle { max-width: 100%; }
+  .more-settings-body select { width: 100%; min-width: 0; }
   .today { flex-wrap: nowrap; overflow-x: auto; margin-bottom: 8px; scrollbar-width: none; }
   .today::-webkit-scrollbar { display: none; }
   .today button { flex: none; }
