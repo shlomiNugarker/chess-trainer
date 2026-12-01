@@ -6,7 +6,7 @@ import Learn from './Learn';
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeStored } from './storage';
 import { dir, msg, tr, useLang } from './i18n';
-import { DAILY_GOAL, todayCount } from './daily';
+import { DAILY_GOAL, usePuzzlesToday } from './daily';
 import Account from './Account';
 import Privacy from './Privacy';
 import { useCloud } from './cloud';
@@ -47,7 +47,8 @@ export default function App() {
   }, []);
 
   // today's puzzles not done yet: a dot on Practice (the number there is for positions to review)
-  const puzzlesLeft = todayCount() < DAILY_GOAL;
+  const puzzlesToday = usePuzzlesToday();
+  const puzzlesLeft = puzzlesToday < DAILY_GOAL;
 
   const tabs: { id: Screen; label: string; icon: string; badge?: number; dot?: boolean }[] = [
     // Learn is the home screen, so it comes first
@@ -79,7 +80,7 @@ export default function App() {
             >
               <span className="tab-icon" aria-hidden>{t.icon}</span>
               <span className="tab-label">{t.label}</span>
-              {t.badge ? <span className="badge">{t.badge}</span> : t.dot && <span className="badge badge-dot" title={tr(msg`Puzzles ${`${todayCount()}/${DAILY_GOAL}`}`)} />}
+              {t.badge ? <span className="badge">{t.badge}</span> : t.dot && <span className="badge badge-dot" title={tr(msg`Puzzles ${`${puzzlesToday}/${DAILY_GOAL}`}`)} />}
             </button>
           ))}
           </div>

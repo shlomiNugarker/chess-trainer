@@ -1,9 +1,12 @@
 // A small daily habit: a goal of a few puzzles a day, and a streak of days in a row the goal was met.
 
+import { useEffect, useState } from 'react';
 import { readStored } from './storage';
 import { msg, tr } from './i18n';
 
 export const DAILY_GOAL = 5;
+/** Sent when a puzzle is counted for today: the tab bar's dot (puzzles left today) follows it. */
+export const DAILY_CHANGED = 'chess-trainer:daily-changed';
 const KEY = 'chess-trainer:daily';
 const KEEP_DAYS = 400;
 
@@ -26,7 +29,25 @@ export function recordPuzzleDay(now = new Date()): number {
   } catch {
     /* storage unavailable — ignore */
   }
+  window.dispatchEvent(new Event(DAILY_CHANGED));
   return days[k];
+}
+
+/** Puzzles solved today, kept current: after each puzzle, at midnight (checked each minute) and after a sync. */
+export function usePuzzlesToday(): number {
+  const [n, setN] = useState(() => todayCount());
+  useEffect(() => {
+    const refresh = () => setN(todayCount());
+    window.addEventListener(DAILY_CHANGED, refresh);
+    window.addEventListener('storage', refresh);
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      window.removeEventListener(DAILY_CHANGED, refresh);
+      window.removeEventListener('storage', refresh);
+      clearInterval(timer);
+    };
+  }, []);
+  return n;
 }
 
 /** Puzzles solved today. */

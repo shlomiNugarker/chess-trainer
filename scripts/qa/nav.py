@@ -324,6 +324,11 @@ with sync_playwright() as p:
         before = goal()
         pg.click('button:has-text("Show solution")'); pg.wait_for_selector('button:has-text("Next puzzle")'); wait(2500)
         r.check(goal() == before, 'a shown solution does not count for the daily goal', f'{before} -> {goal()}')
+        # the tab bar's dot (puzzles left today) follows the count at once, without a reload
+        dot = lambda: pg.locator('.tabs [data-tab=drill] .badge-dot').count()
+        pg.evaluate("() => { const d = new Date(), k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; localStorage.setItem('chess-trainer:daily', JSON.stringify({ [k]: 5 })); window.dispatchEvent(new Event('chess-trainer:daily-changed')); }")
+        wait(300)
+        r.check(dot() == 0, 'the daily goal met: the dot on Practice goes away at once', str(dot()))
     if not a.only or 'keys' in a.only:
         # keyboard in the settings sheet and the account panel
         inside = lambda sel: pg.evaluate('s => document.querySelector(s).contains(document.activeElement)', sel)
