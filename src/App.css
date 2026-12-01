@@ -1533,6 +1533,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
      minus the tab bar, the step buttons and the start of the explanation: nothing to tap ends up under the tab bar */
   .learn .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
   /* a puzzle: its status line and the hint / solution / skip buttons under the board stay above the tab bar */
+  .learn-done-idea { display: none; } /* the line's idea is on the study screen already: here only what next */
   .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
   .puzzle-header ~ main .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 116px))); }
   .game-review .board-wrap { width: min(100%, max(292px, calc(100svh - 334px - env(safe-area-inset-bottom)))); }

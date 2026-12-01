@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
@@ -177,6 +177,20 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const panelRef = useSidePanel<HTMLElement>();
   const movesRef = useScrollToMove<HTMLOListElement>(`${lineIdx}:${ply}`);
   useMoveSound(fen);
+
+  // the end of a test: on a phone its card (what next) is under the board, so it is scrolled into view above the tab bar
+  const doneCard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!done || !matchMedia('(max-width: 600px)').matches) return;
+    // after the board's last move has settled (its animation and the card's own layout)
+    const id = window.setTimeout(() => {
+      const card = doneCard.current;
+      const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
+      const over = card ? card.getBoundingClientRect().bottom - (bar - 12) : 0;
+      if (over > 0) window.scrollBy({ top: over, behavior: 'smooth' });
+    }, 350);
+    return () => clearTimeout(id);
+  }, [done]);
 
   const startQuiz = () => {
     setPly(0);
@@ -424,7 +438,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
           )}
 
           {done && quiz && (
-            <div className={quiz.mistakes ? 'card notice tone-warn' : 'card notice tone-ok'}>
+            <div ref={doneCard} className={quiz.mistakes ? 'card notice tone-warn learn-done' : 'card notice tone-ok learn-done'}>
               <strong>
                 {quiz.mistakes
                   ? tr('Almost! Go through the line once more without mistakes to mark it ✓')
@@ -432,7 +446,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
                     ? tr(msg`You master all lines of ${repName(rep)} 🎉 — now practice them in a game.`)
                     : tr('Line mastered ✓')}
               </strong>
-              <p>{text.idea}</p>
+              <p className="learn-done-idea">{text.idea}</p>
               <div className="buttons">
                 <button className={quiz.mistakes ? 'primary' : 'ghost'} onClick={startQuiz}>↻ {tr('Again')}</button>
                 {!quiz.mistakes && refreshNext && (
