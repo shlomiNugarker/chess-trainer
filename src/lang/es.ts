@@ -608,6 +608,17 @@ const es: Record<string, string> = {
   'Not sure? Recommend for me': '¿No estás seguro? Recomiéndame',
   'A simple start: {0} as White, {1} against {2} and {3} against {4}.': 'Un comienzo sencillo: {0} con blancas, {1} contra {2} y {3} contra {4}.',
   'Show all': 'Mostrar todas',
+
+  // ErrorBoundary.tsx, Account.tsx (the error log)
+  'Something went wrong on this screen': 'Algo salió mal en esta pantalla',
+  'The rest of the app still works. Try again, or reload the app if it happens again.': 'El resto de la app sigue funcionando. Inténtalo de nuevo o, si vuelve a pasar, recarga la app.',
+  'Reload the app': 'Recargar la app',
+  'Copied ✓': 'Copiado ✓',
+  'Copy the details': 'Copiar los detalles',
+  '1 error on this device': '1 error en este dispositivo',
+  '{0} errors on this device': '{0} errores en este dispositivo',
+  'Copy for a bug report': 'Copiar para informar de un error',
+  'Clear': 'Borrar',
 };
 
 export default es;

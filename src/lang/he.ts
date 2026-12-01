@@ -629,6 +629,17 @@ const he: Record<string, string> = {
   'Not sure? Recommend for me': 'לא בטוחים? המליצו לי',
   'A simple start: {0} as White, {1} against {2} and {3} against {4}.': 'התחלה פשוטה: {0} בלבן, {1} נגד {2} ו{3} נגד {4}.',
   'Show all': 'הצג הכול',
+
+  // ErrorBoundary.tsx, Account.tsx (the error log)
+  'Something went wrong on this screen': 'משהו השתבש במסך הזה',
+  'The rest of the app still works. Try again, or reload the app if it happens again.': 'שאר האפליקציה ממשיכה לעבוד. נסה שוב, ואם זה חוזר — טען את האפליקציה מחדש.',
+  'Reload the app': 'טען מחדש',
+  'Copied ✓': 'הועתק ✓',
+  'Copy the details': 'העתק את הפרטים',
+  '1 error on this device': 'שגיאה אחת במכשיר הזה',
+  '{0} errors on this device': '{0} שגיאות במכשיר הזה',
+  'Copy for a bug report': 'העתק לדיווח על באג',
+  'Clear': 'נקה',
 };
 
 export default he;

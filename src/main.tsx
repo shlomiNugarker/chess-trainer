@@ -11,6 +11,9 @@ import { langReady } from './i18n'
 import './install'
 import { migrateMastery } from './legacyMastery'
 import { PUZZLES_URL } from './puzzleData'
+import { installErrorHandlers } from './errorLog'
+
+installErrorHandlers() // first: an error while starting is logged too
 
 startCloud() // Google sign-in + sync (only when configured, see docs/google-login-setup.md)
 

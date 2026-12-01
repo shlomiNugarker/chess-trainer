@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,phone,touch,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -768,6 +768,33 @@ def touch(b):
         ctx.close()
 
 
+@section('errors')
+def errors(b):
+    """A screen that throws shows a card with the way back (ErrorBoundary.tsx); the rest of the app works; the log keeps it."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 375, 'height': 740}, has_touch=True)
+    pg = ctx.new_page()  # not watched: the crash it makes on purpose is logged to the console
+    pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+    pg.evaluate("sessionStorage.setItem('chess-trainer:qa-crash', 'learn')")
+    pg.reload(); pg.wait_for_selector('.tabs', timeout=60000); tab(pg, 1); time.sleep(0.5)
+    card = text(pg, '.screen-error')
+    r.check('Something went wrong on this screen' in card and pg.locator('.screen-error button:has-text("Try again")').count() == 1,
+            'errors: a screen that throws shows what happened and the way back', card[:120])
+    r.shot(pg, 'errors-card')
+    tab(pg, 0); time.sleep(1)
+    r.check(pg.locator('.board:visible').count() == 1, 'errors: the other screens go on working (Play shows its board)')
+    pg.click('.account-tab'); time.sleep(0.5)
+    row = text(pg, '.error-log-row')
+    r.check('1 error on this device' in row, 'errors: the settings show the log, to copy for a bug report', row)
+    synced = pg.evaluate("Object.keys(localStorage).includes('chess-trainer:error-log')")
+    pg.keyboard.press('Escape'); time.sleep(0.3)
+    tab(pg, 1); time.sleep(0.3)
+    pg.click('.screen-error button:has-text("Try again")'); time.sleep(1)
+    r.check(pg.locator('.screen-error').count() == 0 and pg.locator('.board:visible').count() == 1, 'errors: "Try again" brings the screen back')
+    pg.click('.account-tab'); time.sleep(0.4); pg.click('.error-log-row button:has-text("Clear")'); time.sleep(0.3)
+    r.check(synced and pg.locator('.error-log-row').count() == 0, 'errors: "Clear" empties the log, and its row goes')
+    ctx.close()
+
+
 @section('lang')
 def languages(b):
     """Spanish: chosen by the browser, every screen, kept after a reload, offline, and what happens when its texts cannot load."""
@@ -1272,6 +1299,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

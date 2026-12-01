@@ -1654,3 +1654,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   aside { min-width: 0; max-height: calc(100svh - 24px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
 }
+
+/* a screen that failed (ErrorBoundary.tsx): what happened and the way back, where the screen was */
+.screen-error { margin: 16px 0; }
+.screen-error .buttons { flex-wrap: wrap; align-items: center; }
+.screen-error .buttons .link { white-space: nowrap; }

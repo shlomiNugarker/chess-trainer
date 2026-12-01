@@ -14,6 +14,7 @@ import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
 import { ENGINE_STATUS } from './engine';
 import { go, goTo, useNav, type Screen } from './nav';
+import ErrorBoundary from './ErrorBoundary';
 import './App.css';
 
 const closeAccount = () => go({ account: false });
@@ -104,11 +105,14 @@ export default function App() {
       {/* Trainer and Review stay mounted so a game in progress / loaded games survive tab switches */}
       {opened.has('play') && (
         <div hidden={screen !== 'play'}>
-          <Trainer trainRequest={trainRequest} active={screen === 'play'} />
+          <ErrorBoundary where="play">
+            <Trainer trainRequest={trainRequest} active={screen === 'play'} />
+          </ErrorBoundary>
         </div>
       )}
       {opened.has('review') && (
         <div hidden={screen !== 'review'}>
+          <ErrorBoundary where="review">
           <Review
             active={screen === 'review'}
             onTrain={(repertoireId) => {
@@ -124,9 +128,11 @@ export default function App() {
               goTo('learn');
             }}
           />
+          </ErrorBoundary>
         </div>
       )}
       {screen === 'learn' && (
+        <ErrorBoundary where="learn">
         <Learn
           onTrain={(repertoireId) => {
             setTrainRequest({ repertoireId, nonce: Date.now() });
@@ -134,10 +140,23 @@ export default function App() {
           }}
           onDrill={() => openPractice('mistakes')}
         />
+        </ErrorBoundary>
       )}
-      {screen === 'drill' && <Practice view={practiceView} onView={setPracticeView} due={due} />}
-      {accountOpen && !privacyOpen && <Account onClose={closeAccount} />}
-      {privacyOpen && <Privacy onClose={closePrivacy} />}
+      {screen === 'drill' && (
+        <ErrorBoundary where="practice">
+          <Practice view={practiceView} onView={setPracticeView} due={due} />
+        </ErrorBoundary>
+      )}
+      {accountOpen && !privacyOpen && (
+        <ErrorBoundary where="account" onClose={closeAccount}>
+          <Account onClose={closeAccount} />
+        </ErrorBoundary>
+      )}
+      {privacyOpen && (
+        <ErrorBoundary where="privacy" onClose={closePrivacy}>
+          <Privacy onClose={closePrivacy} />
+        </ErrorBoundary>
+      )}
     </div>
   );
 }
