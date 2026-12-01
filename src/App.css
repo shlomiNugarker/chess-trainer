@@ -348,6 +348,9 @@ aside {
    in a window too short even for that, board and panel share the same minimum. The gutter stays
    reserved, so the panel's width does not change when its scrollbar comes and goes. */
 @media (min-width: 901px) {
+  /* a tall window would give the board all the width (up to 820px) and leave the panel beside it ~260px, too narrow
+     for the coach's text and the engine's lines: the board stops growing where the panel would drop under ~360px */
+  .board-wrap { width: min(820px, calc(100% - 384px), calc(max(var(--fit-h, 100dvh), 320px) + var(--bar-w))); }
   aside {
     max-height: max(var(--fit-h, 100dvh), 320px);
     overflow-y: auto;
