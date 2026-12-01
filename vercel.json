@@ -1,5 +1,29 @@
 {
   "buildCommand": "npm run check",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "opening-trainer-app.vercel.app"
+        }
+      ],
+      "destination": "https://chess.shlomi.dev/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "chess-trainer-seven-pink.vercel.app"
+        }
+      ],
+      "destination": "https://chess.shlomi.dev/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/__/auth/:path*",
