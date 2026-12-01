@@ -19,6 +19,7 @@ import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, re
 import { InstallCard } from './InstallCard';
 import { setHidden, useHiddenRepertoires } from './hiddenReps';
 import { OpeningPicker } from './OpeningPicker';
+import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
 import { openedFromLink, shareUrl } from './sharedLine';
 
@@ -34,11 +35,13 @@ type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mist
 type Props = { onTrain: (repertoireId: string) => void; onDrill: () => void };
 
 const dueCount = () => todaysMistakes().length;
+const shortNameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
 export default function Learn({ onTrain, onDrill }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
+  const [pickedForYou, setPickedForYou] = useState(false); // "Not sure? Recommend for me": say what was chosen
   // a hidden repertoire is not studied here: fall back to the first one shown
   const repId = visible.some((r) => r.id === storedRepId) ? storedRepId : visible[0].id;
   const rep = useRepertoire(repId); // includes the branches added from your games
@@ -217,9 +220,10 @@ export default function Learn({ onTrain, onDrill }: Props) {
     return (
       <div className="learn">
         <OpeningPicker
-          onDone={(next) => {
+          onDone={(next, recommended) => {
             setHidden(next);
             setOpeningsChosen(true);
+            setPickedForYou(!!recommended);
             window.scrollTo(0, 0); // the list was long: start the study screen at its top
           }}
         />
@@ -229,6 +233,12 @@ export default function Learn({ onTrain, onDrill }: Props) {
   return (
     <div className="learn">
 
+      {pickedForYou && (
+        <div className="card picked-note" role="status">
+          <p>{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])} as White, ${shortNameOf(BEGINNER[1])} against ${'1.e4'} and ${shortNameOf(BEGINNER[2])} against ${'1.d4'}. You can change it any time from the opening button.`)}</p>
+          <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
+        </div>
+      )}
       {showGuide && (
         <div className="card guide">
           {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}

@@ -573,6 +573,12 @@ const he: Record<string, string> = {
   'The engine answered': 'המנוע ענה',
   'Checking your games against your openings…': 'בודק את המשחקים שלך מול הפתיחות שלך…',
   'Your move. The best one here:': 'תורך. המהלך הטוב ביותר כאן:',
+  'Chosen for you: {0} as White, {1} against {2} and {3} against {4}. You can change it any time from the opening button.': 'נבחרו בשבילך: {0} בלבן, {1} נגד {2} ו{3} נגד {4}. אפשר לשנות את זה בכל רגע מכפתור הפתיחה.',
+  'username': 'שם משתמש',
+  'Lichess sends the games slowly: a long history can take a minute or two. The next visit only loads the new ones.': 'Lichess שולח את המשחקים לאט: היסטוריה ארוכה יכולה לקחת דקה או שתיים. בביקור הבא נטענים רק המשחקים החדשים.',
+  'Not that move — try another one': 'לא המהלך הזה — נסה מהלך אחר',
+  'It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.': 'זה כבר נספר כפספוס, והעמדה נשמרה ב"הטעויות שלי". רמז או הפתרון למטה.',
+  'Another hint': 'עוד רמז',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

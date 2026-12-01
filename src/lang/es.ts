@@ -552,6 +552,12 @@ const es: Record<string, string> = {
   'The engine answered': 'El motor respondió',
   'Checking your games against your openings…': 'Comprobando tus partidas con tus aperturas…',
   'Your move. The best one here:': 'Te toca. La mejor jugada aquí:',
+  'Chosen for you: {0} as White, {1} against {2} and {3} against {4}. You can change it any time from the opening button.': 'Elegidas para ti: {0} con blancas, {1} contra {2} y {3} contra {4}. Puedes cambiarlo cuando quieras desde el botón de apertura.',
+  'username': 'usuario',
+  'Lichess sends the games slowly: a long history can take a minute or two. The next visit only loads the new ones.': 'Lichess envía las partidas despacio: un historial largo puede tardar uno o dos minutos. La próxima vez solo se cargan las nuevas.',
+  'Not that move — try another one': 'No es esa jugada: prueba otra',
+  'It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.': 'Ya cuenta como fallo, y la posición se guardó en "Mis errores". Abajo tienes una pista o la solución.',
+  'Another hint': 'Otra pista',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

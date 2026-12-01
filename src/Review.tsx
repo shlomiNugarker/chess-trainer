@@ -252,7 +252,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
           </div>
           <label>
             {site === 'lichess' ? tr('Your Lichess username') : tr('Your Chess.com username')}
-            <input dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder="username" autoComplete="off" />
+            <input dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder={tr('username')} autoComplete="off" />
           </label>
           <button className="primary" type="submit" disabled={!input.trim() || !!loading}>
             {games && input.trim().toLowerCase() === username.toLowerCase() ? tr('Refresh') : tr('Load games')}
@@ -266,6 +266,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
               : site === 'lichess'
                 ? tr('Connecting to Lichess…')
                 : tr('Connecting to Chess.com…')}
+            {/* Lichess sends the games one by one, slowly (about 20 a second): say so, so it does not look stuck */}
+            {site === 'lichess' && <p className="muted loading-note">{tr('Lichess sends the games slowly: a long history can take a minute or two. The next visit only loads the new ones.')}</p>}
             <Progress value={loading.fraction} />
           </div>
         )}

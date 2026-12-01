@@ -46,8 +46,9 @@ export default function Puzzles() {
   const [ply, setPly] = useState(0); // index of the next move in puzzle.moves
   const [status, setStatus] = useState<Status>('intro');
   const [failed, setFailed] = useState(false); // a mistake or "show solution" — rated as not solved
-  const [wrong, setWrong] = useState<string | null>(null); // the right move's UCI after a wrong try
-  const [hint, setHint] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null); // the right move's UCI after a second wrong try
+  const [missed, setMissed] = useState(0); // wrong tries at this move: the first one gets another chance
+  const [hint, setHint] = useState(0); // 1: the piece to move is marked; 2: and where it goes
   const [usedHint, setUsedHint] = useState(false); // solved after a hint: rated half, like a draw
   const [delta, setDelta] = useState<number | null>(null);
   const [today, setToday] = useState(() => todayCount());
@@ -68,7 +69,8 @@ export default function Puzzles() {
     clearTimers();
     setPuzzle(p ?? null);
     setWrong(null);
-    setHint(false);
+    setMissed(0);
+    setHint(0);
     setUsedHint(false);
     setFailed(false);
     setDelta(null);
@@ -146,7 +148,9 @@ export default function Puzzles() {
     if (!isCorrect(puzzle, ply, fen, uci)) {
       playSound('error');
       const right = puzzle.moves[ply];
-      setWrong(right);
+      // like Lichess: the first wrong try counts as a miss but gives another chance; the second one shows the move
+      setMissed(missed + 1);
+      if (missed >= 1) setWrong(right);
       if (!failed) {
         // the position comes back in "My mistakes"
         saveMistake({ fen, played: san, correct: applyUci(fen, right).san, source: 'puzzle', repertoire: 'puzzle', puzzleId: puzzle.id });
@@ -160,7 +164,8 @@ export default function Puzzles() {
     setFen(after);
     setLastMove(played);
     setWrong(null);
-    setHint(false);
+    setMissed(0);
+    setHint(0);
     const next = ply + 1;
     if (next >= puzzle.moves.length || new Chess(after).isCheckmate()) {
       setPly(next);
@@ -186,9 +191,10 @@ export default function Puzzles() {
   const panelRef = useSidePanel<HTMLElement>();
   useMoveSound(fen);
 
+  /** The first hint marks the piece to move, a second one also where it goes. */
   const showHint = () => {
-    if (!puzzle || status !== 'solving') return;
-    setHint(true);
+    if (!puzzle || status !== 'solving' || hint >= 2) return;
+    setHint(hint + 1);
     setUsedHint(true); // solving it now counts half
   };
 
@@ -200,7 +206,8 @@ export default function Puzzles() {
     fail(puzzle);
     setStatus('shown');
     setWrong(null);
-    setHint(false);
+    setMissed(0);
+    setHint(0);
     let f = fen;
     puzzle.moves.slice(ply).forEach((m, i) => {
       later(() => {
@@ -277,6 +284,7 @@ export default function Puzzles() {
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (lastMove) for (const sq of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) squareStyles[sq] = { backgroundColor: LAST_MOVE };
   if (hint && status === 'solving') squareStyles[puzzle.moves[ply].slice(0, 2)] = { backgroundColor: HINT_SQUARE };
+  if (hint >= 2 && status === 'solving') squareStyles[puzzle.moves[ply].slice(2, 4)] = { backgroundColor: HINT_SQUARE };
   Object.assign(squareStyles, clickStyles);
   const arrows: Arrow[] = wrong ? [uciToArrow(wrong, GREEN_ARROW)] : [];
   const done = status === 'solved' || status === 'shown';
@@ -325,6 +333,12 @@ export default function Puzzles() {
             <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
           </div>
 
+          {!wrong && missed > 0 && status === 'solving' && (
+            <div className="card feedback tone-error">
+              <strong>{tr('Not that move — try another one')}</strong>
+              <p className="muted">{tr('It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.')}</p>
+            </div>
+          )}
           {wrong && status === 'solving' && (
             <div className="card feedback tone-error">
               <strong>{tr('Not that move')}</strong>
@@ -356,8 +370,8 @@ export default function Puzzles() {
               <button className="primary" onClick={() => nextPuzzle()}>{tr('Next puzzle ›')}</button>
             ) : (
               <>
-                <button className="ghost" onClick={showHint} disabled={status !== 'solving' || hint}>
-                  💡 {tr('Hint')}
+                <button className="ghost" onClick={showHint} disabled={status !== 'solving' || hint >= 2 || !!wrong}>
+                  💡 {hint ? tr('Another hint') : tr('Hint')}
                 </button>
                 <button className="ghost" onClick={showSolution} disabled={status === 'intro'}>
                   {tr('Show solution')}

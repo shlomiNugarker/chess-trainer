@@ -420,6 +420,13 @@ aside {
 }
 
 .actions .icon { font-size: 16px; line-height: 1; }
+/* beside the board the panel can be narrow (a short window gives the board the width): a label never breaks in
+   two; three buttons that do not fit side by side go on two rows instead */
+@media (min-width: 601px) {
+  .actions:not(.actions-2) { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+  .actions button, .feedback .buttons button { white-space: nowrap; }
+  .feedback .buttons { flex-wrap: wrap; }
+}
 
 .moves {
   display: grid;
@@ -550,6 +557,9 @@ aside {
 .opening-picker .chips { flex-wrap: wrap; }
 .opening-picker .buttons { display: flex; gap: 8px; margin-top: 4px; }
 .opening-picker .chip { white-space: normal; text-align: start; }
+.picked-note { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-color: rgba(95, 179, 107, 0.4); }
+.picked-note p { flex: 1; margin: 0; font-size: 14px; line-height: 1.5; }
+.loading-note { margin: 6px 0 0; font-size: 12px; }
 .picker-recommend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
 .picker-recommend p { flex: 1 1 220px; font-size: 13px; }
 .recommend-btn { background: var(--surface); border-color: var(--accent); color: var(--text); font-weight: 600; }

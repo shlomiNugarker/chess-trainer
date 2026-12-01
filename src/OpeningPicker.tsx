@@ -9,17 +9,17 @@ const nameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
  * The first visit to Learn: which openings do you play? Only those are shown (the others are hidden, not deleted, and
  * come back from ⚙). "Not sure?" picks three for a beginner; "Show all" keeps every one.
  */
-export function OpeningPicker({ onDone }: { onDone: (hidden: string[]) => void }) {
+export function OpeningPicker({ onDone }: { onDone: (hidden: string[], recommended?: boolean) => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const only = (ids: string[]) => onDone(REPERTOIRES.filter((r) => !ids.includes(r.id)).map((r) => r.id));
+  const only = (ids: string[], recommended = false) => onDone(REPERTOIRES.filter((r) => !ids.includes(r.id)).map((r) => r.id), recommended);
   const [white, vsE4, vsD4] = BEGINNER;
   return (
     <div className="card opening-picker" role="main">
       <strong>{tr('Which openings do you play?')}</strong>
       <p className="muted">{tr('Only these will show. You can change it any time from the opening button.')}</p>
       <div className="picker-recommend">
-        <button className="recommend-btn" onClick={() => only(BEGINNER)}>
+        <button className="recommend-btn" onClick={() => only(BEGINNER, true)}>
           {tr('Not sure? Recommend for me')}
         </button>
         <p className="muted">
