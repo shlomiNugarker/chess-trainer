@@ -1004,6 +1004,8 @@ aside {
 .explore-head .muted { font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .explore-head button { flex: none; }
 .coach-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.explore-next { margin: 0; padding: 6px 10px; border-radius: var(--r-sm); background: rgba(95, 179, 107, 0.14); font-size: 14px; }
+.explore-next b { font-family: var(--mono); }
 .retry-right { color: var(--accent); }
 .review-moves li.variation {
   grid-column: 1 / -1; /* a row of its own under the move it branches from, across the list's columns */

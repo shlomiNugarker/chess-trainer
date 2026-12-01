@@ -314,7 +314,15 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   }
   Object.assign(squareStyles, clickStyles);
   // no arrow while retrying: it would give the answer away
-  const arrows = !explore?.retry && current && !['great', 'best', 'book'].includes(current.cls) && current.bestUci ? [uciToArrow(current.bestUci, GREEN_ARROW)] : [];
+  // in the user's own line, on their turn: the engine's move for the position on the board, at every step,
+  // so they learn how to go on from there (it replaces the arrow of a better move for the move before)
+  const nextBest = explore && !explore.retry && canMove(turn) ? live[fen]?.bestMove : undefined;
+  const next = nextBest && nextBest !== '(none)' ? { uci: nextBest, san: uciToSan(fen, nextBest) } : null;
+  const arrows = next
+    ? [uciToArrow(next.uci, GREEN_ARROW)]
+    : !explore?.retry && current && !['great', 'best', 'book'].includes(current.cls) && current.bestUci
+      ? [uciToArrow(current.bestUci, GREEN_ARROW)]
+      : [];
   // the class mark sits on the top corner of the square the piece moved to
   const badgeMove = answered ? explore!.moves[explore!.at - 2] : lastMove;
   const badgeCls = answered ? mine?.cls : current?.cls;
@@ -465,6 +473,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 </span>
                 <button className="small primary" onClick={() => toGame()}>{tr('Back to the game')}</button>
               </div>
+            )}
+            {next && (
+              <p className="explore-next" data-uci={next.uci}>
+                {tr('Your move. The best one here:')} <b dir="ltr">{ltr(next.san)}</b>
+              </p>
             )}
             {explore?.retry ? (
               retryCard(explore)

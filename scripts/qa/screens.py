@@ -423,6 +423,9 @@ def explore(b):
     mine_san = pg.locator('.review-moves li.variation button.move').nth(0).inner_text().split('.')[-1].strip()
     r.check(mine_san in text(pg, '.coach-line') and 'The engine answered' in coach and pg.locator('.board-badge .cls-icon').count() == 1,
             'explore: on the engine’s answer, the verdict is on the user’s own move (and its mark on the board)', f'{mine_san}: {text(pg, ".coach-line")[:80]}')
+    # on the user's turn in their line: the engine's next move, named in the card (the first of the engine's lines)
+    r.check(wait_until(lambda: pg.locator('.explore-next').count() == 1, 30) and pg.locator('.explore-next').get_attribute('data-uci') == lines().nth(0).get_attribute('data-uci'),
+            'explore: on the user’s turn, the best move to play next is shown', text(pg, '.explore-next'))
     r.check(wait_until(lambda: text(pg, '.coach-score') not in ('', '…'), 30), 'explore: the position of the line has a score', text(pg, '.coach-score'))
     pg.keyboard.press('ArrowLeft'); time.sleep(0.3)
     r.check(pg.locator('.review-moves li.variation button.move').nth(0).get_attribute('class').find('last') >= 0, 'explore: the arrow keys step inside the line')
