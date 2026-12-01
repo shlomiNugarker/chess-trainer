@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { REPERTOIRES, lineText, repName, type Repertoire } from './repertoire';
 import { withCustom } from './customLines';
 import { isMastered, loadMastery, needsRefresh } from './mastery';
@@ -10,8 +10,13 @@ import { useSheetSwipe } from './useSheetSwipe';
 import { GROUPS, pickerOrder, shortName } from './openingGroups';
 
 /** A panel over the page: a sheet from the bottom on a phone, a centered box on a computer. */
-export function Sheet({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+export function Sheet({ title, onClose, children, className = '', page }: { title: string; onClose: () => void; children: ReactNode; className?: string; page?: string }) {
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // another page of the same sheet (the opening list, which openings to show): from its top, not where the last one was
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+  }, [page]);
   useDialog(panel, true, onClose);
   useSheetSwipe(panel, onClose);
   return (
@@ -23,7 +28,7 @@ export function Sheet({ title, onClose, children, className = '' }: { title: str
           <h2>{title}</h2>
           <button className="ghost icon-btn" onClick={onClose} aria-label={tr('Close')}>✕</button>
         </div>
-        <div className="pick-sheet-body">{children}</div>
+        <div ref={body} className="pick-sheet-body">{children}</div>
       </div>
     </>
   );
@@ -55,7 +60,7 @@ export function OpeningSheet(props: {
 
   if (managing)
     return (
-      <Sheet title={tr('Which openings to show')} onClose={onClose}>
+      <Sheet title={tr('Which openings to show')} onClose={onClose} page="manage">
         <p className="muted">
           {tr('A hidden opening doesn’t appear here, in the training opening picker or in My mistakes. Nothing is deleted — you can show it again any time.')}
         </p>
@@ -78,7 +83,7 @@ export function OpeningSheet(props: {
     );
 
   return (
-    <Sheet title={tr('Choose an opening')} onClose={onClose}>
+    <Sheet title={tr('Choose an opening')} onClose={onClose} page="pick">
       {/* first, not after a long list (with every opening shown, ~30 rows): which openings to show, and adding your own */}
       <div className="sheet-foot sheet-actions">
         <button className="ghost manage-chip" onClick={() => setManaging(true)}>
