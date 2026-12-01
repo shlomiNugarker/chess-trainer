@@ -1623,3 +1623,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 
 /* a long press on the board drags a piece: no "save image" callout and no text selection (iOS) */
 .board { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* the smallest phones (320px wide, ~568px tall): the tab names stay on one line, and the board may shrink a little
+   more so its buttons stay above the tab bar */
+@media (max-width: 340px) {
+  .tab-label { font-size: 10px; white-space: nowrap; }
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  .learn .board-wrap { width: min(100%, max(220px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
+  .puzzle-header ~ main .board-wrap { width: min(100%, max(220px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 116px))); }
+}
