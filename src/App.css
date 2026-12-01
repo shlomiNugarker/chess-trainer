@@ -1023,6 +1023,7 @@ aside {
 .coach-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .explore-next { margin: 0; padding: 6px 10px; border-radius: var(--r-sm); background: rgba(95, 179, 107, 0.14); font-size: 14px; }
 .explore-next b { font-family: var(--mono); }
+.coach > .explore-next { flex: none; margin: 0 16px 12px; } /* under the scrolling part: always in sight */
 .retry-right { color: var(--accent); }
 .review-moves li.variation {
   grid-column: 1 / -1; /* a row of its own under the move it branches from, across the list's columns */
@@ -1326,6 +1327,7 @@ aside {
   .actions.actions-2 button { flex-direction: row; min-height: 46px; font-size: 13px; }
   .coach { --coach-h: 172px; padding: 0; }
   .coach-scroll { padding: 12px; }
+  .coach > .explore-next { margin: 0 12px 12px; }
   .coach-body { padding-inline-start: 0; }
 
   /* review */

@@ -549,13 +549,14 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 </div>
               </div>
             )}
-            {/* what to play now comes last: after the verdict on the move just played, and the engine's answer */}
+            </div>
+            {/* what to play now comes last, after the verdict on the move just played and the engine's answer, and
+                outside the part that scrolls: on a desktop the card has a fixed height, and this line must always show */}
             {next && (
               <p className="explore-next" data-uci={next.uci}>
                 {tr('Your move. The best one here:')} <b dir="ltr">{ltr(next.san)}</b>
               </p>
             )}
-            </div>
           </div>
 
           <div className="stepper">
