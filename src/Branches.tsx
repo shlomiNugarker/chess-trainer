@@ -76,8 +76,10 @@ export default function Branches({
       if (!answer.length) throw new Error('no move');
       const moves = [...d.prefix, ...answer];
       addCustomLine(d.repId, moves, d.label);
-      const shown = movesText(moves).split(' ').slice(-answer.length).join(' ');
-      setAdded((x) => [...x, { repId: d.repId, moves: moves.join(' '), answer: shown }]);
+      const shown = movesText(moves).split(' ').slice(-answer.length);
+      // an answer that starts with Black's move gets its number too ("3...d5", not "d5")
+      if (d.prefix.length % 2 === 1) shown[0] = `${(d.prefix.length + 1) / 2}...${shown[0]}`;
+      setAdded((x) => [...x, { repId: d.repId, moves: moves.join(' '), answer: shown.join(' ') }]);
       setVersion((v) => v + 1);
     } catch {
       setFailed(true);
