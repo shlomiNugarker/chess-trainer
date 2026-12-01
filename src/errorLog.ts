@@ -42,9 +42,23 @@ const RELOADED = 'chess-trainer:reloaded-for-update';
  */
 const NOISE = /^(ResizeObserver loop|Script error\.?$)/;
 
+/** Reloads the page, once a minute at most (a second time within it would be a loop, not a new version). */
+function reloadOnce() {
+  try {
+    const last = Number(sessionStorage.getItem(RELOADED)) || 0;
+    if (Date.now() - last < 60_000) return;
+    sessionStorage.setItem(RELOADED, String(Date.now()));
+  } catch {
+    return; // no session storage: nothing would stop a reload loop
+  }
+  location.reload();
+}
+
 /**
  * Errors nothing else caught go to the log. And a page left open while a new version was deployed asks for a file of
- * its old version that is gone: it reloads, once (a second failure within a minute is a real error, not a loop).
+ * its old version, which the server no longer has (404): it reloads, to the new version. A file that did not come for
+ * another reason (offline, a network error) is no reason to reload: the code that asked for it handles the failure
+ * (the error goes on to it either way).
  */
 export function installErrorHandlers() {
   window.addEventListener('error', (e) => {
@@ -53,14 +67,12 @@ export function installErrorHandlers() {
   });
   window.addEventListener('unhandledrejection', (e) => logError('promise', e.reason));
   window.addEventListener('vite:preloadError', (e) => {
-    try {
-      const last = Number(sessionStorage.getItem(RELOADED)) || 0;
-      if (Date.now() - last < 60_000) return; // already reloaded for this: let the error show
-      sessionStorage.setItem(RELOADED, String(Date.now()));
-    } catch {
-      return; // no session storage: nothing would stop a reload loop
-    }
-    e.preventDefault();
-    location.reload();
+    const error = (e as Event & { payload?: unknown }).payload;
+    const url = String(error instanceof Error ? error.message : error ?? '').match(/https?:\/\/[^\s'"]+/)?.[0];
+    if (!url || !navigator.onLine) return;
+    void fetch(url, { method: 'HEAD', cache: 'no-store' }).then(
+      (r) => r.status === 404 && reloadOnce(),
+      () => {},
+    );
   });
 }

@@ -53,8 +53,10 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     } catch {
       throw new ChessComError(tr('Cannot reach Chess.com. Check your internet connection and try again.'));
     }
-    if (res.status === 429 && attempt < 3) {
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1))); // rate limited — back off
+    // rate limited: 429, or a 403 that Chess.com gives now and then in a burst of requests (about 1 in 25 months of
+    // a first load), and that a second try a moment later gets through — back off and ask again
+    if ((res.status === 429 || res.status === 403) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       continue;
     }
     if (res.status === 404) throw noSuchUser();

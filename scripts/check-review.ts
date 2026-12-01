@@ -338,6 +338,16 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(lists, 1);
   globalThis.fetch = counted;
 
+  // Chess.com turning a request away for a moment (a 403, as it does now and then in a burst of months): asked again
+  let refused = 0;
+  globalThis.fetch = (async (url: string) => {
+    if (url.endsWith('/2027/01') && refused++ === 0) return new Response('', { status: 403 });
+    return counted(url);
+  }) as typeof fetch;
+  assert.equal(await load(), 10);
+  assert.equal(refused, 2);
+  globalThis.fetch = counted;
+
   // a month that cannot be fetched falls back to its last copy
   const list = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {
