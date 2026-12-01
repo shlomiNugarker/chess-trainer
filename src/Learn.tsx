@@ -42,6 +42,8 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
   const [pickedForYou, setPickedForYou] = useState(false); // "Not sure? Recommend for me": say what was chosen
+  const pickedText = () =>
+    tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])} as White, ${shortNameOf(BEGINNER[1])} against ${'1.e4'} and ${shortNameOf(BEGINNER[2])} against ${'1.d4'}. You can change it any time from the opening button.`);
   // a hidden repertoire is not studied here: fall back to the first one shown
   const repId = visible.some((r) => r.id === storedRepId) ? storedRepId : visible[0].id;
   const rep = useRepertoire(repId); // includes the branches added from your games
@@ -233,9 +235,11 @@ export default function Learn({ onTrain, onDrill }: Props) {
   return (
     <div className="learn">
 
-      {pickedForYou && (
+      {/* "Not sure? Recommend for me": which openings were chosen. On a first visit inside the guide (one card, so on a
+          phone the board still fits above the tab bar), otherwise a card of its own */}
+      {pickedForYou && !showGuide && (
         <div className="card picked-note" role="status">
-          <p>{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])} as White, ${shortNameOf(BEGINNER[1])} against ${'1.e4'} and ${shortNameOf(BEGINNER[2])} against ${'1.d4'}. You can change it any time from the opening button.`)}</p>
+          <p>{pickedText()}</p>
           <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
         </div>
       )}
@@ -244,8 +248,9 @@ export default function Learn({ onTrain, onDrill }: Props) {
           {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
           <div className="guide-head">
             <strong>{tr('How to learn here')}</strong>
-            <button className="ghost small" onClick={() => setGuideDismissed(true)}>{tr('Got it')}</button>
+            <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); }}>{tr('Got it')}</button>
           </div>
+          {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
           <ol>
             <li><b>{tr('Learn')}</b> — {tr('step through a line move by move and read why each move is played.')}</li>
             <li><b>{tr('Test me')}</b> — {tr('play the line yourself until there are no mistakes (✓).')}</li>

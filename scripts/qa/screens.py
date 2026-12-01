@@ -220,8 +220,8 @@ def solve_puzzle(pg, how='clean'):
         time.sleep(1)
         fb = text(pg, '.card.feedback')
         r.check('try another one' in fb and pg.locator('.card.feedback').count() == 1, '  a first wrong move in a puzzle: another chance, the answer is not shown yet', fb[:80])
+        r.check('try another one' in status(pg), '  and the status line says so (on a phone it is the only place)', status(pg))
         if pg.locator('button:visible:has-text("Try again")').count(): pg.click('button:visible:has-text("Try again")')
-        wait_until(lambda: 'Find the best move' in status(pg), 10)
     for i, u in enumerate(p['moves']):
         if i % 2: continue  # the opponent's replies
         before = board()
@@ -676,8 +676,9 @@ def touch(b):
                     f'first visit, {locale}, {w}px: "recommend for me" near the top, every chip readable', str(pg.evaluate(CHIPS_JS)))
             r.shot(pg, f'recommend-{locale}-{w}')
             rec.click(); time.sleep(0.5); pg.wait_for_selector('.opening-btn')
-            r.check(pg.locator('.picked-note').count() == 1 and len(text(pg, '.picked-note')) > 40, f'first visit, {locale}, {w}px: says which openings were chosen', text(pg, '.picked-note')[:90])
-            pg.click('.picked-note button')
+            # inside the guide on a first visit (one card): on a phone the board's step buttons stay above the tab bar
+            r.check(pg.locator('.guide .guide-picked').count() == 1 and len(text(pg, '.guide-picked')) > 40 and not pg.evaluate(UNDER_TABS),
+                    f'first visit, {locale}, {w}px: says which openings were chosen, and nothing to tap is under the tab bar', text(pg, '.guide-picked')[:90])
             close_sheet(pg); pg.click('.opening-btn')
             reps = pg.eval_on_selector_all('.pick-sheet .sheet-row[data-rep]', 'e => e.map(x => x.dataset.rep)')
             current = pg.get_attribute('.pick-sheet .sheet-row.active', 'data-rep'); close_sheet(pg)

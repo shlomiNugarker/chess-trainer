@@ -579,6 +579,8 @@ const he: Record<string, string> = {
   'Not that move — try another one': 'לא המהלך הזה — נסה מהלך אחר',
   'It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.': 'זה כבר נספר כפספוס, והעמדה נשמרה ב"הטעויות שלי". רמז או הפתרון למטה.',
   'Another hint': 'עוד רמז',
+  'Chosen for you: {0}, {1} and {2}.': 'נבחרו בשבילך: {0}, {1} ו{2}.',
+  'Not that move — the right one: {0}': 'לא המהלך הזה — הנכון: {0}',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

@@ -560,6 +560,9 @@ aside {
 .picked-note { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-color: rgba(95, 179, 107, 0.4); }
 .picked-note p { flex: 1; margin: 0; font-size: 14px; line-height: 1.5; }
 .loading-note { margin: 6px 0 0; font-size: 12px; }
+.guide-picked { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--accent); }
+/* with that sentence the guide is one line taller: its list a little tighter, so on a phone the board still fits */
+.guide:has(.guide-picked) ol { line-height: 1.35; }
 .picker-recommend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
 .picker-recommend p { flex: 1 1 220px; font-size: 13px; }
 .recommend-btn { background: var(--surface); border-color: var(--accent); color: var(--text); font-weight: 600; }
@@ -1529,6 +1532,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* the room below the board's top (--fit-h, from useFitBoard, so a card above it such as the first-visit guide counts)
      minus the tab bar, the step buttons and the start of the explanation: nothing to tap ends up under the tab bar */
   .learn .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
+  /* a puzzle: its status line and the hint / solution / skip buttons under the board stay above the tab bar */
+  .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
+  .puzzle-header ~ main .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 116px))); }
   .game-review .board-wrap { width: min(100%, max(292px, calc(100svh - 334px - env(safe-area-inset-bottom)))); }
   /* the review fills the screen above the tab bar and the page itself never scrolls: the header, the board and
      the step buttons stay put, and everything below them (coach, engine lines, summary, moves) scrolls inside */

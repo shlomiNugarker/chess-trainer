@@ -558,6 +558,8 @@ const es: Record<string, string> = {
   'Not that move — try another one': 'No es esa jugada: prueba otra',
   'It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.': 'Ya cuenta como fallo, y la posición se guardó en "Mis errores". Abajo tienes una pista o la solución.',
   'Another hint': 'Otra pista',
+  'Chosen for you: {0}, {1} and {2}.': 'Elegidas para ti: {0}, {1} y {2}.',
+  'Not that move — the right one: {0}': 'No es esa jugada: la correcta es {0}',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx
