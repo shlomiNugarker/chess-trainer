@@ -17,7 +17,7 @@ import {
 import { hiddenIds, visibleOf } from './hiddenReps';
 import { saveMistake } from './mistakes';
 import { DAILY_GOAL, dayStreak, recordPuzzleDay, todayCount, daysLabel } from './daily';
-import { useStored } from './storage';
+import { readSession, useStored, writeSession } from './storage';
 import { msg, tr } from './i18n';
 import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
@@ -93,7 +93,9 @@ export default function Puzzles() {
         if (!alive) return;
         setAll(list);
         const s = loadStats();
-        start(pickNext(list, mode, s.rating, s.seen, myOpenings()));
+        // after a reload, the puzzle that was on the board (not yet finished) again, from its start
+        const kept = readSession<string | null>('puzzle', null);
+        start(list.find((p) => p.id === kept) ?? pickNext(list, mode, s.rating, s.seen, myOpenings()));
       })
       .catch(() => alive && setLoadError(true));
     return () => {
@@ -102,6 +104,11 @@ export default function Puzzles() {
     // first load only; changing the mode picks a new puzzle through changeMode
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // the puzzle on the board until it is finished, for a reload
+  useEffect(() => {
+    if (puzzle) writeSession('puzzle', status === 'solved' || status === 'shown' ? null : puzzle.id);
+  }, [puzzle, status]);
 
   const rate = (p: Puzzle, score: number) => {
     const r = recordResult(p, score);

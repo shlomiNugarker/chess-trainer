@@ -23,8 +23,13 @@ const same = (a: Nav, b: Nav) =>
   a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy;
 
 const stored = readStored<Screen>('screen', 'learn'); // first visit starts at Learn; then the last tab
-let shown: Nav = { screen: SCREENS.includes(stored) ? stored : 'learn', review: null, account: false, sheet: false, privacy: false };
-let entry: Entry = { nav: shown, prev: null }; // the current history entry
+// after a reload the browser gives back this tab's history entry: the same tab, game review or panel (and Back
+// still goes to the one before); the settings sheet starts closed
+const kept = isEntry(history.state) ? (history.state as Entry) : null;
+let shown: Nav = kept
+  ? { ...kept.nav, sheet: false }
+  : { screen: SCREENS.includes(stored) ? stored : 'learn', review: null, account: false, sheet: false, privacy: false };
+let entry: Entry = { nav: shown, prev: kept?.prev ?? null }; // the current history entry
 let backing = false; // history.back() was called and has not arrived yet
 const listeners = new Set<() => void>();
 

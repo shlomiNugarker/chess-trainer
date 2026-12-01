@@ -17,7 +17,7 @@ import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { useScrollToMove } from './useScrollToMove';
 import { useClickToMove } from './useClickToMove';
-import { useStored } from './storage';
+import { readSession, useStored, writeSession } from './storage';
 import { engineMove, moveOf, useLiveAnalysis, type Explore } from './useExplore';
 import { dialogOpen } from './useDialog';
 import { formatDate, msg, tr, trKey, useLang } from './i18n';
@@ -109,7 +109,12 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     const n = parsed?.fens.length;
     return n && loadReview(game.url)?.length !== n ? { done: 0, total: n } : null;
   });
-  const [ply, setPly] = useState(0); // moves shown on the board (0 = the start)
+  // moves shown on the board (0 = the start); after a reload, the move this game was at
+  const [ply, setPly] = useState(() => {
+    const kept = readSession<{ url: string; ply: number } | null>('review-ply', null);
+    return kept?.url === game.url ? Math.max(0, Math.min(kept.ply, parsed?.moves.length ?? 0)) : 0;
+  });
+  useEffect(() => writeSession('review-ply', { url: game.url, ply }), [game.url, ply]);
   const [saved, setSaved] = useState<Set<number>>(() => new Set()); // plies sent to "My mistakes"
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();

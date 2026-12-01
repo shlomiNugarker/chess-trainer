@@ -17,7 +17,7 @@ import {
   type GameAnalysis, type GamePhase, type MonthPoint, type OpeningRow, type Score, type Tip,
 } from './reviewStats';
 import { ltr } from './chessUtils';
-import { useStored } from './storage';
+import { readSession, useStored, writeSession } from './storage';
 import { formatDate, locale, msg, tr, useLang } from './i18n';
 
 const pct = (n: number) => ltr(`${Math.round(n)}%`);
@@ -54,7 +54,13 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     window.scrollTo({ top: listScroll.current });
     listScroll.current = 0;
   }, [reviewUrl]);
-  const reviewing = useMemo(() => games?.find((g) => g.url === reviewUrl) ?? null, [games, reviewUrl]); // one game, move by move
+  // one game, move by move: from the list, or after a reload the one kept for this tab (open at once, before the
+  // games are downloaded again)
+  const reviewing = useMemo(() => {
+    if (!reviewUrl) return null;
+    const kept = readSession<GameSummary | null>('review-game', null);
+    return games?.find((g) => g.url === reviewUrl) ?? (kept?.url === reviewUrl ? kept : null);
+  }, [games, reviewUrl]);
 
   const [deepCount, setDeepCount] = useStored('deep-count', 10);
   const [deep, setDeep] = useState<GameAnalysis[] | null>(null);
@@ -68,7 +74,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
 
   useEffect(() => () => deepRun.current?.engine.terminate(), []);
 
-  const load = async (name: string, from: Site = site) => {
+  /** Loads a user's games; `keepReview`: the game open after a reload stays open (the automatic load). */
+  const load = async (name: string, from: Site = site, keepReview = false) => {
     const user = name.trim();
     if (!user) return;
     download.current.abort();
@@ -78,7 +85,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     setError('');
     setGames(null);
     setDeep(null);
-    go({ review: null });
+    if (!keepReview) go({ review: null });
     setLoading({ fraction: 0, count: 0 });
     try {
       const fetchFrom = from === 'lichess' ? fetchLichessGames : fetchGames;
@@ -104,9 +111,13 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   useEffect(() => {
     if (!active || autoLoaded.current || !username) return;
     autoLoaded.current = true;
-    void load(username);
+    void load(username, site, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, username]);
+  // a game kept from before a reload that is nowhere (another tab's, or storage cleared): back to the list
+  useEffect(() => {
+    if (reviewUrl && !reviewing && !loading && (games || !username)) go({ review: null });
+  }, [reviewUrl, reviewing, loading, games, username]);
 
   /** The other site: its own username, and its games are loaded when it has one. */
   const switchSite = (next: Site) => {
@@ -202,6 +213,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const openReview = (g: GameSummary) => {
     stopDeep(); // one engine at a time — both would compete for the CPU (the games done so far are kept)
     listScroll.current = window.scrollY;
+    writeSession('review-game', g);
     go({ review: g.url });
     window.scrollTo({ top: 0 });
   };

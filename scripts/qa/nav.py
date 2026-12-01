@@ -1,7 +1,7 @@
 """QA: the Back button, a game that survives a reload, the daily goal, the keyboard in dialogs, and the engine
 when it is slow or cannot load (English, ~3 min).
 
-    python scripts/qa/nav.py [--url URL] [--only back,reload,ends,computer,drag,history,goal,keys,engine]
+    python scripts/qa/nav.py [--url URL] [--only back,keep,reload,ends,computer,drag,history,goal,keys,engine]
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -23,6 +23,10 @@ def back(): pg.go_back(); wait(500)
 def moves(): return [x for x in pg.locator('.trainer .moves .move').all_inner_texts() if x]
 def turn(): pg.wait_for_function("document.querySelector('.trainer .status-text').innerText === 'Your move'", timeout=20000); wait(600)
 def reload(): pg.reload(); pg.wait_for_selector('.trainer')
+def fresh():  # a new visit (a reload keeps the tab it was on), on Play with the saved game
+    pg.goto(a.url); pg.wait_for_selector('.tabs')
+    if not pg.locator('.trainer').is_visible(): pg.click('[data-tab=play]')
+    pg.wait_for_selector('.trainer')
 
 
 def mine(u):
@@ -71,10 +75,38 @@ with sync_playwright() as p:
         pg.locator('.game-review-head button').click(); wait(500)
         r.check(pg.locator('.recent-game').count() > 0, 'the review has its own way back')
         pg.locator('.recent-game').nth(1).click(); pg.wait_for_selector('.game-review')
+        for _ in range(5): pg.locator('.game-review .stepper button.primary').click(); wait(150)
+        at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
+        before = at()
         pg.reload(); pg.wait_for_selector('.tabs'); wait(800)
-        r.check(cur() == 'My games' and pg.locator('.game-review').count() == 0, 'reload in a review: the tab stays', cur())
+        r.check(cur() == 'My games' and pg.locator('.game-review').count() == 1 and at() == before, 'reload in a review: the same game, on the same move', f'move {before} -> {at()}')
+        back()
+        try: pg.wait_for_selector('.review .recent-game', state='visible', timeout=120000)  # the games load again after a reload
+        except Exception: pass
+        r.check(pg.locator('.game-review').count() == 0 and pg.locator('.review .recent-game:visible').count() > 0, 'Back after a reload leaves the review to the list', cur())
         back()
         r.check(pg.locator('.tabs').count() == 1, 'Back after a reload stays in the app', cur())
+
+    if not a.only or 'keep' in a.only:
+        # a reload keeps the place inside a screen: the move in a Learn line, the puzzle, the account panel
+        tab(1); wait(500)
+        if pg.locator('.opening-picker button.ghost').count(): pg.locator('.opening-picker button.ghost').click(); wait(300)
+        for _ in range(5): pg.locator('.learn .stepper button.primary').click(); wait(120)
+        last = lambda: pg.locator('.learn .move.last').all_inner_texts()
+        before = last(); pg.reload(); pg.wait_for_selector('.tabs'); wait(800)
+        r.check(cur() == 'Learn' and before and last() == before, 'reload in Learn: the same move of the line', f'{before} -> {last()}')
+        tab(3); pg.locator('.segmented button:has-text("Puzzles")').click(); wait(2500)
+        board = lambda: pg.evaluate("[...document.querySelectorAll('.puzzle-header ~ main [data-square]')].map(s => s.querySelector('[data-piece]')?.dataset.piece ?? '').join()")
+        before = board(); pg.reload(); pg.wait_for_selector('.tabs'); wait(2500)
+        r.check(cur() == 'Practice' and before.count(',') > 10 and board() == before, 'reload in a puzzle: the same puzzle')
+        pg.locator('.account-tab').click(); wait(500)
+        pg.reload(); pg.wait_for_selector('.tabs'); wait(800)
+        r.check(pg.locator('.account-panel, [role=dialog]').count() >= 1 and cur() == 'Practice', 'reload with the account panel open: still open, on the same tab')
+        pg.keyboard.press('Escape'); wait(300)
+        c2 = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}); p2 = c2.new_page()
+        p2.goto(a.url); p2.wait_for_selector('.tabs'); wait(800)
+        r.check(p2.locator('.learn .move.last').count() == 0, 'a new visit starts the line from its start')
+        c2.close()
 
     if not a.only or 'reload' in a.only:
         tab(0); wait(1500)
@@ -119,7 +151,7 @@ with sync_playwright() as p:
             # as if the app was closed in this game
             pg.evaluate('g => { localStorage.setItem("chess-trainer:screen", JSON.stringify("play")); localStorage.setItem("chess-trainer:game", g); }',
                         json.dumps({'mode': 'play', 'repertoire': 'italian', 'color': c['color'], 'phase': 'free', 'moves': c['moves'].split(), 'at': pg.evaluate('Date.now()')}))
-            reload(); turn()
+            fresh(); turn()
             n = len(moves())
             pg.click(f'.trainer [data-square="{c["play"][0]}"]'); wait(250); pg.click(f'.trainer [data-square="{c["play"][1]}"]'); wait(700)
             r.check(len(moves()) > n and moves()[n] == c['san'], f'{name}: {c["san"]} is played', str(moves()[n:]))
@@ -156,7 +188,7 @@ with sync_playwright() as p:
             n = len(c['moves'].split())
             pg.evaluate('g => { localStorage.setItem("chess-trainer:screen", JSON.stringify("play")); localStorage.setItem("chess-trainer:skill", "20"); localStorage.setItem("chess-trainer:game", g); }',
                         json.dumps({'mode': 'play', 'repertoire': 'italian', 'color': c['color'], 'phase': 'free', 'moves': c['moves'].split(), 'at': pg.evaluate('Date.now()')}))
-            reload()
+            fresh()
             for _ in range(80):
                 if len(moves()) > n: break
                 wait(250)
@@ -212,7 +244,7 @@ with sync_playwright() as p:
             for name, c in cases.items():
                 pg.evaluate('g => { localStorage.setItem("chess-trainer:screen", JSON.stringify("play")); localStorage.setItem("chess-trainer:game", g); }',
                             json.dumps({'mode': 'play', 'repertoire': 'italian', 'color': c['color'], 'phase': 'free', 'moves': c['moves'].split(), 'at': pg.evaluate('Date.now()')}))
-                reload(); turn()
+                fresh(); turn()
                 n, (p1, p2), pawn = len(moves()), c['play'], c['color'] + 'P'
                 # a page that can scroll both ways, or "it does not scroll" would say nothing; the fonts are here, and the
                 # browser does not move the page by itself when something above changes its height (scroll anchoring)
@@ -248,7 +280,7 @@ with sync_playwright() as p:
             pg.goto(a.url); pg.wait_for_selector('.tabs')
             pg.evaluate('g => { localStorage.setItem("chess-trainer:screen", JSON.stringify("play")); localStorage.setItem("chess-trainer:game", g); }',
                         json.dumps({'mode': 'play', 'repertoire': 'italian', 'color': 'w', 'phase': 'free', 'moves': GAME, 'at': pg.evaluate('Date.now()')}))
-            reload(); turn()
+            fresh(); turn()
             board = lambda: pg.evaluate("[...document.querySelectorAll('.trainer [data-square] [data-piece]')].map(e => e.closest('[data-square]').dataset.square + e.dataset.piece).sort().join()")
             live = board()
             press = (lambda k: pg.keyboard.press(k)) if how == 'desktop' else None
@@ -309,8 +341,8 @@ with sync_playwright() as p:
                 r.check(pg.inner_text('.learn-move-head') == at, f'{name}: arrow keys do not step the line behind it')
             pg.keyboard.press('Escape'); wait(500)
             r.check(not pg.locator('[aria-modal=true]').count() and pg.evaluate('s => document.activeElement === document.querySelector(s)', opener), f'{name}: Escape closes it and the focus is back')
-        tab(1); pg.keyboard.press('ArrowRight'); wait(300)
-        r.check('1.' in pg.inner_text('.learn-move-head'), 'arrow keys step the line when nothing is open', pg.inner_text('.learn-move-head')[:20])
+        tab(1); wait(300); head = pg.inner_text('.learn-move-head'); pg.keyboard.press('ArrowRight'); wait(300)
+        r.check(pg.inner_text('.learn-move-head') != head, 'arrow keys step the line when nothing is open', f"{head[:20]} -> {pg.inner_text('.learn-move-head')[:20]}")
         roles = pg.evaluate("[...document.querySelectorAll('[role=tablist]')].map(l => [...l.children].every(c => c.getAttribute('role') === 'tab'))")
         pg.click('.opening-btn')
         r.check(all(roles) and pg.locator('.pick-sheet .sheet-row[aria-current=true]').count() == 1, 'every tab list holds only tabs; the opening list marks the one studied', str(roles))

@@ -14,7 +14,7 @@ import { dayStreak, daysPlayed, daysLabel } from './daily';
 import { useScrollToMove } from './useScrollToMove';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
-import { useStored } from './storage';
+import { readSession, useStored, writeSession } from './storage';
 import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, recordRun } from './mastery';
 import { InstallCard } from './InstallCard';
 import { setHidden, useHiddenRepertoires } from './hiddenReps';
@@ -46,8 +46,13 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const lineIdx = storedLine < rep.lines.length ? storedLine : 0;
   const line = rep.lines[lineIdx];
   const moves = useMemo(() => lineMoves(line.moves), [line]);
-  const [ply, setPly] = useState(0); // moves played on the board
+  // moves played on the board; after a reload, where this line was (a test in progress starts again)
+  const [ply, setPly] = useState(() => {
+    const kept = readSession<{ rep: string; line: string; ply: number } | null>('learn-ply', null);
+    return kept?.rep === rep.id && kept.line === line.id ? Math.max(0, Math.min(kept.ply, moves.length)) : 0;
+  });
   const [quiz, setQuiz] = useState<QuizState | null>(null);
+  useEffect(() => writeSession('learn-ply', { rep: rep.id, line: line.id, ply: quiz ? 0 : ply }), [rep.id, line.id, ply, quiz]);
   const done = !!quiz && ply >= moves.length; // finished the line in test mode
   const [masteryVersion, setMasteryVersion] = useState(0); // bump to re-read the store
   // eslint-disable-next-line react-hooks/exhaustive-deps
