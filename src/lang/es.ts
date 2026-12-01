@@ -567,6 +567,11 @@ const es: Record<string, string> = {
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'No se pudo conectar con Chess.com ahora: estas son las partidas guardadas en este dispositivo. Actualiza más tarde para ver las nuevas.',
   'Updated {0}': 'Actualizado {0}',
   'just now': 'ahora',
+  'Line finished! 1 mistake': '¡Línea terminada! 1 error',
+  'You have 1 position saved. Next review: {0}.': 'Tienes 1 posición guardada. Próximo repaso: {0}.',
+  '1 position is saved in an opening you have hidden. It comes back when you show the opening in Learn.': 'Hay 1 posición guardada en una apertura que ocultaste. Vuelve cuando muestres la apertura en Aprender.',
+  '1 hidden': '1 oculta',
+  'Analyze 1 new game': 'Analizar 1 partida nueva',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

@@ -413,7 +413,9 @@ export default function Learn({ onTrain, onDrill }: Props) {
               <span className="status-text">
                 {done
                   ? quiz.mistakes
-                    ? tr(msg`Line finished! ${quiz.mistakes} mistakes`)
+                    ? quiz.mistakes === 1
+                      ? tr('Line finished! 1 mistake')
+                      : tr(msg`Line finished! ${quiz.mistakes} mistakes`)
                     : tr('Line finished! No mistakes ✓')
                   : quiz.wrong
                     ? tr('Not the move of the line')

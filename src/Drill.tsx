@@ -161,12 +161,16 @@ export default function Drill() {
         )}
         {waiting === 0 && (all.length > 0 || !inHidden) && <p className="muted">
           {all.length
-            ? tr(msg`You have ${all.length} positions saved. Next review: ${formatDate(nextDue!)}.`)
+            ? all.length === 1
+              ? tr(msg`You have 1 position saved. Next review: ${formatDate(nextDue!)}.`)
+              : tr(msg`You have ${all.length} positions saved. Next review: ${formatDate(nextDue!)}.`)
             : tr('No saved mistakes yet. Train an opening or run an engine analysis in My games — every mistake ends up here.')}
         </p>}
         {inHidden > 0 && (
           <p className="muted">
-            {tr(msg`${inHidden} positions are saved in openings you have hidden. They come back when you show the opening in Learn.`)}
+            {inHidden === 1
+              ? tr('1 position is saved in an opening you have hidden. It comes back when you show the opening in Learn.')
+              : tr(msg`${inHidden} positions are saved in openings you have hidden. They come back when you show the opening in Learn.`)}
           </p>
         )}
       </div>

@@ -82,7 +82,7 @@ export function OpeningSheet(props: {
       {/* first, not after a long list (with every opening shown, ~30 rows): which openings to show, and adding your own */}
       <div className="sheet-foot sheet-actions">
         <button className="ghost manage-chip" onClick={() => setManaging(true)}>
-          ⚙ {tr('Choose which openings to show')}{hidden.length ? ` (${tr(msg`${hidden.length} hidden`)})` : ''}
+          ⚙ {tr('Choose which openings to show')}{hidden.length ? ` (${hidden.length === 1 ? tr('1 hidden') : tr(msg`${hidden.length} hidden`)})` : ''}
         </button>
         <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your opening (PGN)')}</button>
       </div>

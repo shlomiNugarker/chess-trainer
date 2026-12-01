@@ -588,6 +588,11 @@ const he: Record<string, string> = {
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'לא הצלחנו להגיע ל-Chess.com כרגע: אלה המשחקים שנשמרו במכשיר הזה. רענן מאוחר יותר בשביל החדשים.',
   'Updated {0}': 'עודכן {0}',
   'just now': 'עכשיו',
+  'Line finished! 1 mistake': 'סיימת את הקו! טעות אחת',
+  'You have 1 position saved. Next review: {0}.': 'יש לך עמדה אחת במאגר. החזרה הבאה: {0}.',
+  '1 position is saved in an opening you have hidden. It comes back when you show the opening in Learn.': 'עמדה אחת שמורה בפתיחה שהסתרת. היא תחזור כשתציג את הפתיחה ב"למד".',
+  '1 hidden': 'אחת מוסתרת',
+  'Analyze 1 new game': 'נתח משחק חדש אחד',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

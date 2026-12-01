@@ -437,7 +437,9 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
                       ? tr('All analyzed ✓')
                       : pending === Math.min(deepCount, filtered.length)
                         ? tr('Analyze')
-                        : tr(msg`Analyze ${pending} new games`)}
+                        : pending === 1
+                          ? tr('Analyze 1 new game')
+                          : tr(msg`Analyze ${pending} new games`)}
                   </button>
                 )}
               </div>
