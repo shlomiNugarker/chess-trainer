@@ -7,6 +7,7 @@ import { pickerOrder } from './openingGroups';
 import { REPERTOIRES, buildBook, lineInfo, moveLabel, noteForNext, posKey, repName } from './repertoire';
 import { useHiddenRepertoires, visibleOf } from './hiddenReps';
 import { useRepertoire, withCustom } from './customLines';
+import { revealAboveTabs } from './revealAboveTabs';
 import { practiceMistakes, saveMistake, useMistakeCount } from './mistakes';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, judge, ltr, pvToSan, sanToUci, uciToArrow, uciToSan } from './chessUtils';
 import { useStored } from './storage';
@@ -118,6 +119,11 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const [status, setStatus] = useState<Status>('user');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [notice, setNotice] = useState<string>('');
+  // the game's end on a phone: its result card comes in under the board, at the tab bar; bring it up
+  const noticeCard = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (active && status === 'over') return revealAboveTabs(() => noticeCard.current);
+  }, [active, status]);
   const [hint, setHint] = useState<Arrow | null>(null);
   // looking at an earlier position of the game (the number of moves played up to it); null: the game as it is.
   // Only the board shows it: the game, the engines and the saved game go on as they are.
@@ -784,7 +790,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
           )}
 
           {notice && !feedback && (
-            <div className={`card notice${undoable ? ' tone-warn' : ''}`}>
+            <div ref={noticeCard} className={`card notice${undoable ? ' tone-warn' : ''}`}>
               <p>{notice}</p>
               {undoable && (
                 <div className="buttons">
