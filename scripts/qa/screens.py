@@ -1056,6 +1056,14 @@ def swipe(b):
         x, y = center(pg, f'{sel} .sheet-handle')
         drag(cdp, x, y, 0, 30)
         still = pg.locator(sel).count() == 1 and pg.evaluate(f"getComputedStyle(document.querySelector('{sel}')).transform") in ('none', 'matrix(1, 0, 0, 1, 0, 0)')
+        # down and back up, then let go: it stays, without playing its opening animation again (it was open)
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+        for dy in (20, 60, 100, 60, 20, 0):
+            time.sleep(0.03); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y + dy}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); time.sleep(0.05)
+        replay = pg.evaluate(f"document.querySelector('{sel}').getAnimations().filter(a => a.animationName === 'sheet-up').length")
+        time.sleep(0.4)
+        r.check(pg.locator(sel).count() == 1 and replay == 0, f'swipe: {name}: dragged down and back, it stays open and does not open again', str(replay))
         drag(cdp, x, y, 0, 260)
         r.check(still and pg.locator(sel).count() == 0, f'swipe: {name}: a short drag springs back, a swipe down closes it')
     # privacy, from the account panel

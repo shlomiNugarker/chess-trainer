@@ -77,6 +77,9 @@ export function useSheetSwipe(ref: RefObject<HTMLElement | null>, onClose: () =>
         }
         dragging = true;
         el.classList.add('sheet-dragging');
+        // the sheet is already open: its entry animation must not play again when the drag ends (dropping the
+        // class above would restart it, and the sheet would seem to open once more)
+        el.style.animation = 'none';
       }
       e.preventDefault(); // the page and the list stay still while the sheet moves
       dy = Math.max(0, down);
@@ -126,6 +129,7 @@ export function useSheetSwipe(ref: RefObject<HTMLElement | null>, onClose: () =>
       el.removeEventListener('touchend', onEnd);
       el.removeEventListener('touchcancel', onEnd);
       reset(false);
+      el.style.animation = ''; // closed: a sheet that stays in the page (Play's settings) opens with its animation next time
     };
   }, [ref, enabled]);
 }
