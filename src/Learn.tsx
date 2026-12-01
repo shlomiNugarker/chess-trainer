@@ -191,6 +191,12 @@ export default function Learn({ onTrain, onDrill }: Props) {
   useEffect(() => {
     if (done) return revealAboveTabs(() => doneCard.current);
   }, [done]);
+  // a wrong move in a test locks the board until "Try again": on a phone that button must not sit under the tab bar
+  const wrongCard = useRef<HTMLDivElement>(null);
+  const isWrong = !!quiz?.wrong;
+  useEffect(() => {
+    if (isWrong) return revealAboveTabs(() => wrongCard.current);
+  }, [isWrong]);
 
   const startQuiz = () => {
     setPly(0);
@@ -435,7 +441,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
           )}
 
           {quiz?.wrong && (
-            <div className="card feedback tone-error">
+            <div ref={wrongCard} className="card feedback tone-error">
               <strong>{tr('You played')} {ltr(quiz.wrong.san)}</strong>
               <p>
                 {tr(msg`The line plays ${next ? next.san : ''} here. The green arrow shows it. The position was saved for review.`)}

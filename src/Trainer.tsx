@@ -744,7 +744,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
               <button className="small viewing" onClick={toGame}>
                 {shownPly ? tr(msg`Viewing ${moveLabel(shownPly - 1, history[shownPly - 1].san)}`) : tr('Viewing the start')} · {tr('Back to the game')}
               </button>
-            ) : (
+            ) : status === 'paused' ? null : ( // stopped to correct: the card says what happened ("You left the line"), not "In the line"
             <span className="pill">
               {mode === 'play'
                 ? `${tr('Regular game')} · ${userColor === 'w' ? tr('White') : tr('Black')}`
