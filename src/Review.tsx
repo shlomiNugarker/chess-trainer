@@ -17,13 +17,24 @@ import {
   type GameAnalysis, type GamePhase, type MonthPoint, type OpeningRow, type Score, type Tip,
 } from './reviewStats';
 import { ltr } from './chessUtils';
-import { readSession, useStored, writeSession } from './storage';
+import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
 import { formatDate, locale, msg, tr, useLang } from './i18n';
 
 const pct = (n: number) => ltr(`${Math.round(n)}%`);
 type Site = 'chesscom' | 'lichess';
 const SITE_NAMES: Record<Site, string> = { chesscom: 'Chess.com', lichess: 'Lichess' };
 const date = formatDate;
+/** Games fetched this long ago are not asked for again when My games opens (the Refresh button always asks). */
+const FRESH_MS = 10 * 60_000;
+/** "3 minutes ago", "2 hours ago", in the app's language; "just now" under a minute. */
+function updatedAgo(at: number): string {
+  const minutes = Math.floor((Date.now() - at) / 60_000);
+  if (minutes < 1) return tr('just now');
+  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'always' });
+  if (minutes < 60) return rtf.format(-minutes, 'minute');
+  if (minutes < 48 * 60) return rtf.format(-Math.floor(minutes / 60), 'hour');
+  return rtf.format(-Math.floor(minutes / 1440), 'day');
+}
 const kindLabel = (k: 'blunder' | 'mistake' | 'inaccuracy') =>
   ({ blunder: tr('Blunders'), mistake: tr('Mistakes'), inaccuracy: tr('Inaccuracies') })[k];
 
@@ -45,6 +56,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const [loading, setLoading] = useState<{ fraction: number; count: number } | null>(null);
   const [partial, setPartial] = useState(false);
   const [stale, setStale] = useState(false); // the site could not be reached: the games kept on this device
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null); // when the site was last asked for these games
   const [error, setError] = useState('');
   const [timeClass, setTimeClass] = useState<TimeClass | 'all'>('all');
   const download = useRef(new AbortController());
@@ -75,10 +87,16 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
 
   useEffect(() => () => deepRun.current?.engine.terminate(), []);
 
-  /** Loads a user's games; `keepReview`: the game open after a reload stays open (the automatic load). */
-  const load = async (name: string, from: Site = site, keepReview = false) => {
+  /**
+   * Loads a user's games; `keepReview`: the game open after a reload stays open (the automatic load). `force`: ask the
+   * site even if it was asked a few minutes ago (the Load / Refresh button); the automatic loads use what is kept then.
+   */
+  const load = async (name: string, from: Site = site, keepReview = false, force = true) => {
     const user = name.trim();
     if (!user) return;
+    const key = `${from}:${user.toLowerCase()}`;
+    const stamps = readStored<Record<string, number>>('games-fetched', {});
+    const cacheOnly = !force && Date.now() - (stamps[key] ?? 0) < FRESH_MS;
     download.current.abort();
     const token = new AbortController();
     download.current = token;
@@ -90,8 +108,11 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     setLoading({ fraction: 0, count: 0 });
     try {
       const fetchFrom = from === 'lichess' ? fetchLichessGames : fetchGames;
-      const { games: all, partial, stale } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal);
+      const { games: all, partial, stale, cached } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal, { cacheOnly });
       if (token.signal.aborted) return;
+      // when the site was last asked (a load that could not reach it keeps the earlier time, and says so instead)
+      if (!cached && !stale) writeStored('games-fetched', { ...stamps, [key]: Date.now() });
+      setFetchedAt(cached ? stamps[key] : stale ? null : Date.now());
       (from === 'lichess' ? setLichessUser : setChesscomUser)(user);
       setGames(all);
       setPartial(partial);
@@ -113,7 +134,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   useEffect(() => {
     if (!active || autoLoaded.current || !username) return;
     autoLoaded.current = true;
-    void load(username, site, true);
+    void load(username, site, true, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, username]);
   // a game kept from before a reload that is nowhere (another tab's, or storage cleared): back to the list
@@ -134,7 +155,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     const name = next === 'lichess' ? lichessUser : chesscomUser;
     setInput(name);
     autoLoaded.current = true;
-    if (name) void load(name, next);
+    if (name) void load(name, next, false, false);
   };
 
   const filtered = useMemo(
@@ -272,6 +293,9 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             {site === 'lichess' && <p className="muted loading-note">{tr('Lichess sends the games slowly: a long history can take a minute or two. The next visit only loads the new ones.')}</p>}
             <Progress value={loading.fraction} />
           </div>
+        )}
+        {games && fetchedAt && !stale && (
+          <p className="muted small-print fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</p>
         )}
         {games && stale && (
           <p className="muted small-print stale-note" role="status">

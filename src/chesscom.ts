@@ -133,7 +133,10 @@ function monthOver(url: string): number {
   return m ? Date.UTC(Number(m[1]), Number(m[2]), 1) + DAY : Infinity;
 }
 
-async function getMonth(url: string, past: boolean, signal: AbortSignal): Promise<{ games: ApiGame[]; stale?: boolean }> {
+/** Loading from the kept copies only, and one of them is missing: load from Chess.com instead. */
+class NotKept extends Error {}
+
+async function getMonth(url: string, past: boolean, signal: AbortSignal, cacheOnly = false): Promise<{ games: ApiGame[]; stale?: boolean }> {
   if (!oldCacheGone && typeof caches !== 'undefined') {
     oldCacheGone = true;
     void caches.delete('chesscom-archives-v1').catch(() => {}); // its copies have no fetch time
@@ -148,6 +151,11 @@ async function getMonth(url: string, past: boolean, signal: AbortSignal): Promis
       return null; // broken entry — fetch it again
     }
   };
+  if (cacheOnly) {
+    const hit = await cached(false);
+    if (hit) return hit;
+    throw new NotKept();
+  }
   if (past) {
     const hit = await cached(true);
     if (hit) return hit;
@@ -177,13 +185,32 @@ export async function fetchGames(
   username: string,
   onProgress: (fraction: number, games: number) => void,
   cancel?: AbortSignal,
-): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean }> {
+  opts: { cacheOnly?: boolean } = {},
+): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean; cached?: boolean }> {
   const user = username.trim().toLowerCase();
   if (!/^[a-z0-9_-]+$/.test(user)) throw noSuchUser(); // asking would look like a connection error (no CORS on the answer)
+  // fetched a few minutes ago: the kept copies, no request at all (anything missing: the usual load)
+  if (opts.cacheOnly) {
+    try {
+      return { ...(await loadGames(user, username, onProgress, cancel, true)), cached: true };
+    } catch (e) {
+      if (!(e instanceof NotKept)) throw e;
+    }
+  }
+  return loadGames(user, username, onProgress, cancel, false);
+}
+
+async function loadGames(
+  user: string,
+  username: string,
+  onProgress: (fraction: number, games: number) => void,
+  cancel: AbortSignal | undefined,
+  cacheOnly: boolean,
+): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean }> {
   // one request that fails stops the others too
   const stop = new AbortController();
   cancel?.addEventListener('abort', () => stop.abort());
-  const { archives, stale: oldList } = await getArchives(user, stop.signal);
+  const { archives, stale: oldList } = await getArchives(user, stop.signal, cacheOnly);
   let stale = oldList;
   const perMonth: GameSummary[][] = new Array(archives.length);
   let next = archives.length - 1; // newest first
@@ -194,7 +221,7 @@ export async function fetchGames(
   const worker = async () => {
     while (next >= 0 && count < MAX_GAMES && !stop.signal.aborted) {
       const i = next--;
-      const month = await getMonth(archives[i], i < archives.length - 1, stop.signal); // the last archive is this month
+      const month = await getMonth(archives[i], i < archives.length - 1, stop.signal, cacheOnly); // the last archive is this month
       const games = month.games;
       if (month.stale) stale = true;
       perMonth[i] = games.map((g) => summarize(g, username)).filter((g): g is GameSummary => g !== null);
@@ -213,18 +240,31 @@ export async function fetchGames(
   return { games: all.slice(-MAX_GAMES), partial, stale };
 }
 
-/** The list of a player's months; kept, so that with Chess.com unreachable the months kept from before still load. */
-async function getArchives(user: string, signal: AbortSignal): Promise<{ archives: string[]; stale: boolean }> {
+/** This month's archive, as Chess.com names it: ".../games/2026/12" (UTC). */
+const thisMonth = (now = Date.now()) => {
+  const d = new Date(now);
+  return `/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+/**
+ * The list of a player's months. Kept: it changes only when a month starts (its archive appears with the first game
+ * of the month), so a kept list that already has this month is used without asking; with Chess.com unreachable the
+ * months kept from before still load.
+ */
+async function getArchives(user: string, signal: AbortSignal, cacheOnly = false): Promise<{ archives: string[]; stale: boolean }> {
   const url = `${API}/${user}/games/archives`;
   const cache = typeof caches !== 'undefined' ? await caches.open(ARCHIVE_CACHE).catch(() => null) : null;
+  const keptList = async () => (await cache?.match(url).then((r) => r?.json() as Promise<{ archives: string[] }> | undefined).catch(() => undefined))?.archives;
+  const kept = await keptList();
+  if (kept?.length && (cacheOnly || kept[kept.length - 1].endsWith(thisMonth()))) return { archives: kept, stale: false };
+  if (cacheOnly) throw new NotKept();
   try {
     const data = await getJson<{ archives: string[] }>(url, signal);
     if (cache) void cache.put(url, new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } })).catch(() => {});
     return { archives: data.archives, stale: false };
   } catch (e) {
     if (signal.aborted || e instanceof NoSuchUser) throw e; // a name that does not exist is still an error
-    const kept = await cache?.match(url).then((r) => r?.json() as Promise<{ archives: string[] }> | undefined).catch(() => undefined);
-    if (kept?.archives?.length) return { archives: kept.archives, stale: true };
+    if (kept?.length) return { archives: kept, stale: true };
     throw e;
   }
 }

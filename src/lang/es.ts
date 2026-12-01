@@ -566,6 +566,8 @@ const es: Record<string, string> = {
   'A line shared with you: {0} — {1}.': 'Te han compartido una línea: {0} — {1}.',
   'Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'No se pudo conectar con Lichess ahora: estas son las partidas guardadas en este dispositivo. Actualiza más tarde para ver las nuevas.',
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'No se pudo conectar con Chess.com ahora: estas son las partidas guardadas en este dispositivo. Actualiza más tarde para ver las nuevas.',
+  'Updated {0}': 'Actualizado {0}',
+  'just now': 'ahora',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

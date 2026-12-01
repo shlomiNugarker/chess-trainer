@@ -125,21 +125,26 @@ export async function fetchLichessGames(
   username: string,
   onProgress: (fraction: number, games: number) => void,
   cancel?: AbortSignal,
-): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean }> {
+  opts: { cacheOnly?: boolean } = {},
+): Promise<{ games: GameSummary[]; partial: boolean; stale?: boolean; cached?: boolean }> {
   const user = username.trim().toLowerCase();
   if (!/^[a-z0-9_-]{2,30}$/.test(user)) throw noSuchUser();
   const stop = new AbortController();
   cancel?.addEventListener('abort', () => stop.abort());
   const kept = await readKept(user);
-  let total: number;
-  try {
-    total = await gameCount(user, stop.signal);
-  } catch (e) {
+  // fetched a few minutes ago: the kept games, no request at all
+  if (opts.cacheOnly && kept.since) return { games: kept.games, partial: kept.older, cached: true };
+  // the user's game count only sizes the progress bar of a first load: with games kept, one request (the new games)
+  let total = 0;
+  if (!kept.since)
+    try {
+      total = await gameCount(user, stop.signal);
+    } catch (e) {
     // offline, or Lichess busy: the games kept from before (a name that does not exist is still an error)
-    if (kept.games.length && !(e instanceof NoSuchUser) && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true };
-    throw e;
-  }
-  const want = kept.since ? Math.max(0, total - kept.games.length) : Math.min(total, FIRST_LOAD);
+      if (kept.games.length && !(e instanceof NoSuchUser) && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true };
+      throw e;
+    }
+  const want = kept.since ? 0 : Math.min(total, FIRST_LOAD); // 0: an unknown number of new games
   onProgress(0, 0);
   const q = new URLSearchParams({ max: String(kept.since ? MAX_KEPT : FIRST_LOAD), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
   if (kept.since) q.set('since', String(kept.since + 1));

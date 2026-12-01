@@ -990,6 +990,41 @@ def stale(b):
     ctx.close()
 
 
+@section('calls')
+def calls(b):
+    """Fewer calls: My games opened again within 10 minutes asks Chess.com nothing; Refresh asks for this month only."""
+    import datetime
+    user = 'qa-calls'
+    t = datetime.datetime.now(datetime.timezone.utc)
+    months = [f'https://api.chess.com/pub/player/{user}/games/{t.year - 1}/12', f'https://api.chess.com/pub/player/{user}/games/{t.year}/{t.month:02d}']
+    def game(i):
+        pgn = chr(10).join(['[Event "x"]', f'[White "{user}"]', f'[Black "opp{i}"]', '[Result "1-0"]', '', '1. e4 e5 2. Nf3 Nc6 1-0'])
+        return {'url': f'https://www.chess.com/game/live/{2000 + i}', 'pgn': pgn, 'rules': 'chess', 'time_class': 'blitz', 'rated': True,
+                'end_time': 1795000000 + i * 3600, 'eco': '', 'white': {'username': user, 'rating': 1000, 'result': 'win'},
+                'black': {'username': f'opp{i}', 'rating': 1000, 'result': 'resigned'}}
+    asked = []
+    def chesscom(route):
+        u = route.request.url
+        asked.append('list' if u.endswith('/archives') else u[-7:])
+        body = {'archives': months} if u.endswith('/archives') else {'games': [game(i) for i in range(3)]}
+        route.fulfill(status=200, body=json.dumps(body), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: r.errors.append(f'[calls] pageerror: {e}'))
+    ctx.route('https://api.chess.com/**', chesscom)
+    pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+    pg.click('.tabs .tab:has-text("My games")'); pg.fill('.review input', user); pg.click('.review .search button.primary')
+    wait_until(lambda: pg.locator('.recent-game').count() > 0, 30); time.sleep(0.5)
+    r.check(asked.count('list') == 1 and len(asked) == 3, 'calls: the first load asks for the list and every month', str(asked))
+    asked.clear()
+    pg.reload(); pg.wait_for_selector('.tabs'); pg.click('.tabs .tab:has-text("My games")')
+    wait_until(lambda: pg.locator('.recent-game').count() > 0, 30); time.sleep(0.5)
+    r.check(asked == [] and 'Updated' in text(pg, '.fetched-note'), 'calls: opened again within 10 minutes: no request, and "Updated ... ago"', f'{asked} {text(pg, ".fetched-note")}')
+    pg.click('.review .search button.primary')
+    wait_until(lambda: pg.locator('.recent-game').count() > 0 and len(asked) > 0, 30); time.sleep(0.5)
+    r.check(asked == [months[-1][-7:]], 'calls: Refresh asks for this month only (the kept list already has it)', str(asked))
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -1133,6 +1168,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); lichess(b); a11y(b); phone(b); touch(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

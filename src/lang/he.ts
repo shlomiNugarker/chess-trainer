@@ -587,6 +587,8 @@ const he: Record<string, string> = {
   'A line shared with you: {0} — {1}.': 'שיתפו איתך קו: {0} — {1}.',
   'Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'לא הצלחנו להגיע ל-Lichess כרגע: אלה המשחקים שנשמרו במכשיר הזה. רענן מאוחר יותר בשביל החדשים.',
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'לא הצלחנו להגיע ל-Chess.com כרגע: אלה המשחקים שנשמרו במכשיר הזה. רענן מאוחר יותר בשביל החדשים.',
+  'Updated {0}': 'עודכן {0}',
+  'just now': 'עכשיו',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

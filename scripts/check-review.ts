@@ -314,17 +314,41 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(await load(), 8);
   assert.deepEqual(asked, ['2026/12']); // now November is final too
 
+  // fewer requests: a kept list that already has this month is not asked for again (one request: this month), and
+  // a load from the kept copies (fetched minutes ago) asks nothing at all
+  const counted = globalThis.fetch;
+  let lists = 0;
+  globalThis.fetch = (async (url: string) => {
+    if (url.endsWith('/archives')) lists++;
+    return counted(url);
+  }) as typeof fetch;
+  assert.equal(await load(), 8);
+  assert.equal(lists, 0);
+  assert.deepEqual(asked, ['2026/12']);
+  asked.length = 0;
+  const fromKept = await fetchGames('me', () => {}, undefined, { cacheOnly: true });
+  assert.equal(fromKept.games.length, 8);
+  assert.equal(fromKept.cached, true);
+  assert.deepEqual(asked, []);
+  assert.equal(lists, 0);
+  // a new month: the list is asked for once, to find it
+  now = Date.UTC(2027, 0, 3);
+  games.set('2027/01', 2);
+  assert.equal(await load(), 10);
+  assert.equal(lists, 1);
+  globalThis.fetch = counted;
+
   // a month that cannot be fetched falls back to its last copy
   const list = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {
     if (!url.endsWith('/archives')) throw new TypeError('offline');
     return list(url);
   }) as typeof fetch;
-  assert.equal(await load(), 8);
+  assert.equal(await load(), 10); // 8, and January's 2
   // offline altogether: the list of months is kept too, so the games kept show, marked as not refreshed
   online = false;
   const kept = await fetchGames('me', () => {});
-  assert.equal(kept.games.length, 8);
+  assert.equal(kept.games.length, 10);
   assert.equal(kept.stale, true);
   // a name that cannot exist is "no such user" without asking (the answer would look like a connection error)
   for (const bad of ['a/b', '\u05e9\u05dc\u05d5\u05dd', 'two words', '']) await assert.rejects(fetchGames(bad, () => {}), /No Chess.com user/);
@@ -408,6 +432,39 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(summarizeLichess(lg({ status: 'aborted' }), 'me'), null);
   assert.equal(summarizeLichess(lg({ speed: 'classical' }), 'me')!.timeClass, 'rapid');
   assert.equal(summarizeLichess(lg({ opening: { eco: 'D02', name: "Queen's Pawn Game: London System" } }), 'me')!.opening, 'London System');
+
+  // loading: the first time the user's count sizes the progress; then one request (the games since), none at all
+  // from the kept games, and with Lichess down the kept games, marked stale
+  const { fetchLichessGames } = await import('../src/lichess.ts');
+  const store = new Map<string, Response>();
+  const real = { fetch: globalThis.fetch, caches: (globalThis as { caches?: unknown }).caches };
+  (globalThis as { caches?: unknown }).caches = {
+    open: async () => ({ match: async (u: string) => store.get(u)?.clone(), put: async (u: string, r: Response) => void store.set(u, r) }),
+  };
+  const asked: string[] = [];
+  let played = [lg({ id: 'g1', createdAt: 1_000 }), lg({ id: 'g2', createdAt: 2_000 })];
+  let down = false;
+  globalThis.fetch = (async (url: string) => {
+    const u = new URL(url);
+    asked.push(u.pathname.startsWith('/api/user/') ? 'count' : `games since ${u.searchParams.get('since') ?? '-'}`);
+    if (down) return new Response('{"error":"Not found"}', { status: 404 });
+    if (u.pathname.startsWith('/api/user/')) return Response.json({ count: { all: played.length } });
+    const since = Number(u.searchParams.get('since') ?? 0);
+    return new Response(played.filter((x) => x.createdAt >= since).map((x) => JSON.stringify(x)).join(String.fromCharCode(10)));
+  }) as typeof fetch;
+  const fetchL = async (opts = {}) => {
+    asked.length = 0;
+    const r = await fetchLichessGames('me', () => {}, undefined, opts);
+    return { n: r.games.length, stale: !!r.stale, cached: !!r.cached, asked: [...asked] };
+  };
+  assert.deepEqual(await fetchL(), { n: 2, stale: false, cached: false, asked: ['count', 'games since -'] });
+  played = [...played, lg({ id: 'g3', createdAt: 3_000 })];
+  assert.deepEqual(await fetchL(), { n: 3, stale: false, cached: false, asked: ['games since 2001'] });
+  assert.deepEqual(await fetchL({ cacheOnly: true }), { n: 3, stale: false, cached: true, asked: [] });
+  down = true; // the export answering 404 for everyone (1 Dec 2026)
+  assert.deepEqual(await fetchL(), { n: 3, stale: true, cached: false, asked: ['games since 3001'] });
+  globalThis.fetch = real.fetch;
+  (globalThis as { caches?: unknown }).caches = real.caches;
 }
 
 // the engine's output: one line, several lines (MultiPV), a mated side, and a score cut short
