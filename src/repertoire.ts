@@ -8377,7 +8377,8 @@ export const isolateMoves = (text: string) => text.replace(MOVES, (m) => (/[.+#]
 
 /** The repertoire's name in the current language. */
 export function repName(r: Repertoire) {
-  const name = explanations()?.[r.id]?.name ?? r.name;
+  // a language without translated openings (Spanish) keeps the English name, but its side is in that language
+  const name = explanations()?.[r.id]?.name ?? r.name.replace(/\((White|Black)\)$/, (_, side: string) => (side === 'White' ? tr('(White)') : tr('(Black)')));
   return dir() === 'rtl' ? isolateMoves(name) : name;
 }
 

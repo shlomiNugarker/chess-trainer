@@ -582,6 +582,8 @@ const he: Record<string, string> = {
   'Chosen for you: {0}, {1} and {2}.': 'נבחרו בשבילך: {0}, {1} ו{2}.',
   'Not that move — the right one: {0}': 'לא המהלך הזה — הנכון: {0}',
   '{0} is not a legal move there.': '{0} הוא לא מהלך חוקי בעמדה הזו.',
+  '(White)': '(לבן)',
+  '(Black)': '(שחור)',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx
