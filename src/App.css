@@ -638,6 +638,7 @@ aside {
 .sheet-line .hardest { font-size: 13px; padding-inline-start: 12px; }
 .sheet-foot { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .sheet-foot button { text-align: start; }
+.sheet-foot.sheet-actions { padding: 0 0 10px; border-top: none; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .sheet-wide { width: 100%; }
 
 .learn-move { display: flex; flex-direction: column; gap: 6px; min-height: 112px; }
