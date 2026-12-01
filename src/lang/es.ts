@@ -572,6 +572,7 @@ const es: Record<string, string> = {
   '1 position is saved in an opening you have hidden. It comes back when you show the opening in Learn.': 'Hay 1 posición guardada en una apertura que ocultaste. Vuelve cuando muestres la apertura en Aprender.',
   '1 hidden': '1 oculta',
   'Analyze 1 new game': 'Analizar 1 partida nueva',
+  'In the review ›': 'En la revisión ›',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

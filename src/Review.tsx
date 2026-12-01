@@ -14,7 +14,7 @@ import { createStore, type Store } from './createStore';
 import {
   phaseLabel, reasonLabel, timeClassLabel, MIN_MONTH_GAMES, MIN_OPENING_GAMES, MIN_STRONG_GAMES, SHORT_GAME,
   accuracyByMonth, accuracyTrend, analyzeGame, buildOverview, buildTips, strongestOpenings, summarizeDeep, weakestOpenings,
-  type GameAnalysis, type GamePhase, type MonthPoint, type OpeningRow, type Score, type Tip,
+  type GameAnalysis, type GameMistake, type GamePhase, type MonthPoint, type OpeningRow, type Score, type Tip,
 } from './reviewStats';
 import { ltr } from './chessUtils';
 import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
@@ -233,6 +233,16 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     else if (t.action?.type === 'deep') document.getElementById('deep')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  /** A mistake from the engine analysis: its game in the review, on that move (its verdict, the better move, Retry). */
+  const openAt = (m: GameMistake) => {
+    const g = games?.find((x) => x.url === m.gameUrl);
+    if (!g) return void window.open(m.gameUrl, '_blank', 'noreferrer'); // not in the games loaded now: the site's page
+    const [, side, , , , full] = m.fen.split(' ');
+    const ply = (Number(full) - 1) * 2 + (side === 'b' ? 1 : 0);
+    writeSession('review-ply', { url: g.url, ply: ply + 1 }); // after the move: the coach speaks of it
+    openReview(g);
+  };
+
   const openReview = (g: GameSummary) => {
     stopDeep(); // one engine at a time — both would compete for the CPU (the games done so far are kept)
     listScroll.current = window.scrollY;
@@ -444,7 +454,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
                 )}
               </div>
               <DeepProgress store={progress} />
-              {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} />}
+              {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} onOpen={openAt} />}
             </section>
           </>
         )}
@@ -591,7 +601,7 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
   );
 }
 
-function DeepResults({ summary, onDrill }: { summary: ReturnType<typeof summarizeDeep>; onDrill: () => void }) {
+function DeepResults({ summary, onDrill, onOpen }: { summary: ReturnType<typeof summarizeDeep>; onDrill: () => void; onOpen: (m: GameMistake) => void }) {
   const phaseTotal = Object.values(summary.byPhase).reduce((a, b) => a + b, 0) || 1;
   return (
     <div className="deep">
@@ -611,7 +621,7 @@ function DeepResults({ summary, onDrill }: { summary: ReturnType<typeof summariz
             {summary.worst.map((m) => (
               <li key={m.gameUrl + m.fen}>
                 {tr(msg`Move ${m.moveNumber}: you played ${m.played}, better was ${m.best} — you lost ${pct(m.drop)} win chance.`)}{' '}
-                <a href={m.gameUrl} target="_blank" rel="noreferrer">{tr('Game')}</a>
+                <button className="link" onClick={() => onOpen(m)}>{tr('In the review ›')}</button>
               </li>
             ))}
           </ul>

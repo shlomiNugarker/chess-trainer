@@ -593,6 +593,7 @@ const he: Record<string, string> = {
   '1 position is saved in an opening you have hidden. It comes back when you show the opening in Learn.': 'עמדה אחת שמורה בפתיחה שהסתרת. היא תחזור כשתציג את הפתיחה ב"למד".',
   '1 hidden': 'אחת מוסתרת',
   'Analyze 1 new game': 'נתח משחק חדש אחד',
+  'In the review ›': 'בסקירה ›',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx
