@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
@@ -48,6 +48,12 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const [timeClass, setTimeClass] = useState<TimeClass | 'all'>('all');
   const download = useRef(new AbortController());
   const { review: reviewUrl } = useNav();
+  const listScroll = useRef(0); // where the list was when a game was opened
+  useLayoutEffect(() => {
+    if (reviewUrl || !listScroll.current) return;
+    window.scrollTo({ top: listScroll.current });
+    listScroll.current = 0;
+  }, [reviewUrl]);
   const reviewing = useMemo(() => games?.find((g) => g.url === reviewUrl) ?? null, [games, reviewUrl]); // one game, move by move
 
   const [deepCount, setDeepCount] = useStored('deep-count', 10);
@@ -193,206 +199,208 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     else if (t.action?.type === 'deep') document.getElementById('deep')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  if (reviewing) {
-    return (
-      <GameReview
-        key={reviewing.url}
-        game={reviewing}
-        username={username}
-        active={active}
-        onClose={() => go({ review: null })}
-        onLearn={onLearn}
-        onDrill={onDrill}
-      />
-    );
-  }
-
   const openReview = (g: GameSummary) => {
     stopDeep(); // one engine at a time — both would compete for the CPU (the games done so far are kept)
+    listScroll.current = window.scrollY;
     go({ review: g.url });
     window.scrollTo({ top: 0 });
   };
 
+  // the list stays rendered (hidden) while a game is open: back to it is instant, nothing is computed again,
+  // and it opens where it was left
   return (
-    <div className="review" role="main">
-      <form
-        className="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          load(input);
-        }}
-      >
-        <div className="games-site-row">
-          <div className="segmented games-site" role="radiogroup" aria-label={tr('Games from')}>
-            {(['chesscom', 'lichess'] as const).map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={s === site} className={s === site ? 'active' : ''} onClick={() => switchSite(s)}>
-                {SITE_NAMES[s]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <label>
-          {site === 'lichess' ? tr('Your Lichess username') : tr('Your Chess.com username')}
-          <input dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder="username" autoComplete="off" />
-        </label>
-        <button className="primary" type="submit" disabled={!input.trim() || !!loading}>
-          {games && input.trim().toLowerCase() === username.toLowerCase() ? tr('Refresh') : tr('Load games')}
-        </button>
-      </form>
-
-      {loading && (
-        <div className="card">
-          {loading.count
-            ? tr(msg`Loading games… ${loading.count.toLocaleString(locale())}`)
-            : site === 'lichess'
-              ? tr('Connecting to Lichess…')
-              : tr('Connecting to Chess.com…')}
-          <Progress value={loading.fraction} />
-        </div>
+    <>
+      {reviewing && (
+        <GameReview
+          key={reviewing.url}
+          game={reviewing}
+          username={username}
+          active={active}
+          onClose={() => go({ review: null })}
+          onLearn={onLearn}
+          onDrill={onDrill}
+        />
       )}
-      {games && partial && games.length > 0 && (
-        <p className="muted small-print">
-          {tr(msg`Based on your last ${games.length.toLocaleString(locale())} games (since ${date(games[0].endTime)}).`)}
-        </p>
-      )}
-      {error && <div className="notice">{error}</div>}
-      {!games && !loading && !error && (
-        <div className="card review-intro">
-          <strong>{tr('What you get from your games')}</strong>
-          <ul>
-            <li>{tr('The three things most worth improving, and how you do with each color, time control and opening.')}</li>
-            <li>{tr('A review of any game: every move gets a verdict, with the better move. No daily limit.')}</li>
-            <li>{tr('Where your games leave your opening lines, and your big mistakes as practice positions.')}</li>
-          </ul>
-          <p className="muted">{tr('Only your public games are read, and they are analyzed on this device.')}</p>
-        </div>
-      )}
-      {games && !games.length && <div className="notice">{tr('No standard chess games found for this user.')}</div>}
-
-      {games && games.length > 0 && <RecentGames games={games} onReview={openReview} />}
-
-      {games && games.length > 0 && overview && (
-        <>
-          <div className="chips">
-            {(['all', 'bullet', 'blitz', 'rapid', 'daily'] as const)
-              .filter((tc) => tc === 'all' || games.some((g) => g.timeClass === tc))
-              .map((tc) => (
-                <button key={tc} className={tc === timeClass ? 'chip active' : 'chip'} aria-pressed={tc === timeClass} onClick={() => setTimeClass(tc)}>
-                  {tc === 'all' ? tr('All') : timeClassLabel(tc)}
+      <div className="review" role="main" hidden={!!reviewing}>
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            load(input);
+          }}
+        >
+          <div className="games-site-row">
+            <div className="segmented games-site" role="radiogroup" aria-label={tr('Games from')}>
+              {(['chesscom', 'lichess'] as const).map((s) => (
+                <button key={s} type="button" role="radio" aria-checked={s === site} className={s === site ? 'active' : ''} onClick={() => switchSite(s)}>
+                  {SITE_NAMES[s]}
                 </button>
               ))}
-          </div>
-
-          <section className="card tips">
-            <h2>{tr('The 3 most important things to improve')}</h2>
-            <ol>
-              {tips.map((t) => (
-                <li key={t.title}>
-                  <strong>{t.title}</strong>
-                  <p>{t.text}</p>
-                  {t.action && (
-                    <button onClick={() => onTip(t)}>
-                      {t.action.type === 'train'
-                        ? tr('Train this opening')
-                        : t.action.type === 'drill'
-                          ? tr('Practice the mistakes')
-                          : tr('To the engine analysis')}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section className="tiles">
-            <Tile label={tr('Games')} value={overview.total.games.toLocaleString(locale())} />
-            <Tile
-              label={tr('Win / draw / loss')}
-              // no ltr(): the numbers must read right-to-left in the same order as the label
-              value={[overview.total.wins, overview.total.draws, overview.total.losses].map((n) => n.toLocaleString(locale())).join(' / ')}
-            />
-            <Tile label={tr('Score')} value={pct(overview.total.score)} />
-            {overview.accuracy && (
-              <Tile label={tr(msg`Average accuracy (${overview.accuracy.games} reviewed games)`)} value={pct(overview.accuracy.avg)} />
-            )}
-          </section>
-
-          {overview.ratingSeries && (
-            <section className="card">
-              <h2>
-                {tr(msg`Your ${timeClassLabel(overview.ratingSeries.timeClass).toLowerCase()} rating over time`)}
-              </h2>
-              <RatingChart points={overview.ratingSeries.points} />
-            </section>
-          )}
-
-          <AccuracyCard site={site} chesscom={accuracy.chesscom} own={accuracy.own} ownGames={accuracy.ownGames} />
-
-          <div className="grid2">
-            <section className="card">
-              <h2>{tr('By color')}</h2>
-              <ScoreRow name={tr('White')} s={overview.byColor.w} />
-              <ScoreRow name={tr('Black')} s={overview.byColor.b} />
-            </section>
-            <section className="card">
-              <h2>{tr('By time control')}</h2>
-              {overview.byTimeClass.map((t) => (
-                <ScoreRow key={t.timeClass} name={`${timeClassLabel(t.timeClass)} · ${t.rating}`} s={t} />
-              ))}
-            </section>
-          </div>
-
-          <Strengths overview={overview} />
-
-          <div className="grid2">
-            <OpeningTable title={tr('Your openings as White')} rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
-            <OpeningTable title={tr('Your openings as Black')} rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
-          </div>
-
-          {overview.total.losses > 0 && (
-            <section className="card">
-              <h2>{tr('How you lose')}</h2>
-              {overview.lossReasons.map((r) => (
-                <Bar key={r.reason} label={reasonLabel(r.reason)} value={r.count / overview.total.losses} text={`${r.count}`} />
-              ))}
-              <p className="muted">
-                {pct((overview.shortLosses / overview.total.losses) * 100)}{' '}
-                {tr(msg`of your losses ended by move ${SHORT_GAME}.`)}
-              </p>
-            </section>
-          )}
-
-          <Branches games={filtered} onLearn={onLearn} onDrill={onDrill} />
-
-          <section className="card" id="deep">
-            <h2>{tr('Engine analysis of your recent games')}</h2>
-            <p className="muted">
-              {tr('Stockfish goes over each of your moves and finds mistakes. Every big mistake goes to "Practice → My mistakes". It takes 10 to 30 seconds per game; a game already analyzed is not analyzed again.')}
-            </p>
-            <div className="buttons">
-              <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => setDeepCount(Number(e.target.value))} disabled={deepRunning}>
-                {[5, 10, 20].map((n) => (
-                  <option key={n} value={n}>{tr(msg`Last ${n} games`)}</option>
-                ))}
-              </select>
-              {deepRunning ? (
-                <button onClick={stopDeep}>{tr('Stop')}</button>
-              ) : (
-                <button className="primary" onClick={runDeep} disabled={pending === 0 && !!deep?.length}>
-                  {pending === 0
-                    ? tr('All analyzed ✓')
-                    : pending === Math.min(deepCount, filtered.length)
-                      ? tr('Analyze')
-                      : tr(msg`Analyze ${pending} new games`)}
-                </button>
-              )}
             </div>
-            <DeepProgress store={progress} />
-            {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} />}
-          </section>
-        </>
-      )}
-    </div>
+          </div>
+          <label>
+            {site === 'lichess' ? tr('Your Lichess username') : tr('Your Chess.com username')}
+            <input dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder="username" autoComplete="off" />
+          </label>
+          <button className="primary" type="submit" disabled={!input.trim() || !!loading}>
+            {games && input.trim().toLowerCase() === username.toLowerCase() ? tr('Refresh') : tr('Load games')}
+          </button>
+        </form>
+
+        {loading && (
+          <div className="card">
+            {loading.count
+              ? tr(msg`Loading games… ${loading.count.toLocaleString(locale())}`)
+              : site === 'lichess'
+                ? tr('Connecting to Lichess…')
+                : tr('Connecting to Chess.com…')}
+            <Progress value={loading.fraction} />
+          </div>
+        )}
+        {games && partial && games.length > 0 && (
+          <p className="muted small-print">
+            {tr(msg`Based on your last ${games.length.toLocaleString(locale())} games (since ${date(games[0].endTime)}).`)}
+          </p>
+        )}
+        {error && <div className="notice">{error}</div>}
+        {!games && !loading && !error && (
+          <div className="card review-intro">
+            <strong>{tr('What you get from your games')}</strong>
+            <ul>
+              <li>{tr('The three things most worth improving, and how you do with each color, time control and opening.')}</li>
+              <li>{tr('A review of any game: every move gets a verdict, with the better move. No daily limit.')}</li>
+              <li>{tr('Where your games leave your opening lines, and your big mistakes as practice positions.')}</li>
+            </ul>
+            <p className="muted">{tr('Only your public games are read, and they are analyzed on this device.')}</p>
+          </div>
+        )}
+        {games && !games.length && <div className="notice">{tr('No standard chess games found for this user.')}</div>}
+
+        {games && games.length > 0 && <RecentGames games={games} onReview={openReview} />}
+
+        {games && games.length > 0 && overview && (
+          <>
+            <div className="chips">
+              {(['all', 'bullet', 'blitz', 'rapid', 'daily'] as const)
+                .filter((tc) => tc === 'all' || games.some((g) => g.timeClass === tc))
+                .map((tc) => (
+                  <button key={tc} className={tc === timeClass ? 'chip active' : 'chip'} aria-pressed={tc === timeClass} onClick={() => setTimeClass(tc)}>
+                    {tc === 'all' ? tr('All') : timeClassLabel(tc)}
+                  </button>
+                ))}
+            </div>
+
+            <section className="card tips">
+              <h2>{tr('The 3 most important things to improve')}</h2>
+              <ol>
+                {tips.map((t) => (
+                  <li key={t.title}>
+                    <strong>{t.title}</strong>
+                    <p>{t.text}</p>
+                    {t.action && (
+                      <button onClick={() => onTip(t)}>
+                        {t.action.type === 'train'
+                          ? tr('Train this opening')
+                          : t.action.type === 'drill'
+                            ? tr('Practice the mistakes')
+                            : tr('To the engine analysis')}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+
+            <section className="tiles">
+              <Tile label={tr('Games')} value={overview.total.games.toLocaleString(locale())} />
+              <Tile
+                label={tr('Win / draw / loss')}
+                // no ltr(): the numbers must read right-to-left in the same order as the label
+                value={[overview.total.wins, overview.total.draws, overview.total.losses].map((n) => n.toLocaleString(locale())).join(' / ')}
+              />
+              <Tile label={tr('Score')} value={pct(overview.total.score)} />
+              {overview.accuracy && (
+                <Tile label={tr(msg`Average accuracy (${overview.accuracy.games} reviewed games)`)} value={pct(overview.accuracy.avg)} />
+              )}
+            </section>
+
+            {overview.ratingSeries && (
+              <section className="card">
+                <h2>
+                  {tr(msg`Your ${timeClassLabel(overview.ratingSeries.timeClass).toLowerCase()} rating over time`)}
+                </h2>
+                <RatingChart points={overview.ratingSeries.points} />
+              </section>
+            )}
+
+            <AccuracyCard site={site} chesscom={accuracy.chesscom} own={accuracy.own} ownGames={accuracy.ownGames} />
+
+            <div className="grid2">
+              <section className="card">
+                <h2>{tr('By color')}</h2>
+                <ScoreRow name={tr('White')} s={overview.byColor.w} />
+                <ScoreRow name={tr('Black')} s={overview.byColor.b} />
+              </section>
+              <section className="card">
+                <h2>{tr('By time control')}</h2>
+                {overview.byTimeClass.map((t) => (
+                  <ScoreRow key={t.timeClass} name={`${timeClassLabel(t.timeClass)} · ${t.rating}`} s={t} />
+                ))}
+              </section>
+            </div>
+
+            <Strengths overview={overview} />
+
+            <div className="grid2">
+              <OpeningTable title={tr('Your openings as White')} rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
+              <OpeningTable title={tr('Your openings as Black')} rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
+            </div>
+
+            {overview.total.losses > 0 && (
+              <section className="card">
+                <h2>{tr('How you lose')}</h2>
+                {overview.lossReasons.map((r) => (
+                  <Bar key={r.reason} label={reasonLabel(r.reason)} value={r.count / overview.total.losses} text={`${r.count}`} />
+                ))}
+                <p className="muted">
+                  {pct((overview.shortLosses / overview.total.losses) * 100)}{' '}
+                  {tr(msg`of your losses ended by move ${SHORT_GAME}.`)}
+                </p>
+              </section>
+            )}
+
+            <Branches games={filtered} onLearn={onLearn} onDrill={onDrill} />
+
+            <section className="card" id="deep">
+              <h2>{tr('Engine analysis of your recent games')}</h2>
+              <p className="muted">
+                {tr('Stockfish goes over each of your moves and finds mistakes. Every big mistake goes to "Practice → My mistakes". It takes 10 to 30 seconds per game; a game already analyzed is not analyzed again.')}
+              </p>
+              <div className="buttons">
+                <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => setDeepCount(Number(e.target.value))} disabled={deepRunning}>
+                  {[5, 10, 20].map((n) => (
+                    <option key={n} value={n}>{tr(msg`Last ${n} games`)}</option>
+                  ))}
+                </select>
+                {deepRunning ? (
+                  <button onClick={stopDeep}>{tr('Stop')}</button>
+                ) : (
+                  <button className="primary" onClick={runDeep} disabled={pending === 0 && !!deep?.length}>
+                    {pending === 0
+                      ? tr('All analyzed ✓')
+                      : pending === Math.min(deepCount, filtered.length)
+                        ? tr('Analyze')
+                        : tr(msg`Analyze ${pending} new games`)}
+                  </button>
+                )}
+              </div>
+              <DeepProgress store={progress} />
+              {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} />}
+            </section>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

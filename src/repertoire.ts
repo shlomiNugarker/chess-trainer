@@ -8491,7 +8491,19 @@ export function noteForNext(rep: Repertoire, sans: string[], nextSan: string): s
 
 export type Book = Map<string, string[]>; // posKey -> SAN moves seen in repertoire
 
+/** Which lines a repertoire has: its id, and the user's own branches (the built-in lines never change). */
+export const bookKey = (rep: Repertoire) => `${rep.id}|${rep.lines.length}|${rep.lines.filter((l) => l.id.startsWith('custom:')).map((l) => l.id).join(';')}`;
+const books = new Map<string, Book>();
+
+/** The repertoire's positions and moves; built once per set of lines (it plays every line, so it is not cheap). Read only. */
 export function buildBook(rep: Repertoire): Book {
+  const key = bookKey(rep);
+  let book = books.get(key);
+  if (!book) books.set(key, (book = makeBook(rep)));
+  return book;
+}
+
+function makeBook(rep: Repertoire): Book {
   const book: Book = new Map();
   for (const line of rep.lines) {
     const c = new Chess();

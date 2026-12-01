@@ -106,7 +106,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const [evals, setEvals] = useState<(Eval | undefined)[]>(() => loadReview(game.url) ?? []);
   // not stored yet: the analysis starts at once (see the effect below)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(() => {
-    const n = parseGame(game.pgn)?.fens.length;
+    const n = parsed?.fens.length;
     return n && loadReview(game.url)?.length !== n ? { done: 0, total: n } : null;
   });
   const [ply, setPly] = useState(0); // moves shown on the board (0 = the start)

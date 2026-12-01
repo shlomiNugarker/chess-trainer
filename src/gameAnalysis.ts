@@ -6,7 +6,7 @@
 import { Chess, type Move } from 'chess.js';
 import { DROP, winPercent, type Analysis } from './engine.ts';
 import { uciToSan } from './chessUtils.ts';
-import { buildBook, posKey, type Repertoire } from './repertoire.ts';
+import { bookKey, buildBook, posKey, type Repertoire } from './repertoire.ts';
 
 // side-to-move perspective; `second`: the score of the engine's second-best move, searched only where the move
 // played was the engine's (to find a "great" move, the only good one); reviews stored before it have none
@@ -241,11 +241,14 @@ function readStore(): Store {
   }
 }
 
+const accuracies = new Map<string, number | null>(); // storedAccuracy's, per game
+
 export function loadReview(url: string): Eval[] | undefined {
   return readStore().games[url]?.evals;
 }
 
 export function saveReview(url: string, evals: Eval[]) {
+  for (const k of accuracies.keys()) if (k.startsWith(`${url}|`)) accuracies.delete(k);
   const s = readStore();
   s.games[url] = { evals, at: Date.now() };
   const urls = Object.keys(s.games);
@@ -263,9 +266,17 @@ export const isReviewed = (url: string) => !!readStore().games[url];
 export const storedReviews = (): Record<string, Eval[]> => Object.fromEntries(Object.entries(readStore().games).map(([url, g]) => [url, g.evals]));
 
 /** The user's accuracy in a stored review, or null if there is none (or it does not fit the game). */
-export function storedAccuracy(game: { pgn: string; color: 'w' | 'b' }, evals: Eval[] | undefined, reps: Repertoire[]): number | null {
-  const g = evals && parseGame(game.pgn);
-  if (!evals || !g || evals.length !== g.fens.length) return null;
-  const book = bookInfo(g.moves.map((m) => m.san), game.color, reps);
-  return buildReview(g, evals, book?.plies ?? 0).sides[game.color].accuracy;
+export function storedAccuracy(game: { url?: string; pgn: string; color: 'w' | 'b' }, evals: Eval[] | undefined, reps: Repertoire[]): number | null {
+  if (!evals) return null;
+  // parsing the game and walking the openings is slow: once per game (a new review of it clears it, see saveReview)
+  const key = `${game.url ?? game.pgn}|${game.color}|${evals.length}|${reps.map(bookKey).join(',')}`;
+  if (accuracies.has(key)) return accuracies.get(key)!;
+  const g = parseGame(game.pgn);
+  let acc: number | null = null;
+  if (g && evals.length === g.fens.length) {
+    const book = bookInfo(g.moves.map((m) => m.san), game.color, reps);
+    acc = buildReview(g, evals, book?.plies ?? 0).sides[game.color].accuracy;
+  }
+  accuracies.set(key, acc);
+  return acc;
 }

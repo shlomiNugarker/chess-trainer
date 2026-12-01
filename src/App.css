@@ -389,6 +389,12 @@ aside {
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 
+/* a small busy mark for work that takes a moment (it stops for people who asked for less motion) */
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; vertical-align: -2px; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+.loading-line { display: flex; align-items: center; gap: 8px; margin: 0; }
+
 .pill {
   padding: 3px 10px;
   border-radius: 999px;

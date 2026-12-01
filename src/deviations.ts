@@ -2,7 +2,7 @@
 // user plays something else than the line. Pure (tested by scripts/check-review.ts).
 
 import { Chess } from 'chess.js';
-import { buildBook, moveLabel, posKey, type Repertoire } from './repertoire.ts';
+import { bookKey, buildBook, moveLabel, posKey, type Repertoire } from './repertoire.ts';
 import type { GameSummary } from './chesscom.ts';
 
 export type OpponentDeviation = {
@@ -42,57 +42,104 @@ function walk(sans: string[], rep: Repertoire, book: ReturnType<typeof buildBook
   return { depth: sans.length, dev: null };
 }
 
-export function findDeviations(games: GameSummary[], reps: Repertoire[]) {
-  const books = new Map(reps.map((r) => [r.id, buildBook(r)]));
+/** Where one game left the repertoire it followed longest (null: it did not, or it is another opening). */
+type GameDev = { repId: string; prefix: string[]; played: string; fen: string; mine: boolean; expected: string[]; ply: number } | null;
+// per game and set of lines: a game is parsed and walked once, not again every time the list is shown
+const seen = new Map<string, GameDev>();
+
+function gameDev(g: GameSummary, reps: Repertoire[], key: string): GameDev {
+  const id = `${g.url}|${key}`;
+  if (seen.has(id)) return seen.get(id)!;
+  const dev = walkGame(g, reps);
+  seen.set(id, dev);
+  return dev;
+}
+
+function walkGame(g: GameSummary, reps: Repertoire[]): GameDev {
+  const own = reps.filter((r) => r.userColor === g.color);
+  if (!own.length) return null;
+  let sans: string[];
+  try {
+    const c = new Chess();
+    c.loadPgn(g.pgn);
+    sans = c.history();
+  } catch {
+    return null;
+  }
+  // the repertoire this game followed longest is the one it belongs to
+  let best: { rep: Repertoire; res: ReturnType<typeof walk> } | null = null;
+  for (const rep of own) {
+    const res = walk(sans, rep, buildBook(rep));
+    if (!best || res.depth > best.res.depth) best = { rep, res };
+  }
+  const dev = best?.res.dev;
+  // a different first move (1.c4 against a 1.d4 repertoire, or the user's own 1...e5 instead of the
+  // Caro-Kann's 1...c6) is another opening, not a branch
+  if (!best || !dev || dev.ply === 0 || (dev.mine && dev.ply === 1)) return null;
+  return { repId: best.rep.id, prefix: sans.slice(0, dev.ply), played: sans[dev.ply], fen: dev.fen, mine: dev.mine, expected: dev.expected, ply: dev.ply };
+}
+
+type Deviations = { opp: OpponentDeviation[]; mine: UserDeviation[] };
+
+function collect(games: GameSummary[], devs: GameDev[]): Deviations {
   const opp = new Map<string, OpponentDeviation>();
   const mine = new Map<string, UserDeviation>();
-
-  for (const g of games.slice(-RECENT_GAMES)) {
-    const own = reps.filter((r) => r.userColor === g.color);
-    if (!own.length) continue;
-    let sans: string[];
-    try {
-      const c = new Chess();
-      c.loadPgn(g.pgn);
-      sans = c.history();
-    } catch {
-      continue;
-    }
-    // the repertoire this game followed longest is the one it belongs to
-    let best: { rep: Repertoire; res: ReturnType<typeof walk> } | null = null;
-    for (const rep of own) {
-      const res = walk(sans, rep, books.get(rep.id)!);
-      if (!best || res.depth > best.res.depth) best = { rep, res };
-    }
-    const dev = best?.res.dev;
-    // a different first move (1.c4 against a 1.d4 repertoire, or the user's own 1...e5 instead of the
-    // Caro-Kann's 1...c6) is another opening, not a branch
-    if (!best || !dev || dev.ply === 0 || (dev.mine && dev.ply === 1)) continue;
-    const { rep } = best;
-    const prefix = sans.slice(0, dev.ply);
-    const played = sans[dev.ply];
-    if (dev.mine) {
-      const key = `${rep.id}|${posKey(dev.fen)}|${played}`;
+  games.forEach((g, i) => {
+    const d = devs[i];
+    if (!d) return;
+    const key = `${d.repId}|${posKey(d.fen)}|${d.played}`;
+    if (d.mine) {
       const x = mine.get(key);
       if (x) {
         x.count++;
         x.lastUrl = g.url;
       } else {
-        mine.set(key, { repId: rep.id, fen: dev.fen, prefix, played, expected: dev.expected, label: moveLabel(dev.ply, dev.expected[0]), count: 1, lastUrl: g.url });
+        mine.set(key, { repId: d.repId, fen: d.fen, prefix: d.prefix, played: d.played, expected: d.expected, label: moveLabel(d.ply, d.expected[0]), count: 1, lastUrl: g.url });
       }
     } else {
-      const key = `${rep.id}|${posKey(dev.fen)}|${played}`;
       const x = opp.get(key);
       if (x) {
         x.count++;
         x.lastUrl = g.url;
       } else {
-        opp.set(key, { repId: rep.id, prefix: [...prefix, played], label: moveLabel(dev.ply, played), count: 1, lastUrl: g.url });
+        opp.set(key, { repId: d.repId, prefix: [...d.prefix, d.played], label: moveLabel(d.ply, d.played), count: 1, lastUrl: g.url });
       }
     }
-  }
+  });
   const byCount = <T extends { count: number }>(m: Map<string, T>) => [...m.values()].sort((a, b) => b.count - a.count);
   return { opp: byCount(opp), mine: byCount(mine) };
+}
+
+const keyOf = (reps: Repertoire[]) => reps.map(bookKey).join(',');
+
+export function findDeviations(games: GameSummary[], reps: Repertoire[]): Deviations {
+  const recent = games.slice(-RECENT_GAMES);
+  const key = keyOf(reps);
+  return collect(recent, recent.map((g) => gameDev(g, reps, key)));
+}
+
+/** findDeviations, at once when every game was walked before; null when some still need it (then use the chunked one). */
+export function knownDeviations(games: GameSummary[], reps: Repertoire[]): Deviations | null {
+  const recent = games.slice(-RECENT_GAMES);
+  const key = keyOf(reps);
+  return recent.every((g) => seen.has(`${g.url}|${key}`)) ? findDeviations(games, reps) : null;
+}
+
+/** findDeviations in small slices, giving the page back between them so it never freezes; null when cancelled. */
+export async function findDeviationsChunked(games: GameSummary[], reps: Repertoire[], cancelled: () => boolean): Promise<Deviations | null> {
+  const recent = games.slice(-RECENT_GAMES);
+  const key = keyOf(reps);
+  const devs: GameDev[] = [];
+  let t = performance.now();
+  for (const g of recent) {
+    if (performance.now() - t > 12) {
+      await new Promise((r) => setTimeout(r, 0));
+      if (cancelled()) return null;
+      t = performance.now();
+    }
+    devs.push(gameDev(g, reps, key));
+  }
+  return collect(recent, devs);
 }
 
 /** "1.e4 c6 2.Bc4" for a SAN list from the start. */

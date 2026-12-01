@@ -550,6 +550,7 @@ const es: Record<string, string> = {
   'Viewing {0}': 'Viendo {0}',
   'Viewing the start': 'Viendo el inicio',
   'The engine answered': 'El motor respondió',
+  'Checking your games against your openings…': 'Comprobando tus partidas con tus aperturas…',
   'Back to the game': 'Volver a la partida',
 
   // Privacy.tsx

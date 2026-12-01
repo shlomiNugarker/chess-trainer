@@ -571,6 +571,7 @@ const he: Record<string, string> = {
   'Viewing {0}': 'מציג את {0}',
   'Viewing the start': 'מציג את עמדת הפתיחה',
   'The engine answered': 'המנוע ענה',
+  'Checking your games against your openings…': 'בודק את המשחקים שלך מול הפתיחות שלך…',
   'Back to the game': 'חזרה למשחק',
 
   // Privacy.tsx

@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { GameSummary } from './chesscom';
 import { Engine } from './engine';
 import { REPERTOIRES, repName } from './repertoire';
 import { addCustomLine, withCustom } from './customLines';
-import { findDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
+import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
 import { saveMistake } from './mistakes';
 import { ltr } from './chessUtils';
 import { msg, tr, useLang } from './i18n';
@@ -29,12 +29,30 @@ export default function Branches({
   useLang();
   const [version, setVersion] = useState(0); // bumps after a branch is added, so it leaves the list
   const reps = useMemo(() => REPERTOIRES.map(withCustom), [version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const dv = useMemo(() => findDeviations(games, reps), [games, reps]);
+  // games walked before show at once; new ones are walked in slices, the page stays responsive meanwhile
+  const known = useMemo(() => knownDeviations(games, reps), [games, reps]);
+  const [late, setLate] = useState<{ games: GameSummary[]; reps: typeof reps; dv: NonNullable<typeof known> } | null>(null);
+  useEffect(() => {
+    if (known) return;
+    let off = false;
+    void findDeviationsChunked(games, reps, () => off).then((dv) => !off && dv && setLate({ games, reps, dv }));
+    return () => {
+      off = true;
+    };
+  }, [known, games, reps]);
+  const dv = known ?? (late?.games === games && late.reps === reps ? late.dv : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [added, setAdded] = useState<{ repId: string; moves: string; answer: string }[]>([]);
   const [drilled, setDrilled] = useState<Set<string>>(() => new Set());
   const [failed, setFailed] = useState(false);
 
+  if (!dv)
+    return (
+      <section className="card branches-card" aria-busy="true">
+        <h2>{tr('Where your games leave your lines')}</h2>
+        <p className="muted loading-line"><span className="spinner" aria-hidden="true" /> {tr('Checking your games against your openings…')}</p>
+      </section>
+    );
   if (!dv.opp.length && !dv.mine.length && !added.length) return null;
   const rep = (id: string) => REPERTOIRES.find((r) => r.id === id)!;
 

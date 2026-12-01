@@ -34,6 +34,22 @@ export function useSoundOn() {
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
+// Starting the browser's audio takes ~200ms on a phone, in one piece. Done on the first move it would freeze that
+// screen for a moment; instead it is done once the user has tapped (a page may only make sound after that) and then
+// stopped tapping for a while, in idle time.
+if (typeof window !== 'undefined') {
+  let timer = 0;
+  const later = () => {
+    if (ctx) return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      const idle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 0));
+      idle(() => on && !ctx && audio(), { timeout: 3000 });
+    }, 1500);
+  };
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, later, { capture: true, passive: true });
+}
+
 function audio() {
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
