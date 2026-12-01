@@ -11,6 +11,7 @@ import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
+import { revealAboveTabs } from './revealAboveTabs';
 
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
@@ -121,6 +122,12 @@ export default function Drill() {
     setFen(removed.queue[removed.index].fen);
     setRemoved(null);
   };
+
+  // answered on a phone: the verdict and "Next" come in under the board, below the tab bar; bring them up
+  const answerRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (answer) return revealAboveTabs(() => answerRow.current);
+  }, [answer]);
 
   const removedNote = removed && (
     <p className="removed-note" role="status">
@@ -249,13 +256,15 @@ export default function Drill() {
           </div>
         )}
 
-        <div className="buttons">
+        <div className="buttons" ref={answerRow}>
           {answer ? (
             <button className="primary" onClick={next}>{tr('Next')}</button>
           ) : (
             <button className="ghost" onClick={reveal} disabled={checking}>{tr('Show answer')}</button>
           )}
-          {removedNote || <button className="ghost remove-position" onClick={remove} disabled={checking}>{tr('Remove from practice')}</button>}
+          {/* the next position can be removed too, right after one was (Undo brings back the last one) */}
+          <button className="ghost remove-position" onClick={remove} disabled={checking}>{tr('Remove from practice')}</button>
+          {removedNote}
         </div>
       </aside>
     </main>
