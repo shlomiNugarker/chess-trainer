@@ -105,10 +105,10 @@ export default function Puzzles() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // the puzzle on the board until it is finished, for a reload
+  // the puzzle on the board until it is finished (solved, shown, or failed: its answer was shown), for a reload
   useEffect(() => {
-    if (puzzle) writeSession('puzzle', status === 'solved' || status === 'shown' ? null : puzzle.id);
-  }, [puzzle, status]);
+    if (puzzle) writeSession('puzzle', status === 'solved' || status === 'shown' || failed ? null : puzzle.id);
+  }, [puzzle, status, failed]);
 
   const rate = (p: Puzzle, score: number) => {
     const r = recordResult(p, score);
