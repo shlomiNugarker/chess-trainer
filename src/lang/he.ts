@@ -326,7 +326,6 @@ const he: Record<string, string> = {
   'Solved ✓': 'נפתר ✓',
   'That is the solution': 'זה הפתרון',
   'Puzzle {0}': 'פאזל {0}',
-  'Not that move': 'לא המהלך הזה',
   'The green arrow shows the right move: {0}. Play it to go on. The position was saved to "My mistakes".':
     'החץ הירוק מראה את המהלך הנכון: {0}. שחק אותו כדי להמשיך. העמדה נשמרה ב"הטעויות שלי".',
   'Your rating: {0} ({1})': 'הדירוג שלך: {0} ({1})',

@@ -287,7 +287,6 @@ const es: Record<string, string> = {
   'Solved with a hint — half credit': 'Resuelto con una pista: medio punto',
   'Solved ✓': 'Resuelto ✓',
   'That is the solution': 'Esta es la solución',
-  'Not that move': 'Esa jugada no',
   'The green arrow shows the right move: {0}. Play it to go on. The position was saved to "My mistakes".':
     'La flecha verde muestra la jugada correcta: {0}. Juégala para seguir. La posición se guardó en «Mis errores».',
   'Your rating: {0} ({1})': 'Tu puntuación: {0} ({1})',

@@ -342,13 +342,12 @@ export default function Puzzles() {
 
           {!wrong && missed > 0 && status === 'solving' && (
             <div className="card feedback tone-error puzzle-feedback">
-              <strong>{tr('Not that move — try another one')}</strong>
+              {/* the status line above says "Not that move": the card only adds what it means */}
               <p className="muted">{tr('It already counts as a miss, and the position was saved to "My mistakes". A hint or the solution is below.')}</p>
             </div>
           )}
           {wrong && status === 'solving' && (
             <div className="card feedback tone-error puzzle-feedback">
-              <strong>{tr('Not that move')}</strong>
               <p className="muted">
                 {tr(msg`The green arrow shows the right move: ${applyUci(fen, wrong).san}. Play it to go on. The position was saved to "My mistakes".`)}
               </p>

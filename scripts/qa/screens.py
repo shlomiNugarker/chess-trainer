@@ -219,7 +219,7 @@ def solve_puzzle(pg, how='clean'):
             tap(sq)
         time.sleep(1)
         fb = text(pg, '.card.feedback')
-        r.check('try another one' in fb and pg.locator('.card.feedback').count() == 1, '  a first wrong move in a puzzle: another chance, the answer is not shown yet', fb[:80])
+        r.check('already counts as a miss' in fb and 'try another one' not in fb and pg.locator('.card.feedback').count() == 1, '  a first wrong move in a puzzle: another chance, the answer is not shown yet (the heading only in the status line)', fb[:80])
         r.check('try another one' in status(pg), '  and the status line says so (on a phone it is the only place)', status(pg))
         if pg.locator('button:visible:has-text("Try again")').count(): pg.click('button:visible:has-text("Try again")')
     for i, u in enumerate(p['moves']):
