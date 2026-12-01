@@ -120,12 +120,12 @@ Also mention whether any step showed an error or looked different from these ins
 
 ## Adding another address for the app
 
-The app is served at `opening-trainer-app.vercel.app` and, as before, at `chess-trainer-seven-pink.vercel.app` (both are domains of the same Vercel project). On any `*.vercel.app` address, sign-in runs on the address the page was opened from (`src/cloudConfig.ts`), so a new address must be allowed in three places, next to the existing ones:
+The app is served at `chess.shlomi.dev` (since 1 Dec 2026), and as before at `opening-trainer-app.vercel.app` and `chess-trainer-seven-pink.vercel.app` (all are domains of the same Vercel project). On `chess.shlomi.dev` and on any `*.vercel.app` address, sign-in runs on the address the page was opened from (`src/cloudConfig.ts`), so a new address must be allowed in three places, next to the existing ones:
 
 1. **Firebase → Authentication → Settings → Authorized domains:** add the host, e.g. `opening-trainer-app.vercel.app`.
 2. **Google Cloud → APIs & Services → Credentials → Browser key (auto created by Firebase) → Website restrictions:** add `https://<host>/*`. Without it every Firebase call from the new address fails with "Requests from referer … are blocked".
 3. **Google Cloud → Credentials → Web client (auto created by Google Service):** add `https://<host>` to Authorized JavaScript origins and `https://<host>/__/auth/handler` to Authorized redirect URIs.
 
-A domain of your own (not `*.vercel.app`, e.g. `openingtrainer.app`): `src/cloudConfig.ts` runs sign-in on the page's own host only on `*.vercel.app`, so add the new host there as well, then the same three places.
+Another domain of your own (not `*.vercel.app`): add it to `OWN_HOSTS` in `src/cloudConfig.ts` as well (sign-in runs on the page's own host only for those and `*.vercel.app`), then the same three places.
 
 Check: from the new address, Account → Sign in with Google opens the Google window with no error. Progress is saved per address in the browser, so on a new address sign in once to load it from the cloud.

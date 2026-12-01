@@ -2,7 +2,7 @@
 
 Learn a chess opening repertoire step by step, train it against Stockfish until you know it by heart, solve puzzles at your level, and review your own Chess.com or Lichess games — in the browser, on your phone, even offline. English, Hebrew and Spanish (a link can choose one: `/?lang=he`). Every board also works with a screen reader and the keyboard alone (Tab to the board, arrows, Enter).
 
-**Live:** https://opening-trainer-app.vercel.app (also at https://chess-trainer-seven-pink.vercel.app)
+**Live:** https://chess.shlomi.dev
 
 <p>
   <img src="docs/screenshots/learn.png" alt="Learn page: a London System line step by step, with the idea of every move" width="62%">

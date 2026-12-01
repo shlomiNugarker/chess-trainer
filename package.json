@@ -5,7 +5,7 @@
   "description": "Learn chess openings step by step, train them against Stockfish, solve puzzles and review your Chess.com games — a free PWA in English, Hebrew and Spanish.",
   "license": "GPL-3.0-or-later",
   "author": "Shlomi Nugarker",
-  "homepage": "https://opening-trainer-app.vercel.app",
+  "homepage": "https://chess.shlomi.dev",
   "repository": {
     "type": "git",
     "url": "https://github.com/shlomiNugarker/chess-trainer.git"

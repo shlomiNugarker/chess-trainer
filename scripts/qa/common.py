@@ -4,7 +4,7 @@ import argparse, json, pathlib, subprocess, sys, time
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent / 'out'
 SHOTS = OUT / 'shots'
-LIVE = 'https://opening-trainer-app.vercel.app'
+LIVE = 'https://chess.shlomi.dev'
 
 # A first visit to Learn asks which openings you play (src/OpeningPicker.tsx). The checks start every browser as if that
 # was answered with "Show all", so they see the app as before; pass first_visit=True to new_context/new_page to meet it.
