@@ -203,7 +203,7 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
 
 // ---- reviewing one game ----
 {
-  const { parseGame, dropOf, classify, isGreat, isMiss, moveAccuracy, gameAccuracy, bookInfo, buildReview, analyzePositions } = await import('../src/gameAnalysis.ts');
+  const { parseGame, dropOf, classify, cpLossOf, isGreat, isMiss, moveAccuracy, gameAccuracy, bookInfo, buildReview, analyzePositions } = await import('../src/gameAnalysis.ts');
   assert.equal(parseGame('[Event "x"]\n\n*'), null); // no moves
   const g = parseGame('1. e4 c5 2. Nf3 e6 3. Qe2 Qh4 4. Nxh4 1-0')!;
   assert.equal(g.moves.length, 7);
@@ -227,6 +227,18 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   const at = (cp: number, second?: number) => ({ cp, mate: null, bestMove: 'e2e4', pv: ['e2e4'], ...(second === undefined ? {} : { second: { cp: second, mate: null } }) });
   assert.ok(isGreat(at(0, -200)) && !isGreat(at(0, -50)) && !isGreat(at(900, -200)) && !isGreat(at(0)));
   assert.deepEqual([5.9, 6, 12, 20].map((d) => classify(d, 'a', 'b', false)), ['good', 'inaccuracy', 'mistake', 'blunder']);
+  // a game already decided: the win% hardly moves, the material given away still counts
+  const cp = (v: number) => ({ cp: v, mate: null });
+  assert.equal(cpLossOf(cp(-860), cp(1520)), 660); // -8.6 to -15.2 (the after-score is the opponent's)
+  assert.equal(cpLossOf(cp(100), cp(-150)), 0); // improved
+  assert.equal(cpLossOf({ cp: null, mate: 3 }, cp(200)), 0);
+  assert.equal(classify(1, 'd2d3', 'd1c4', false, 660, -860), 'mistake'); // hanging the queen at -8.6 (it was "excellent")
+  assert.equal(classify(0.3, 'e1d1', 'b5b3', false, 980, -1000), 'mistake');
+  assert.equal(classify(1, 'a', 'b', false, 300, -900), 'inaccuracy');
+  assert.equal(classify(0.3, 'a', 'b', false, 300, 2000), 'excellent'); // +20 to +17 in a won game: no more than engine noise
+  assert.equal(classify(0.3, 'a', 'b', false, 120, -900), 'excellent'); // not the engine's move, a pawn worse: not "best"
+  assert.equal(classify(0.3, 'a', 'b', false, 20, -900), 'best'); // as good as the engine's move
+  assert.equal(classify(15, 'a', 'b', false, 900, 0), 'mistake'); // the win% decides where it moves
   // accuracy
   assert.equal(Math.round(moveAccuracy(0)), 100);
   assert.ok(moveAccuracy(30) < 30 && moveAccuracy(5) > 80);

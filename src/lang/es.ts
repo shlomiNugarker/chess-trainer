@@ -142,6 +142,7 @@ const es: Record<string, string> = {
   'The best move was': 'La mejor jugada era',
   'lost': 'perdiste',
   'of the win chances': 'de las opciones de ganar',
+  'gave away {0} pawns in a game already decided': 'regaló {0} peones más en una partida ya decidida',
   'Line:': 'Línea:',
   'Added to practice': 'Añadido a la práctica',
   'Practice ›': 'Practicar ›',

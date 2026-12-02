@@ -150,6 +150,7 @@ const he: Record<string, string> = {
   'The best move was': 'הטוב ביותר היה',
   'lost': 'אבדו',
   'of the win chances': 'מסיכויי הניצחון',
+  'gave away {0} pawns in a game already decided': 'מסר עוד {0} רגלים במשחק שכבר הוכרע',
   'Line:': 'המשך:',
   'Added to practice': 'נוסף לתרגול',
   'Practice ›': 'לתרגול ›',

@@ -9,7 +9,7 @@ import { shortName } from './openingGroups';
 import { withCustom } from './customLines';
 import { saveMistake } from './mistakes';
 import {
-  MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
+  MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
 } from './gameAnalysis';
 import { BOARD_THEME, GREEN_ARROW, ltr, pvToSan, uciToArrow, uciToSan } from './chessUtils';
@@ -194,14 +194,15 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     if (!explore || !before || !after) return undefined;
     const m = explore.moves[k - 1];
     const drop = dropOf(before, after);
+    const cpLoss = cpLossOf(before, after);
     const color = xFen(k - 1).split(' ')[1] as 'w' | 'b';
     // great and miss as in the game: the live search has the second-best move, and the move before is known
     const second = live[xFen(k - 1)]?.lines?.[1];
     const prior = k >= 2 ? xEval(k - 2) : explore.from > 0 ? evals[explore.from - 1] : undefined;
-    let cls = classify(drop, m.uci, before.bestMove, false);
+    let cls = classify(drop, m.uci, before.bestMove, false, cpLoss, before.cp ?? 0);
     if (MISTAKE_CLASSES.includes(cls) && isMiss(drop, prior ? dropOf(prior, before) : undefined)) cls = 'miss';
     else if (cls === 'best' && m.uci === before.bestMove && isGreat({ ...before, second })) cls = 'great';
-    return { ply: explore.from + k - 1, san: m.san, uci: m.uci, color, cls, drop, best: uciToSan(xFen(k - 1), before.bestMove), bestUci: before.bestMove, pv: before.pv };
+    return { ply: explore.from + k - 1, san: m.san, uci: m.uci, color, cls, drop, cpLoss, best: uciToSan(xFen(k - 1), before.bestMove), bestUci: before.bestMove, pv: before.pv };
   };
   const turn = (shownFen.split(' ')[1] ?? 'w') as 'w' | 'b';
   /** Whose pieces can be moved now: the side to move; with the engine answering, only the side the user took. */
@@ -376,7 +377,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const retryCard = (x: Explore) => {
     const mistake = byPly.get(x.from)!;
     const tried = x.at > 0 ? xVerdict(1) : undefined;
-    const right = !!tried && (tried.drop < 2 || tried.uci === tried.bestUci);
+    const right = !!tried && ['great', 'best', 'excellent'].includes(tried.cls);
     const best = () => showLine(mistake, parsed.fens[mistake.ply], false);
     if (x.at === 0)
       return (
@@ -519,7 +520,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                   <div className="coach-body">
                     <p>
                       {tr('The best move was')} <b>{ltr(coachMove.best)}</b>
-                      {coachMove.drop >= 2 && <span className="muted"> · {tr('lost')} {ltr(`${Math.round(coachMove.drop)}%`)} {tr('of the win chances')}</span>}
+                      {coachMove.drop >= 2 ? (
+                        <span className="muted"> · {tr('lost')} {ltr(`${Math.round(coachMove.drop)}%`)} {tr('of the win chances')}</span>
+                      ) : MISTAKE_CLASSES.includes(coachMove.cls) && (
+                        <span className="muted"> · {tr(msg`gave away ${(coachMove.cpLoss / 100).toFixed(1)} pawns in a game already decided`)}</span>
+                      )}
                     </p>
                     {coachMove.pv.length > 1 && (
                       <p className="muted">{tr('Line:')} <span dir="ltr">{pvToSan(coachFenBefore, coachMove.pv, 6)}</span></p>

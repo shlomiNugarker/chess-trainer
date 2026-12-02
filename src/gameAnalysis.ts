@@ -36,16 +36,27 @@ export function dropOf(before: Pick<Eval, 'cp' | 'mate'>, after: Pick<Eval, 'cp'
   return Math.max(0, winPercent(before) - (100 - winPercent(after)));
 }
 
+/** Pawns (in centipawns) the mover gave away with the move, by the engine's score; 0 where either side has a mate. */
+export function cpLossOf(before: Pick<Eval, 'cp' | 'mate'>, after: Pick<Eval, 'cp' | 'mate'>): number {
+  if (before.cp === null || after.cp === null || before.mate !== null || after.mate !== null) return 0;
+  return Math.max(0, before.cp + after.cp); // the after-score is the opponent's
+}
+
 /**
- * The app's thresholds (DROP): the engine's move (or within 0.5%) is the best, within 2% excellent, below
- * DROP.inaccuracy good. Great and miss need the moves around it: `buildReview` gives them.
+ * The app's thresholds (DROP): the engine's move (or one as good: within 0.5% and 0.3 pawns) is the best, within 2%
+ * excellent, below DROP.inaccuracy good. In a game already decided the win% hardly moves, so a move that gives away
+ * a lot of material there (2 pawns and a quarter of the score: an inaccuracy; 5 and half: a mistake) is still called
+ * one, or hanging the queen at -8 would be "excellent". Great and miss need the moves around it: `buildReview` gives them.
  */
-export function classify(drop: number, playedUci: string, bestUci: string, inBook: boolean): MoveClass {
+export function classify(drop: number, playedUci: string, bestUci: string, inBook: boolean, cpLoss = 0, cpBefore = 0): MoveClass {
   if (inBook) return 'book';
-  if (playedUci === bestUci || drop < 0.5) return 'best';
-  if (drop < 2) return 'excellent';
-  if (drop < DROP.inaccuracy) return 'good';
-  return drop >= DROP.blunder ? 'blunder' : drop >= DROP.mistake ? 'mistake' : 'inaccuracy';
+  if (playedUci === bestUci || (drop < 0.5 && cpLoss < 30)) return 'best';
+  const byDrop: MoveClass = drop < 2 ? 'excellent' : drop < DROP.inaccuracy ? 'good' : drop >= DROP.blunder ? 'blunder' : drop >= DROP.mistake ? 'mistake' : 'inaccuracy';
+  if (MISTAKE_CLASSES.includes(byDrop)) return byDrop;
+  const size = Math.abs(cpBefore);
+  if (cpLoss >= Math.max(500, size / 2)) return 'mistake';
+  if (cpLoss >= Math.max(200, size / 4)) return 'inaccuracy';
+  return byDrop;
 }
 
 /** Lichess's per-move accuracy from the win% lost (100 for a perfect move). */
@@ -112,6 +123,7 @@ export type ReviewedMove = {
   color: 'w' | 'b';
   cls: MoveClass;
   drop: number;
+  cpLoss: number; // pawns given away, in centipawns (cpLossOf)
   best: string; // SAN of the engine's move in the position before (may equal san)
   bestUci: string;
   pv: string[]; // engine line from the position before, UCI
@@ -154,11 +166,12 @@ export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookP
     if (!before || !after) return;
     const uci = m.from + m.to + (m.promotion ?? '');
     const drop = dropOf(before, after);
-    let cls = classify(drop, uci, before.bestMove, i < bookPlies);
+    const cpLoss = cpLossOf(before, after);
+    let cls = classify(drop, uci, before.bestMove, i < bookPlies, cpLoss, before.cp ?? 0);
     const opponentDrop = i > 0 && evals[i - 1] ? dropOf(evals[i - 1]!, before) : undefined;
     if (MISTAKE_CLASSES.includes(cls) && isMiss(drop, opponentDrop)) cls = 'miss';
     else if (cls === 'best' && uci === before.bestMove && isGreat(before)) cls = 'great';
-    moves.push({ ply: i, san: m.san, uci, color: m.color, cls, drop, best: uciToSan(m.before, before.bestMove), bestUci: before.bestMove, pv: before.pv });
+    moves.push({ ply: i, san: m.san, uci, color: m.color, cls, drop, cpLoss, best: uciToSan(m.before, before.bestMove), bestUci: before.bestMove, pv: before.pv });
     sides[m.color].counts[cls]++;
     accs[m.color].push(cls === 'book' ? 100 : moveAccuracy(drop));
   });

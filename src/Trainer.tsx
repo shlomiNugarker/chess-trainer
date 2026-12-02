@@ -239,7 +239,17 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         const strong = modeRef.current === 'train' && g.moveNumber() <= LEARN_UNTIL;
         const res = await (strong ? coach.current! : opponent.current!).analyze(g.fen(), 'movetime 400');
         if (id !== gameId.current) return;
-        g.move({ from: res.bestMove.slice(0, 2), to: res.bestMove.slice(2, 4), promotion: res.bestMove[4] ?? 'q' });
+        // the weakened engine picks among several moves, a bishop or rook promotion among them: no player at that
+        // level does that (axb1=B), so it queens (unless the queen stalemates); a knight can be the point of the move
+        // (a check, a fork) and stays
+        const from = res.bestMove.slice(0, 2);
+        const to = res.bestMove.slice(2, 4);
+        const promo = res.bestMove[4];
+        g.move({ from, to, promotion: !promo || (!strong && (promo === 'b' || promo === 'r')) ? 'q' : promo });
+        if (promo && promo !== 'q' && g.isStalemate()) {
+          g.undo();
+          g.move({ from, to, promotion: promo });
+        }
       }
       setPhase(nextPhase);
       sync();
