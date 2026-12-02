@@ -1762,6 +1762,9 @@ button.link.danger { color: var(--error); }
 .install-row p { margin: 0; font-size: 13px; line-height: 1.5; }
 .remove-position { margin-inline-start: auto; color: var(--text-3); }
 .removed-note { margin: 0; font-size: 13px; color: var(--text-2); }
+/* the anonymous counts in the settings: the switch, and under it what it means */
+.account-row.stats-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.stats-row p { margin: 0; line-height: 1.4; }
 .buttons .removed-note { margin-inline-start: auto; align-self: center; }
 .buttons .removed-note .link { min-height: 44px; padding: 0 6px; }
 

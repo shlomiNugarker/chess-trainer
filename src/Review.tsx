@@ -19,6 +19,7 @@ import {
 import { ltr } from './chessUtils';
 import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
 import { formatDate, locale, msg, tr, useLang } from './i18n';
+import { count } from './stats';
 
 const pct = (n: number) => ltr(`${Math.round(n)}%`);
 type Site = 'chesscom' | 'lichess';
@@ -110,6 +111,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       const fetchFrom = from === 'lichess' ? fetchLichessGames : fetchGames;
       const { games: all, partial, stale, cached } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal, { cacheOnly });
       if (token.signal.aborted) return;
+      if (!cached) count(from === 'lichess' ? 'games_lichess' : 'games_chesscom');
       // when the site was last asked (a load that could not reach it keeps the earlier time, and says so instead)
       if (!cached && !stale) writeStored('games-fetched', { ...stamps, [key]: Date.now() });
       setFetchedAt(cached ? stamps[key] : stale ? null : Date.now());

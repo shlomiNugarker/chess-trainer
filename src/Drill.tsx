@@ -13,6 +13,7 @@ import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { revealAboveTabs } from './revealAboveTabs';
+import { count } from './stats';
 
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
@@ -61,6 +62,7 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
     setChecking(true);
     acceptable(current, san, g.fen()).then((res) => {
       setChecking(false);
+      count('mistake_reviewed');
       recordReview(current, res.ok);
       if (res.ok) {
         setSolved((n) => n + 1);
@@ -90,6 +92,7 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
 
   const reveal = () => {
     if (!current || answer) return;
+    count('mistake_reviewed');
     recordReview(current, false);
     setQueue((q) => [...q, current]);
     setAnswer({ ok: false, text: () => tr(msg`The right move: ${current.correct}.`) });

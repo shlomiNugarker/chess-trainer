@@ -22,6 +22,7 @@ import { readSession, useStored, writeSession } from './storage';
 import { engineMove, moveOf, useLiveAnalysis, type Explore } from './useExplore';
 import { dialogOpen } from './useDialog';
 import { formatDate, msg, tr, trKey, useLang } from './i18n';
+import { count } from './stats';
 
 const CLASS_LABEL: Record<MoveClass, string> = {
   book: trKey('Book'),
@@ -117,6 +118,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     return kept?.url === game.url ? Math.max(0, Math.min(kept.ply, parsed?.moves.length ?? 0)) : 0;
   });
   useEffect(() => writeSession('review-ply', { url: game.url, ply }), [game.url, ply]);
+  useEffect(() => count('game_reviewed'), [game.url]);
   // plies sent to "My mistakes": also on an earlier visit (the positions of this game already there)
   const [saved, setSaved] = useState<Set<number>>(() => {
     const kept = new Set(loadMistakes().filter((m) => m.repertoire === 'chesscom').map((m) => m.fen));

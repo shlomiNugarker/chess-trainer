@@ -39,7 +39,10 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>{tr('When you load your games from Lichess, the username you type is sent to the public Lichess API to get your public games; the games read are kept in this browser, so the next load asks only for new ones. They are analyzed in your browser. The puzzles come from the Lichess puzzle database, but they are part of this site: nothing is sent to Lichess for them.')}</p>
 
           <h3>{tr('Usage counts')}</h3>
-          <p>{tr('We count page views with Vercel Web Analytics: anonymous, without cookies, and not across other sites. Everything else the app needs (the font, the chess engine, the puzzles) comes from this site, so there is no other tracking.')}</p>
+          <p>{tr('We count page views with Vercel Web Analytics: anonymous, without cookies, and not across other sites.')}</p>
+          <p>{tr('We also count, anonymously, what is done in the app, to know whether it helps: the visits of a day, how many devices came back in the week after their first visit, and how many tests, games, puzzles, positions reviewed and games loaded there were, by language and kind of device. Only numbers are sent, as “add one to this counter today”, to this app’s Google Firebase project: no name, no id, no cookie, and nothing that ties two of them to one device. The date of your first visit stays on your device.')}</p>
+          <p>{tr('You can turn it off in the settings (“Count my use anonymously”). When your browser asks sites not to track you (Global Privacy Control or Do Not Track), nothing is counted.')}</p>
+          <p>{tr('Everything else the app needs (the font, the chess engine, the puzzles) comes from this site.')}</p>
 
           <h3>{tr('Deleting your data')}</h3>
           <p>

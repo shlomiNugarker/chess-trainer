@@ -1,0 +1,111 @@
+// The counting of stats.ts without storage or network: what an event adds to the queue, given what the device
+// remembers, and the request that sends it (checked by scripts/check-stats.ts).
+
+/** The counters of a day (stats/{YYYY-MM-DD}); firestore.rules lists the same ones. */
+export const DAY_COUNTERS = [
+  'visit', 'new', 'returned_w1', 'active_w1',
+  'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done',
+  'game_train', 'game_play', 'game_finished', 'correction',
+  'puzzle_solved', 'puzzle_missed', 'mistake_reviewed',
+  'games_chesscom', 'games_lichess', 'game_reviewed',
+  'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
+] as const;
+/** The counters of the week of a first visit (cohorts/{YYYY-Www}). */
+export const COHORT_COUNTERS = ['new', 'returned', 'active'] as const;
+
+export type Counter = (typeof DAY_COUNTERS)[number];
+export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w1' | `lang_${string}` | 'phone' | 'desktop' | 'installed'>;
+
+/** What counts as coming back to learn (the main measure: back in the first week, and learning). */
+const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done']);
+/** Counted once per device ever: the first steps of a new user. */
+const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed']);
+
+export type Device = { first?: string; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
+export type Queue = { day: Record<string, Record<string, number>>; cohort: Record<string, Record<string, number>> };
+
+const DAY = 24 * 3600 * 1000;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+/** The local calendar day, YYYY-MM-DD. */
+export const dayKey = (t: number) => {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+/** The ISO week of a day (YYYY-Www): the week starts on Monday, and its year is the year of its Thursday. */
+export function weekKey(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // that week's Thursday
+  const year = t.getUTCFullYear();
+  const week = Math.ceil(((t.getTime() - Date.UTC(year, 0, 1)) / DAY + 1) / 7);
+  return `${year}-W${pad(week)}`;
+}
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00') - Date.parse(a + 'T12:00:00')) / DAY);
+
+function add(q: Queue, where: 'day' | 'cohort', key: string, counter: string) {
+  const bucket = (q[where][key] ??= {});
+  bucket[counter] = (bucket[counter] ?? 0) + 1;
+}
+
+/**
+ * The counting itself, without storage or network (scripts/check-stats.ts): what one event adds to the queue, given what
+ * the device remembers. `event` null: the app opened.
+ */
+export function record(device: Device, q: Queue, event: Counter | null, now: number, extra: Counter[] = []): Device {
+  const today = dayKey(now);
+  const dev: Device = { ...device, days: [...(device.days ?? [])], once: [...(device.once ?? [])] };
+  if (!dev.first) {
+    dev.first = today;
+    add(q, 'day', today, 'new');
+    add(q, 'cohort', weekKey(today), 'new');
+  }
+  if (!dev.days!.includes(today)) {
+    dev.days = [...dev.days!, today].slice(-8); // a visit a day (the last few days are enough to know)
+    add(q, 'day', today, 'visit');
+  }
+  // the visit's language, device and install: once a day, also when something was counted before they were known
+  if (extra.length && dev.described !== today) {
+    dev.described = today;
+    for (const c of extra) add(q, 'day', today, c);
+  }
+  const since = daysBetween(dev.first, today);
+  const firstWeek = since >= 1 && since <= 7;
+  if (firstWeek && !dev.returned) {
+    dev.returned = true;
+    add(q, 'day', today, 'returned_w1');
+    add(q, 'cohort', weekKey(dev.first), 'returned');
+  }
+  if (event) {
+    if (ONCE.has(event)) {
+      if (dev.once!.includes(event)) return dev;
+      dev.once = [...dev.once!, event];
+    }
+    add(q, 'day', today, event);
+    if (firstWeek && LEARNING.has(event) && !dev.active) {
+      dev.active = true;
+      add(q, 'day', today, 'active_w1');
+      add(q, 'cohort', weekKey(dev.first), 'active');
+    }
+  }
+  return dev;
+}
+
+/** The most one request adds to a counter (firestore.rules allows no more): a very busy day is counted up to it. */
+export const MAX_STEP = 100;
+
+/** The request that sends a queue: one increment per counter, per document (stats/{day}, cohorts/{week}). */
+export function commitBody(projectId: string, q: Queue) {
+  const doc = (path: string) => `projects/${projectId}/databases/(default)/documents/${path}`;
+  const writes = [
+    ...Object.entries(q.day).map(([k, v]) => ['stats/' + k, v] as const),
+    ...Object.entries(q.cohort).map(([k, v]) => ['cohorts/' + k, v] as const),
+  ].map(([path, counts]) => ({
+    transform: {
+      document: doc(path),
+      fieldTransforms: Object.entries(counts).map(([fieldPath, n]) => ({ fieldPath, increment: { integerValue: String(Math.min(n, MAX_STEP)) } })),
+    },
+  }));
+  return { writes };
+}
+

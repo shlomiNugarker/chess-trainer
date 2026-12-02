@@ -17,7 +17,8 @@ import { revealAboveTabs } from './revealAboveTabs';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { readSession, useStored, writeSession } from './storage';
-import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, recordRun, refreshDays } from './mastery';
+import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, needsRefresh, recordRun, refreshDays } from './mastery';
+import { count } from './stats';
 import { InstallCard } from './InstallCard';
 import { setHidden, useHiddenRepertoires } from './hiddenReps';
 import { OpeningPicker } from './OpeningPicker';
@@ -102,7 +103,10 @@ export default function Learn({ onTrain, onDrill }: Props) {
       : tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
   const note = current ? text.notes[moveLabel(ply - 1, current.san)] : undefined;
 
-  const go = (p: number) => setPly(Math.max(0, Math.min(moves.length, p)));
+  const go = (p: number) => {
+    if (p > 0) count('line_viewed'); // once per device: the first step of a new user (stats.ts)
+    setPly(Math.max(0, Math.min(moves.length, p)));
+  };
   const pickLine = (repertoireId: string, idx: number, atPly = 0) => {
     setFromLink(false); // another line: the note was about the shared one
     setRepId(repertoireId);
@@ -128,6 +132,9 @@ export default function Learn({ onTrain, onDrill }: Props) {
     const np = ply + 1;
     setPly(np);
     if (np === moves.length) {
+      count('test_done');
+      if (!mistakes) count('test_clean');
+      if (needsRefresh(mastery[line.id])) count('refresh_done');
       recordRun(rep.id, line.id, mistakes);
       if (!mistakes) playSound('success', 0.15);
       setMasteryVersion((v) => v + 1);
@@ -256,6 +263,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
           onDone={(next, recommended) => {
             setHidden(next);
             setOpeningsChosen(true);
+            count('openings_chosen');
             setPickedForYou(!!recommended);
             window.scrollTo(0, 0); // the list was long: start the study screen at its top
           }}

@@ -53,28 +53,12 @@ At the end, report back the 3 values listed in step 8.
 1. Left menu: **Build → Firestore Database** → **Create database**.
 2. Edition: **Standard** (if asked). Location: `eur3 (europe-west)` or any European location. The location can't be changed later, but any choice works.
 3. Mode: **Start in production mode**. Click **Create** and wait for it to finish.
-4. Open the **Rules** tab, replace everything in the editor with the text below, and click **Publish**:
+4. Open the **Rules** tab, replace everything in the editor with the whole of [`firestore.rules`](../firestore.rules) from this repository, and click **Publish**. It allows:
+   - each signed-in user to read and write only their own document, `users/{their uid}` (the sync);
+   - anyone to add a little to the anonymous counters, `stats/{day}` and `cohorts/{week}` (src/stats.ts), and nothing else: no reading them (you read them in the **Data** tab, or with `scripts/stats-report.ts`), no lowering them, no other field;
+   - nothing else.
 
-```
-rules_version = '2';
-
-// Each signed-in user can read and write only their own document: users/{their uid}.
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['data', 'stamps', 'updatedAt'])
-        && request.resource.data.data is map
-        && request.resource.data.stamps is map;
-    }
-    // everything else is closed
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-```
+   After a change to `firestore.rules`, publish it again the same way. Test it first against the emulator: `firebase emulators:exec --only firestore --project demo-chess "python scripts/qa/rules.py"`.
 
 **Check:** the Rules tab shows this text, with a "Last published" time of just now. The **Data** tab is empty, which is expected.
 

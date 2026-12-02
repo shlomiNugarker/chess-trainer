@@ -27,6 +27,7 @@ import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
 import { revealAboveTabs } from './revealAboveTabs';
 import { useSidePanel } from './useSidePanel';
+import { count } from './stats';
 
 /**
  * intro: the opponent's first move is about to be played · solving: your turn · opponent: their reply is coming
@@ -118,6 +119,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   }, [puzzle, status, failed]);
 
   const rate = (p: Puzzle, score: number) => {
+    count(score > 0 ? 'puzzle_solved' : 'puzzle_missed');
     const r = recordResult(p, score);
     setStats(r.stats);
     setDelta(r.delta);

@@ -6,6 +6,8 @@ import { go } from './nav';
 import { InstallRow } from './InstallCard';
 import { ERROR_LOG_CHANGED, clearErrorLog, errorReport, readErrorLog } from './errorLog';
 import { explanationsNote } from './repertoire';
+import { readStored } from './storage';
+import { setStatsOff, statsOffByBrowser, statsPossible } from './stats';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
 
 /** The account panel: Google sign-in (to keep progress in sync between devices) and the language. */
@@ -93,6 +95,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
         </div>
         {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
         <InstallRow />
+        <StatsRow />
         <ErrorLogRow />
 
         {/* GPL: whoever gets the app (and the Stockfish engine in it) can get the source */}
@@ -148,6 +151,31 @@ function GoogleMark() {
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </svg>
+  );
+}
+
+/** The anonymous counts (stats.ts): on unless turned off here, and off whenever the browser asks not to be tracked. */
+function StatsRow() {
+  const [off, setOff] = useState(() => readStored('stats-off', false));
+  if (!statsPossible()) return null;
+  const browserSays = statsOffByBrowser();
+  return (
+    <div className="account-row stats-row">
+      <label className="toggle">
+        <input
+          type="checkbox"
+          checked={!off && !browserSays}
+          disabled={browserSays}
+          onChange={(e) => {
+            setStatsOff(!e.target.checked);
+            setOff(!e.target.checked);
+          }}
+        />
+        <span className="toggle-track" aria-hidden />
+        {tr('Count my use anonymously')}
+      </label>
+      <p className="muted small-print">{browserSays ? tr('Your browser asks sites not to track you, so nothing is counted.') : tr('Numbers only, like “a puzzle was solved today”: no name and no id. Details on the privacy page.')}</p>
+    </div>
   );
 }
 

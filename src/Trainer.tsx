@@ -24,6 +24,7 @@ import { useSheetSwipe } from './useSheetSwipe';
 import { msg, tr, trKey, useLang } from './i18n';
 import { go, useNav } from './nav';
 import { loadGame, saveGame } from './savedGame';
+import { count } from './stats';
 
 /** Below this win% loss a non-best move is not worth a remark. */
 const MIN_REMARK_DROP = 2;
@@ -203,6 +204,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const finishIfOver = useCallback(() => {
     const g = gameRef.current;
     if (!g.isGameOver()) return false;
+    count('game_finished');
     setStatus('over');
     const lost = g.turn() === userColor;
     setNotice(g.isCheckmate() ? () => (lost ? tr('Checkmate. You lost — try again.') : tr('Checkmate! You won.')) : drawText(g));
@@ -276,6 +278,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       focus: f,
     }: { repertoireId?: string; mode?: Mode; color?: ColorChoice; focus?: string[] } = {}) => {
       moveOn();
+      count(m === 'play' ? 'game_play' : 'game_train');
       // "Train" from My games aims at one opening: its next games too, until another opening or mode is chosen
       focus.current = f ?? (repertoireId === repId && m === mode ? focus.current : null);
       modeRef.current = m;
@@ -417,6 +420,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         const correct = expected[0];
         const played = gameRef.current.history().slice(0, -1); // the moves before this one, for the line's note
         saveMistake({ fen: fenBefore, played: move.san, correct, source: 'book', repertoire: rep.id });
+        count('correction');
         playSound('error', 0.12);
         setFeedback({
           kind: 'book',
@@ -472,6 +476,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       const stopAt = inLearningZone && correctAll ? LEARN_STOP_DROP : threshold;
       if (drop >= stopAt) {
         saveMistake({ fen: fenBefore, played: move.san, correct: bestSan, source: 'engine', repertoire: rep.id, drop });
+        count('correction');
         const line = pvToSan(fenBefore, pre.pv);
         playSound('error', 0.12);
         setFeedback({

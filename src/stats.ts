@@ -1,0 +1,127 @@
+// Anonymous counts of how the app is used (the privacy page says exactly what): "add 1 to counter X on day Y",
+// nothing else. No id, no cookie, nothing that ties two requests of one device together. Whether a device came back
+// in the week after its first visit is known on the device itself (the date of its first visit is kept there), and it
+// sends one +1 to that week's counter. Off when the user turns it off (the account panel), when the browser asks not to
+// be tracked (Global Privacy Control, Do Not Track), and wherever the app is not served by Vercel (a local build).
+//
+// The counts go to the project's own Firestore (firestore.rules: only these counters, a small step up at a time),
+// with one plain request (no Firebase SDK). The report: scripts/stats-report.ts.
+
+import { firebaseConfig } from './cloudConfig';
+import { getLang } from './i18n';
+import { readStored, writeStored } from './storage';
+import { DAY_COUNTERS, commitBody, record, type Counter, type Device, type Event, type Queue } from './statsCore';
+
+/** Where the counts may go: the app as served by Vercel, with Firebase configured (QA sets a stand-in project). */
+function project(): string | null {
+  const qa = readStored<string | null>('stats-qa', null);
+  if (qa) return qa;
+  if (import.meta.env.VITE_ON_VERCEL !== '1' || !firebaseConfig.projectId) return null;
+  return firebaseConfig.projectId;
+}
+
+/** The browser asks sites not to track it (Global Privacy Control, Do Not Track): nothing is counted. */
+export const statsOffByBrowser = () =>
+  typeof navigator !== 'undefined' && ((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true || navigator.doNotTrack === '1');
+/** The user's choice (the account panel), and the browser's request. */
+export const statsOff = () => readStored('stats-off', false) || statsOffByBrowser();
+/** Counting is possible here at all (the app as served by Vercel with Firebase, or QA): the switch is shown. */
+export const statsPossible = () => !!project();
+
+const enabled = () => !!project() && !statsOff();
+
+const MAX_QUEUED = 200; // events waiting offline: beyond it the oldest days are dropped
+const emptyQueue = (): Queue => ({ day: {}, cohort: {} });
+const size = (q: Queue) => [...Object.values(q.day), ...Object.values(q.cohort)].reduce((n, c) => n + Object.values(c).reduce((a, b) => a + b, 0), 0);
+
+function update(event: Counter | null, extra: Counter[] = []) {
+  if (!enabled()) return;
+  const q = readStored<Queue>('stats-queue', emptyQueue());
+  const dev = record(readStored<Device>('stats-device', {}), q, event, Date.now(), extra);
+  // offline for long: the oldest days go first (a count is an estimate, the app must not grow its storage for it)
+  while (size(q) > MAX_QUEUED) {
+    const oldest = Object.keys(q.day).sort()[0];
+    if (!oldest) break;
+    delete q.day[oldest];
+  }
+  writeStored('stats-device', dev);
+  writeStored('stats-queue', q);
+}
+
+/** One thing done (a test finished, a puzzle solved…). */
+export const count = (event: Event) => update(event);
+
+/** The app opened: a visit a day, with its language, the kind of device and whether the app is installed. */
+export function countVisit(lang: string) {
+  const phone = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 600px)').matches;
+  const installed = typeof matchMedia !== 'undefined' && matchMedia('(display-mode: standalone)').matches;
+  const extra: Counter[] = [`lang_${lang}` as Counter, phone ? 'phone' : 'desktop', ...(installed ? (['installed'] as Counter[]) : [])];
+  update(null, extra.filter((c) => (DAY_COUNTERS as readonly string[]).includes(c)));
+}
+
+let sending = false;
+/** Sends what is waiting, in one request; on failure it stays for the next time (the app never waits for it). */
+export async function flush() {
+  const id = project();
+  if (!id || statsOff() || sending) return;
+  const q = readStored<Queue>('stats-queue', emptyQueue());
+  if (!size(q)) return;
+  sending = true;
+  try {
+    const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(commitBody(id, q)),
+      keepalive: true, // also when the page is being hidden or closed
+      credentials: 'omit',
+    });
+    // sent (or refused for good: rules not published, an old counter): either way it is not sent again
+    if (res.ok || res.status === 400 || res.status === 403) {
+      const now = readStored<Queue>('stats-queue', emptyQueue());
+      if (JSON.stringify(now) === JSON.stringify(q)) writeStored('stats-queue', emptyQueue());
+      else writeStored('stats-queue', subtract(now, q)); // counted meanwhile: keep only what was added since
+    }
+  } catch {
+    /* offline: next time */
+  } finally {
+    sending = false;
+  }
+}
+
+function subtract(now: Queue, sent: Queue): Queue {
+  const out = emptyQueue();
+  for (const where of ['day', 'cohort'] as const)
+    for (const [k, counts] of Object.entries(now[where]))
+      for (const [c, n] of Object.entries(counts)) {
+        const left = n - (sent[where][k]?.[c] ?? 0);
+        if (left > 0) (out[where][k] ??= {})[c] = left;
+      }
+  return out;
+}
+
+/** Turning the counting off also forgets what was waiting, and what the device remembered for it. */
+export function setStatsOff(off: boolean) {
+  writeStored('stats-off', off);
+  if (off) {
+    writeStored('stats-queue', emptyQueue());
+    try {
+      localStorage.removeItem('chess-trainer:stats-device');
+    } catch {
+      /* storage unavailable */
+    }
+  }
+}
+
+/** Once the app is up: count the visit (in the language it ended up in, once its texts are here) and send it a few
+ * seconds later, and send again whenever the page is hidden. */
+export function startStats() {
+  if (!project()) return;
+  setTimeout(() => {
+    countVisit(getLang());
+    void flush();
+  }, 5000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') void flush();
+  });
+}

@@ -8,7 +8,7 @@ so by default it is checked on the live site.
 """
 import json, os, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
-from common import (LIVE, play_settings, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
+from common import (LIVE, ROOT, play_settings, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
                     puzzles_by_board, shown_openings, wait_until)
 
 
@@ -1379,6 +1379,61 @@ def layout(b):
         ctx.close()
 
 
+@section('stats')
+def stats(b):
+    """The anonymous counts (src/stats.ts): one request a few seconds after the app is up, with counters and numbers only
+    (no id, nothing about the user); a first step counted on the next send; nothing at all once the switch in the
+    settings is off, when the browser asks not to be tracked, or where counting is not set up (a local build)."""
+    import json as _json
+    allowed_day = re.findall(r"'([a-z_0-9]+)'", (ROOT / 'src/statsCore.ts').read_text(encoding='utf-8').split('DAY_COUNTERS = [')[1].split('] as const')[0])
+    def open_ctx(qa=True, gpc=False):
+        sent = []
+        ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+        ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')" + ("; localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')" if qa else ''))
+        if gpc: ctx.add_init_script("Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true })")
+        ctx.route('https://firestore.googleapis.com/**', lambda route: (sent.append(route.request.post_data or ''), route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})))
+        pg = ctx.new_page(); r.watch(pg, 'stats'); pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000)
+        return ctx, pg, sent
+    def wait(pg, cond, secs):  # not time.sleep: the route answers only while Playwright runs
+        for _ in range(int(secs * 4)):
+            if cond(): return True
+            pg.wait_for_timeout(250)
+        return cond()
+    ctx, pg, sent = open_ctx()
+    r.check(wait(pg, lambda: len(sent) >= 1, 12), 'stats: one request a few seconds after the app is up', str(len(sent)))
+    body = _json.loads(sent[0]) if sent else {'writes': []}
+    fields = {t['fieldPath']: int(t['increment']['integerValue']) for w in body['writes'] for t in w['transform']['fieldTransforms'] if w['transform']['document'].split('/documents/')[1].startswith('stats/')}
+    docs = [w['transform']['document'].split('/documents/')[1] for w in body['writes']]
+    r.check(fields.get('visit') == 1 and fields.get('new') == 1 and fields.get('lang_en') == 1 and fields.get('desktop') == 1, 'stats: the first visit: visit, new, its language and device', str(fields))
+    r.check(all(re.fullmatch(r'stats/\d{4}-\d{2}-\d{2}|cohorts/\d{4}-W\d{2}', d) for d in docs) and set(fields) <= set(allowed_day), 'stats: only the counters of the day and of the week', str(docs))
+    raw = sent[0] if sent else ''
+    r.check(not re.search(r'(uid|user|email|fen|url|chess\.com|lichess\.org|[a-h][1-8][a-h][1-8])', raw.replace('fieldTransforms', '').replace('fieldPath', '')), 'stats: nothing about the user in the request', raw[:200])
+    # a first step, sent on the next start; the visit is not counted twice the same day
+    pg.click('.stepper button.primary'); time.sleep(0.3)
+    n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header')
+    r.check(wait(pg, lambda: len(sent) > n, 12), 'stats: what was done is sent on the next start')
+    later = _json.loads(sent[-1]) if len(sent) > n else {'writes': []}
+    f2 = {t['fieldPath']: t['increment']['integerValue'] for w in later['writes'] for t in w['transform']['fieldTransforms']}
+    r.check(f2.get('line_viewed') == '1' and 'visit' not in f2, 'stats: the first line looked at, and no second visit that day', str(f2))
+    # the switch in the settings: off, and nothing more is sent
+    pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]')
+    r.check(sw.count() == 1 and sw.is_checked(), 'stats: the switch in the settings, on')
+    pg.click('.stats-row .toggle'); r.check(not sw.is_checked(), 'stats: the switch turns off'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    pg.click('.stepper button.primary'); n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header'); pg.wait_for_timeout(7000)
+    r.check(len(sent) == n and pg.evaluate("localStorage.getItem('chess-trainer:stats-device')") is None, 'stats: turned off, nothing is sent and the device forgets its first visit', str(len(sent) - n))
+    ctx.close()
+    # the browser asks not to be tracked: nothing is sent, and the switch says why
+    ctx, pg, sent = open_ctx(gpc=True); pg.wait_for_timeout(7000)
+    pg.click('.account-tab')
+    r.check(not sent and pg.locator('.stats-row input[type=checkbox]').is_disabled() and 'not to track' in text(pg, '.stats-row'), 'stats: Global Privacy Control: nothing is sent, the switch says why', str(len(sent)))
+    ctx.close()
+    # not set up (a local build without Firebase): nothing, and no switch
+    ctx, pg, sent = open_ctx(qa=False); pg.wait_for_timeout(7000)
+    pg.click('.account-tab')
+    r.check(not sent and pg.locator('.stats-row').count() == 0, 'stats: not set up here: nothing is sent and there is no switch', str(len(sent)))
+    ctx.close()
+
+
 @section('offline')
 def offline(b):
     ctx, pg = open_page(b, 'offline', 'en-US', 1280, 900)
@@ -1414,6 +1469,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

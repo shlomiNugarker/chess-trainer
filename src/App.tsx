@@ -15,6 +15,7 @@ import { withCustom } from './customLines';
 import { ENGINE_STATUS } from './engine';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
+import { startStats } from './stats';
 import './App.css';
 
 const closeAccount = () => go({ account: false });
@@ -42,6 +43,8 @@ export default function App() {
   };
   const due = useMistakeCount(dueCount);
   useLang(); // re-renders the whole app when the language changes
+  // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
+  useEffect(() => startStats(), []);
   const cloud = useCloud();
 
   const [engineFailed, setEngineFailed] = useState(false);
