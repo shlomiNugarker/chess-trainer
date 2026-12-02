@@ -304,7 +304,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
           <span className="today-title">{tr('Today')}</span>
           {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
           {due > 0 && (
-            <button onClick={onDrill}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
+            <button onClick={() => onDrill()}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
           )}
           {toRefresh.length > 0 && (
             <button className="refresh-lines" onClick={() => startRefresh(toRefresh[0])}>

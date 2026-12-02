@@ -5,7 +5,7 @@ import { tr } from './i18n';
 export type PracticeView = 'puzzles' | 'mistakes';
 
 /** The "Practice" tab: puzzles, and the spaced-repetition review of your own mistakes. */
-export default function Practice({ view, onView, due }: { view: PracticeView; onView: (v: PracticeView) => void; due: number }) {
+export default function Practice({ view, onView, due, first }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: string }) {
   return (
     <>
       <div className="segmented" role="tablist">
@@ -17,7 +17,7 @@ export default function Practice({ view, onView, due }: { view: PracticeView; on
           {due > 0 && <span className="badge">{due}</span>}
         </button>
       </div>
-      {view === 'puzzles' ? <Puzzles /> : <Drill />}
+      {view === 'puzzles' ? <Puzzles /> : <Drill first={first} />}
     </>
   );
 }

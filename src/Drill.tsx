@@ -19,8 +19,9 @@ const ALT_TOLERANCE = 10;
 
 type Answer = { ok: boolean; text: string };
 
-export default function Drill() {
-  const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes());
+/** `first`: the game whose positions come first (opened from its review). */
+export default function Drill({ first }: { first?: string }) {
+  const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);
   const [fen, setFen] = useState(queue[0]?.fen ?? new Chess().fen());
   const [answer, setAnswer] = useState<Answer | null>(null);

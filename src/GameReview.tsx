@@ -7,7 +7,7 @@ import EvalBar from './EvalBar';
 import { REPERTOIRES } from './repertoire';
 import { shortName } from './openingGroups';
 import { withCustom } from './customLines';
-import { saveMistake } from './mistakes';
+import { loadMistakes, saveMistake } from './mistakes';
 import {
   MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
@@ -96,7 +96,7 @@ type Props = {
   active: boolean; // the tab is showing (a hidden board must not animate, and keys belong to the visible tab)
   onClose: () => void;
   onLearn: (repertoireId: string, moves: string) => void;
-  onDrill: () => void;
+  onDrill: (gameUrl: string) => void; // My mistakes, starting with this game's positions
 };
 
 /** One game, move by move: engine evaluation, a label for every move, accuracy, and where it left the lines. */
@@ -117,7 +117,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     return kept?.url === game.url ? Math.max(0, Math.min(kept.ply, parsed?.moves.length ?? 0)) : 0;
   });
   useEffect(() => writeSession('review-ply', { url: game.url, ply }), [game.url, ply]);
-  const [saved, setSaved] = useState<Set<number>>(() => new Set()); // plies sent to "My mistakes"
+  // plies sent to "My mistakes": also on an earlier visit (the positions of this game already there)
+  const [saved, setSaved] = useState<Set<number>>(() => {
+    const kept = new Set(loadMistakes().filter((m) => m.repertoire === 'chesscom').map((m) => m.fen));
+    return new Set(parsed ? parsed.fens.slice(0, -1).flatMap((f, i) => (kept.has(f) ? [i] : [])) : []);
+  });
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
   const aside = useRef<HTMLElement | null>(null);
@@ -539,7 +543,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                       )}
                     </div>
                     {!inLine && saved.has(coachMove.ply) && (
-                      <p className="branch-added">✓ {tr('Added to practice')} · <button className="link" onClick={onDrill}>{tr('Practice ›')}</button></p>
+                      <p className="branch-added">✓ {tr('Added to practice')} · <button className="link" onClick={() => onDrill(game.url)}>{tr('Practice ›')}</button></p>
                     )}
                   </div>
                 )}
@@ -680,7 +684,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               )}
               {realMistakes.length > 0 && !progress && (
                 realMistakes.every((m) => saved.has(m.ply)) ? (
-                  <p className="branch-added">✓ {tr('Your mistakes were added to practice')} · <button className="link" onClick={onDrill}>{tr('Practice ›')}</button></p>
+                  <p className="branch-added">✓ {tr('Your mistakes were added to practice')} · <button className="link" onClick={() => onDrill(game.url)}>{tr('Practice ›')}</button></p>
                 ) : (
                   <button onClick={() => save(realMistakes)}>
                     {realMistakes.length === 1

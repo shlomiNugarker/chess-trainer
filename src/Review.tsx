@@ -41,7 +41,7 @@ const kindLabel = (k: 'blunder' | 'mistake' | 'inaccuracy') =>
 type Props = {
   active: boolean; // the tab is showing
   onTrain: (repertoireId: string, focus?: string[]) => void;
-  onDrill: () => void;
+  onDrill: (gameUrl?: string) => void; // gameUrl: from that game's review, its positions first
   onLearn: (repertoireId: string, moves: string) => void;
 };
 
@@ -625,7 +625,7 @@ function DeepResults({ summary, onDrill, onOpen }: { summary: ReturnType<typeof 
               </li>
             ))}
           </ul>
-          <button className="primary" onClick={onDrill}>{tr('Practice these mistakes')}</button>
+          <button className="primary" onClick={() => onDrill()}>{tr('Practice these mistakes')}</button>
         </>
       )}
     </div>

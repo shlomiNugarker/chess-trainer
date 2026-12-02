@@ -31,9 +31,13 @@ export default function App() {
   const [opened, setOpened] = useState(() => new Set<Screen>([screen]));
   if (!opened.has(screen)) setOpened(new Set(opened).add(screen));
   const [practiceView, setPracticeView] = useStored<PracticeView>('practice-view', 'puzzles');
-  /** Opens the Practice tab on puzzles or on the review of your mistakes. */
-  const openPractice = (v: PracticeView) => {
+  // the game whose positions My mistakes starts with: "Practice ›" in its review; for that visit only
+  const [drillFirst, setDrillFirst] = useState<string | undefined>();
+  if (drillFirst && screen !== 'drill' && opened.has('drill')) setDrillFirst(undefined);
+  /** Opens the Practice tab on puzzles or on the review of your mistakes (`first`: that game's positions first). */
+  const openPractice = (v: PracticeView, first?: string) => {
     setPracticeView(v);
+    setDrillFirst(first);
     goTo('drill');
   };
   const due = useMistakeCount(dueCount);
@@ -119,7 +123,7 @@ export default function App() {
               setTrainRequest({ repertoireId, focus, nonce: Date.now() });
               goTo('play');
             }}
-            onDrill={() => openPractice('mistakes')}
+            onDrill={(gameUrl) => openPractice('mistakes', gameUrl)}
             onLearn={(repertoireId, moves) => {
               // open Learn on that repertoire and line (Learn reads both when it mounts)
               const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
@@ -144,7 +148,7 @@ export default function App() {
       )}
       {screen === 'drill' && (
         <ErrorBoundary where="practice">
-          <Practice view={practiceView} onView={setPracticeView} due={due} />
+          <Practice view={practiceView} onView={setPracticeView} due={due} first={drillFirst} />
         </ErrorBoundary>
       )}
       {accountOpen && !privacyOpen && (

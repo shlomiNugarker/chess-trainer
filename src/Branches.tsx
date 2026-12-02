@@ -158,7 +158,7 @@ export default function Branches({
                     <span className="muted">· {gamesLabel(d.count)}</span>
                   </span>
                   {done ? (
-                    <button className="small" onClick={onDrill}>{tr('Added — practice ›')}</button>
+                    <button className="small" onClick={() => onDrill()}>{tr('Added — practice ›')}</button>
                   ) : (
                     <button className="small primary" onClick={() => practice(d)}>{tr('Practice', 'verb')}</button>
                   )}

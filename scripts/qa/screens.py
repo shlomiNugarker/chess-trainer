@@ -333,7 +333,7 @@ def review(pg):
     an = pg.locator('.review button:has-text("Analyze")')
     if an.count():
         an.first.click()
-        r.check(wait_until(lambda: pg.locator('.review .deep').count() > 0 and 'per game' in text(pg, '.review .deep'), 60), 'engine analysis shows results')
+        r.check(wait_until(lambda: pg.locator('.review .deep').count() > 0 and 'per game' in text(pg, '.review .deep'), 60), 'engine analysis shows results', text(pg, '.review .deep')[:300] if pg.locator('.review .deep').count() else 'no .deep: ' + text(pg, '.review')[:300])
         if pg.locator('.review button:has-text("Stop")').count(): pg.click('.review button:has-text("Stop")')
     r.check(hscroll(pg) <= 0, 'review has no horizontal scroll')
     # one game, move by move
@@ -389,6 +389,13 @@ def review(pg):
         if btn.count():
             btn.click(); time.sleep(0.4)
             r.check(badge() == b0 + 1 or 'Added to practice' in text(pg, '.coach'), 'game review: "practice this position" saves it')
+            # "Practice ›" from here starts with this game's positions; back in the review, the move still says it was added
+            played = pg.evaluate("document.querySelector('.review-moves button.move.last').textContent").rstrip('?!')
+            pg.click('.coach .branch-added button'); pg.wait_for_selector('.drill-meta', timeout=10000)
+            first = pg.evaluate("document.querySelector('.drill-meta').parentElement.innerText")
+            r.check(f'Last time here you played {played}.' in first, 'game review: "Practice ›" starts with the position just added', first[:160])
+            pg.go_back(); pg.wait_for_selector('.game-review .coach', timeout=10000); time.sleep(0.5)
+            r.check(wait_until(lambda: 'Added to practice' in text(pg, '.coach'), 5), 'game review: back from practice, the move still says it was added', text(pg, '.coach')[:120])
     box = pg.locator('.eval-graph').bounding_box()
     pg.mouse.click(box['x'] + box['width'] * 0.25, box['y'] + box['height'] / 2); time.sleep(0.3)
     r.check(pg.locator('.review-moves button.move.last').count() == 1, 'game review: the graph jumps to a move')

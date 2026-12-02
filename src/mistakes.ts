@@ -85,13 +85,17 @@ const startOfDay = (now: number) => new Date(now).setHours(0, 0, 0, 0);
  * Today's practice: positions answered wrong today come back, and new ones as long as fewer than DAILY_REVIEWS (plus
  * `extra`, after "Keep going") positions were practiced today.
  */
-export function todaysMistakes(extra = 0, now = Date.now()): Mistake[] {
+export function todaysMistakes(extra = 0, now = Date.now(), first?: string): Mistake[] {
   const today = startOfDay(now);
   const doneToday = practiceMistakes().filter((m) => (m.reviewed ?? 0) >= today).length;
   const due = dueMistakes(now);
   const again = due.filter((m) => (m.reviewed ?? 0) >= today);
   const fresh = due.filter((m) => (m.reviewed ?? 0) < today).slice(0, Math.max(0, DAILY_REVIEWS + extra - doneToday));
-  return [...again, ...fresh].sort((a, b) => a.due - b.due);
+  const day = [...again, ...fresh].sort((a, b) => a.due - b.due);
+  if (!first) return day;
+  // "Practice ›" from a game's review: that game's positions first (all of them, even past the day's limit), then the rest
+  const fromGame = due.filter((m) => m.gameUrl === first);
+  return [...fromGame, ...day.filter((m) => m.gameUrl !== first)];
 }
 
 /** Leitner step: correct -> next box and a longer wait; wrong -> back to box 0, due again now. */
