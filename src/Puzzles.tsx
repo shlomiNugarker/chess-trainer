@@ -56,7 +56,7 @@ export default function Puzzles() {
   const [delta, setDelta] = useState<number | null>(null);
   const [today, setToday] = useState(() => todayCount());
   const [goalJustMet, setGoalJustMet] = useState(false);
-  const [lastMove, setLastMove] = useState<string | null>(null);
+  const [lastMove, setLastMove] = useState<{ uci: string; san: string } | null>(null); // san: announced to a screen reader
   const timers = useRef<number[]>([]);
 
   const later = (fn: () => void, ms: number) => {
@@ -84,8 +84,9 @@ export default function Puzzles() {
     setPly(0);
     setStatus('intro');
     later(() => {
-      setFen(applyUci(p.fen, p.moves[0]).fen); // the opponent's move that sets up the puzzle
-      setLastMove(p.moves[0]);
+      const first = applyUci(p.fen, p.moves[0]); // the opponent's move that sets up the puzzle
+      setFen(first.fen);
+      setLastMove({ uci: p.moves[0], san: first.san });
       setPly(1);
       setStatus('solving');
     }, 600);
@@ -163,9 +164,10 @@ export default function Puzzles() {
     }
     // the solution's own move (keeps an under-promotion), or another move that mates
     const played = uci === puzzle.moves[ply].slice(0, 4) ? puzzle.moves[ply] : uci + (san.includes('=') ? 'q' : '');
-    const after = applyUci(fen, played).fen;
+    const mine = applyUci(fen, played);
+    const after = mine.fen;
     setFen(after);
-    setLastMove(played);
+    setLastMove({ uci: played, san: mine.san });
     setWrong(null);
     setMissed(0);
     setHint(0);
@@ -177,8 +179,9 @@ export default function Puzzles() {
     }
     setStatus('opponent');
     later(() => {
-      setFen(applyUci(after, puzzle.moves[next]).fen);
-      setLastMove(puzzle.moves[next]);
+      const reply = applyUci(after, puzzle.moves[next]);
+      setFen(reply.fen);
+      setLastMove({ uci: puzzle.moves[next], san: reply.san });
       setPly(next + 1);
       setStatus('solving');
     }, 450);
@@ -214,9 +217,10 @@ export default function Puzzles() {
     let f = fen;
     puzzle.moves.slice(ply).forEach((m, i) => {
       later(() => {
-        f = applyUci(f, m).fen;
+        const x = applyUci(f, m);
+        f = x.fen;
         setFen(f);
-        setLastMove(m);
+        setLastMove({ uci: m, san: x.san });
         setPly(ply + i + 1);
       }, 500 * (i + 1));
     });
@@ -292,7 +296,7 @@ export default function Puzzles() {
 
   const me = solverColor(puzzle);
   const squareStyles: Record<string, React.CSSProperties> = {};
-  if (lastMove) for (const sq of [lastMove.slice(0, 2), lastMove.slice(2, 4)]) squareStyles[sq] = { backgroundColor: LAST_MOVE };
+  if (lastMove) for (const sq of [lastMove.uci.slice(0, 2), lastMove.uci.slice(2, 4)]) squareStyles[sq] = { backgroundColor: LAST_MOVE };
   if (hint && status === 'solving') squareStyles[puzzle.moves[ply].slice(0, 2)] = { backgroundColor: HINT_SQUARE };
   if (hint >= 2 && status === 'solving') squareStyles[puzzle.moves[ply].slice(2, 4)] = { backgroundColor: HINT_SQUARE };
   Object.assign(squareStyles, clickStyles);
@@ -326,7 +330,7 @@ export default function Puzzles() {
                 canDragPiece: ({ piece }) => status === 'solving' && piece.pieceType[0] === me,
               }}
             />
-            <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove ? `${lastMove.slice(0, 2)}–${lastMove.slice(2, 4)}` : undefined}
+            <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove?.san}
               hint={!hint || status !== 'solving' ? undefined : hint === 1
                 ? tr(msg`Hint: the piece on ${puzzle.moves[ply].slice(0, 2)}`)
                 : tr(msg`Hint: from ${puzzle.moves[ply].slice(0, 2)} to ${puzzle.moves[ply].slice(2, 4)}`)} />
