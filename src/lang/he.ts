@@ -538,6 +538,7 @@ const he: Record<string, string> = {
   '({0} more lines from here)': '(ועוד {0} קווים מכאן)',
   'Go back and play': 'חזור ונסה את',
   'Take back': 'החזר מהלך',
+  'New game?': 'משחק חדש?',
   'New game': 'משחק חדש',
   'Moves you learned in this opening, beyond the book': 'מהלכים שלמדת בפתיחה הזו, מעבר לספר',
   'Moves learned': 'מהלכים שנלמדו',

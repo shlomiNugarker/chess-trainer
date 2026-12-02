@@ -490,6 +490,20 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   };
 
   const viewing = viewPly !== null && viewPly < history.length;
+
+  // "New game" sits next to Hint and Take back: in a game under way, a first tap only asks (for 3 seconds)
+  const [confirmNew, setConfirmNew] = useState(false);
+  useEffect(() => {
+    if (!confirmNew) return;
+    const id = window.setTimeout(() => setConfirmNew(false), 3000);
+    return () => clearTimeout(id);
+  }, [confirmNew]);
+  const askNewGame = () => {
+    if (confirmNew || status === 'over' || history.length < 6) {
+      setConfirmNew(false);
+      newGame();
+    } else setConfirmNew(true);
+  };
   const shownPly = viewing ? viewPly : history.length;
   const shownFen = viewing ? (viewPly === 0 ? history[0].before : history[viewPly - 1].after) : fen;
   const toGame = () => setViewPly(null);
@@ -814,8 +828,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
             <button onClick={takeBack} disabled={status !== 'user' && status !== 'over'}>
               <span className="icon" aria-hidden>↶</span>{tr('Take back')}
             </button>
-            <button onClick={() => newGame()}>
-              <span className="icon" aria-hidden>＋</span>{tr('New game')}
+            <button className={confirmNew ? 'confirm-new' : undefined} onClick={askNewGame}>
+              <span className="icon" aria-hidden>＋</span>{confirmNew ? tr('New game?') : tr('New game')}
             </button>
           </div>
 

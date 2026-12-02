@@ -517,6 +517,7 @@ const es: Record<string, string> = {
   'Continue anyway': 'Seguir de todos modos',
   'Go back and play': 'Volver y jugar',
   'Take back': 'Deshacer',
+  'New game?': '¿Nueva partida?',
   'New game': 'Nueva partida',
   'Moves you learned in this opening, beyond the book': 'Jugadas que aprendiste en esta apertura, más allá del libro',
   'Moves learned': 'Jugadas aprendidas',
