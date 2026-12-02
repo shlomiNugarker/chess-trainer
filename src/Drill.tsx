@@ -211,14 +211,19 @@ export default function Drill() {
         </div>
       </div>
       <aside ref={panelRef}>
-        <div className={checking ? 'status status-checking' : 'status status-user'}>
+        <div className={checking ? 'status status-checking' : answer && !answer.ok ? 'status status-paused' : 'status status-user'}>
           <span className="status-dot" aria-hidden />
           <span className="status-text">
             {checking
               ? tr('Checking…')
-              : tr(msg`Find the best move for ${side}`)}
+              : answer
+                ? answer.ok
+                  ? tr('Solved ✓')
+                  : tr('That is the solution')
+                : tr(msg`Find the best move for ${side}`)}
           </span>
-          <span className="pill">{tr(msg`${queue.length - index} left`)}</span>
+          {/* the position answered no longer counts as left */}
+          <span className="pill">{tr(msg`${queue.length - index - (answer ? 1 : 0)} left`)}</span>
         </div>
 
         <div className="muted drill-meta">
