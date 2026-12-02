@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import type { GameSummary } from './chesscom';
 import { Engine } from './engine';
-import { REPERTOIRES, repName } from './repertoire';
+import { REPERTOIRES, moveLabel, repName } from './repertoire';
 import { addCustomLine, withCustom } from './customLines';
 import { useHiddenRepertoires } from './hiddenReps';
 import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
@@ -154,7 +154,7 @@ export default function Branches({
                 <li key={key}>
                   <span>
                     <b>{repName(rep(d.repId))}</b> · <span dir="ltr">{ltr(movesText(d.prefix))}</span> —{' '}
-                    {tr(msg`you played ${d.played} instead of ${d.label}`)}{' '}
+                    {tr(msg`you played ${moveLabel(d.prefix.length, d.played)} instead of ${d.label}`)}{' '}
                     <span className="muted">· {gamesLabel(d.count)}</span>
                   </span>
                   {done ? (
