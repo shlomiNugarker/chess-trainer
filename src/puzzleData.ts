@@ -87,12 +87,20 @@ const isMate = (p: Puzzle) => p.themes.some((t) => t.startsWith('mate') || t.end
 
 /**
  * The next puzzle for this mode: unseen, as close to the solver's rating as possible, with some variety.
- * `mine` — the repertoires the user plays (not hidden): "from my openings" takes puzzles from those only.
+ * `mine` — the repertoires the user plays (not hidden): "from my openings" takes puzzles from those only, where the
+ * user solves for the side they play in that opening (a London puzzle as White, not as Black).
  */
-export function pickNext(all: Puzzle[], mode: PuzzleMode, rating: number, seen: string[], mine: string[], exclude?: string): Puzzle | undefined {
+export function pickNext(
+  all: Puzzle[],
+  mode: PuzzleMode,
+  rating: number,
+  seen: string[],
+  mine: { id: string; userColor: 'w' | 'b' }[],
+  exclude?: string,
+): Puzzle | undefined {
   const done = new Set(seen);
   if (exclude) done.add(exclude);
-  const fromMine = (p: Puzzle) => p.openings.some((o) => mine.includes(o));
+  const fromMine = (p: Puzzle) => mine.some((r) => p.openings.includes(r.id) && r.userColor === solverColor(p));
   const fits = (p: Puzzle) => mode === 'level' || (mode === 'openings' ? fromMine(p) : isMate(p));
   let pool = all.filter((p) => !done.has(p.id) && fits(p));
   // everything here was seen: start the round again (but not the same puzzle twice in a row)
@@ -106,6 +114,11 @@ export function pickNext(all: Puzzle[], mode: PuzzleMode, rating: number, seen: 
 }
 
 // ---- solving ----
+
+/** The solver plays the side to move after the opponent's first move. */
+export function solverColor(p: Puzzle): 'w' | 'b' {
+  return p.fen.split(' ')[1] === 'w' ? 'b' : 'w';
+}
 
 /**
  * Is the solver's move right at this ply? The solution's move, or any move that gives mate (as on Lichess).

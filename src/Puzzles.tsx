@@ -10,11 +10,13 @@ import {
   markSeen,
   pickNext,
   recordResult,
+  solverColor,
   themeNames,
   type Puzzle,
   type PuzzleMode,
 } from './puzzleData';
 import { hiddenIds, visibleOf } from './hiddenReps';
+import { repName } from './repertoire';
 import { saveMistake } from './mistakes';
 import { DAILY_GOAL, dayStreak, recordPuzzleDay, todayCount, daysLabel } from './daily';
 import { readSession, useStored, writeSession } from './storage';
@@ -35,7 +37,7 @@ type Status = 'intro' | 'solving' | 'opponent' | 'solved' | 'shown';
 const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 
 /** The repertoires the user plays (not hidden), for "from my openings". */
-const myOpenings = () => visibleOf(hiddenIds()).map((r) => r.id);
+const myOpenings = () => visibleOf(hiddenIds());
 
 export default function Puzzles() {
   const [all, setAll] = useState<Puzzle[] | null>(null);
@@ -299,6 +301,8 @@ export default function Puzzles() {
   const missedNow = status === 'solving' && missed > 0;
   const themes = themeNames(puzzle);
   const side = me === 'w' ? tr('White') : tr('Black');
+  // "From my openings": which of them the puzzle comes from (one the user plays first)
+  const fromRep = mode === 'openings' ? myOpenings().find((r) => puzzle.openings.includes(r.id) && r.userColor === me) : undefined;
   // a mate the user chose to look for: how many moves is part of the task (elsewhere it would give the puzzle away)
   const mateIn = mode === 'mates' ? Number(puzzle.themes.find((t) => /^mateIn\d$/.test(t))?.slice(6) ?? 0) : 0;
 
@@ -351,6 +355,7 @@ export default function Puzzles() {
             </span>
             <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
           </div>
+          {fromRep && <div className="muted drill-meta">{tr(msg`From your opening: ${repName(fromRep)}`)}</div>}
 
           {!wrong && missed > 0 && status === 'solving' && (
             <div className="card feedback tone-error puzzle-feedback">
@@ -417,7 +422,3 @@ export default function Puzzles() {
   );
 }
 
-/** The solver plays the side to move after the opponent's first move. */
-function solverColor(p: Puzzle): 'w' | 'b' {
-  return p.fen.split(' ')[1] === 'w' ? 'b' : 'w';
-}

@@ -157,6 +157,8 @@ def puzzles(pg):
         pg.click(f'.puzzle-header .chips button:has-text("{m}")'); time.sleep(1.5)
         r.check(solving(status(pg)) and not pg.locator('.drill-empty').count(), f'puzzle mode "{m}" loads', status(pg))
         r.check(('Find mate in' in status(pg)) == (m == 'Mates'), f'"{m}" says how many moves the mate takes only there', status(pg))
+        meta = text(pg, '.drill-meta:visible') if pg.locator('.drill-meta:visible').count() else ''
+        r.check(('From your opening' in meta) == (m == 'From my openings'), f'"{m}" names the opening only there', meta)
     pg.click('button:visible:has-text("Skip")'); time.sleep(1)
     r.check(solving(status(pg)), 'skip loads another puzzle')
     # solving all the way: clean, after a hint, after a wrong move, and in the other two modes
