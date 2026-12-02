@@ -382,7 +382,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     if (x.at === 0)
       return (
         <div className="coach-start">
-          <p className="coach-line">{tr(msg`Find a better move than ${ltr(moveName(mistake.ply, mistake.san))}.`)}</p>
+          <p className="coach-line">{tr(msg`Find a better move than ${moveName(mistake.ply, mistake.san)}.`)}</p>
           <div className="buttons">
             <button className="small" onClick={best}>{tr('Show the best move')}</button>
           </div>
@@ -498,7 +498,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                   {explore.retry
                     ? tr('Retry')
                     : explore.from > 0
-                    ? tr(msg`Your line from ${ltr(moveName(explore.from - 1, parsed.moves[explore.from - 1].san))}`)
+                    ? tr(msg`Your line from ${moveName(explore.from - 1, parsed.moves[explore.from - 1].san)}`)
                     : tr('Your line from the start')}
                 </span>
                 <button className="small primary" onClick={() => toGame()}>{tr('Back to the game')}</button>

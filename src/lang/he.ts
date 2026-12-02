@@ -166,7 +166,7 @@ const he: Record<string, string> = {
   'The engine’s best moves': 'המהלכים הטובים של המנוע',
   'I play both sides': 'אני משחק בשני הצדדים',
   'The game is over in this position.': 'המשחק נגמר בעמדה הזו.',
-  'Find a better move than {0}.': 'מצאו מהלך טוב יותר מ-{0}.',
+  'Find a better move than {0}.': 'מצא מהלך טוב יותר מ-{0}.',
   'Show the best move': 'הראה את המהלך הטוב ביותר',
   'Continue from here': 'להמשיך מכאן',
   'Retry': 'נסה מהלך אחר',
