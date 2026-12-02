@@ -428,7 +428,6 @@ aside {
 /* beside the board the panel can be narrow (a short window gives the board the width): a label never breaks in
    two; three buttons that do not fit side by side go on two rows instead */
 @media (min-width: 601px) {
-  .actions:not(.actions-2) { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
   .actions button, .feedback .buttons button { white-space: nowrap; }
   .feedback .buttons { flex-wrap: wrap; }
 }
@@ -659,6 +658,122 @@ aside {
 .stepper button { padding: 11px 12px; }
 
 .actions.actions-2 { grid-template-columns: 1fr 1fr; }
+
+/* ---------- the fixed layout: on every screen with a board, the same header row, the board in the same place and
+   size, and the button rows at the same height, whatever the text above them ---------- */
+:root { --head-h: 46px; --info-h: 200px; }
+
+/* a tablet or a computer (a phone has its own layout: the buttons right under the board, the tab bar under them) */
+@media (min-width: 601px) {
+  /* one row above the board, of the same height on every tab (Learn's opening and line, Play's settings, Practice's
+     switch and the puzzle's mode, a game's title): what does not fit scrolls sideways, never onto a second row */
+  .app .stage-head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    height: var(--head-h);
+    margin-bottom: 14px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .stage-head::-webkit-scrollbar { display: none; }
+  .stage-head > * { flex-shrink: 0; }
+  .stage-head > .picker-btn { flex: 1 1 280px; flex-shrink: 1; min-width: 170px; }
+  .stage-head .today { flex-wrap: nowrap; margin: 0; }
+  .stage-head .segmented { margin: 0; flex: none; }
+  .stage-head .chips { flex-wrap: nowrap; }
+  /* a game's title: one line, cut at the end (the opponent, the date and the opening) */
+  .stage-head .game-review-title { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+  .stage-head .game-review-title > * { flex: none; }
+  .stage-head .game-review-title .game-review-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* the screen's text above its buttons: a fixed height, scrolling inside (the status line stays on top, a card's own
+     buttons at the bottom), so the buttons under it never move. The game review's coach card is the same height */
+  .panel-info {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: var(--info-h);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .panel-info > * { flex-shrink: 0; }
+  .panel-info > .status { position: sticky; top: 0; z-index: 1; }
+  .panel-info > .card:last-child { flex-grow: 1; }
+  .panel-info .card > .buttons:last-child { position: sticky; bottom: -14px; padding: 8px 0 14px; margin-bottom: -14px; background: var(--surface); }
+  .panel-info .learn-move { min-height: 0; }
+  .coach { --coach-h: var(--info-h); }
+
+  /* the button rows: one row each, of a fixed height (a label that does not fit is cut, the button keeps its name) */
+  .stepper, .actions, aside > .buttons { flex: none; }
+  aside > .buttons { flex-wrap: nowrap; min-height: 43px; }
+  aside > .buttons > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .actions button { min-width: 0; overflow: hidden; }
+}
+/* Play on a tablet or a computer: the settings are one row (what is played, "Change"), and open as a window over the
+   screen, so the board stays where it is on every tab (on a phone the same button opens a bottom sheet) */
+@media (min-width: 601px) {
+  .settings-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text-2);
+    font-size: 14px;
+    text-align: start;
+  }
+  .settings-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .settings-edit { flex: none; color: var(--accent); font-weight: 600; }
+  .controls { display: none; }
+  .settings-backdrop { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.55); animation: fade 0.15s ease-out; }
+  .controls.open {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 14px;
+    position: fixed;
+    z-index: 50;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(520px, calc(100vw - 32px));
+    max-height: min(720px, calc(100dvh - 64px));
+    overflow-y: auto;
+    margin: 0;
+    padding: 18px 20px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .controls.open > label { min-width: 0; }
+  .controls.open .more-settings { align-self: stretch; }
+  .controls.open .more-settings-body { flex-direction: column; align-items: stretch; }
+  .controls.open .toggles { flex-direction: column; gap: 12px; }
+  .controls.open .sheet-done { display: block; padding: 11px; }
+}
+/* the top bar keeps one height on every tab: the title never breaks in two when a tab gets a number, a tab label
+   neither (a tablet with little room: the title is cut first) */
+@media (min-width: 601px) {
+  .topbar .brand { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .tabs { flex: none; }
+  .topbar .tab { white-space: nowrap; }
+}
+/* on a phone the text keeps its place among the panel's parts (the order rules below) */
+@media (max-width: 600px) { .panel-info { display: contents; } }
+
+/* on a tablet or a computer, the win-chance bar's place is kept on every board (empty where there is no bar), so the
+   board has the same size and place on every tab */
+@media (min-width: 601px) {
+  .board-wrap { --bar-w: 44px; }
+  .board-wrap:not(:has(.evalbar))::before { content: ''; flex: none; width: 34px; }
+}
 
 /* in the learn page every move is a button that jumps there */
 .moves button.move {

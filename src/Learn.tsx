@@ -266,63 +266,8 @@ export default function Learn({ onTrain, onDrill }: Props) {
   return (
     <div className="learn">
 
-      {/* "Not sure? Recommend for me": which openings were chosen. On a first visit inside the guide (one card, so on a
-          phone the board still fits above the tab bar), otherwise a card of its own */}
-      {pickedForYou && !showGuide && (
-        <div className="card picked-note" role="status">
-          <p>{pickedText()}</p>
-          <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
-        </div>
-      )}
-      {missingNote && (
-        <div className="card picked-note" role="status">
-          <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
-          <button className="ghost small" onClick={() => setMissingNote(false)}>{tr('Got it')}</button>
-        </div>
-      )}
-      {fromLink && !showGuide && (
-        <div className="card picked-note" role="status">
-          <p>{sharedText}</p>
-          <button className="ghost small" onClick={() => setFromLink(false)}>{tr('Got it')}</button>
-        </div>
-      )}
-      {showGuide && (
-        <div className="card guide">
-          {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
-          <div className="guide-head">
-            <strong>{tr('How to learn here')}</strong>
-            <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); }}>{tr('Got it')}</button>
-          </div>
-          {fromLink && <p className="guide-picked" role="status">{sharedText}</p>}
-          {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
-          <ol>
-            <li><b>{tr('Learn')}</b> — {tr('step through a line move by move and read why each move is played.')}</li>
-            <li><b>{tr('Test me')}</b> — {tr('play the line yourself until there are no mistakes (✓).')}</li>
-            <li><b>{tr('Play')}</b> — {tr('train against the computer; every step off the line is stopped and corrected.')}</li>
-            <li><b>{tr('Practice')}</b> — {tr('daily puzzles, and a few minutes a day on the positions you got wrong.')}</li>
-          </ol>
-        </div>
-      )}
-
-      {!showGuide && !quiz && offerInstall && <InstallCard />}
-
-      {!showGuide && !quiz && (streakDays > 0 || due > 0 || toRefresh.length > 0) && (
-        <div className="today">
-          <span className="today-title">{tr('Today')}</span>
-          {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
-          {due > 0 && (
-            <button onClick={() => onDrill()}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
-          )}
-          {toRefresh.length > 0 && (
-            <button className="refresh-lines" onClick={() => startRefresh(toRefresh[0])}>
-              🔁 {toRefresh.length === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${toRefresh.length} lines`)}
-            </button>
-          )}
-        </div>
-      )}
-
       {/* what you study: the opening and its line, each one tap away (a list opens below) */}
-      <header className="learn-header">
+      <header className="learn-header stage-head">
         <button className="picker-btn opening-btn" aria-haspopup="dialog" onClick={() => setSheet('opening')}>
           <span className="picker-btn-label">{tr('Opening')}</span>
           <span className="picker-btn-value">{repName(rep)}</span>
@@ -340,16 +285,18 @@ export default function Learn({ onTrain, onDrill }: Props) {
           <span className="picker-btn-meta">{lineIdx + 1}/{rep.lines.length}</span>
           <span className="picker-btn-arrow" aria-hidden>▾</span>
         </button>
-        {line.custom && (
-          <button
-            className="link remove-branch"
-            onClick={() => {
-              removeCustomLine(rep.id, line.moves);
-              pickLine(rep.id, 0);
-            }}
-          >
-            {tr('Remove this branch')}
-          </button>
+        {!showGuide && !quiz && (streakDays > 0 || due > 0 || toRefresh.length > 0) && (
+          <div className="today" role="group" aria-label={tr('Today')}>
+            {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
+            {due > 0 && (
+              <button onClick={() => onDrill()}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
+            )}
+            {toRefresh.length > 0 && (
+              <button className="refresh-lines" onClick={() => startRefresh(toRefresh[0])}>
+                🔁 {toRefresh.length === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${toRefresh.length} lines`)}
+              </button>
+            )}
+          </div>
         )}
       </header>
 
@@ -368,46 +315,6 @@ export default function Learn({ onTrain, onDrill }: Props) {
         />
       )}
       {sheet === 'line' && <LineSheet rep={rep} current={lineIdx} onPick={(i, at) => pickLine(rep.id, i, at)} onClose={() => setSheet(null)} />}
-
-      {importOpen && (
-        <section className="card import-card">
-          <h3>{tr(msg`Import a line into ${repName(rep)}`)}</h3>
-          <p className="muted">
-            {tr('Paste a PGN (several games are fine) or moves like 1.e4 c6 2.d4 d5. Only the main line is used; each line is checked against your repertoire and added as a ★ branch.')}
-          </p>
-          <textarea
-            dir="ltr"
-            rows={4}
-            value={pgnText}
-            onChange={(e) => {
-              setPgnText(e.target.value);
-              setImported((r) => (r.some((x) => !x.ok) ? r.filter((x) => x.ok) : r)); // what was wrong was about the old text
-            }}
-            placeholder="1.e4 c6 2.d4 d5 3.Nc3 dxe4 ..."
-          />
-          <div className="buttons">
-            <button
-              className="primary"
-              disabled={!pgnText.trim()}
-              onClick={() => {
-                const r = importPgn(rep.id, pgnText);
-                setImported(r);
-                if (r.some((x) => x.ok)) setPgnText('');
-              }}
-            >
-              {tr('Import')}
-            </button>
-            <button className="ghost" onClick={() => setImportOpen(false)}>{tr('Close')}</button>
-          </div>
-          {imported.length > 0 && (
-            <ul className="import-results">
-              {imported.map((r, i) => (
-                <li key={i} className={r.ok ? 'ok' : 'warn'}>{r.ok ? '✓' : '✕'} {r.text}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
 
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
@@ -432,6 +339,8 @@ export default function Learn({ onTrain, onDrill }: Props) {
         </div>
 
         <aside ref={panelRef}>
+          {/* the screen's text, of a fixed height (it scrolls inside): the buttons under it never move */}
+          <div className="panel-info">
           {quiz ? (
             <div className={quiz.wrong ? 'status status-paused' : userTurn || done ? 'status status-user' : 'status status-opponent'}>
               <span className="status-dot" aria-hidden />
@@ -510,6 +419,8 @@ export default function Learn({ onTrain, onDrill }: Props) {
             </div>
           )}
 
+          </div>
+
           {quiz ? (
             <div className="actions actions-2">
               <button onClick={() => setQuiz(null)}>
@@ -536,6 +447,97 @@ export default function Learn({ onTrain, onDrill }: Props) {
                 </button>
               </div>
             </>
+          )}
+
+          {/* occasional cards: under the buttons, so they never move the board or the buttons */}
+          {/* "Not sure? Recommend for me": which openings were chosen. On a first visit inside the guide (one card, so on a
+              phone the board still fits above the tab bar), otherwise a card of its own */}
+          {pickedForYou && !showGuide && (
+            <div className="card picked-note" role="status">
+              <p>{pickedText()}</p>
+              <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
+            </div>
+          )}
+          {missingNote && (
+            <div className="card picked-note" role="status">
+              <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
+              <button className="ghost small" onClick={() => setMissingNote(false)}>{tr('Got it')}</button>
+            </div>
+          )}
+          {fromLink && !showGuide && (
+            <div className="card picked-note" role="status">
+              <p>{sharedText}</p>
+              <button className="ghost small" onClick={() => setFromLink(false)}>{tr('Got it')}</button>
+            </div>
+          )}
+          {showGuide && (
+            <div className="card guide">
+              {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
+              <div className="guide-head">
+                <strong>{tr('How to learn here')}</strong>
+                <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); }}>{tr('Got it')}</button>
+              </div>
+              {fromLink && <p className="guide-picked" role="status">{sharedText}</p>}
+              {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
+              <ol>
+                <li><b>{tr('Learn')}</b> — {tr('step through a line move by move and read why each move is played.')}</li>
+                <li><b>{tr('Test me')}</b> — {tr('play the line yourself until there are no mistakes (✓).')}</li>
+                <li><b>{tr('Play')}</b> — {tr('train against the computer; every step off the line is stopped and corrected.')}</li>
+                <li><b>{tr('Practice')}</b> — {tr('daily puzzles, and a few minutes a day on the positions you got wrong.')}</li>
+              </ol>
+            </div>
+          )}
+
+          {!showGuide && !quiz && offerInstall && <InstallCard />}
+            {line.custom && (
+              <button
+                className="link remove-branch"
+                onClick={() => {
+                  removeCustomLine(rep.id, line.moves);
+                  pickLine(rep.id, 0);
+                }}
+              >
+                {tr('Remove this branch')}
+              </button>
+            )}
+          {importOpen && (
+            <section className="card import-card">
+              <h3>{tr(msg`Import a line into ${repName(rep)}`)}</h3>
+              <p className="muted">
+                {tr('Paste a PGN (several games are fine) or moves like 1.e4 c6 2.d4 d5. Only the main line is used; each line is checked against your repertoire and added as a ★ branch.')}
+              </p>
+              <textarea
+                dir="ltr"
+                rows={4}
+                value={pgnText}
+                onChange={(e) => {
+                  setPgnText(e.target.value);
+                  setImported((r) => (r.some((x) => !x.ok) ? r.filter((x) => x.ok) : r)); // what was wrong was about the old text
+                }}
+                placeholder="1.e4 c6 2.d4 d5 3.Nc3 dxe4 ..."
+              />
+              <div className="buttons">
+                <button
+                  className="primary"
+                  disabled={!pgnText.trim()}
+                  onClick={() => {
+                    const r = importPgn(rep.id, pgnText);
+                    setImported(r);
+                    if (r.some((x) => x.ok)) setPgnText('');
+                  }}
+                >
+                  {tr('Import')}
+                </button>
+                <button className="ghost" onClick={() => setImportOpen(false)}>{tr('Close')}</button>
+              </div>
+              {imported.length > 0 && (
+                <ul className="import-results">
+                  {imported.map((r, i) => (
+                    <li key={i} className={r.ok ? 'ok' : 'warn'}>{r.ok ? '✓' : '✕'} {r.text}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
           )}
 
           {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}

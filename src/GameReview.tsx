@@ -438,7 +438,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
   return (
     <div className="game-review">
-      <header className="game-review-head">
+      <header className="game-review-head stage-head">
         <button className="ghost" onClick={onClose} aria-label={local ? tr('Back to the game') : tr('Back to games')}>
           ‹ <span className="wide-only">{local ? tr('Back to the game') : tr('Back to games')}</span>
         </button>

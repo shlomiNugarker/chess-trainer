@@ -163,3 +163,11 @@ def wait_until(fn, timeout=30, step=0.25):
         if fn(): return True
         time.sleep(step)
     return False
+
+
+def play_settings(pg, *pairs):
+    """Play's settings open in a window (a bottom sheet on a phone): open it, choose (select index, value), close it."""
+    pg.click('.trainer .settings-toggle'); pg.wait_for_selector('.trainer .controls.open', timeout=10000)
+    sel = pg.locator('.trainer .controls select')
+    for i, v in pairs: sel.nth(i).select_option(v); time.sleep(0.3)
+    pg.click('.trainer .sheet-done'); time.sleep(0.3)

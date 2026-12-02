@@ -712,7 +712,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
   return (
     <div className="trainer">
-      <header className="trainer-header">
+      <header className="trainer-header stage-head">
         <button className="settings-toggle" onClick={() => setSettingsOpen(true)} aria-expanded={settingsOpen}>
           <span aria-hidden>♟</span>
           <span className="settings-what">{mode === 'play' ? tr('Regular game') : repName(rep)} · {tr('Level')} {skill}</span>
@@ -828,6 +828,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         </div>
 
         <aside ref={panelRef}>
+          {/* the status and what the coach says, of a fixed height (it scrolls inside): the buttons under it never move */}
+          <div className="panel-info">
           <div className={`status status-${status}`}>
             <span className="status-dot" aria-hidden />
             <span className="status-text">{!engineReady ? tr('Loading engine…') : statusText[status]}</span>
@@ -889,6 +891,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
               )}
             </div>
           )}
+
+          </div>
 
           <div className="actions">
             <button onClick={showHint} disabled={status !== 'user'}>

@@ -5,7 +5,7 @@ when it is slow or cannot load (English, ~3 min).
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from common import ROOT, Report, args, wait_until
+from common import ROOT, Report, args, play_settings, wait_until
 
 a = args('Back button and reload QA', lambda p: (p.add_argument('--chesscom', default=os.environ.get('CHESSCOM_USER', ''), help='Chess.com username for the review (or CHESSCOM_USER)'),
                                                      p.add_argument('--channel', default='', help="'chrome': the installed Chrome instead of Playwright's Chromium")))
@@ -367,7 +367,7 @@ with sync_playwright() as p:
         c2 = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}); pg = c2.new_page(); r.watch(pg, 'engine')
         pg.add_init_script("{ const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...x) { return post.call(this, m === 'go movetime 700' ? 'go movetime 4000' : m, ...x); }; }")
         pg.goto(a.url); pg.wait_for_selector('.tabs'); tab(0); wait(1500)
-        pg.locator('.trainer .controls select').first.select_option('play'); wait(800); turn()
+        play_settings(pg, (0, 'play')); wait(800); turn()
         for u in ('e2e4', 'd2d3', 'g1f3'): mine(u); turn()
         for _ in range(3): pg.click('.trainer button:has-text("Take back")'); wait(150)
         t = time.time(); pg.click('.trainer button:has-text("Hint")')
@@ -383,7 +383,7 @@ with sync_playwright() as p:
         pg.goto(a.url); pg.wait_for_selector('.tabs'); tab(0)
         loading = pg.inner_text('.trainer .status-text')
         sel = pg.locator('.trainer .controls select')
-        sel.nth(1).select_option('caro'); sel.nth(1).select_option('italian'); sel.first.select_option('play'); sel.nth(1).select_option('b')
+        play_settings(pg, (1, 'caro'), (1, 'italian'), (0, 'play'), (1, 'b'))
         try:
             turn(); ok = len(moves()) == 1 and sel.first.input_value() == 'play' and pg.evaluate("document.querySelector('.trainer [data-square]').dataset.square") == 'h1'
         except Exception:
@@ -400,7 +400,7 @@ with sync_playwright() as p:
                 ok = not pg.locator('.engine-failed').count() and len(pg.workers) == 2
             except Exception:
                 ok, took = False, 0
-            pg.locator('.trainer .controls select').first.select_option('play'); wait(800)
+            play_settings(pg, (0, 'play')); wait(800)
             try:
                 turn(); mine('e2e4'); turn(); played = len(moves()) == 2
             except Exception:

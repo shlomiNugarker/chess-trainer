@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
@@ -19,8 +19,8 @@ const ALT_TOLERANCE = 10;
 
 type Answer = { ok: boolean; text: () => string }; // said at render: it follows a change of language
 
-/** `first`: the game whose positions come first (opened from its review). */
-export default function Drill({ first }: { first?: string }) {
+/** `first`: the game whose positions come first (opened from its review); `head`: Practice's switch, in the header row. */
+export default function Drill({ first, head }: { first?: string; head?: ReactNode }) {
   const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);
   const [fen, setFen] = useState(queue[0]?.fen ?? new Chess().fen());
@@ -152,6 +152,8 @@ export default function Drill({ first }: { first?: string }) {
       setFen(more[0].fen);
     };
     return (
+      <>
+      <header className="stage-head drill-head">{head}</header>
       <div className="card drill-empty" role="main">
         {removedNote}
         <div className="empty-mark" aria-hidden>♞</div>
@@ -183,6 +185,7 @@ export default function Drill({ first }: { first?: string }) {
           </p>
         )}
       </div>
+      </>
     );
   }
 
@@ -192,6 +195,8 @@ export default function Drill({ first }: { first?: string }) {
   const rep = REPERTOIRES.find((r) => r.id === current.repertoire);
 
   return (
+    <>
+    <header className="stage-head drill-head">{head}</header>
     <main>
       <div className="board-wrap" dir="ltr" ref={boardRef}>
         <div className="board">
@@ -213,6 +218,8 @@ export default function Drill({ first }: { first?: string }) {
         </div>
       </div>
       <aside ref={panelRef}>
+        {/* the status and the answer, of a fixed height (it scrolls inside): the buttons under it never move */}
+        <div className="panel-info">
         <div className={checking ? 'status status-checking' : answer && !answer.ok ? 'status status-paused' : 'status status-user'}>
           <span className="status-dot" aria-hidden />
           <span className="status-text">
@@ -265,6 +272,9 @@ export default function Drill({ first }: { first?: string }) {
           </div>
         )}
 
+        {removedNote}
+        </div>
+
         <div className="buttons" ref={answerRow}>
           {answer ? (
             <button className="primary" onClick={next}>{tr('Next')}</button>
@@ -273,9 +283,9 @@ export default function Drill({ first }: { first?: string }) {
           )}
           {/* the next position can be removed too, right after one was (Undo brings back the last one) */}
           <button className="ghost remove-position" onClick={remove} disabled={checking}>{tr('Remove from practice')}</button>
-          {removedNote}
         </div>
       </aside>
     </main>
+    </>
   );
 }

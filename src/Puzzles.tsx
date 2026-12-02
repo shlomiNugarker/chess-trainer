@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
@@ -39,7 +39,8 @@ const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 /** The repertoires the user plays (not hidden), for "from my openings". */
 const myOpenings = () => visibleOf(hiddenIds());
 
-export default function Puzzles() {
+/** `head`: what goes first in the header row (Practice's switch between puzzles and My mistakes). */
+export default function Puzzles({ head }: { head?: ReactNode }) {
   const [all, setAll] = useState<Puzzle[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useStored<PuzzleMode>('puzzle-mode', 'level');
@@ -254,7 +255,8 @@ export default function Puzzles() {
 
   const streakDays = dayStreak();
   const header = (
-    <header className="learn-header puzzle-header">
+    <header className="learn-header puzzle-header stage-head">
+      {head}
       <div className="chips" role="group" aria-label={tr('Puzzles')}>
         {modes.map((m) => (
           <button key={m.id} className={m.id === mode ? 'chip active' : 'chip'} aria-pressed={m.id === mode} onClick={() => changeMode(m.id)}>
@@ -274,12 +276,15 @@ export default function Puzzles() {
 
   if (loadError) {
     return (
+      <>
+      {header}
       <div className="card drill-empty">
         <div className="empty-mark" aria-hidden>🧩</div>
         <h2>{tr('Could not load the puzzles')}</h2>
         <p className="muted">{tr('The first time needs an internet connection; after that they work offline too.')}</p>
         <button className="primary" onClick={() => location.reload()}>{tr('Try again')}</button>
       </div>
+      </>
     );
   }
   if (!all || !puzzle) {
@@ -337,6 +342,8 @@ export default function Puzzles() {
           </div>
         </div>
         <aside ref={panelRef} data-puzzle-id={puzzle.id}>
+          {/* the status and what the puzzle says, of a fixed height (it scrolls inside): the buttons under it never move */}
+          <div className="panel-info">
           {/* a wrong try shows in the status line too: on a phone the card with the details is not shown (it would sit
               under the tab bar), the status line under the board always is */}
           <div className={missedNow ? 'status status-paused' : done || status === 'solving' ? 'status status-user' : 'status status-opponent'}>
@@ -394,6 +401,8 @@ export default function Puzzles() {
               )}
             </div>
           )}
+
+          </div>
 
           <div className="buttons" ref={nextRow}>
             {done ? (

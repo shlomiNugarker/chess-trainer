@@ -8,7 +8,7 @@ so by default it is checked on the live site.
 """
 import json, os, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
-from common import (LIVE, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
+from common import (LIVE, play_settings, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
                     puzzles_by_board, shown_openings, wait_until)
 
 
@@ -258,8 +258,7 @@ def solve_puzzle(pg, how='clean'):
 def mistakes(pg):
     # a mistake in training (Sicilian: 1.e4 a6) is saved, then drilled in "My mistakes"
     pg.click('.tabs .tab:has-text("Play")')
-    sel = pg.locator('.controls select')
-    sel.nth(0).select_option('train'); sel.nth(1).select_option('sicilian')
+    play_settings(pg, (0, 'train'), (1, 'sicilian'))
     wait_until(lambda: 'Your move' in text(pg, '.trainer .status-text') and pg.locator('.trainer [data-square="e4"] [data-piece]').count() > 0, 40)
     time.sleep(0.5)
     pg.click('.trainer [data-square="a7"]'); pg.click('.trainer [data-square="a6"]'); time.sleep(1)
@@ -1319,7 +1318,7 @@ def a11y(b):
     r.check(text(pg, '.learn-move-head') == head and pg.evaluate("document.activeElement.dataset.square") == 'f2', 'a11y: on the board, an arrow moves to the next square, not to the next move')
     # Play: a move against the computer with the keyboard
     pg.click('[data-tab=play]'); time.sleep(1)
-    sel = pg.locator('.controls select'); sel.nth(0).select_option('play'); sel.nth(1).select_option('w'); time.sleep(1)
+    play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1)
     key_move('trainer', 'e2', 'e4')
     black = "[...document.querySelectorAll('#trainer-board [data-piece]')].filter(e => e.dataset.piece[0]==='b').map(e => e.closest('[data-square]').dataset.square).sort().join()"
     r.check(wait_until(lambda: pg.evaluate("document.querySelector('#trainer-board [data-square=e4]').getAttribute('aria-label')") == 'e4, white pawn'
@@ -1346,7 +1345,7 @@ def offline(b):
     pg.reload()
     r.check(pg.wait_for_selector('.tabs', timeout=15000) is not None, 'offline: the app loads')
     tab(pg, 0)
-    sel = pg.locator('.controls select'); sel.nth(0).select_option('play'); sel.nth(1).select_option('w')
+    play_settings(pg, (0, 'play'), (1, 'w'))
     wait_until(lambda: 'Your move' in text(pg, '.trainer .status-text'), 30)
     pg.click('.trainer [data-square="e2"]'); pg.click('.trainer [data-square="e4"]')
     black = "[...document.querySelectorAll('.trainer [data-square] [data-piece]')].filter(e => e.getAttribute('data-piece')[0]==='b').map(e => e.closest('[data-square]').dataset.square).sort().join()"

@@ -5,6 +5,8 @@ import { useLayoutEffect, useState } from 'react';
  * feedback card that appears while it is scrolled down ("you left the line", "not that move", a notice)
  * could be out of sight. This scrolls the panel — only the panel, never the page — to show it.
  * When the panel does not scroll (phones and tablets, where it sits under the board) it does nothing.
+ * The text slot at the top of the panel (`.panel-info`, of a fixed height) scrolls inside too: new text shows from its
+ * top, and a card that appears in it is scrolled to (under the status line, which stays on top).
  * Returns a callback ref for the `<aside>`.
  */
 export function useSidePanel<T extends HTMLElement>() {
@@ -20,12 +22,26 @@ export function useSidePanel<T extends HTMLElement>() {
       if (r.top < box.top) el.scrollTop -= box.top - r.top + pad;
       else if (r.bottom > box.bottom) el.scrollTop += Math.min(r.bottom - box.bottom + pad, r.top - box.top - pad);
     };
+    const infoOf = (n: Node) => (n instanceof Element ? n : n.parentElement)?.closest<HTMLElement>('.panel-info') ?? null;
+    const showIn = (info: HTMLElement, card: Element | null) => {
+      if (info.scrollHeight <= info.clientHeight) return;
+      const head = info.querySelector(':scope > .status')?.getBoundingClientRect().height ?? 0;
+      info.scrollTop = card ? card.getBoundingClientRect().top - info.getBoundingClientRect().top + info.scrollTop - head - 8 : 0;
+    };
     const mo = new MutationObserver((records) => {
-      for (const rec of records)
+      let info: HTMLElement | null = null;
+      for (const rec of records) {
+        info ??= infoOf(rec.target);
         for (const n of rec.addedNodes)
-          if (n instanceof Element && n.matches('.feedback, .notice')) return reveal(n);
+          if (n instanceof Element && n.matches('.feedback, .notice')) {
+            const slot = infoOf(n);
+            if (slot) return showIn(slot, n), reveal(slot);
+            return reveal(n);
+          }
+      }
+      if (info) showIn(info, null); // the text changed (the next move's note): from its top
     });
-    mo.observe(el, { childList: true, subtree: true });
+    mo.observe(el, { childList: true, subtree: true, characterData: true });
     return () => mo.disconnect();
   }, [el]);
 
