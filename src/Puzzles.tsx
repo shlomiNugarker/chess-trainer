@@ -404,6 +404,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
 
           </div>
 
+          <div className="panel-buttons">
           <div className="buttons" ref={nextRow}>
             {done ? (
               <button className="primary" onClick={() => nextPuzzle()}>{tr('Next puzzle ›')}</button>
@@ -418,6 +419,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
                 <button className="ghost" onClick={() => nextPuzzle()}>{tr('Skip')}</button>
               </>
             )}
+          </div>
           </div>
 
           <div className="muted puzzle-stats">

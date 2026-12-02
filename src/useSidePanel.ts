@@ -17,10 +17,13 @@ export function useSidePanel<T extends HTMLElement>() {
     const reveal = (card: Element) => {
       if (el.scrollHeight <= el.clientHeight) return; // not scrolling inside
       const box = el.getBoundingClientRect();
+      // on a phone the buttons stay on top of the panel while it scrolls (sticky): the card shows under them
+      const pinned = el.querySelector<HTMLElement>(':scope > .panel-buttons');
+      const top = pinned && getComputedStyle(pinned).position === 'sticky' ? pinned.getBoundingClientRect().bottom : box.top;
       const r = card.getBoundingClientRect();
       const pad = 8;
-      if (r.top < box.top) el.scrollTop -= box.top - r.top + pad;
-      else if (r.bottom > box.bottom) el.scrollTop += Math.min(r.bottom - box.bottom + pad, r.top - box.top - pad);
+      if (r.top < top) el.scrollTop -= top - r.top + pad;
+      else if (r.bottom > box.bottom) el.scrollTop += Math.min(r.bottom - box.bottom + pad, r.top - top - pad);
     };
     const infoOf = (n: Node) => (n instanceof Element ? n : n.parentElement)?.closest<HTMLElement>('.panel-info') ?? null;
     const showIn = (info: HTMLElement, card: Element | null) => {

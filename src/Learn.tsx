@@ -264,7 +264,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
     );
 
   return (
-    <div className="learn">
+    <div className="learn screen">
 
       {/* what you study: the opening and its line, each one tap away (a list opens below) */}
       <header className="learn-header stage-head">
@@ -286,7 +286,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
           <span className="picker-btn-arrow" aria-hidden>▾</span>
         </button>
         {!showGuide && !quiz && (streakDays > 0 || due > 0 || toRefresh.length > 0) && (
-          <div className="today" role="group" aria-label={tr('Today')}>
+          <div className="today today-head" role="group" aria-label={tr('Today')}>
             {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
             {due > 0 && (
               <button onClick={() => onDrill()}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
@@ -421,6 +421,8 @@ export default function Learn({ onTrain, onDrill }: Props) {
 
           </div>
 
+          {/* the button rows: on a phone they stay right under the board, the rest scrolls under them */}
+          <div className="panel-buttons">
           {quiz ? (
             <div className="actions actions-2">
               <button onClick={() => setQuiz(null)}>
@@ -448,7 +450,22 @@ export default function Learn({ onTrain, onDrill }: Props) {
               </div>
             </>
           )}
+          </div>
 
+          {/* a phone has no room for Today in the header row: it comes first under the buttons */}
+            {!showGuide && !quiz && (streakDays > 0 || due > 0 || toRefresh.length > 0) && (
+              <div className="today today-phone" role="group" aria-label={tr('Today')}>
+                {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
+                {due > 0 && (
+                  <button onClick={() => onDrill()}>↻ {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</button>
+                )}
+                {toRefresh.length > 0 && (
+                  <button className="refresh-lines" onClick={() => startRefresh(toRefresh[0])}>
+                    🔁 {toRefresh.length === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${toRefresh.length} lines`)}
+                  </button>
+                )}
+              </div>
+            )}
           {/* occasional cards: under the buttons, so they never move the board or the buttons */}
           {/* "Not sure? Recommend for me": which openings were chosen. On a first visit inside the guide (one card, so on a
               phone the board still fits above the tab bar), otherwise a card of its own */}

@@ -708,9 +708,10 @@ aside {
   .coach { --coach-h: var(--info-h); }
 
   /* the button rows: one row each, of a fixed height (a label that does not fit is cut, the button keeps its name) */
-  .stepper, .actions, aside > .buttons { flex: none; }
-  aside > .buttons { flex-wrap: nowrap; min-height: 43px; }
-  aside > .buttons > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stepper, .actions, .panel-buttons > .buttons { flex: none; }
+  .panel-buttons > .buttons { flex-wrap: nowrap; min-height: 43px; }
+  .panel-buttons > .buttons > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .today-phone { display: none; }
   .actions button { min-width: 0; overflow: hidden; }
 }
 /* Play on a tablet or a computer: the settings are one row (what is played, "Change"), and open as a window over the
@@ -763,8 +764,9 @@ aside {
   .topbar .tabs { flex: none; }
   .topbar .tab { white-space: nowrap; }
 }
-/* on a phone the text keeps its place among the panel's parts (the order rules below) */
-@media (max-width: 600px) { .panel-info { display: contents; } }
+/* the button rows of a screen, together (on a phone: right under the board, staying there while the rest scrolls) */
+.panel-buttons { flex: none; display: flex; flex-direction: column; gap: 12px; }
+.panel-info { display: flex; flex-direction: column; gap: 8px; }
 
 /* on a tablet or a computer, the win-chance bar's place is kept on every board (empty where there is no bar), so the
    board has the same size and place on every tab */
@@ -1405,9 +1407,6 @@ aside {
   .moves-nav button { min-width: 44px; padding: 0; font-size: 20px; }
   /* in a game: the moves and the game buttons right under the status and what needs an answer (the correction, "go
      back and play"), above the line's explanation, so neither looking back nor a hint needs scrolling */
-  .trainer aside > .status { order: -3; }
-  .trainer aside > .feedback, .trainer aside > .notice.tone-warn { order: -2; }
-  .trainer aside > .moves-bar, .trainer aside > .actions { order: -1; }
   .move { padding: 1px 4px; }
 
   /* learn */
@@ -1433,10 +1432,6 @@ aside {
   .learn-move { min-height: 0; }
   .learn-move-head strong { font-size: 16px; }
   .learn-move p { font-size: 14px; }
-  .stepper { order: -1; } /* the step buttons right under the board, so stepping never needs scrolling */
-  .learn aside > .actions { order: -1; } /* and "Test me" / "Play this opening" under them, before the note */
-  /* in a test, what to do now (and the correction) comes first, then the way out */
-  .learn aside > .status, .learn aside > .feedback, .learn aside > .notice { order: -2; }
   .badge.badge-dot { top: 6px; min-width: 8px; height: 8px; padding: 0; }
   .stepper button { min-height: 48px; }
   .actions.actions-2 button { flex-direction: row; min-height: 46px; font-size: 13px; }
@@ -1664,42 +1659,12 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 /* ---------- game review on a phone ---------- */
 @media (max-width: 600px) {
   .wide-only { display: none; }
-  .game-review-head { flex-wrap: nowrap; gap: 8px; margin-bottom: 6px; }
   .game-review-head > button { flex: none; min-width: 44px; padding: 0 12px; font-size: 20px; }
   .game-review-title { flex: 1; flex-wrap: nowrap; }
   .game-review-title > * { flex: none; }
   .game-review-title .game-review-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* the board gives up a little height so the whole coach card fits above the tab bar; svh: it does not change
-     size when the browser's own bars come and go */
-  /* the room below the board's top (--fit-h, from useFitBoard, so a card above it such as the first-visit guide counts)
-     minus the tab bar, the step buttons and the start of the explanation: nothing to tap ends up under the tab bar */
-  .learn .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
-  /* a puzzle: its status line and the hint / solution / skip buttons under the board stay above the tab bar */
   .learn-done-idea { display: none; } /* the line's idea is on the study screen already: here only what next */
   .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
-  .puzzle-header ~ main .board-wrap { width: min(100%, max(264px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 116px))); }
-  .game-review .board-wrap { width: min(100%, max(292px, calc(100svh - 334px - env(safe-area-inset-bottom)))); }
-  /* the review fills the screen above the tab bar and the page itself never scrolls: the header, the board and
-     the step buttons stay put, and everything below them (coach, engine lines, summary, moves) scrolls inside */
-  .app:has(> .game-review), .app:has(> * > .game-review) { padding-bottom: 0; }
-  .game-review {
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - 8px - var(--tabbar-h) - env(safe-area-inset-bottom));
-  }
-  .game-review-head { flex: none; }
-  .game-review main { flex: 1; min-height: 0; }
-  .game-review .board-wrap { flex: none; }
-  .game-review aside {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-bottom: 12px;
-    position: relative; /* hidden labels for screen readers inside it stay inside, and do not lengthen the page */
-  }
-  .game-review aside > * { flex-shrink: 0; }
-  .game-review .stepper { position: sticky; top: 0; z-index: 2; background: var(--bg); }
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
   .game-review .coach-scroll { overflow: visible; }
@@ -1713,6 +1678,66 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     background: linear-gradient(rgba(95, 179, 107, 0.14), rgba(95, 179, 107, 0.14)), var(--surface);
     box-shadow: 0 -6px 10px var(--surface);
   }
+}
+
+/* ---------- a phone: one layout for every screen with a board ----------
+   The screen fills the room above the tab bar and the page never scrolls: the header row (one row of the same height
+   on every tab), the board (the same size on every tab) and its buttons right under it stay put; what the screen says
+   and everything else scrolls under the buttons. */
+@media (max-width: 600px) {
+  :root { --below-board: 210px; } /* the room kept under the board: two rows of buttons and the start of the text */
+  .screen { display: flex; flex-direction: column; height: calc(100dvh - 20px - var(--tabbar-h) - env(safe-area-inset-bottom)); }
+  .app .screen > .stage-head {
+    flex: none;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    margin: 0 0 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .screen > .stage-head::-webkit-scrollbar { display: none; }
+  .screen > .stage-head > * { flex-shrink: 0; }
+  .screen > .learn-header > .picker-btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
+  .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
+  .screen .today-head { display: none; }
+  .today-phone { margin: 0; }
+  .screen > .stage-head .settings-toggle { margin: 0; }
+  .screen > .stage-head .segmented { width: auto; margin: 0; }
+  .screen > .stage-head .segmented button { flex: none; padding: 8px 10px; }
+  .screen > .stage-head .chips { width: auto; flex: none; flex-wrap: nowrap; }
+  .screen > .drill-empty { min-height: 0; overflow-y: auto; }
+  .screen > main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+  .screen .board-wrap {
+    flex: none;
+    width: min(100%, max(220px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - var(--below-board))));
+  }
+  /* the win-chance bar is a thin line on a phone, and its place is kept on every board (the same size everywhere) */
+  .screen .evalbar { width: 6px; gap: 0; }
+  .screen .evalbar-label { display: none; }
+  .screen .evalbar-track { width: 6px; }
+  .screen .board-wrap:not(:has(.evalbar))::before { content: ''; flex: none; width: 6px; }
+  .screen aside {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 12px;
+    position: relative; /* hidden labels for screen readers inside it stay inside, and do not lengthen the page */
+  }
+  .screen aside > * { flex-shrink: 0; }
+  .screen aside > .panel-buttons { order: -1; position: sticky; top: 0; z-index: 2; gap: 8px; background: var(--bg); }
+  /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
+  .screen .panel-info:has(> .feedback) > .status { display: none; }
+  /* the game's three buttons on one line, the icon beside the label (as Learn's), not above it: room for the text */
+  .screen .panel-buttons .actions button { flex-direction: row; gap: 6px; min-height: 46px; padding: 6px 4px; font-size: 13px; }
+  .screen .panel-buttons .actions .icon { font-size: 16px; }
+  /* a card's own buttons (try again, continue, next line) stay in sight at the bottom while its text scrolls */
+  .screen aside .card > .buttons:last-child { position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding: 8px 0 12px; background: var(--surface); }
 }
 
 .lang-note { font-size: 12px; line-height: 1.5; }
@@ -1764,10 +1789,6 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
    more so its buttons stay above the tab bar */
 @media (max-width: 340px) {
   .tab-label { font-size: 10px; white-space: nowrap; }
-}
-@media (max-width: 600px) and (max-height: 620px) {
-  .learn .board-wrap { width: min(100%, max(220px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 96px))); }
-  .puzzle-header ~ main .board-wrap { width: min(100%, max(220px, calc(var(--fit-h, 100svh) - var(--tabbar-h) - env(safe-area-inset-bottom) - 116px))); }
 }
 
 /* a phone turned sideways in a browser (the installed app stays upright: manifest "orientation"): the board beside

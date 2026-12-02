@@ -23,5 +23,5 @@ export default function Practice({ view, onView, due, first }: { view: PracticeV
       </button>
     </div>
   );
-  return view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} />;
+  return <div className="practice screen">{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} />}</div>;
 }

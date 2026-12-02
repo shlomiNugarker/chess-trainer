@@ -711,7 +711,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   );
 
   return (
-    <div className="trainer">
+    <div className="trainer screen">
       <header className="trainer-header stage-head">
         <button className="settings-toggle" onClick={() => setSettingsOpen(true)} aria-expanded={settingsOpen}>
           <span aria-hidden>♟</span>
@@ -894,6 +894,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
           </div>
 
+          {/* the game's buttons and its moves: on a phone they stay right under the board, the rest scrolls under them */}
+          <div className="panel-buttons">
           <div className="actions">
             <button onClick={showHint} disabled={status !== 'user'}>
               <span className="icon" aria-hidden>💡</span>{tr('Hint')}
@@ -933,6 +935,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
             </ol>
           </div>
           )}
+          </div>
 
           {mode === 'train' && (
             <div className="stats">

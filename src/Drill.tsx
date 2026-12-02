@@ -275,6 +275,7 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
         {removedNote}
         </div>
 
+        <div className="panel-buttons">
         <div className="buttons" ref={answerRow}>
           {answer ? (
             <button className="primary" onClick={next}>{tr('Next')}</button>
@@ -283,6 +284,7 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
           )}
           {/* the next position can be removed too, right after one was (Undo brings back the last one) */}
           <button className="ghost remove-position" onClick={remove} disabled={checking}>{tr('Remove from practice')}</button>
+        </div>
         </div>
       </aside>
     </main>

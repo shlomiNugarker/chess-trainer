@@ -306,7 +306,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
   if (!parsed || !review) {
     return (
-      <div className="game-review">
+      <div className="game-review screen">
         <button className="ghost" onClick={onClose}>‹ {tr('Back to games')}</button>
         <div className="notice">{tr('This game can’t be reviewed (a special start position, or no moves).')}</div>
       </div>
@@ -574,11 +574,13 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             )}
           </div>
 
+          <div className="panel-buttons">
           <div className="stepper">
             <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><span className="rtl-flip" aria-hidden="true">⏮</span></button>
             <button onClick={() => step(-1)} disabled={!explore && ply === 0}>‹ {tr('Previous')}</button>
             <button className="primary" onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
             <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><span className="rtl-flip" aria-hidden="true">⏭</span></button>
+          </div>
           </div>
           <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>
             {progress
