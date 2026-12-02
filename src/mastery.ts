@@ -3,6 +3,7 @@
 // a few days, and then less and less often, as long as each refresh is clean (spaced repetition, like My mistakes).
 
 import type { Repertoire } from './repertoire';
+import { dueToday } from './days.ts';
 
 /**
  * last = mistakes in the latest run; streak = clean runs in a row (missing in records from before it existed:
@@ -58,7 +59,7 @@ const streakOf = (r?: LineRecord) => (!r || r.tries === 0 ? 0 : (r.streak ?? (r.
 export function needsRefresh(r: LineRecord | undefined, now = Date.now()): boolean {
   if (!isMastered(r) || !r!.clean) return false;
   const days = REFRESH_DAYS[Math.min(Math.max(streakOf(r), 1), REFRESH_DAYS.length) - 1];
-  return now - r!.at >= days * DAY;
+  return dueToday(r!.at + days * DAY, now); // on that day, from the morning
 }
 
 /** The lines to refresh in these repertoires: the given one first, then the others; in each, the oldest test first. */

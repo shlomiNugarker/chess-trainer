@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps';
+import { dueToday } from './days';
 
 export type Mistake = {
   fen: string; // position before the mistake (user to move)
@@ -68,10 +69,10 @@ export function practiceMistakes(): Mistake[] {
   return loadMistakes().filter((m) => !hidden.includes(m.repertoire));
 }
 
-/** Mistakes due for review now, oldest due first. */
+/** Mistakes due for review today (from the morning of the day they are due), oldest due first. */
 export function dueMistakes(now = Date.now()): Mistake[] {
   return practiceMistakes()
-    .filter((m) => m.due <= now)
+    .filter((m) => dueToday(m.due, now))
     .sort((a, b) => a.due - b.due);
 }
 

@@ -2,6 +2,7 @@
 // node --experimental-strip-types scripts/check-mastery.ts
 import assert from 'node:assert/strict';
 import { needsRefresh, REFRESH_DAYS } from '../src/mastery.ts';
+import { dueToday, nextMidnight } from '../src/days.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = 1_000 * DAY;
@@ -17,4 +18,13 @@ assert.equal(needsRefresh(rec(9, 59), now), false); // many: at most 60 days
 assert.equal(needsRefresh(rec(9, 60), now), true);
 assert.equal(needsRefresh(rec(undefined, 3), now), true); // a record from before streaks: counts as 1
 assert.equal(REFRESH_DAYS[0], 3);
+
+// calendar days: due on a day means from that morning, not from the hour it was practiced at
+const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).getTime(); // December 2026, local time
+assert.equal(nextMidnight(at(2, 15)), at(3, 0));
+assert.equal(dueToday(at(5, 15), at(5, 8)), true); // due at 15:00, the app opened at 8:00 that day
+assert.equal(dueToday(at(5, 23, 59), at(5, 0)), true);
+assert.equal(dueToday(at(6, 0), at(5, 23, 59)), false); // tomorrow is tomorrow
+assert.equal(needsRefresh({ tries: 3, clean: 1, last: 0, at: at(2, 15), streak: 1 }, at(5, 8)), true); // 3 days: Dec 5, from the morning
+assert.equal(needsRefresh({ tries: 3, clean: 1, last: 0, at: at(2, 15), streak: 1 }, at(4, 23)), false);
 console.log('check-mastery: all good');
