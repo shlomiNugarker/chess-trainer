@@ -7,7 +7,7 @@
 // drop entries no longer used (v4: the Google Fonts files of returning users)
 const CACHE = 'chess-trainer-v4';
 // the engine (1.8MB) is not here: the page asks for it a while after the first visit has loaded (see 'keep' below)
-const CORE = ['/', '/manifest.webmanifest', '/icon-192.png'];
+const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/favicon.svg']; // the logo in the top bar too: offline as well
 const KEPT_LATER = /^\/(puzzles-v\d+\.json|engine\/stockfish-19-lite-single\.(js|wasm))$/;
 
 // the hashed js/css that a given index.html points at

@@ -144,15 +144,13 @@ input[type='range'] { accent-color: var(--accent); width: 100%; direction: ltr; 
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  /* the app's logo (the same file as the icon in the browser's tab and on the home screen) */
+  display: block;
+  flex: none;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: 22px;
-  line-height: 1;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px var(--border); /* its dark square is close to the page's color: a thin edge shows its shape */
 }
 
 .tabs {

@@ -68,7 +68,7 @@ export default function App() {
       {/* top bar on desktop, bottom tab bar on phones (see App.css) */}
       <nav className="topbar">
         <h1 className="brand">
-          <span className="brand-mark" aria-hidden>♞</span>
+          <img className="brand-mark" src="/favicon.svg" alt="" width={36} height={36} />
           {tr('Chess Trainer')}
         </h1>
         <div className="tabs">
