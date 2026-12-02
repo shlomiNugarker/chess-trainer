@@ -233,7 +233,7 @@ const es: Record<string, string> = {
   'Your move': 'Tu jugada',
   'Opponent': 'Rival',
   'Next:': 'Siguiente:',
-  'the blue arrow shows it.': 'la flecha azul la muestra.',
+  'the blue arrow shows it: play it on the board, or press Next.': 'la flecha azul la muestra: juégala en el tablero o pulsa «Siguiente».',
   'End of the line.': 'Fin de la línea.',
   'You played': 'Jugaste',
   'Try again': 'Intentar de nuevo',

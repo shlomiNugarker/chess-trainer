@@ -89,6 +89,15 @@ def learn(pg):
     pg.click('.stepper button[aria-label="To the end"]')
     r.check('End of the line.' in pg.locator('.learn').inner_text(), 'stepper: to the end')
     pg.click('.stepper button[aria-label="To the start"]')
+    # studying, the arrow's move played on the board steps on (both sides' moves); another one goes back, nothing is saved
+    sq = lambda s: pg.click(f'#learn-board [data-square={s}]')
+    mistakes = lambda: pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).length")
+    m0, u = mistakes(), data[0]['lines'][0]['uci']
+    sq('e2'); sq('e4'); time.sleep(0.3)
+    r.check(text(pg, '.learn-move-head').startswith('Starting position'), 'study: a move that is not the arrow\'s does nothing', text(pg, '.learn-move-head'))
+    for m in u[:2]: sq(m[:2]); sq(m[2:4]); time.sleep(0.3)
+    r.check('1...' in text(pg, '.learn-move-head') and mistakes() == m0, 'study: the arrow\'s moves played on the board step on, and nothing is saved', text(pg, '.learn-move-head'))
+    pg.click('.stepper button[aria-label="To the start"]')
     # the line list: every line with its test record; a tap opens the line
     r.check(len(line_names(pg)) == len(data[0]['lines']), 'the line list has every line')
     pg.click('.line-btn')

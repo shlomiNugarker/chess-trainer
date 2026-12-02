@@ -244,7 +244,7 @@ const he: Record<string, string> = {
   'Your move': 'המהלך שלך',
   'Opponent': 'היריב',
   'Next:': 'הבא:',
-  'the blue arrow shows it.': 'החץ הכחול מראה אותו.',
+  'the blue arrow shows it: play it on the board, or press Next.': 'החץ הכחול מראה אותו: שחק אותו על הלוח, או לחץ "הבא".',
   'End of the line.': 'סוף הקו.',
   'You played': 'שיחקת',
   'The line plays {0} here. The green arrow shows it. The position was saved for review.':

@@ -160,7 +160,14 @@ export default function Learn({ onTrain, onDrill }: Props) {
   }, [fen, lineIdx, next, rep, lang]);
 
   const onMove = (from: string, to: string) => {
-    if (!quiz || done || quiz.wrong || !userTurn || !next) return false;
+    if (!next) return false;
+    // studying: the move of the arrow, played on the board, steps on like "Next" (any other one goes back, nothing counts)
+    if (!quiz) {
+      if (from + to !== next.from + next.to) return false;
+      go(ply + 1);
+      return true;
+    }
+    if (done || quiz.wrong || !userTurn) return false;
     let san: string;
     try {
       san = new Chess(fen).move({ from, to, promotion: 'q' }).san;
@@ -179,7 +186,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
 
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
-    (color) => !!quiz && !done && !quiz.wrong && color === rep.userColor,
+    (color) => (quiz ? !done && !quiz.wrong && color === rep.userColor : next?.color === color),
     onMove,
   );
   const boardRef = useFitBoard<HTMLDivElement>();
@@ -417,7 +424,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
                 ...BOARD_THEME,
                 allowDrawingArrows: false,
                 canDragPiece: ({ piece }) =>
-                  !!quiz && !done && !quiz.wrong && piece.pieceType[0] === rep.userColor,
+                  quiz ? !done && !quiz.wrong && piece.pieceType[0] === rep.userColor : piece.pieceType[0] === next?.color,
               }}
             />
             <BoardA11y id="learn" fen={fen} selected={selected} onCancel={clearSelection} lastMove={current?.san} />
@@ -452,7 +459,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
               <p>{note ?? (current ? '' : text.idea)}</p>
               {next && (
                 <p className="muted">
-                  {tr('Next:')} {ltr(moveLabel(ply, next.san))} — {tr('the blue arrow shows it.')}
+                  {tr('Next:')} {ltr(moveLabel(ply, next.san))} — {tr('the blue arrow shows it: play it on the board, or press Next.')}
                 </p>
               )}
               {!next && <p className="muted">{tr('End of the line.')}</p>}
