@@ -85,7 +85,20 @@ export default function App() {
             >
               <span className="tab-icon" aria-hidden>{t.icon}</span>
               <span className="tab-label">{t.label}</span>
-              {t.badge ? <span className="badge">{t.badge}</span> : t.dot && <span className="badge badge-dot" title={tr(msg`Puzzles ${`${puzzlesToday}/${DAILY_GOAL}`}`)} />}
+              {/* a screen reader hears what the number or the dot is for, not "Practice17" */}
+              {t.badge ? (
+                <>
+                  <span className="badge" aria-hidden>{t.badge}</span>
+                  <span className="sr-only">, {t.badge === 1 ? tr('Review 1 position') : tr(msg`Review ${t.badge} positions`)}</span>
+                </>
+              ) : (
+                t.dot && (
+                  <>
+                    <span className="badge badge-dot" aria-hidden title={tr(msg`Puzzles ${`${puzzlesToday}/${DAILY_GOAL}`}`)} />
+                    <span className="sr-only">, {tr(msg`Puzzles ${`${puzzlesToday}/${DAILY_GOAL}`}`)}</span>
+                  </>
+                )
+              )}
             </button>
           ))}
           </div>

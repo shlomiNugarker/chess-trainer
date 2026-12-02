@@ -1,6 +1,6 @@
 import Drill from './Drill';
 import Puzzles from './Puzzles';
-import { tr } from './i18n';
+import { msg, tr } from './i18n';
 
 export type PracticeView = 'puzzles' | 'mistakes';
 
@@ -14,7 +14,12 @@ export default function Practice({ view, onView, due, first }: { view: PracticeV
         </button>
         <button role="tab" aria-selected={view === 'mistakes'} className={view === 'mistakes' ? 'active' : ''} onClick={() => onView('mistakes')}>
           ↻ {tr('My mistakes')}
-          {due > 0 && <span className="badge">{due}</span>}
+          {due > 0 && (
+            <>
+              <span className="badge" aria-hidden>{due}</span>
+              <span className="sr-only">, {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}</span>
+            </>
+          )}
         </button>
       </div>
       {view === 'puzzles' ? <Puzzles /> : <Drill first={first} />}
