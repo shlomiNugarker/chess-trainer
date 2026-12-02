@@ -9,6 +9,7 @@ export const DAY_COUNTERS = [
   'puzzle_solved', 'puzzle_missed', 'mistake_reviewed',
   'games_chesscom', 'games_lichess', 'game_reviewed',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
+  'from_reminder',
 ] as const;
 /** The counters of the week of a first visit (cohorts/{YYYY-Www}). */
 export const COHORT_COUNTERS = ['new', 'returned', 'active'] as const;

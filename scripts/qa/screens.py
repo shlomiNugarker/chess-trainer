@@ -1434,6 +1434,38 @@ def stats(b):
     ctx.close()
 
 
+@section('reminder')
+def reminder(b):
+    """The daily reminder (src/reminder.ts, calendarIcs.ts): the settings make a calendar file with a daily event at the
+    chosen time and the link back; that link opens what waits today (My mistakes when positions are due) and leaves the
+    address bar; the installed app's icon shows how many things wait (setAppBadge), and nothing breaks where it is missing."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}, accept_downloads=True)
+    ctx.add_init_script("""window.__badges = []; Navigator.prototype.setAppBadge = function (n) { window.__badges.push(n); return Promise.resolve(); };
+      Navigator.prototype.clearAppBadge = function () { window.__badges.push(0); return Promise.resolve(); };""")
+    pg = ctx.new_page(); r.watch(pg, 'reminder'); pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000)
+    pg.click('.account-tab'); pg.fill('.reminder-row input[type=time]', '07:30')
+    with pg.expect_download() as dl: pg.click('.reminder-row button')
+    path = dl.value.path(); ics = open(path, encoding='utf-8', newline='').read()
+    unfolded = ics.replace('\r\n ', '')
+    r.check(dl.value.suggested_filename.endswith('.ics') and 'RRULE:FREQ=DAILY' in ics and re.search(r'DTSTART:\d{8}T073000\r\n', ics) is not None
+            and f'URL:{a.url.rstrip("/")}/?from=reminder' in unfolded and '10 minutes of chess' in unfolded,
+            'reminder: the calendar file, a daily event at the chosen time with the link back', ics[:160].replace('\r\n', ' | '))
+    pg.keyboard.press('Escape')
+    r.check(pg.evaluate("window.__badges.length") >= 1 and pg.evaluate("window.__badges.at(-1)") == 0, 'reminder: nothing waits, the icon has no number', str(pg.evaluate("window.__badges")))
+    # positions due: the link from the reminder opens My mistakes, and the icon shows how many
+    pg.evaluate(SEED_JS, 3)
+    pg.goto(a.url.rstrip('/') + '/?from=reminder'); pg.wait_for_selector('.tabs', timeout=60000)
+    r.check(wait_until(lambda: pg.locator('.drill-meta').count() == 1, 10) and 'from=' not in pg.url, 'reminder: its link opens My mistakes, and leaves the address bar', pg.url)
+    r.check(pg.evaluate("window.__badges.at(-1)") == 3, 'reminder: the icon shows the 3 positions to review', str(pg.evaluate("window.__badges")))
+    ctx.close()
+    # no Badging API (Android, Firefox): no error, the app works
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+    ctx.add_init_script("delete Navigator.prototype.setAppBadge; delete Navigator.prototype.clearAppBadge;")
+    pg = ctx.new_page(); r.watch(pg, 'reminder-no-badge'); pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000); pg.wait_for_timeout(500)
+    r.check(pg.locator('.learn-move').count() == 1, 'reminder: no Badging API, nothing breaks')
+    ctx.close()
+
+
 @section('offline')
 def offline(b):
     ctx, pg = open_page(b, 'offline', 'en-US', 1280, 900)
@@ -1469,6 +1501,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); reminder(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

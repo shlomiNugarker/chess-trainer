@@ -15,7 +15,8 @@ import { withCustom } from './customLines';
 import { ENGINE_STATUS } from './engine';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
-import { startStats } from './stats';
+import { count, startStats } from './stats';
+import { takeReminderLink, updateBadge, waiting } from './reminder';
 import './App.css';
 
 const closeAccount = () => go({ account: false });
@@ -45,6 +46,25 @@ export default function App() {
   useLang(); // re-renders the whole app when the language changes
   // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
   useEffect(() => startStats(), []);
+  // opened from the daily reminder in the calendar (reminder.ts): straight to what is waiting today
+  useEffect(() => {
+    if (!takeReminderLink()) return;
+    count('from_reminder');
+    const w = waiting();
+    if (w.review) openPractice('mistakes');
+    else if (w.refresh.length) {
+      writeStored('learn-repertoire', w.refresh[0].repId); // Learn reads both when it mounts
+      writeStored('learn-line', w.refresh[0].lineIdx);
+      goTo('learn');
+    } else openPractice('puzzles');
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the number on the installed app's icon: on opening, when the positions to review change, and back to the app
+  useEffect(() => updateBadge(), [due]);
+  useEffect(() => {
+    const on = () => document.visibilityState === 'visible' && updateBadge();
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
   const cloud = useCloud();
 
   const [engineFailed, setEngineFailed] = useState(false);

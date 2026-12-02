@@ -43,6 +43,7 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>{tr('We also count, anonymously, what is done in the app, to know whether it helps: the visits of a day, how many devices came back in the week after their first visit, and how many tests, games, puzzles, positions reviewed and games loaded there were, by language and kind of device. Only numbers are sent, as “add one to this counter today”, to this app’s Google Firebase project: no name, no id, no cookie, and nothing that ties two of them to one device. The date of your first visit stays on your device.')}</p>
           <p>{tr('You can turn it off in the settings (“Count my use anonymously”). When your browser asks sites not to track you (Global Privacy Control or Do Not Track), nothing is counted.')}</p>
           <p>{tr('Everything else the app needs (the font, the chess engine, the puzzles) comes from this site.')}</p>
+          <p>{tr('The daily reminder is made on your device as a calendar file, and goes into your own calendar: nothing about it is sent to us.')}</p>
 
           <h3>{tr('Deleting your data')}</h3>
           <p>

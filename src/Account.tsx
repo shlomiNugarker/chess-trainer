@@ -8,6 +8,7 @@ import { ERROR_LOG_CHANGED, clearErrorLog, errorReport, readErrorLog } from './e
 import { explanationsNote } from './repertoire';
 import { readStored } from './storage';
 import { setStatsOff, statsOffByBrowser, statsPossible } from './stats';
+import { downloadReminder, reminderTime, setReminderTime } from './reminder';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
 
 /** The account panel: Google sign-in (to keep progress in sync between devices) and the language. */
@@ -95,6 +96,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
         </div>
         {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
         <InstallRow />
+        <ReminderRow />
         <StatsRow />
         <ErrorLogRow />
 
@@ -151,6 +153,31 @@ function GoogleMark() {
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
       <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </svg>
+  );
+}
+
+/** A daily event in the user's own calendar (reminder.ts): the time, and a file the calendar app opens. */
+function ReminderRow() {
+  const [time, setTime] = useState(reminderTime);
+  return (
+    <div className="account-row reminder-row">
+      <span>{tr('Daily reminder')}</span>
+      <div className="reminder-controls">
+        <label>
+          {tr('At')}{' '}
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => {
+              setTime(e.target.value);
+              setReminderTime(e.target.value);
+            }}
+          />
+        </label>
+        <button className="chip" onClick={() => downloadReminder(time)}>📅 {tr('Add to my calendar')}</button>
+      </div>
+      <p className="muted small-print">{tr('A daily event in your own calendar, with a link back here. Nothing is sent: the file is made on this device.')}</p>
+    </div>
   );
 }
 
