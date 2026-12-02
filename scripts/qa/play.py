@@ -120,6 +120,11 @@ with sync_playwright() as p:
             s = move(pg, 'a7a6')
             txt = pg.locator('.trainer .card.feedback').inner_text() if feedback(pg) else ''
             r.check('You left the line' in txt and 'c5' in txt, 'leaving the line is caught', f'({s})')
+            # the card on screen follows a change of language (it was kept in the language it was made in)
+            lang = lambda l: (pg.click('.account-tab'), pg.click(f'.account-panel .chip[lang={l}]'), pg.keyboard.press('Escape'), time.sleep(0.5))
+            lang('es'); es = pg.locator('.trainer .card.feedback').inner_text(); lang('en')
+            r.check('You left the line' not in es and 'c5' in es and 'You left the line' in pg.locator('.trainer .card.feedback').inner_text(),
+                    'the correction on screen changes with the language', es[:80])
             pg.click('.trainer button:has-text("Try again")'); time.sleep(0.8)
             r.check('Your move' in status(pg) and not feedback(pg), '"Try again" takes the move back')
             move(pg, 'a7a6')
