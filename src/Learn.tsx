@@ -270,7 +270,11 @@ export default function Learn({ onTrain, onDrill }: Props) {
       <header className="learn-header stage-head">
         <button className="picker-btn opening-btn" aria-haspopup="dialog" onClick={() => setSheet('opening')}>
           <span className="picker-btn-label">{tr('Opening')}</span>
-          <span className="picker-btn-value">{repName(rep)}</span>
+          {/* on a phone the two buttons share a row: the name without "(White)" (the board shows the side) */}
+          <span className="picker-btn-value">
+            <span className="name-full">{repName(rep)}</span>
+            <span className="name-short">{shortName(rep)}</span>
+          </span>
           <span className="picker-btn-meta progress-pill" title={tr('Lines you passed in a test with no mistakes')}>
             ✓ {masteredCount}/{rep.lines.length}
           </span>

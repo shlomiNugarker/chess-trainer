@@ -423,6 +423,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           </div>
 
           <div className="muted puzzle-stats">
+            {/* on a phone the rating is here: the header row keeps the modes and today's goal in view */}
+            <span className="phone-only">{tr('Rating')} {stats.rating} · </span>
             {stats.played > 0 && (
               <>
                 {tr(msg`Solved ${stats.solved} of ${stats.played}`)}

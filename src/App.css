@@ -600,6 +600,7 @@ aside {
 .picker-btn-meta { flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .picker-btn-meta.progress-pill { padding: 1px 8px; border-radius: 999px; color: var(--accent); }
 .picker-btn-arrow { flex: none; color: var(--text-3); font-size: 12px; }
+.name-short, .phone-only { display: none; }
 
 /* the sheets that list the openings and the lines */
 .pick-sheet {
@@ -766,6 +767,8 @@ aside {
 }
 /* the button rows of a screen, together (on a phone: right under the board, staying there while the rest scrolls) */
 .panel-buttons { flex: none; display: flex; flex-direction: column; gap: 12px; }
+/* Learn's occasional cards sit in the side panel now: its own gap spaces them */
+aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-card { margin: 0; }
 .panel-info { display: flex; flex-direction: column; gap: 8px; }
 
 /* on a tablet or a computer, the win-chance bar's place is kept on every board (empty where there is no bar), so the
@@ -1410,10 +1413,6 @@ aside {
   .move { padding: 1px 4px; }
 
   /* learn */
-  .learn-header { gap: 8px; margin-bottom: 8px; }
-  /* the line picker on a row of its own: a line's name is long ("Main line vs ...d5 and ...c5") */
-  .learn-header { flex-direction: column; align-items: stretch; gap: 6px; }
-  .learn-header.puzzle-header { flex-direction: row; align-items: center; } /* the rating and the goal side by side */
   .picker-btn { flex: none; padding: 8px 12px; }
   .pick-sheet {
     top: auto;
@@ -1502,11 +1501,6 @@ aside {
 .puzzle-header .puzzle-rating b { color: var(--text); font-variant-numeric: tabular-nums; }
 .puzzle-stats { font-size: 13px; }
 
-@media (max-width: 600px) {
-  .segmented { width: 100%; margin-bottom: 8px; }
-  .segmented button { flex: 1; justify-content: center; padding: 8px 10px; }
-  .puzzle-header .chips { width: 100%; flex: none; } /* the modes get their own row; rating and goal below */
-}
 
 /* daily goal */
 .daily-pill.done, .today .daily-btn.done { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
@@ -1704,6 +1698,13 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .stage-head > * { flex-shrink: 0; }
   .screen > .learn-header > .picker-btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
+  .screen > .learn-header .name-full { display: none; }
+  .screen > .learn-header .name-short { display: inline; }
+  /* puzzles: the switch, today's goal, then the modes (they scroll sideways); the rating moves under the buttons */
+  .screen > .puzzle-header .daily-pill { order: -1; }
+  .screen > .puzzle-header .segmented { order: -2; }
+  .screen > .puzzle-header .puzzle-rating { display: none; }
+  .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
   .screen > .stage-head .settings-toggle { margin: 0; }
@@ -1762,11 +1763,6 @@ button.link.danger { color: var(--error); }
 
 .tabs-only { display: contents; }
 
-/* a low phone has no room above the board: the suggestion goes to the end of the page */
-@media (max-width: 600px) and (max-height: 800px) {
-  .learn:has(> .install-card) { display: flex; flex-direction: column; }
-  .install-card { order: 1; margin: 12px 0 0; }
-}
 
 /* ---- Learn: share a line ---- */
 .share-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 10px 0 0; font-size: 13px; }

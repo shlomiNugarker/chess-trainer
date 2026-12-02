@@ -1,9 +1,10 @@
 """Shared helpers for the browser QA scripts (see scripts/qa/README.md)."""
-import argparse, json, pathlib, subprocess, sys, time
+import argparse, hashlib, json, pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(__file__).resolve().parent / 'out'
 SHOTS = OUT / 'shots'
+_CHESSCOM_CACHE = OUT / 'chesscom-cache'  # Chess.com's answers, for the days it refuses the checks (_chesscom)
 LIVE = 'https://chess.shlomi.dev'
 
 # A first visit to Learn asks which openings you play (src/OpeningPicker.tsx). The checks start every browser as if that
@@ -29,6 +30,16 @@ def _chesscom(route):
             return route.abort()
         if status not in (403, 429): break
         time.sleep(1 + attempt)
+    # every answer is kept (scripts/qa/out is not in git: the games hold a username), and a refusal is answered from it,
+    # so a day when Chess.com turns the checks away does not stop the review sections
+    kept = _CHESSCOM_CACHE / (hashlib.sha1(req.url.encode()).hexdigest() + '.json')
+    if status == 200:
+        _CHESSCOM_CACHE.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({'url': req.url, 'type': ctype, 'body': body.decode('utf-8', 'replace'), 'at': time.time()}), encoding='utf-8')
+    elif status in (403, 429) and kept.exists():
+        c = json.loads(kept.read_text(encoding='utf-8'))
+        print(f'  (chess.com {status}, answered from the cache of {time.strftime("%d.%m.%Y", time.localtime(c["at"]))}: {req.url})', flush=True)
+        status, body, ctype = 200, c['body'].encode('utf-8'), c['type']
     if status >= 400 and status != 404: print(f'  (chess.com {status}: {req.method} {req.url})', flush=True)
     route.fulfill(status=status, body=body, headers={'content-type': ctype, 'access-control-allow-origin': '*'})
 
