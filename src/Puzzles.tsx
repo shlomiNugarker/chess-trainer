@@ -185,7 +185,7 @@ export default function Puzzles() {
     return true;
   };
 
-  const { onSquareClick, onDrop, clickStyles, clearSelection } = useClickToMove(
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
     (color) => status === 'solving' && !!puzzle && color === solverColor(puzzle),
     onMove,
@@ -326,7 +326,7 @@ export default function Puzzles() {
                 canDragPiece: ({ piece }) => status === 'solving' && piece.pieceType[0] === me,
               }}
             />
-            <BoardA11y id="puzzle" fen={fen} lastMove={lastMove ? `${lastMove.slice(0, 2)}–${lastMove.slice(2, 4)}` : undefined} />
+            <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove ? `${lastMove.slice(0, 2)}–${lastMove.slice(2, 4)}` : undefined} />
           </div>
         </div>
         <aside ref={panelRef} data-puzzle-id={puzzle.id}>

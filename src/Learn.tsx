@@ -177,7 +177,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
     return false; // the piece goes back; the right move is shown
   };
 
-  const { onSquareClick, onDrop, clickStyles } = useClickToMove(
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
     (color) => !!quiz && !done && !quiz.wrong && color === rep.userColor,
     onMove,
@@ -420,7 +420,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
                   !!quiz && !done && !quiz.wrong && piece.pieceType[0] === rep.userColor,
               }}
             />
-            <BoardA11y id="learn" fen={fen} lastMove={current?.san} />
+            <BoardA11y id="learn" fen={fen} selected={selected} onCancel={clearSelection} lastMove={current?.san} />
           </div>
         </div>
 

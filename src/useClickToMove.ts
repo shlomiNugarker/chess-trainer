@@ -54,5 +54,5 @@ export function useClickToMove(
     }
   }
 
-  return { onSquareClick, onDrop, clickStyles: styles, clearSelection: () => setSelected(null) };
+  return { onSquareClick, onDrop, clickStyles: styles, selected, clearSelection: () => setSelected(null) };
 }

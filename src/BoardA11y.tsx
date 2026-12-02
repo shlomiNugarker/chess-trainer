@@ -39,9 +39,21 @@ function placement(fen: string): Map<string, string> {
  * The board for screen readers and the keyboard, beside a react-chessboard with options.id = `id`: every square is a
  * button named by its square and piece ("e4, white knight"); one Tab reaches the board, the arrows move between the
  * squares (as they are shown: also when the board is turned), and Enter or Space taps a square, which is how a move is
- * made by clicking (useClickToMove). The pieces' own drag handles leave the Tab order. The last move is announced.
+ * made by clicking (useClickToMove); the piece picked is named so ("e2, white pawn, selected") and Escape puts it down.
+ * The pieces' own drag handles leave the Tab order. The last move is announced.
  */
-export function BoardA11y({ id, fen, lastMove, label }: { id: string; fen: string; lastMove?: string; label?: string }) {
+export function BoardA11y({ id, fen, lastMove, label, selected, onCancel }: {
+  id: string;
+  fen: string;
+  lastMove?: string;
+  label?: string;
+  selected?: string | null; // the square picked by a tap or Enter (useClickToMove)
+  onCancel?: () => void; // puts it down (Escape)
+}) {
+  const cancel = useRef(onCancel);
+  useEffect(() => {
+    cancel.current = onCancel;
+  });
   const lang = useLang();
   const focused = useRef<string | null>(null); // the square that keeps the Tab stop
   const byKeyboard = useRef(false); // the square in focus got it from Tab, the arrows or a screen reader — not a click or a tap
@@ -62,7 +74,7 @@ export function BoardA11y({ id, fen, lastMove, label }: { id: string; fen: strin
         const piece = pieces.get(sq.dataset.square!);
         set(sq, 'role', 'button');
         set(sq, 'tabindex', sq === stop ? '0' : '-1');
-        set(sq, 'aria-label', `${sq.dataset.square}, ${piece ? tr(PIECES[piece]) : tr('empty')}`);
+        set(sq, 'aria-label', `${sq.dataset.square}, ${piece ? tr(PIECES[piece]) : tr('empty')}${sq.dataset.square === selected ? `, ${tr('selected')}` : ''}`);
         // the drag handle of the piece: not a control inside the square's button (no role, no Tab stop), and not read
         for (const h of sq.querySelectorAll('[aria-roledescription]')) {
           if (h.hasAttribute('role')) h.removeAttribute('role');
@@ -91,6 +103,10 @@ export function BoardA11y({ id, fen, lastMove, label }: { id: string; fen: strin
         focused.current = all[next].dataset.square!;
         apply();
         all[next].focus();
+      } else if (e.key === 'Escape' && selected && cancel.current) {
+        e.preventDefault();
+        e.stopPropagation(); // the piece is put down; the screen does not close
+        cancel.current();
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         e.stopPropagation();
@@ -114,7 +130,7 @@ export function BoardA11y({ id, fen, lastMove, label }: { id: string; fen: strin
       board.removeEventListener('focusin', onFocus);
       board.removeEventListener('pointerdown', onPointer, true);
     };
-  }, [id, fen, label, lang]);
+  }, [id, fen, label, lang, selected]);
 
   return (
     <div className="sr-only" aria-live="polite">

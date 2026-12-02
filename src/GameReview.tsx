@@ -276,7 +276,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   };
   /** "Retry": back to the position before a mistake of the user's, to look for a better move (the engine does not answer). */
   const retry = (m: ReviewedMove) => parsed && setExplore({ from: m.ply, fen: parsed.fens[m.ply], moves: [], at: 0, retry: true });
-  const { onSquareClick, onDrop, clickStyles } = useClickToMove(shownFen, canMove, (from, to) => play(from, to));
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(shownFen, canMove, (from, to) => play(from, to));
 
   useEffect(() => {
     if (!active) return;
@@ -469,7 +469,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 onSquareClick,
               }}
             />
-            <BoardA11y id="game-review" fen={fen} lastMove={lastMove?.san} />
+            <BoardA11y id="game-review" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove?.san} />
             {badgeAt && badgeCls && (
               <div className="board-badge" style={badgeAt}>
                 <ClassIcon cls={badgeCls} size="lg" />

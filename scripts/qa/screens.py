@@ -1284,6 +1284,13 @@ def a11y(b):
         pg.keyboard.press('Enter')
         return here
     u = data[0]['lines'][0]['uci'][0]
+    # the piece picked says so, and Escape puts it down (the test stays open)
+    pg.evaluate(f"document.querySelector('#learn-board [data-square={u[:2]}]').focus()"); pg.keyboard.press('Enter')
+    label = lambda: pg.evaluate("document.activeElement.getAttribute('aria-label')")
+    picked = wait_until(lambda: label().endswith(', selected'), 3)
+    pg.keyboard.press('Escape')
+    r.check(picked and wait_until(lambda: not label().endswith(', selected'), 3) and pg.locator('.actions button:has-text("Back to study")').count() == 1,
+            'a11y: the piece picked is "selected", and Escape puts it down', label())
     here = key_move('learn', u[:2], u[2:4])
     r.check(here == u[2:4] and wait_until(lambda: pg.locator('.pill:text-is("Test · 2/%d")' % len(data[0]['lines'][0]['uci'])).count() == 1, 5),
             'a11y: "Test me" played with the arrows and Enter (the line goes on)', here)

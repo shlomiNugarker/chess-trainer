@@ -580,7 +580,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     return () => window.removeEventListener('keydown', onKey);
   }, [active, history.length]);
 
-  const { onSquareClick, onDrop, clickStyles } = useClickToMove(
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
     (color) => !viewing && status === 'user' && color === userColor,
     (from, to) => onPieceDrop({ sourceSquare: from, targetSquare: to }),
@@ -808,7 +808,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
                 canDragPiece: ({ piece }) => !viewing && status === 'user' && piece.pieceType[0] === userColor,
               }}
             />
-            <BoardA11y id="trainer" fen={shownFen} lastMove={last?.san} />
+            <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san} />
           </div>
         </div>
 

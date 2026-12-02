@@ -260,6 +260,7 @@ const es: Record<string, string> = {
   'black knight': 'caballo negro',
   'black pawn': 'peón negro',
   'empty': 'vacía',
+  'selected': 'seleccionada', // the square (like 'empty')
   'Chess board': 'Tablero de ajedrez',
   'Last move: {0}': 'Última jugada: {0}',
   'Share this line': 'Compartir esta línea',

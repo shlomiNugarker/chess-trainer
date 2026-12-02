@@ -78,7 +78,7 @@ export default function Drill() {
     return true;
   };
 
-  const { onSquareClick, onDrop, clickStyles } = useClickToMove(
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
     (color) => !!current && !answer && !checking && color === current.fen.split(' ')[1],
     (from, to) => onPieceDrop({ sourceSquare: from, targetSquare: to }),
@@ -208,7 +208,7 @@ export default function Drill() {
             canDragPiece: ({ piece }) => !answer && !checking && piece.pieceType[0] === toMove,
           }}
         />
-        <BoardA11y id="drill" fen={fen} />
+        <BoardA11y id="drill" fen={fen} selected={selected} onCancel={clearSelection} />
         </div>
       </div>
       <aside ref={panelRef}>
