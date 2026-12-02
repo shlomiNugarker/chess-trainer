@@ -306,7 +306,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
   if (!parsed || !review) {
     return (
-      <div className="game-review screen">
+      <div className="game-review">
         <button className="ghost" onClick={onClose}>‹ {tr('Back to games')}</button>
         <div className="notice">{tr('This game can’t be reviewed (a special start position, or no moves).')}</div>
       </div>
@@ -437,7 +437,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     );
 
   return (
-    <div className="game-review">
+    <div className="game-review screen">
       <header className="game-review-head stage-head">
         <button className="ghost" onClick={onClose} aria-label={local ? tr('Back to the game') : tr('Back to games')}>
           ‹ <span className="wide-only">{local ? tr('Back to the game') : tr('Back to games')}</span>
