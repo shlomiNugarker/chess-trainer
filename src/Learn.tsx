@@ -23,7 +23,7 @@ import { setHidden, useHiddenRepertoires } from './hiddenReps';
 import { OpeningPicker } from './OpeningPicker';
 import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
-import { openedFromLink, shareUrl } from './sharedLine';
+import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
 
 const START = new Chess().fen();
 
@@ -45,6 +45,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
   const [pickedForYou, setPickedForYou] = useState(false); // "Not sure? Recommend for me": say what was chosen
   const [fromLink, setFromLink] = useState(openedFromLink); // opened from a shared link: say it is that line
+  const [missingNote, setMissingNote] = useState(linkMissing === 'opening'); // a link to nothing the app has
   const pickedText = () =>
     tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])} as White, ${shortNameOf(BEGINNER[1])} against ${'1.e4'} and ${shortNameOf(BEGINNER[2])} against ${'1.d4'}. You can change it any time from the opening button.`);
   // a hidden repertoire is not studied here: fall back to the first one shown
@@ -95,7 +96,10 @@ export default function Learn({ onTrain, onDrill }: Props) {
   const next = moves[ply];
   const lang = useLang();
   const text = lineText(rep, line); // name, idea and notes in the current language
-  const sharedText = tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
+  const sharedText =
+    linkMissing === 'line'
+      ? tr(msg`The shared line is no longer in the app. Here is its opening: ${shortName(rep)}.`)
+      : tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
   const note = current ? text.notes[moveLabel(ply - 1, current.san)] : undefined;
 
   const go = (p: number) => setPly(Math.max(0, Math.min(moves.length, p)));
@@ -261,6 +265,12 @@ export default function Learn({ onTrain, onDrill }: Props) {
         <div className="card picked-note" role="status">
           <p>{pickedText()}</p>
           <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
+        </div>
+      )}
+      {missingNote && (
+        <div className="card picked-note" role="status">
+          <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
+          <button className="ghost small" onClick={() => setMissingNote(false)}>{tr('Got it')}</button>
         </div>
       )}
       {fromLink && !showGuide && (

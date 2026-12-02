@@ -587,6 +587,8 @@ const he: Record<string, string> = {
   '{0} is not a legal move there.': '{0} הוא לא מהלך חוקי בעמדה הזו.',
   '(White)': '(לבן)',
   '(Black)': '(שחור)',
+  'The shared line is no longer in the app. Here is its opening: {0}.': 'הקו ששיתפו איתך כבר לא נמצא באפליקציה. הנה הפתיחה שלו: {0}.',
+  'The shared line was not found: the link may be cut, or from a newer version of the app.': 'הקו ששיתפו איתך לא נמצא: אולי הקישור נחתך, או שהוא מגרסה חדשה יותר של האפליקציה.',
   'A line shared with you: {0} — {1}.': 'שיתפו איתך קו: {0} — {1}.',
   'Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'לא הצלחנו להגיע ל-Lichess כרגע: אלה המשחקים שנשמרו במכשיר הזה. רענן מאוחר יותר בשביל החדשים.',
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'לא הצלחנו להגיע ל-Chess.com כרגע: אלה המשחקים שנשמרו במכשיר הזה. רענן מאוחר יותר בשביל החדשים.',

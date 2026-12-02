@@ -1010,8 +1010,11 @@ def share(b):
     pg = ctx.new_page(); r.watch(pg, 'share-hidden'); pg.goto(caro_url); pg.wait_for_selector('.learn-header', timeout=60000); time.sleep(0.5)
     r.check(caro['lines'][1]['name'][:12] in text(pg, '.line-btn') and current_line(pg) == 1 and 'Caro' in text(pg, '.opening-btn'),
             'share: a hidden opening is shown again for the link', text(pg, '.opening-btn') + ' | ' + text(pg, '.line-btn'))
-    pg.goto(a.url + '?line=nothing%2Fhere'); pg.wait_for_selector('.tabs', timeout=60000)
-    r.check('line=' not in pg.url, 'share: a link to a line that does not exist opens the app as usual', pg.url)
+    pg.goto(a.url + '?line=nothing%2Fhere'); pg.wait_for_selector('.learn-header', timeout=60000); time.sleep(0.3)
+    r.check('line=' not in pg.url and 'was not found' in text(pg, '.picked-note'), 'share: a link to nothing the app has says so, in Learn', pg.url + ' | ' + text(pg, '.picked-note'))
+    pg.goto(a.url + f"?line={caro['id']}%2Fno-such-line"); pg.wait_for_selector('.learn-header', timeout=60000); time.sleep(0.3)
+    r.check('Caro' in text(pg, '.opening-btn') and current_line(pg) == 0 and 'no longer in the app' in text(pg, '.picked-note'),
+            'share: a line gone from an opening opens the opening, and says so', text(pg, '.opening-btn') + ' | ' + text(pg, '.picked-note'))
     ctx.close()
 
 

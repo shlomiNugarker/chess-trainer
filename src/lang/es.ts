@@ -566,6 +566,8 @@ const es: Record<string, string> = {
   '{0} is not a legal move there.': '{0} no es una jugada legal en esa posición.',
   '(White)': '(blancas)',
   '(Black)': '(negras)',
+  'The shared line is no longer in the app. Here is its opening: {0}.': 'La línea compartida ya no está en la app. Aquí está su apertura: {0}.',
+  'The shared line was not found: the link may be cut, or from a newer version of the app.': 'No se encontró la línea compartida: puede que el enlace esté cortado o sea de una versión más nueva de la app.',
   'A line shared with you: {0} — {1}.': 'Te han compartido una línea: {0} — {1}.',
   'Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'No se pudo conectar con Lichess ahora: estas son las partidas guardadas en este dispositivo. Actualiza más tarde para ver las nuevas.',
   'Chess.com could not be reached right now: these are the games kept on this device. Refresh later for the new ones.': 'No se pudo conectar con Chess.com ahora: estas son las partidas guardadas en este dispositivo. Actualiza más tarde para ver las nuevas.',
