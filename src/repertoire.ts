@@ -15,6 +15,7 @@ export type Line = {
   idea?: string;
   notes?: Record<string, string>;
   custom?: string; // a branch the user added from their games: the opponent's deviating move ("2.Bc4")
+  customFrom?: 'pgn'; // the branch was pasted (Import), not added from the games
 };
 
 export type Repertoire = {
@@ -8387,7 +8388,10 @@ export function lineText(r: Repertoire, l: Line): LineText {
   if (l.custom) {
     return {
       name: tr(msg`★ Vs ${l.custom}`),
-      idea: tr(msg`A branch you added from your games: opponents played ${l.custom} against you, and this is Stockfish's answer.`),
+      idea:
+        l.customFrom === 'pgn'
+          ? tr(msg`A line you imported: from ${l.custom} on it follows the moves you pasted.`)
+          : tr(msg`A branch you added from your games: opponents played ${l.custom} against you, and this is Stockfish's answer.`),
       notes: {},
     };
   }

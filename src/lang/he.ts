@@ -342,6 +342,7 @@ const he: Record<string, string> = {
 
   // repertoire.ts
   '★ Vs {0}': '★ מול {0}',
+  'A line you imported: from {0} on it follows the moves you pasted.': 'קו שייבאת: מ-{0} והלאה הוא הולך לפי המהלכים שהדבקת.',
   "A branch you added from your games: opponents played {0} against you, and this is Stockfish's answer.":
     'ענף שהוספת מהמשחקים שלך: יריבים שיחקו נגדך {0}, וזו התשובה של Stockfish.',
   'The explanations of the openings are in English. Moves use the English letters: K king, Q queen, R rook, B bishop, N knight.':

@@ -125,8 +125,11 @@ def learn(pg):
     pg.fill('.import-card textarea', '1. d4 d5 2. c4')
     pg.click('.import-card button.primary'); time.sleep(0.5)
     r.check('2.Bf4' in text(pg, '.import-results'), 'an import that contradicts the repertoire is refused', text(pg, '.import-results'))
+    pg.fill('.import-card textarea', '1. d4 d5 2. Bf4 a6 3. e3')
+    r.check(not pg.locator('.import-results').count(), 'editing the text clears what was wrong with the old one')
     if star:
         pick_line(pg, star[0])
+        r.check('A line you imported' in text(pg, '.learn-move'), 'an imported branch says it was imported (not added from the games)', text(pg, '.learn-move'))
         pg.click('.remove-branch'); time.sleep(0.5)
         r.check(len(line_names(pg)) == n_lines, 'the branch can be removed')
     pg.click('.import-card button.ghost')

@@ -16,7 +16,7 @@ export const CUSTOM_CHANGED = 'chess-trainer:custom-lines-changed';
  * A removed branch stays as a marker (`removed`: when), so syncing with a device that still has it does not
  * bring it back; adding it again later wins over the marker.
  */
-export type CustomLine = { moves: string; dev: string; at: number; removed?: number };
+export type CustomLine = { moves: string; dev: string; at: number; removed?: number; from?: 'pgn' }; // from: pasted, not from games
 type Store = Record<string, CustomLine[]>; // repertoire id -> branches
 
 function read(): Store {
@@ -39,13 +39,13 @@ function write(s: Store) {
 export const loadCustom = (repId: string): CustomLine[] => (read()[repId] ?? []).filter((c) => !c.removed);
 
 /** Adds a branch (once per move list; a removed one comes back). */
-export function addCustomLine(repId: string, moves: string[], dev: string) {
+export function addCustomLine(repId: string, moves: string[], dev: string, from?: 'pgn') {
   const s = read();
   const list = (s[repId] ??= []);
   const m = moves.join(' ');
   const old = list.find((c) => c.moves === m);
-  if (!old) list.push({ moves: m, dev, at: Date.now() });
-  else if (old.removed) Object.assign(old, { dev, at: Date.now(), removed: undefined });
+  if (!old) list.push({ moves: m, dev, at: Date.now(), ...(from && { from }) });
+  else if (old.removed) Object.assign(old, { dev, at: Date.now(), removed: undefined, from });
   write(s);
 }
 
@@ -62,7 +62,7 @@ export const customName = (moves: string) => `custom:${moves}`;
 export function withCustom(rep: Repertoire): Repertoire {
   const extra = loadCustom(rep.id);
   if (!extra.length) return rep;
-  return { ...rep, lines: [...rep.lines, ...extra.map((c) => ({ id: customName(c.moves), name: customName(c.moves), moves: c.moves, custom: c.dev }))] };
+  return { ...rep, lines: [...rep.lines, ...extra.map((c) => ({ id: customName(c.moves), name: customName(c.moves), moves: c.moves, custom: c.dev, customFrom: c.from }))] };
 }
 
 /** The repertoire with the user's branches, refreshed whenever a branch is added or removed. */
@@ -157,7 +157,7 @@ export function importPgn(repId: string, text: string): ImportResult[] {
       continue;
     }
     const dev = moveLabel(firstNew, sans[firstNew]);
-    addCustomLine(repId, sans, dev);
+    addCustomLine(repId, sans, dev, 'pgn');
     results.push({ ok: true, text: which + tr(msg`Added: ★ Vs ${dev} (${Math.ceil(sans.length / 2)} moves)`) });
   }
   if (!games.length) results.push({ ok: false, text: tr('Paste a PGN or moves.') });

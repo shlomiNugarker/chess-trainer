@@ -358,7 +358,16 @@ export default function Learn({ onTrain, onDrill }: Props) {
           <p className="muted">
             {tr('Paste a PGN (several games are fine) or moves like 1.e4 c6 2.d4 d5. Only the main line is used; each line is checked against your repertoire and added as a ★ branch.')}
           </p>
-          <textarea dir="ltr" rows={4} value={pgnText} onChange={(e) => setPgnText(e.target.value)} placeholder="1.e4 c6 2.d4 d5 3.Nc3 dxe4 ..." />
+          <textarea
+            dir="ltr"
+            rows={4}
+            value={pgnText}
+            onChange={(e) => {
+              setPgnText(e.target.value);
+              setImported((r) => (r.some((x) => !x.ok) ? r.filter((x) => x.ok) : r)); // what was wrong was about the old text
+            }}
+            placeholder="1.e4 c6 2.d4 d5 3.Nc3 dxe4 ..."
+          />
           <div className="buttons">
             <button
               className="primary"

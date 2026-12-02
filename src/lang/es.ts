@@ -97,6 +97,7 @@ const es: Record<string, string> = {
   'Added: ★ Vs {0} ({1} moves)': 'Añadida: ★ Contra {0} ({1} jugadas)',
   'Paste a PGN or moves.': 'Pega un PGN o unas jugadas.',
   '★ Vs {0}': '★ Contra {0}',
+  'A line you imported: from {0} on it follows the moves you pasted.': 'Una línea que importaste: desde {0} sigue las jugadas que pegaste.',
   "A branch you added from your games: opponents played {0} against you, and this is Stockfish's answer.":
     'Una rama que añadiste de tus partidas: los rivales te jugaron {0} y esta es la respuesta de Stockfish.',
 
