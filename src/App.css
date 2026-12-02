@@ -1705,7 +1705,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .learn-header > .picker-btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
   .screen .today-head { display: none; }
-  .today-phone { margin: 0; }
+  .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
   .screen > .stage-head .settings-toggle { margin: 0; }
   .screen > .stage-head .segmented { width: auto; margin: 0; }
   .screen > .stage-head .segmented button { flex: none; padding: 8px 10px; }
@@ -1728,7 +1728,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     overscroll-behavior: contain;
     padding-bottom: 12px;
     position: relative; /* hidden labels for screen readers inside it stay inside, and do not lengthen the page */
+    scrollbar-width: none; /* no bar beside the buttons: the text cut at the bottom says there is more */
   }
+  .screen aside::-webkit-scrollbar { display: none; }
   .screen aside > * { flex-shrink: 0; }
   .screen aside > .panel-buttons { order: -1; position: sticky; top: 0; z-index: 2; gap: 8px; background: var(--bg); }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
