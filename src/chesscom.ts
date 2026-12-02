@@ -24,6 +24,9 @@ export type GameSummary = {
   accuracy?: number; // only for games reviewed on chess.com
 };
 
+/** A game played against the computer in Play, opened in the game review ("local:<when it ended>"): no site has it. */
+export const isLocalGame = (url?: string) => !!url?.startsWith('local:');
+
 type ApiPlayer = { username: string; rating: number; result: string };
 type ApiGame = {
   url: string;

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
-import { openingName, type GameSummary } from './chesscom';
+import { isLocalGame, openingName, type GameSummary } from './chesscom';
 import { DRILL_DROP, Engine, whiteWinPercent } from './engine';
 import EvalBar from './EvalBar';
 import { REPERTOIRES } from './repertoire';
@@ -354,6 +354,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   })();
   const me = game.color;
   const onLichess = game.url.startsWith('https://lichess.org/');
+  const local = isLocalGame(game.url); // a game against the computer in Play: no site to link, no ratings
   const names = { w: me === 'w' ? username : game.opponent, b: me === 'b' ? username : game.opponent };
   const ratings = { w: me === 'w' ? game.myRating : game.opponentRating, b: me === 'b' ? game.myRating : game.opponentRating };
   const resultText = game.result === 'win' ? tr('Win') : game.result === 'loss' ? tr('Loss') : tr('Draw');
@@ -433,12 +434,17 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   return (
     <div className="game-review">
       <header className="game-review-head">
-        <button className="ghost" onClick={onClose} aria-label={tr('Back to games')}>‹ <span className="wide-only">{tr('Back to games')}</span></button>
+        <button className="ghost" onClick={onClose} aria-label={local ? tr('Back to the game') : tr('Back to games')}>
+          ‹ <span className="wide-only">{local ? tr('Back to the game') : tr('Back to games')}</span>
+        </button>
         <div className="game-review-title">
           <strong className="wide-only">{tr('Game review')}</strong>
           <span className={`pill result-${game.result}`}>{resultText}</span>
-          <span className="muted game-review-info">{tr('vs')} <bdi>{game.opponent}</bdi><span className="wide-only"> · {formatDate(game.endTime)} · {openingName(game.opening)}</span></span>
-          <a href={game.url} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} ↗</a>
+          <span className="muted game-review-info">
+            {tr('vs')} <bdi>{game.opponent}</bdi>
+            <span className="wide-only"> · {formatDate(game.endTime)}{game.opening && <> · {openingName(game.opening)}</>}</span>
+          </span>
+          {!local && <a href={game.url} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} ↗</a>}
         </div>
       </header>
 
@@ -610,7 +616,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 <span key={c} className={`rv-player${c === me ? ' me' : ''}`}>
                   <span className={`rv-piece rv-piece-${c}`} aria-hidden>{c === 'w' ? '♔' : '♚'}</span>
                   <span className="rv-name" dir={c === me ? undefined : 'ltr'} title={names[c]}>{c === me ? tr('You') : names[c]}</span>
-                  <span className="muted">{ratings[c]}</span>
+                  {!local && <span className="muted">{ratings[c]}</span>}
                 </span>
               ))}
               <span className="rv-label">{tr('Accuracy')}</span>

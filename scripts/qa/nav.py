@@ -5,7 +5,7 @@ when it is slow or cannot load (English, ~3 min).
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from common import ROOT, Report, args
+from common import ROOT, Report, args, wait_until
 
 a = args('Back button and reload QA', lambda p: (p.add_argument('--chesscom', default=os.environ.get('CHESSCOM_USER', ''), help='Chess.com username for the review (or CHESSCOM_USER)'),
                                                      p.add_argument('--channel', default='', help="'chrome': the installed Chrome instead of Playwright's Chromium")))
@@ -175,6 +175,14 @@ with sync_playwright() as p:
         reload(); turn(); pg.click('.trainer [data-square="h5"]'); wait(250); pg.click('.trainer [data-square="f7"]'); wait(1800)
         bar = pg.evaluate("[...document.querySelectorAll('.trainer .evalbar-label')].map(e => e.innerText.match(/\\d+/)?.[0])")
         r.check('You won' in ' '.join(pg.locator('.trainer .notice').all_inner_texts()) and bar == ['0', '100'], 'checkmate by the user: won, and the bar is full', f"{pg.locator('.trainer .notice').all_inner_texts()} {bar}")
+        # the game just played, in the game review: graded, no site to link to, and Back returns to it
+        pg.click('.trainer .notice button:has-text("Review this game")')
+        pg.wait_for_selector('.game-review', timeout=10000)
+        head = pg.inner_text('.game-review-head')
+        r.check('Win' in head and 'Computer (level' in head and not pg.locator('.game-review-head a').count(), 'a finished game opens in the game review', head)
+        r.check(wait_until(lambda: pg.locator('.rv-summary, .review-summary').count() > 0 and not pg.locator('.review-progress').count(), 60, 1), 'and it is analyzed')
+        pg.click('.game-review-head button'); wait(800)
+        r.check(pg.locator('.trainer').is_visible() and 'You won' in ' '.join(pg.locator('.trainer .notice').all_inner_texts()), 'Back returns to the game in Play')
         pg.evaluate("localStorage.removeItem('chess-trainer:game')"); reload(); turn()
 
     if not a.only or 'computer' in a.only:

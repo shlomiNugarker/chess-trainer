@@ -6,6 +6,7 @@ import { Engine, winPercent } from './engine';
 import { DAILY_REVIEWS, MAX_BOX, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, tr } from './i18n';
+import { isLocalGame } from './chesscom';
 import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
@@ -231,7 +232,9 @@ export default function Drill() {
             ? tr('From a puzzle')
             : rep
               ? tr(msg`From training: ${repName(rep)}`)
-              : current.gameUrl?.startsWith('https://lichess.org/')
+              : isLocalGame(current.gameUrl)
+                ? tr('From one of your games against the computer')
+                : current.gameUrl?.startsWith('https://lichess.org/')
                 ? tr('From one of your Lichess games')
                 : tr('From one of your Chess.com games')}
           {current.puzzleId && (
@@ -240,7 +243,7 @@ export default function Drill() {
               <a href={`https://lichess.org/training/${current.puzzleId}`} target="_blank" rel="noreferrer">Lichess</a>
             </>
           )}
-          {current.gameUrl && (
+          {current.gameUrl && !isLocalGame(current.gameUrl) && (
             <>
               {' · '}
               <a href={current.gameUrl} target="_blank" rel="noreferrer">{tr('Game')}</a>

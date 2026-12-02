@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
+import { isLocalGame, openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
@@ -261,7 +261,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
           game={reviewing}
           username={username}
           active={active}
-          onClose={() => go({ review: null })}
+          onClose={() => go(isLocalGame(reviewing.url) ? { review: null, screen: 'play' } : { review: null })} // a game from Play: back to it
           onLearn={onLearn}
           onDrill={onDrill}
         />

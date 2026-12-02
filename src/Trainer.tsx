@@ -10,7 +10,8 @@ import { useRepertoire, withCustom } from './customLines';
 import { revealAboveTabs } from './revealAboveTabs';
 import { practiceMistakes, saveMistake, useMistakeCount } from './mistakes';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, judge, ltr, pvToSan, sanToUci, uciToArrow, uciToSan } from './chessUtils';
-import { useStored } from './storage';
+import { useStored, writeSession } from './storage';
+import type { GameSummary } from './chesscom';
 import { LEARN_UNTIL, clearLearned, learnMove, loadLearned } from './learned';
 import EvalBar from './EvalBar';
 import { useClickToMove } from './useClickToMove';
@@ -505,6 +506,30 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
   const viewing = viewPly !== null && viewPly < history.length;
 
+  /** The game just ended, in the game review of My games (every move graded, mistakes to practice); Back returns here. */
+  const reviewGame = () => {
+    const g = gameRef.current;
+    const lost = g.isCheckmate() && g.turn() === userColor;
+    const game: GameSummary = {
+      url: `local:${Date.now()}`,
+      endTime: Date.now(),
+      timeClass: 'rapid',
+      rated: false,
+      color: userColor,
+      result: g.isCheckmate() ? (lost ? 'loss' : 'win') : 'draw',
+      reason: g.isCheckmate() ? (lost ? 'checkmated' : 'win') : 'agreed',
+      opponent: tr(msg`Computer (level ${skill})`),
+      opponentRating: 0,
+      myRating: 0,
+      opening: '',
+      openingFull: '',
+      moveCount: Math.ceil(g.history().length / 2),
+      pgn: g.pgn(),
+    };
+    writeSession('review-game', game); // the review opens the game kept for this tab
+    go({ screen: 'review', review: game.url, account: false, sheet: false, privacy: false });
+  };
+
   // "New game" sits next to Hint and Take back: in a game under way, a first tap only asks (for 3 seconds)
   const [confirmNew, setConfirmNew] = useState(false);
   useEffect(() => {
@@ -827,6 +852,11 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
           {notice && !feedback && (
             <div ref={noticeCard} className={`card notice${undoable ? ' tone-warn' : ''}`}>
               <p>{notice}</p>
+              {status === 'over' && history.length >= 2 && (
+                <div className="buttons">
+                  <button className="primary" onClick={reviewGame}>{tr('Review this game ›')}</button>
+                </div>
+              )}
               {undoable && (
                 <div className="buttons">
                   <button className="primary" onClick={goBack}>↩ {tr('Go back and play')} {ltr(undoable.bestSan)}</button>
