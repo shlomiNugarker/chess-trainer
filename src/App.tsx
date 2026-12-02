@@ -115,8 +115,8 @@ export default function App() {
           <ErrorBoundary where="review">
           <Review
             active={screen === 'review'}
-            onTrain={(repertoireId) => {
-              setTrainRequest({ repertoireId, nonce: Date.now() });
+            onTrain={(repertoireId, focus) => {
+              setTrainRequest({ repertoireId, focus, nonce: Date.now() });
               goTo('play');
             }}
             onDrill={() => openPractice('mistakes')}

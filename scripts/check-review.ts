@@ -8,7 +8,7 @@ import { readInfo } from '../src/engine.ts';
 import { REPERTOIRES, lineMoves } from '../src/repertoire.ts';
 import { lineStats } from '../src/lineStats.ts';
 import type { Mistake } from '../src/mistakes.ts';
-import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
+import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, pgnMoves, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
 
 const O = 'https://www.chess.com/openings/';
 assert.deepEqual(openingFromEco(O + 'Italian-Game-Two-Knights-Defense'), { full: 'Italian Game Two Knights Defense', family: 'Italian Game' });
@@ -124,6 +124,17 @@ assert.equal(o.byTimeClass[0].rating, 1039);
 assert.equal(o.ratingSeries?.points.length, 40);
 assert.equal(o.openings.w.find((r) => r.name === 'Italian Game')?.repertoireId, 'italian');
 const tips = buildTips(o, null);
+
+// "Train" on an opening meets the opponent's moves most played in its games
+const clk = '[Event "x"]\n\n1. e4 {[%clk 0:09:58]} 1... c6 {[%clk 0:09:57]} 2. d4?! 2... d5 3. e5 Bf5 1-0';
+assert.deepEqual(pgnMoves(clk, 4), ['e4', 'c6', 'd4', 'd5']);
+assert.deepEqual(pgnMoves('1.d4 Nf6 (1...d5 2.c4) 2.c4 *', 10), ['d4', 'Nf6', 'c4']);
+const caro = (i: number, moves: string, color: 'w' | 'b' = 'w'): GameSummary => ({ ...games[0], url: `c${i}`, color, opening: 'Caro Kann Defense', openingFull: 'Caro Kann Defense Advance Variation', pgn: moves });
+const co = buildOverview([caro(1, '1.e4 c6 2.d4 d5 3.e5'), caro(2, '1.e4 c6 2.Nc3 d5'), caro(3, '1.e4 c6 2.d4 g6'), caro(4, '1.e4 c6 2.d4 d5')]);
+assert.deepEqual(co.openings.w[0].focus, ['c6', 'd5']); // the opponent's moves only: 2.d4 or 2.Nc3 is the user's
+assert.deepEqual(buildOverview([caro(5, '1.e4 c6 2.d4 d5', 'b')]).openings.b[0].focus, ['e4', 'd4']); // as Black: White's moves
+const bird = { ...caro(6, '1.f4 d5 2.Nf3'), opening: 'Birds Opening', openingFull: 'Birds Opening' };
+assert.equal(buildOverview([bird]).openings.w[0].focus, undefined); // no lines for it: no "Train", no focus
 
 // ---- strongest / weakest openings ----
 const row = (name: string, games: number, score: number): OpeningRow => ({ name, games, score, wins: 0, draws: 0, losses: 0 });

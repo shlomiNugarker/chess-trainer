@@ -9,7 +9,8 @@ import { msg, tr, trKey } from './i18n.ts';
 
 export type Score = { games: number; wins: number; draws: number; losses: number; score: number }; // score 0..100
 
-export type OpeningRow = Score & { name: string; repertoireId?: string };
+// focus: the opponent's first moves most played in these games ("c6", "d5" in a Caro-Kann), so "Train" meets them
+export type OpeningRow = Score & { name: string; repertoireId?: string; focus?: string[] };
 
 export type Overview = {
   total: Score;
@@ -133,14 +134,40 @@ function groupBy<T>(items: T[], key: (t: T) => string) {
   return map;
 }
 
+/** The first moves of a PGN in SAN (headers, comments, move numbers and the result left out). */
+export function pgnMoves(pgn: string, n: number): string[] {
+  const body = pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^()]*\)/g, ' ');
+  const out: string[] = [];
+  for (const t of body.split(/\s+/)) {
+    const san = t.replace(/^\d+\.+/, '').replace(/[!?]+$/, '');
+    if (!san || /^(1-0|0-1|1\/2-1\/2|\*|\$\d+)$/.test(san)) continue;
+    out.push(san);
+    if (out.length === n) break;
+  }
+  return out;
+}
+
+const FOCUS_MOVES = 2;
+
+/** The opponent's first FOCUS_MOVES moves most often played in these games. */
+function focusOf(gs: GameSummary[], color: 'w' | 'b'): string[] | undefined {
+  const count = new Map<string, number>();
+  for (const g of gs) {
+    const sans = pgnMoves(g.pgn, FOCUS_MOVES * 2);
+    const theirs = sans.filter((_, i) => i % 2 === (color === 'w' ? 1 : 0)).join(' ');
+    if (theirs) count.set(theirs, (count.get(theirs) ?? 0) + 1);
+  }
+  const top = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return top ? top.split(' ') : undefined;
+}
+
 function openingRows(games: GameSummary[], color: 'w' | 'b'): OpeningRow[] {
   const mine = games.filter((g) => g.color === color);
   return [...groupBy(mine, (g) => g.opening)]
-    .map(([name, gs]) => ({
-      name,
-      ...score(gs),
-      repertoireId: gs.map((g) => matchRepertoire(g.openingFull, color)).find(Boolean),
-    }))
+    .map(([name, gs]) => {
+      const repertoireId = gs.map((g) => matchRepertoire(g.openingFull, color)).find(Boolean);
+      return { name, ...score(gs), repertoireId, focus: repertoireId ? focusOf(gs, color) : undefined };
+    })
     .sort((a, b) => b.games - a.games);
 }
 
@@ -296,7 +323,7 @@ export function summarizeDeep(analyses: GameAnalysis[]): DeepSummary {
 
 // ---------- the "3 things to improve" ----------
 
-export type TipAction = { type: 'train'; repertoireId: string } | { type: 'drill' } | { type: 'deep' };
+export type TipAction = { type: 'train'; repertoireId: string; focus?: string[] } | { type: 'drill' } | { type: 'deep' };
 export type Tip = { title: string; text: string; action?: TipAction; weight: number };
 
 const pct = (n: number) => `${Math.round(n)}%`;
@@ -325,7 +352,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
       text: weak.repertoireId
         ? tr(msg`You score only ${pct(weak.score)} in ${weak.games} games. There are ready lines for it here — train them.`)
         : tr(msg`You score only ${pct(weak.score)} in ${weak.games} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.`),
-      action: weak.repertoireId ? { type: 'train', repertoireId: weak.repertoireId } : undefined,
+      action: weak.repertoireId ? { type: 'train', repertoireId: weak.repertoireId, focus: weak.focus } : undefined,
       weight: o.byColor[color].score - weak.score + weak.games / 5,
     });
   }

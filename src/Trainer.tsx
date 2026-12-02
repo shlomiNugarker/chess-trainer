@@ -70,7 +70,8 @@ const drawText = (g: Chess) =>
         : tr('Draw: 50 moves by each side without a capture or a pawn move.');
 
 /** A request from another screen to start training a repertoire (nonce makes repeats count). */
-export type TrainRequest = { repertoireId: string; nonce: number };
+// focus: the opponent's first moves to meet (from the user's games in one opening), while they are in the lines
+export type TrainRequest = { repertoireId: string; focus?: string[]; nonce: number };
 
 const practiceCount = () => practiceMistakes().length;
 
@@ -108,6 +109,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   // last user move that was playable but not best: lets the user go back and play the better move
   const [undoable, setUndoable] = useState<{ ply: number; bestUci: string; bestSan: string } | null>(null);
   const learnedThisGame = useRef(new Set<string>()); // just taught — answering them right is not "remembering"
+  const focus = useRef<string[] | null>(null); // the opponent's first moves "Train" asked for (see TrainRequest)
   const { sheet: settingsOpen } = useNav(); // phones: settings fold away to keep the board on screen
   const setSettingsOpen = (sheet: boolean) => go({ sheet });
   const sheet = useRef<HTMLDivElement>(null);
@@ -217,7 +219,9 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       let san: string | null = null;
       if (currentPhase === 'book') {
         const replies = book.get(posKey(g.fen()));
-        if (replies?.length) san = replies[Math.floor(Math.random() * replies.length)];
+        const wanted = focus.current?.[Math.floor(g.history().length / 2)]; // the opening "Train" was asked for
+        if (wanted && replies?.includes(wanted)) san = wanted;
+        else if (replies?.length) san = replies[Math.floor(Math.random() * replies.length)];
         else {
           nextPhase = 'free';
           setNotice(bookEndNotice());
@@ -251,8 +255,15 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   );
 
   const newGame = useCallback(
-    ({ repertoireId = repId, mode: m = mode, color: cc = colorChoice }: { repertoireId?: string; mode?: Mode; color?: ColorChoice } = {}) => {
+    ({
+      repertoireId = repId,
+      mode: m = mode,
+      color: cc = colorChoice,
+      focus: f,
+    }: { repertoireId?: string; mode?: Mode; color?: ColorChoice; focus?: string[] } = {}) => {
       moveOn();
+      // "Train" from My games aims at one opening: its next games too, until another opening or mode is chosen
+      focus.current = f ?? (repertoireId === repId && m === mode ? focus.current : null);
       modeRef.current = m;
       gameRef.current = new Chess();
       setPhase(m === 'play' ? 'free' : 'book');
@@ -280,6 +291,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         setStatus('opponent');
         // opponentMove closes over the current book; for a repertoire switch we play the first move directly
         const first = buildBook(r).get(posKey(new Chess().fen())) ?? ['e4'];
+        const wanted = focus.current?.[0];
+        if (wanted && first.includes(wanted)) first.splice(0, first.length, wanted);
         const id = gameId.current;
         setTimeout(() => {
           if (id !== gameId.current) return;
@@ -327,10 +340,10 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   };
 
   // Start a game once the engines are up: the one asked for from My games, or the one kept, or a new one
-  const pendingTrain = useRef<string | null>(null);
+  const pendingTrain = useRef<TrainRequest | null>(null);
   useEffect(() => {
     if (!engineReady) return;
-    if (pendingTrain.current) newGame({ mode: 'train', repertoireId: pendingTrain.current });
+    if (pendingTrain.current) newGame({ mode: 'train', repertoireId: pendingTrain.current.repertoireId, focus: pendingTrain.current.focus ?? [] });
     else if (!continueGame()) newGame();
     pendingTrain.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -349,8 +362,9 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     if (!trainRequest) return;
     setMode('train');
     setRepId(trainRequest.repertoireId);
-    if (engineReady) newGame({ mode: 'train', repertoireId: trainRequest.repertoireId });
-    else pendingTrain.current = trainRequest.repertoireId; // before the engines are up: wins over a kept game
+    // a request without a focus (from Learn) drops the one of an earlier request
+    if (engineReady) newGame({ mode: 'train', repertoireId: trainRequest.repertoireId, focus: trainRequest.focus ?? [] });
+    else pendingTrain.current = trainRequest; // before the engines are up: wins over a kept game
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trainRequest]);
 

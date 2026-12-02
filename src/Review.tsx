@@ -40,7 +40,7 @@ const kindLabel = (k: 'blunder' | 'mistake' | 'inaccuracy') =>
 
 type Props = {
   active: boolean; // the tab is showing
-  onTrain: (repertoireId: string) => void;
+  onTrain: (repertoireId: string, focus?: string[]) => void;
   onDrill: () => void;
   onLearn: (repertoireId: string, moves: string) => void;
 };
@@ -228,7 +228,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   };
 
   const onTip = (t: Tip) => {
-    if (t.action?.type === 'train') onTrain(t.action.repertoireId);
+    if (t.action?.type === 'train') onTrain(t.action.repertoireId, t.action.focus);
     else if (t.action?.type === 'drill') onDrill();
     else if (t.action?.type === 'deep') document.getElementById('deep')?.scrollIntoView({ behavior: 'smooth' });
   };
@@ -576,7 +576,7 @@ function Strengths({ overview }: { overview: ReturnType<typeof buildOverview> })
   );
 }
 
-function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: OpeningRow[]; average: number; onTrain: (id: string) => void }) {
+function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: OpeningRow[]; average: number; onTrain: (id: string, focus?: string[]) => void }) {
   const weakest = weakestOpenings(rows).map((r) => r.name);
   const strongest = strongestOpenings(rows, average).map((r) => r.name);
   // the 8 most played, plus any marked opening that is played less (rows come sorted by number of games)
@@ -590,7 +590,7 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
         <div key={r.name} className={mark(r.name)}>
           <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games}`} />
           {r.repertoireId && (
-            <button className="small" onClick={() => onTrain(r.repertoireId!)}>{tr('Train')}</button>
+            <button className="small" onClick={() => onTrain(r.repertoireId!, r.focus)}>{tr('Train')}</button>
           )}
         </div>
       ))}
