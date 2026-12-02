@@ -28,7 +28,7 @@ export const FIRST_LOAD = 500;
 const MAX_KEPT = 5000;
 
 class NoSuchUser extends GamesError {}
-const noSuchUser = () => new NoSuchUser(tr('No Lichess user with this name.'));
+const noSuchUser = () => new NoSuchUser(() => tr('No Lichess user with this name.'));
 
 const SPEEDS: Record<string, TimeClass> = { ultraBullet: 'bullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', classical: 'rapid', correspondence: 'daily' };
 const NOT_PLAYED = new Set(['created', 'started', 'aborted', 'noStart', 'unknownFinish']);
@@ -85,10 +85,10 @@ async function gameCount(user: string, signal: AbortSignal): Promise<number> {
   try {
     res = await fetch(`${SITE}/api/user/${user}`, { signal });
   } catch {
-    throw new GamesError(tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
   if (res.status === 404) throw noSuchUser();
-  if (!res.ok) throw new GamesError(tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
+  if (!res.ok) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
   const u = (await res.json().catch(() => null)) as { count?: { all?: number }; disabled?: boolean } | null;
   if (!u || u.disabled) throw noSuchUser();
   return u.count?.all ?? 0;
@@ -153,12 +153,12 @@ export async function fetchLichessGames(
     res = await fetch(`${SITE}/api/games/user/${user}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
   } catch {
     if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
-    throw new GamesError(tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
   // Lichess busy or down (429, 5xx, its export answering 404 for everyone): the games kept from before, if any
   if ((!res.ok || !res.body) && kept.games.length) return { games: kept.games, partial: kept.older, stale: true };
-  if (res.status === 429) throw new GamesError(tr('Lichess asks to wait a minute before loading again.'));
-  if (!res.ok || !res.body) throw new GamesError(tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
+  if (res.status === 429) throw new GamesError(() => tr('Lichess asks to wait a minute before loading again.'));
+  if (!res.ok || !res.body) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
   const fresh: GameSummary[] = [];
   let since = kept.since;
   let read = 0;
@@ -185,7 +185,7 @@ export async function fetchLichessGames(
   } catch (e) {
     stop.abort();
     if (cancel?.aborted) throw e;
-    throw new GamesError(tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
   const seen = new Set(fresh.map((g) => g.url));
   const games = [...kept.games.filter((g) => !seen.has(g.url)), ...fresh].sort((a, b) => a.endTime - b.endTime).slice(-MAX_KEPT);

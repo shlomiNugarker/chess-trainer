@@ -21,7 +21,7 @@ import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { dialogOpen, useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
-import { msg, tr, useLang } from './i18n';
+import { msg, tr, trKey, useLang } from './i18n';
 import { go, useNav } from './nav';
 import { loadGame, saveGame } from './savedGame';
 
@@ -29,7 +29,7 @@ import { loadGame, saveGame } from './savedGame';
 const MIN_REMARK_DROP = 2;
 const LEARN_STOP_DROP = 5; // in the learning zone, below this the correction does not stop the game
 
-const bookEndNotice = () =>
+const bookEndNotice = () => () =>
   tr(msg`End of the book line. Up to move ${LEARN_UNTIL} the computer plays the best moves and each of your moves is checked — if there is a better one, you get a correction and can try again. The moves are saved for next time.`);
 
 type Mode = 'train' | 'play'; // opening training, or a regular game against the engine
@@ -44,14 +44,17 @@ const colorChoices = (): { label: string; value: ColorChoice }[] => [
   { label: tr('Random'), value: 'random' },
 ];
 
+// the messages are kept as what to say, not as text: said at render, they follow a change of language
+type Say = () => string;
+
 type Feedback = {
   kind: 'book' | 'engine';
   tone: 'info' | 'warn' | 'error'; // card accent: book line (blue), could be better (amber), mistake (red)
-  title: string;
-  text: string;
+  title: Say;
+  text: Say;
   correctUci: string; // arrow
   playedSan: string;
-  why?: string; // the line's note on the right move
+  why?: () => string | undefined; // the line's note on the right move
 };
 
 const thresholds = () => [
@@ -61,14 +64,16 @@ const thresholds = () => [
 ];
 
 /** Why the game is a draw: without it, a stalemate in a winning position looks like a mistake of the app. */
-const drawText = (g: Chess) =>
-  g.isStalemate()
-    ? tr('Draw: stalemate — the side to move has no legal move and is not in check.')
+const drawText = (g: Chess): (() => string) => {
+  const why = g.isStalemate()
+    ? trKey('Draw: stalemate — the side to move has no legal move and is not in check.')
     : g.isInsufficientMaterial()
-      ? tr('Draw: not enough pieces are left to give checkmate.')
+      ? trKey('Draw: not enough pieces are left to give checkmate.')
       : g.isThreefoldRepetition()
-        ? tr('Draw: the same position came up three times.')
-        : tr('Draw: 50 moves by each side without a capture or a pawn move.');
+        ? trKey('Draw: the same position came up three times.')
+        : trKey('Draw: 50 moves by each side without a capture or a pawn move.');
+  return () => tr(why);
+};
 
 /** A request from another screen to start training a repertoire (nonce makes repeats count). */
 // focus: the opponent's first moves to meet (from the user's games in one opening), while they are in the lines
@@ -128,7 +133,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const [phase, setPhase] = useState<Phase>('book');
   const [status, setStatus] = useState<Status>('user');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [notice, setNotice] = useState<string>('');
+  const [notice, setNoticeSay] = useState<{ say: Say } | null>(null);
+  const setNotice = useCallback((say: Say | null) => setNoticeSay(say && { say }), []);
   // the game's end on a phone: its result card comes in under the board, at the tab bar; bring it up
   const noticeCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -198,15 +204,12 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     const g = gameRef.current;
     if (!g.isGameOver()) return false;
     setStatus('over');
-    setNotice(
-      g.isCheckmate()
-        ? g.turn() === userColor ? tr('Checkmate. You lost — try again.') : tr('Checkmate! You won.')
-        : drawText(g),
-    );
+    const lost = g.turn() === userColor;
+    setNotice(g.isCheckmate() ? () => (lost ? tr('Checkmate. You lost — try again.') : tr('Checkmate! You won.')) : drawText(g));
     // the win-chance bar shows the result, not the estimate from before the last move
     setEvalWhite(g.isCheckmate() ? (g.turn() === 'w' ? 0 : 100) : 50);
     return true;
-  }, [userColor]);
+  }, [userColor, setNotice]);
 
   /** Opponent's turn: book reply if we're still in the line, otherwise the engine (full strength until LEARN_UNTIL). */
   const opponentMove = useCallback(
@@ -262,7 +265,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       setStatus('user');
       startPreAnalysis();
     },
-    [book, finishIfOver, startPreAnalysis, sync],
+    [book, finishIfOver, setNotice, startPreAnalysis, sync],
   );
 
   const newGame = useCallback(
@@ -279,7 +282,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       gameRef.current = new Chess();
       setPhase(m === 'play' ? 'free' : 'book');
       setFeedback(null);
-      setNotice('');
+      setNotice(null);
       setHint(null);
       setEvalWhite(null);
       setRemembered({});
@@ -317,7 +320,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         startPreAnalysis();
       }
     },
-    [repId, mode, colorChoice, opponentMove, startPreAnalysis, sync],
+    [repId, mode, colorChoice, opponentMove, setNotice, startPreAnalysis, sync],
   );
 
   // An opening hidden in "Learn" leaves the trainer too: move to the first one shown. Declared before the
@@ -340,7 +343,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     const myTurn = g.turn() === userColor;
     const p: Phase = saved.phase === 'book' && (!myTurn || book.get(posKey(g.fen()))?.length) ? 'book' : 'free';
     setPhase(p);
-    setNotice(tr('Your game goes on from where you stopped.'));
+    setNotice(() => tr('Your game goes on from where you stopped.'));
     sync();
     opponent.current?.newGame();
     if (myTurn) {
@@ -403,8 +406,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
           const hits = Object.values(tally).filter(Boolean).length;
           const seen = Object.keys(tally).length;
           setNotice(
-            !learnedMove ? ''
-              : fresh
+            !learnedMove ? null
+              : () => fresh
                 ? tr(msg`✓ ${move.san} — correct. Next time you get here you will need to remember it.`)
                 : tr(msg`You remembered! ✓ ${move.san} is the move you learned here. (${hits} of ${seen} learned positions remembered this game)`),
           );
@@ -412,18 +415,19 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
           return;
         }
         const correct = expected[0];
+        const played = gameRef.current.history().slice(0, -1); // the moves before this one, for the line's note
         saveMistake({ fen: fenBefore, played: move.san, correct, source: 'book', repertoire: rep.id });
         playSound('error', 0.12);
         setFeedback({
           kind: 'book',
           tone: 'info',
-          title: learnedMove ? tr('You forgot the move') : tr('You left the line'),
-          text: learnedMove
+          title: () => (learnedMove ? tr('You forgot the move') : tr('You left the line')),
+          text: () => learnedMove
             ? tr(msg`In an earlier game you learned that the best move here is ${correct}. You played ${move.san}.`)
             : tr(msg`Your line plays ${expected.join(` ${tr('or')} `)} here. You played ${move.san}.`),
           correctUci: sanToUci(fenBefore, correct),
           playedSan: move.san,
-          why: learnedMove ? undefined : noteForNext(rep, gameRef.current.history().slice(0, -1), correct),
+          why: learnedMove ? undefined : () => noteForNext(rep, played, correct),
         });
         setStatus('paused');
         return;
@@ -449,7 +453,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
       if (pre.bestMove === move.from + move.to + (move.promotion ?? '')) {
         learn(bestSan);
-        setNotice(tr(msg`✓ ${move.san} — the best move.`));
+        setNotice(() => tr(msg`✓ ${move.san} — the best move.`));
         opponentMove('free');
         return;
       }
@@ -473,8 +477,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         setFeedback({
           kind: 'engine',
           tone: drop >= DROP.inaccuracy ? 'error' : 'warn',
-          title: drop >= DROP.inaccuracy ? `${judge(drop)}: ${ltr(move.san)}` : tr(msg`There is better: ${bestSan}`),
-          text:
+          title: () => (drop >= DROP.inaccuracy ? `${judge(drop)}: ${ltr(move.san)}` : tr(msg`There is better: ${bestSan}`)),
+          text: () =>
             tr(msg`Best move: ${bestSan} (yours lost ${Math.round(drop) + '%'}; your win chance: ${Math.round(before) + '%'} → ${Math.round(after) + '%'}).`) + (line.includes(' ') ? ` ${tr(msg`Continuation: ${line}`)}` : ''),
           correctUci: pre.bestMove,
           playedSan: move.san,
@@ -482,7 +486,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         setStatus('paused');
       } else {
         // not a mistake — still show the best move without stopping, and offer to go back and play it
-        setNotice(
+        setNotice(() =>
           drop >= MIN_REMARK_DROP
             ? tr(msg`The best move was ${bestSan} (yours lost ${Math.round(drop) + '%'}).`)
             : tr(msg`✓ ${move.san} — a good move (best: ${bestSan}).`),
@@ -493,7 +497,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         opponentMove('free');
       }
     },
-    [book, correctAll, learned, mode, opponentMove, phase, remembered, rep, threshold],
+    [book, correctAll, learned, mode, opponentMove, phase, remembered, rep, setNotice, threshold],
   );
 
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
@@ -606,7 +610,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     while (g.history().length > undoable.ply) g.undo();
     sync();
     setHint(uciToArrow(undoable.bestUci, GREEN_ARROW));
-    setNotice(tr(msg`You went back. Play ${undoable.bestSan} — the green arrow shows it.`));
+    setNotice(() => tr(msg`You went back. Play ${undoable.bestSan} — the green arrow shows it.`));
     setUndoable(null);
     setStatus('user');
     startPreAnalysis();
@@ -616,7 +620,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     toGame();
     const wasBook = feedback?.kind === 'book';
     setFeedback(null);
-    if (wasBook) setNotice(tr('You continued off the line — from here the coach checks you with the engine.'));
+    if (wasBook) setNotice(() => tr('You continued off the line — from here the coach checks you with the engine.'));
     const p: Phase = wasBook ? 'free' : phase;
     setPhase(p);
     opponentMove(p);
@@ -632,7 +636,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     else if (g.turn() !== userColor && g.history().length >= 1) g.undo();
     sync();
     setStatus('user');
-    setNotice('');
+    setNotice(null);
     setUndoable(null);
     setHint(null);
     // back inside the book?
@@ -673,6 +677,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     }
   }
 
+  const why = feedback?.why?.();
   const last = history[shownPly - 1];
   // which line you are in, and why the last moves are played (training, inside the book)
   const info = useMemo(
@@ -843,9 +848,9 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
           {feedback && (
             <div className={`card feedback tone-${feedback.tone}`}>
-              <strong>{feedback.title}</strong>
-              <p>{feedback.text}</p>
-              {feedback.why && showNotes && <p className="why"><b>{tr('Why:')}</b> {feedback.why}</p>}
+              <strong>{feedback.title()}</strong>
+              <p>{feedback.text()}</p>
+              {why && showNotes && <p className="why"><b>{tr('Why:')}</b> {why}</p>}
               <p className="muted hint-text">{tr('The green arrow shows the right move.')}</p>
               <div className="buttons">
                 <button className="primary" onClick={retry}>↩ {tr('Try again', 'go back')}</button>
@@ -871,7 +876,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
 
           {notice && !feedback && (
             <div ref={noticeCard} className={`card notice${undoable ? ' tone-warn' : ''}`}>
-              <p>{notice}</p>
+              <p>{notice.say()}</p>
               {status === 'over' && history.length >= 2 && (
                 <div className="buttons">
                   <button className="primary" onClick={reviewGame}>{tr('Review this game ›')}</button>

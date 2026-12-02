@@ -57,7 +57,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const [partial, setPartial] = useState(false);
   const [stale, setStale] = useState(false); // the site could not be reached: the games kept on this device
   const [fetchedAt, setFetchedAt] = useState<number | null>(null); // when the site was last asked for these games
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ say: () => string } | null>(null); // said at render: it follows a change of language
   const [timeClass, setTimeClass] = useState<TimeClass | 'all'>('all');
   const download = useRef(new AbortController());
   const { review: reviewUrl } = useNav();
@@ -101,7 +101,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     const token = new AbortController();
     download.current = token;
     stopDeep();
-    setError('');
+    setError(null);
     setGames(null);
     setDeep(null);
     if (!keepReview) go({ review: null });
@@ -122,7 +122,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       const known = all.slice(-deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
       if (known.length) setDeep(known);
     } catch (e) {
-      if (!token.signal.aborted) setError(e instanceof ChessComError ? e.message : tr('Something went wrong while loading the games.'));
+      if (!token.signal.aborted) setError({ say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
     } finally {
       if (!token.signal.aborted) setLoading(null);
     }
@@ -150,7 +150,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     setSite(next);
     setGames(null);
     setDeep(null);
-    setError('');
+    setError(null);
     setLoading(null);
     const name = next === 'lichess' ? lichessUser : chesscomUser;
     setInput(name);
@@ -319,7 +319,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             {tr(msg`Based on your last ${games.length.toLocaleString(locale())} games (since ${date(games[0].endTime)}).`)}
           </p>
         )}
-        {error && <div className="notice">{error}</div>}
+        {error && <div className="notice">{error.say()}</div>}
         {!games && !loading && !error && (
           <div className="card review-intro">
             <strong>{tr('What you get from your games')}</strong>

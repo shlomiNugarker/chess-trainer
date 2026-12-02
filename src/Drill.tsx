@@ -17,7 +17,7 @@ import { revealAboveTabs } from './revealAboveTabs';
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
 
-type Answer = { ok: boolean; text: string };
+type Answer = { ok: boolean; text: () => string }; // said at render: it follows a change of language
 
 /** `first`: the game whose positions come first (opened from its review). */
 export default function Drill({ first }: { first?: string }) {
@@ -37,15 +37,15 @@ export default function Drill({ first }: { first?: string }) {
 
   /** Is `san` as good as the stored answer? Only engine-found mistakes accept alternatives. */
   const acceptable = async (m: Mistake, san: string, after: string) => {
-    if (san === m.correct) return { ok: true, text: tr('Correct!') };
-    if (m.source !== 'engine') return { ok: false, text: '' };
+    if (san === m.correct) return { ok: true, text: () => tr('Correct!') };
+    if (m.source !== 'engine') return { ok: false, text: () => '' };
     engine.current ??= new Engine();
     const pre = await engine.current.analyze(m.fen, 'movetime 300');
     const post = await engine.current.analyze(after, 'movetime 300');
     const drop = winPercent(pre) - (100 - winPercent(post));
     return drop < ALT_TOLERANCE
-      ? { ok: true, text: tr(msg`${san} is good too! The engine's move was ${m.correct}.`) }
-      : { ok: false, text: '' };
+      ? { ok: true, text: () => tr(msg`${san} is good too! The engine's move was ${m.correct}.`) }
+      : { ok: false, text: () => '' };
   };
 
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
@@ -72,7 +72,7 @@ export default function Drill({ first }: { first?: string }) {
         setQueue((q) => [...q, current]); // failed cards come back later in this session
         setAnswer({
           ok: false,
-          text: tr(msg`No. You played ${san}; the right move is ${current.correct}.`),
+          text: () => tr(msg`No. You played ${san}; the right move is ${current.correct}.`),
         });
       }
     });
@@ -92,7 +92,7 @@ export default function Drill({ first }: { first?: string }) {
     if (!current || answer) return;
     recordReview(current, false);
     setQueue((q) => [...q, current]);
-    setAnswer({ ok: false, text: tr(msg`The right move: ${current.correct}.`) });
+    setAnswer({ ok: false, text: () => tr(msg`The right move: ${current.correct}.`) });
   };
 
   const next = () => {
@@ -260,7 +260,7 @@ export default function Drill({ first }: { first?: string }) {
 
         {answer && (
           <div className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
-            <strong>{answer.text}</strong>
+            <strong>{answer.text()}</strong>
             {!answer.ok && <p className="muted">{tr('The green arrow shows the move. This position comes back at the end of the round.')}</p>}
           </div>
         )}

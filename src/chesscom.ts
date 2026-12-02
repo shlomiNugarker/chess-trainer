@@ -44,9 +44,16 @@ type ApiGame = {
 const API = 'https://api.chess.com/pub/player';
 const DRAW_CODES = new Set(['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient']);
 
-export class ChessComError extends Error {}
+/** A failure to load the games, said to the user. `say`: at render, in the language of that moment. */
+export class ChessComError extends Error {
+  readonly say: () => string;
+  constructor(say: () => string) {
+    super(say());
+    this.say = say;
+  }
+}
 class NoSuchUser extends ChessComError {}
-const noSuchUser = () => new NoSuchUser(tr('No Chess.com user with this name.'));
+const noSuchUser = () => new NoSuchUser(() => tr('No Chess.com user with this name.'));
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -54,7 +61,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     try {
       res = await fetch(url, { signal });
     } catch {
-      throw new ChessComError(tr('Cannot reach Chess.com. Check your internet connection and try again.'));
+      throw new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
     }
     // rate limited: 429, or a 403 that Chess.com gives now and then in a burst of requests (about 1 in 25 months of
     // a first load), and that a second try a moment later gets through — back off and ask again
@@ -63,7 +70,7 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
       continue;
     }
     if (res.status === 404) throw noSuchUser();
-    const failed = () => new ChessComError(tr(msg`Chess.com returned an error (${res.status}). Try again in a moment.`));
+    const failed = () => new ChessComError(() => tr(msg`Chess.com returned an error (${res.status}). Try again in a moment.`));
     if (!res.ok) throw failed();
     try {
       return (await res.json()) as T;
