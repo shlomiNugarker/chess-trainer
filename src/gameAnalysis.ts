@@ -173,7 +173,8 @@ export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookP
  * single-threaded engine given the same positions in the same order then always returns the same evals, so the
  * same game always gets the same review (by time, results moved with how busy the device was). In the browser
  * depth 14 takes ~0.1s a position and depth 16 ~0.4s on a desktop.
- * `onUpdate` gets the evals so far after every position.
+ * `onUpdate` gets the evals so far after every position, and the progress in percent (`done` of `total` = 100), which
+ * only goes up across the three passes.
  */
 export async function analyzePositions(
   engine: { analyze: (fen: string, go: string, lines?: number) => Promise<Analysis>; newGame?: () => Promise<unknown> },
@@ -193,17 +194,31 @@ export async function analyzePositions(
   const evals: (Eval | undefined)[] = new Array(game.fens.length).fill(undefined);
   const trim = (a: Analysis): Eval => ({ cp: a.cp, mate: a.mate, bestMove: a.bestMove, pv: a.pv.slice(0, 8) });
   const total = game.fens.length;
+  // One progress for the three passes, weighed by what a search costs (a deeper one ~4 times a first-pass one, a
+  // second-best one ~2 times). A pass not started yet is estimated until its size is known; the percent never goes
+  // back (it waits instead when a pass turns out bigger than its estimate).
+  const REFINE = 4;
+  const SECOND = 2;
+  let refineUnits = total * 0.3 * REFINE;
+  let secondUnits = opts.great ? total * 0.25 * SECOND : 0;
+  let shown = 0;
+  const report = (units: number) => {
+    shown = Math.max(shown, Math.min(100, Math.floor((units / (total + refineUnits + secondUnits)) * 100)));
+    opts.onUpdate?.([...evals], shown, 100);
+  };
   for (let i = 0; i < total; i++) {
     if (opts.cancelled?.()) return null;
     evals[i] = trim(await engine.analyze(game.fens[i], `depth ${depth}`));
-    opts.onUpdate?.([...evals], i + 1, total);
+    report(i + 1);
   }
   const suspects = game.moves.map((_, i) => i).filter((i) => dropOf(evals[i]!, evals[i + 1]!) >= DROP.inaccuracy);
   // a position between two suspects in a row is searched once
-  for (const k of new Set(suspects.flatMap((i) => [i, i + 1]))) {
+  const refine = [...new Set(suspects.flatMap((i) => [i, i + 1]))];
+  refineUnits = refine.length * REFINE;
+  for (const [j, k] of refine.entries()) {
     if (opts.cancelled?.()) return null;
     evals[k] = trim(await engine.analyze(game.fens[k], `depth ${refineDepth}`));
-    opts.onUpdate?.([...evals], total, total);
+    report(total + (j + 1) * REFINE);
   }
   if (opts.great) {
     // the second-best move, only where the engine's own move was played and the game is not decided yet
@@ -214,12 +229,12 @@ export async function analyzePositions(
         const w = winPercent(evals[i]!);
         return m.from + m.to + (m.promotion ?? '') === evals[i]!.bestMove && w >= 10 && w <= 90;
       });
+    secondUnits = engineMoves.length * SECOND;
     for (const [k, i] of engineMoves.entries()) {
       if (opts.cancelled?.()) return null;
       const second = (await engine.analyze(game.fens[i], `depth ${depth}`, 2)).lines?.[1];
       if (second) evals[i] = { ...evals[i]!, second: { cp: second.cp, mate: second.mate } };
-      // counted on after the positions, so the progress does not stand still at its end while this runs
-      opts.onUpdate?.([...evals], total + k + 1, total + engineMoves.length);
+      report(total + refineUnits + (k + 1) * SECOND);
     }
   }
   return evals;

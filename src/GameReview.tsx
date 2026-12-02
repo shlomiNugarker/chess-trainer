@@ -109,7 +109,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   // not stored yet: the analysis starts at once (see the effect below)
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(() => {
     const n = parsed?.fens.length;
-    return n && loadReview(game.url)?.length !== n ? { done: 0, total: n } : null;
+    return n && loadReview(game.url)?.length !== n ? { done: 0, total: 100 } : null; // in percent
   });
   // moves shown on the board (0 = the start); after a reload, the move this game was at
   const [ply, setPly] = useState(() => {
@@ -568,8 +568,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>
             {progress
               ? myMistakes.length
-                ? tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}/${progress.total}`}`)
-                : tr(msg`Analyzing the game… ${`${progress.done}/${progress.total}`}`)
+                ? tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}%`}`)
+                : tr(msg`Analyzing the game… ${`${progress.done}%`}`)
               : myMistakes.length
                 ? tr(msg`My next mistake (${myMistakes.length})`)
                 : tr('No mistakes of yours in this game 🎉')}

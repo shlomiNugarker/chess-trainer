@@ -250,7 +250,12 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   // the engine pass: a quick look at every position, then a longer one around suspects
   const calls: string[] = [];
   const fake = { analyze: async (fen: string, go: string) => { calls.push(go); return { cp: fen === g.fens[6] ? 900 : 0, mate: null, bestMove: 'a2a3', pv: ['a2a3'] }; } };
-  const out = (await analyzePositions(fake, g, { depth: 10, refineDepth: 12 }))!;
+  const pct: number[] = [];
+  const out = (await analyzePositions(fake, g, { depth: 10, refineDepth: 12, onUpdate: (_, done, total) => pct.push((done / total) * 100) }))!;
+  // one progress in percent over the passes: it only goes up, and ends at 100 (it stood at n/n during the longer look)
+  assert.ok(pct.every((p, i) => i === 0 || p >= pct[i - 1]), pct.join());
+  assert.equal(pct.at(-1), 100);
+  assert.ok(pct.filter((p) => p === 100).length === 1, pct.join());
   assert.equal(out.length, 8);
   assert.equal(calls.filter((c) => c === 'depth 10').length, 8); // by depth: the same game always gets the same review
   assert.ok(calls.some((c) => c === 'depth 12')); // 3...Qh4 (White +9 after it) is a suspect: both sides of it get a longer look
@@ -266,7 +271,9 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
       return { cp: 0, mate: null, bestMove, pv: [bestMove], lines: [{ uci: bestMove, cp: 0, mate: null, pv: [bestMove] }, { uci: 'b2b3', cp: -300, mate: null, pv: ['b2b3'] }] };
     },
   };
-  const withSecond = (await analyzePositions(fake2, g, { depth: 10, great: true }))!;
+  const pct2: number[] = [];
+  const withSecond = (await analyzePositions(fake2, g, { depth: 10, great: true, onUpdate: (_, done) => pct2.push(done) }))!;
+  assert.ok(pct2.every((p, i) => i === 0 || p >= pct2[i - 1]) && pct2.at(-1) === 100, pct2.join());
   assert.deepEqual(twice, [0]);
   assert.deepEqual(withSecond[0]!.second, { cp: -300, mate: null });
   assert.equal(withSecond[1]!.second, undefined);
