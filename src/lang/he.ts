@@ -104,6 +104,7 @@ const he: Record<string, string> = {
   'White': 'לבן',
   'Black': 'שחור',
   'Checking…': 'בודק…',
+  'Find mate in {0} for {1}': 'מצא מט ב-{0} ל{1}',
   'Find the best move for {0}': 'מצא את המהלך הטוב ביותר ל{0}',
   '{0} left': 'נשארו {0}',
   'From a puzzle': 'מתוך פאזל',

@@ -299,6 +299,8 @@ export default function Puzzles() {
   const missedNow = status === 'solving' && missed > 0;
   const themes = themeNames(puzzle);
   const side = me === 'w' ? tr('White') : tr('Black');
+  // a mate the user chose to look for: how many moves is part of the task (elsewhere it would give the puzzle away)
+  const mateIn = mode === 'mates' ? Number(puzzle.themes.find((t) => /^mateIn\d$/.test(t))?.slice(6) ?? 0) : 0;
 
   return (
     <>
@@ -342,7 +344,9 @@ export default function Puzzles() {
                       ? tr(msg`Not that move — the right one: ${applyUci(fen, wrong).san}`)
                       : tr('Not that move — try another one')
                     : status === 'solving'
-                    ? tr(msg`Find the best move for ${side}`)
+                    ? mateIn
+                      ? tr(msg`Find mate in ${mateIn} for ${side}`)
+                      : tr(msg`Find the best move for ${side}`)
                     : tr('Opponent is moving…')}
             </span>
             <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>

@@ -113,6 +113,7 @@ const es: Record<string, string> = {
   '{0} positions are saved in openings you have hidden. They come back when you show the opening in Learn.':
     'Posiciones guardadas en aperturas que ocultaste: {0}. Volverán cuando muestres la apertura en Aprender.',
   'Checking…': 'Comprobando…',
+  'Find mate in {0} for {1}': 'Encuentra el mate en {0} para {1}',
   'Find the best move for {0}': 'Encuentra la mejor jugada para {0}',
   '{0} left': 'Quedan {0}',
   'From a puzzle': 'De un problema',

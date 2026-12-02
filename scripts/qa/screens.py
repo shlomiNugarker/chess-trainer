@@ -132,12 +132,17 @@ def learn(pg):
     pg.click('.import-card button.ghost')
 
 
+def solving(s):
+    """The puzzle waits for the user's move ("Mates" says how many moves the mate takes)."""
+    return 'Find the best move' in s or 'Find mate in' in s
+
+
 @section('puzzles')
 def puzzles(pg):
     pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")')
     pg.wait_for_selector('.puzzle-rating', timeout=20000)
     r.check('Rating' in text(pg, '.puzzle-rating'), 'puzzle rating shown')
-    wait_until(lambda: 'Find the best move' in status(pg), 15)
+    wait_until(lambda: solving(status(pg)), 15)
     pg.click('button:visible:has-text("Hint")'); time.sleep(0.4)
     one = pg.locator('button:visible:has-text("Another hint")').count()
     pg.click('button:visible:has-text("Another hint")'); time.sleep(0.4)
@@ -147,9 +152,10 @@ def puzzles(pg):
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
     for m in ['From my openings', 'Mates', 'For my level']:
         pg.click(f'.puzzle-header .chips button:has-text("{m}")'); time.sleep(1.5)
-        r.check('Find the best move' in status(pg) and not pg.locator('.drill-empty').count(), f'puzzle mode "{m}" loads', status(pg))
+        r.check(solving(status(pg)) and not pg.locator('.drill-empty').count(), f'puzzle mode "{m}" loads', status(pg))
+        r.check(('Find mate in' in status(pg)) == (m == 'Mates'), f'"{m}" says how many moves the mate takes only there', status(pg))
     pg.click('button:visible:has-text("Skip")'); time.sleep(1)
-    r.check('Find the best move' in status(pg), 'skip loads another puzzle')
+    r.check(solving(status(pg)), 'skip loads another puzzle')
     # solving all the way: clean, after a hint, after a wrong move, and in the other two modes
     rating = lambda: int(''.join(ch for ch in text(pg, '.puzzle-rating') if ch.isdigit()) or 0)
     solved = lambda: int(text(pg, '.puzzle-stats').split()[1])
@@ -174,7 +180,7 @@ def puzzles(pg):
     got = []
     for _ in range(4):
         pg.click('.puzzle-header .chips button:has-text("From my openings")'); time.sleep(1)
-        if not wait_until(lambda: 'Find the best move' in status(pg), 15): break
+        if not wait_until(lambda: solving(status(pg)), 15): break
         p = PUZZLES.get(pg.evaluate(PUZZLE_BOARD_JS))
         got.append(p['openings'] if p else None)
         pg.click('button:visible:has-text("Skip")'); time.sleep(0.8)
@@ -204,7 +210,7 @@ def solve_puzzle(pg, how='clean'):
     """Recognizes the puzzle on the board (puzzles-vN.json) and plays its solution; returns the final status."""
     board = lambda: pg.evaluate(PUZZLE_BOARD_JS)
     tap = lambda sq: pg.click(f'[data-square="{sq}"]:visible')
-    if not wait_until(lambda: 'Find the best move' in status(pg), 15): return 'never got to solve: ' + status(pg)
+    if not wait_until(lambda: solving(status(pg)), 15): return 'never got to solve: ' + status(pg)
     p = PUZZLES.get(board())
     if not p: return 'puzzle not recognized'
     if how == 'hint':
@@ -229,7 +235,7 @@ def solve_puzzle(pg, how='clean'):
         if i + 1 < len(p['moves']):
             wait_until(lambda: board() != before, 5, 0.1)
             mine = board()
-            wait_until(lambda: board() != mine and 'Find the best move' in status(pg), 10)
+            wait_until(lambda: board() != mine and solving(status(pg)), 10)
     wait_until(lambda: 'Solved' in status(pg), 10)
     return status(pg)
 
