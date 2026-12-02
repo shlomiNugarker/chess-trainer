@@ -1680,7 +1680,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
    and everything else scrolls under the buttons. */
 @media (max-width: 600px) {
   :root { --below-board: 210px; } /* the room kept under the board: two rows of buttons and the start of the text */
-  .screen { display: flex; flex-direction: column; height: calc(100dvh - 20px - var(--tabbar-h) - env(safe-area-inset-bottom)); }
+  /* down to the tab bar: the page's own bottom padding (12px above the bar) is taken back, so no strip of text is lost */
+  .screen { display: flex; flex-direction: column; height: calc(100dvh - 8px - var(--tabbar-h) - env(safe-area-inset-bottom)); margin-bottom: -12px; }
   .app .screen > .stage-head {
     flex: none;
     display: flex;
@@ -1697,6 +1698,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .stage-head::-webkit-scrollbar { display: none; }
   .screen > .stage-head > * { flex-shrink: 0; }
   .screen > .learn-header > .picker-btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
+  /* the opening's name gets more of the row than the line's (a line's name is long and cut anyway); no ▾ on a phone */
+  .screen > .learn-header > .opening-btn { flex-grow: 1.3; }
+  .screen > .learn-header .picker-btn-arrow { display: none; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
   .screen > .learn-header .name-full { display: none; }
   .screen > .learn-header .name-short { display: inline; }

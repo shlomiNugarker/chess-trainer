@@ -398,10 +398,11 @@ def review(pg):
             btn.click(); time.sleep(0.4)
             r.check(badge() == b0 + 1 or 'Added to practice' in text(pg, '.coach'), 'game review: "practice this position" saves it')
             # "Practice ›" from here starts with this game's positions; back in the review, the move still says it was added
-            played = pg.evaluate("document.querySelector('.review-moves button.move.last').textContent").rstrip('?!')
+            # (the first one is from this game; it may be another of its positions, saved earlier from the list of games)
+            url = pg.evaluate("document.querySelector('.game-review-head a.small-link')?.href ?? ''")
             pg.click('.coach .branch-added button'); pg.wait_for_selector('.drill-meta', timeout=10000)
-            first = pg.evaluate("document.querySelector('.drill-meta').parentElement.innerText")
-            r.check(f'Last time here you played {played}.' in first, 'game review: "Practice ›" starts with the position just added', first[:160])
+            first = pg.evaluate("document.querySelector('.drill-meta a[href*=\"/game\"]')?.href ?? ''")
+            r.check(bool(url) and first == url, 'game review: "Practice ›" starts with a position of this game', f'{first} / {url}')
             pg.go_back(); pg.wait_for_selector('.game-review .coach', timeout=10000); time.sleep(0.5)
             r.check(wait_until(lambda: 'Added to practice' in text(pg, '.coach'), 5), 'game review: back from practice, the move still says it was added', text(pg, '.coach')[:120])
     box = pg.locator('.eval-graph').bounding_box()
@@ -665,7 +666,9 @@ def touch(b):
     """Phones: sizes for a finger, the badge, hidden openings in the practice, and the game review on a small screen."""
     # a first visit (the "How to learn here" card): nothing to tap is under the tab bar, and the line picker can be read
     UNDER_TABS = """() => { const t = document.querySelector('.tabs').getBoundingClientRect().top;
-      return [...document.querySelectorAll('.learn button, .learn select, .learn a')].filter(e => e.offsetParent)
+      // a button cut by the edge of a panel that scrolls (the phone's side panel ends at the tab bar) is a swipe away, not under the bar
+      const inScroll = (e) => { const p = e.closest('aside'); return !!p && getComputedStyle(p).overflowY !== 'visible'; };
+      return [...document.querySelectorAll('.learn button, .learn select, .learn a')].filter(e => e.offsetParent && !inScroll(e))
         .map(e => [e.className || e.tagName, e.getBoundingClientRect()]).filter(([, r]) => r.top < t - 0.5 && r.bottom > t + 0.5)
         .map(([c, r]) => `${c}:${Math.round(r.top)}-${Math.round(r.bottom)}`); }"""
     # the opening and line buttons: their name is cut with an ellipsis only when it does not fit
@@ -749,7 +752,7 @@ def touch(b):
         small = pg.evaluate(SMALL_JS)
         r.check(not small, f'{tag}: the list of openings has no row too small for a finger', f'{len(small)}: {sorted(set(small))[:6]}')
         box.uncheck(); time.sleep(0.5); pg.keyboard.press('Escape'); time.sleep(0.3)
-        r.check(pg.evaluate("document.querySelector('.today').innerText.includes('20')"), f'{tag}: also in "today"', pg.locator('.today').inner_text()[:60].replace('\n', ' '))
+        r.check('20' in pg.locator('.today:visible').inner_text(), f'{tag}: also in "today"', pg.locator('.today:visible').inner_text()[:60].replace('\n', ' '))
         tab(pg, 0); time.sleep(0.5)
         r.check(re.search(r'220', pg.locator('.trainer aside').inner_text()) is not None, f'{tag}: and in Play')
         tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.8)
@@ -963,15 +966,15 @@ def refresh(b):
                         "localStorage.setItem('chess-trainer:openings-chosen', 'true'); localStorage.setItem('chess-trainer:guide-dismissed', 'true');"
                         "localStorage.setItem('chess-trainer:screen', '\"learn\"'); }")
     pg = ctx.new_page(); r.watch(pg, 'refresh'); pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000)
-    btn = pg.locator('.today .refresh-lines')
-    r.check(btn.count() == 1 and 'Refresh 1 line' in btn.inner_text(), 'refresh: Today offers the one line that is due (not the one to learn, not the one tested recently)', text(pg, '.today'))
+    btn = pg.locator('.today:visible .refresh-lines')  # the header's, or under the buttons on a phone: only one shows
+    r.check(btn.count() == 1 and 'Refresh 1 line' in btn.inner_text(), 'refresh: Today offers the one line that is due (not the one to learn, not the one tested recently)', text(pg, '.today:visible'))
     open_opening(pg, lon['id'])
     pg.click('.line-btn')
     marks = pg.locator('.pick-sheet .sheet-line')
     due = [i for i in range(marks.count()) if marks.nth(i).locator('.refresh-mark').count()]
     r.check(due == [1], 'refresh: the line list marks it', str(due))
     close_sheet(pg)
-    pg.click('.today .refresh-lines'); time.sleep(0.8)
+    pg.click('.today:visible .refresh-lines'); time.sleep(0.8)
     n = len(lon['lines'][1]['uci'])
     r.check(current_line(pg) == 1 and pg.locator(f'.pill:text-is("Test · 0/{n}")').count() == 1, 'refresh: the button opens the line and starts its test')
     for k, u in enumerate(lon['lines'][1]['uci']):
@@ -982,7 +985,7 @@ def refresh(b):
     r.check('comes back for a short test in 7 days' in text(pg, '.learn-done'), 'refresh: it says when the line comes back (7 days after two clean runs)', text(pg, '.learn-done'))
     pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
     rec = pg.evaluate(f"JSON.parse(localStorage.getItem('chess-trainer:mastery'))[{json.dumps(lon['id'])}][{json.dumps(lon['lines'][1]['id'])}]")
-    r.check(pg.locator('.today .refresh-lines').count() == 0 and rec['streak'] == 2, 'refresh: a clean test sends it away, two clean in a row', str(rec))
+    r.check(pg.locator('.today:visible .refresh-lines').count() == 0 and rec['streak'] == 2, 'refresh: a clean test sends it away, two clean in a row', str(rec))
     ctx.close()
 
 
@@ -1366,7 +1369,7 @@ def layout(b):
         play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1.5); at('Play, a regular game with the win-chance bar')
         pg.click('[data-tab=drill]'); time.sleep(0.5)
         pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
-        pg.click('aside button:has-text("Skip"), aside button:has-text("דלג")'); time.sleep(1.5); at('Puzzles, the next one')
+        pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2")'); time.sleep(1.5); at('Puzzles, the next one')
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
