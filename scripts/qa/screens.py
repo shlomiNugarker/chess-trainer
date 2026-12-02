@@ -1331,6 +1331,51 @@ def a11y(b):
     ctx.close()
 
 
+@section('layout')
+def layout(b):
+    """The board and its buttons stay put: on a computer, a tablet and a phone, the board has the same place and size on
+    every tab (Learn, Play with and without the win-chance bar, Puzzles, My mistakes, a game review), and the first row of
+    buttons starts at the same height; within a screen, a long note, a wrong move, the end of a test, a correction or the
+    settings window move neither. On a phone the page itself never scrolls, and nothing to tap is under the tab bar."""
+    BOX = """() => { const s = [...document.querySelectorAll('.screen')].find(e => e.getClientRects().length && !e.closest('[hidden]'));
+      const board = s && [...s.querySelectorAll('.board')].find(e => e.offsetParent); const pb = s && s.querySelector('.panel-buttons');
+      const r = board?.getBoundingClientRect(), bar = document.querySelector('.topbar').getBoundingClientRect();
+      // from the top of the page, not of the window: on a tablet the page scrolls (a tap below the fold scrolls it)
+      return { board: r ? [Math.round(r.x), Math.round(r.y + scrollY), Math.round(r.width)] : null, buttons: pb ? Math.round(pb.getBoundingClientRect().top + scrollY) : null,
+        bottom: pb ? Math.round(pb.getBoundingClientRect().bottom) : null, bar: Math.round(bar.top), page: document.documentElement.scrollHeight - innerHeight,
+        side: document.documentElement.scrollWidth - innerWidth } }"""
+    def sq(pg, board, x): pg.click(f'#{board}-board [data-square={x}]')
+    for w, h, locale in [(1280, 900, 'en-US'), (1440, 800, 'he-IL'), (768, 1024, 'he-IL'), (375, 812, 'he-IL'), (375, 667, 'en-US')]:
+        tag = f'layout {w}x{h} {locale[:2]}'
+        phone = w <= 600
+        ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, has_touch=phone, is_mobile=phone)
+        ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')")
+        pg = ctx.new_page(); r.watch(pg, tag); pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000); time.sleep(1)
+        seen = {}
+        def at(name):
+            box = pg.evaluate(BOX); seen[name] = box
+            r.check(box['side'] <= 0 and (not phone or (box['page'] <= 0 and (box['bottom'] or 0) <= box['bar'])),
+                    f'{tag}: {name}: no sideways scroll' + (', the page does not scroll, the buttons above the tab bar' if phone else ''), str(box))
+        at('Learn')
+        for _ in range(6): pg.click('.stepper button.primary'); time.sleep(0.12)
+        at('Learn, a long note')
+        pg.click('.actions-2 button >> nth=0'); time.sleep(1.2); at('Learn, a test')
+        sq(pg, 'learn', 'h2'); sq(pg, 'learn', 'h3'); time.sleep(0.6); at('Learn, a wrong move')
+        pg.click('[data-tab=play]'); time.sleep(2.5); at('Play')
+        pg.click('.trainer .settings-toggle'); time.sleep(0.4); at('Play, the settings open'); pg.click('.trainer .sheet-done'); time.sleep(0.4)
+        play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1.5); at('Play, a regular game with the win-chance bar')
+        pg.click('[data-tab=drill]'); time.sleep(0.5)
+        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
+        pg.click('aside button:has-text("Skip"), aside button:has-text("דלג")'); time.sleep(1.5); at('Puzzles, the next one')
+        pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
+        if pg.locator('.drill-meta').count(): at('My mistakes')
+        ref = seen['Learn']
+        same = {k: v for k, v in seen.items() if v['board'] == ref['board'] and v['buttons'] == ref['buttons']}
+        r.check(len(same) == len(seen), f'{tag}: the board and the first row of buttons in the same place on every screen and step',
+                '; '.join(f'{k}: {v["board"]} / {v["buttons"]}' for k, v in seen.items() if k not in same) or str(ref))
+        ctx.close()
+
+
 @section('offline')
 def offline(b):
     ctx, pg = open_page(b, 'offline', 'en-US', 1280, 900)
@@ -1366,6 +1411,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()
