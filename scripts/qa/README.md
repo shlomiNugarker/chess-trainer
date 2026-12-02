@@ -18,7 +18,7 @@ npm run build
 npx vite preview --port 4173          # in a second terminal
 python scripts/qa/learn_lines.py      # "Test me" on every line of every repertoire (~15 min)
 python scripts/qa/play.py             # Play: training in every repertoire, leaving the line, a regular game, hints and games that must not leak (~4 min)
-python scripts/qa/screens.py          # Learn extras, puzzles (solved to the end), my mistakes, review, account, phone, offline (~4 min)
+python scripts/qa/screens.py          # Learn extras, puzzles (solved to the end), my mistakes, review, account, layout, phone, offline (~6 min)
 python scripts/qa/nav.py              # the Back button, reload, promotion and every way a game ends (by you and by the computer), daily goal, keyboard in dialogs, a slow or missing engine (~3 min)
 python scripts/qa/perf.py             # no freezes: the page’s long tasks after switching tabs, opening a game and back to the games (needs CHESSCOM_USER; ~4 min)
 python scripts/qa/engine_lines.py     # the content: every move of every line against Stockfish (~30 min the first time, seconds after; see below)
@@ -50,12 +50,14 @@ Each script prints every check, ends with a summary, and exits non-zero if a che
 | Option | Scripts | Meaning |
 |---|---|---|
 | `--url URL` | all | the app to test (default `http://localhost:4173`; the live site works too, except for `sync`) |
-| `--only a,b` | all but `sync` | a subset: repertoire ids (`london,qga`) for `learn_lines`/`play` (`play` also takes `regular` and `states`), or sections (`learn,puzzles,mistakes,review,account,phone,touch,lang,offline`) for `screens` |
-| `--chesscom USER` | `screens`, `nav` | the Chess.com account the review loads (real API calls); or the `CHESSCOM_USER` environment variable. Needed by the review sections; an account with games reviewed on Chess.com shows the most. Chess.com turns a headless browser away, so the checks fetch its API from Python and hand the answers to the page (`common.py`) |
+| `--only a,b` | all but `sync` | a subset: repertoire ids (`london,qga`) for `learn_lines`/`play` (`play` also takes `regular` and `states`), or sections (`learn,puzzles,mistakes,review,account,layout,phone,touch,lang,offline`…) for `screens` |
+| `--chesscom USER` | `screens`, `nav` | the Chess.com account the review loads (real API calls); or the `CHESSCOM_USER` environment variable. Needed by the review sections; an account with games reviewed on Chess.com shows the most. Chess.com turns a headless browser away, so the checks fetch its API from Python and hand the answers to the page (`common.py`). Every answer is kept in `out/chesscom-cache/`, and a day Chess.com refuses the checks (403) is answered from it, with a note in the output |
 | `--depth N`, `--limit P`, `--end E`, `--fresh` | `engine_lines` | search depth (16); the most winning chance in % a move may lose to the engine's choice (5); how many pawns a line may end against the user (0.7); ignore the cache |
 | `--account-url URL` | `screens` | a build with Firebase configured, for the account panel (default: the live site, since a local build without `.env.local` has no account panel) |
 
 ## Notes
+
+- `layout` (in `screens.py`) measures where the board and the first row of buttons are, on a computer, a tablet and a phone (1280×900, 1440×800, 768×1024, 375×812, 375×667): the same place on every screen and after every step that changes the text (a long note, a test, a wrong move, Play's settings, a puzzle). Run it after any change to `App.css` or to a screen's layout.
 
 - `engine_lines.py` checks the content, not the screens: every move the user plays (from the third on) is searched with the app's own Stockfish, in the browser, and compared with the engine's choice; the end of every line too. Results are cached in `out/engine-cache.json` by position, move and depth, so after changing a line only its new positions are searched — run it after every change to `src/repertoire.ts`. A finding at depth 16 deserves a deeper look before a line changes (the engine sometimes prefers another move only until it sees further). Findings checked and kept are listed with their reason in `engine-known.json` and pass; the first list is from `docs/content-review.md` (28 Nov 2026).
 
