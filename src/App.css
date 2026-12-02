@@ -1341,6 +1341,15 @@ aside {
   .tile-value { font-size: 22px; }
   .grid2 { grid-template-columns: 1fr; gap: 12px; }
   .bar-row { grid-template-columns: minmax(80px, 38%) 1fr auto; gap: 8px; }
+  /* no hover tooltip under a finger: a long opening name wraps to two lines instead of being cut */
+  .bar-label,
+  .recent-meta {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 1.25;
+  }
   .bar-value { min-width: 64px; }
 }
 
