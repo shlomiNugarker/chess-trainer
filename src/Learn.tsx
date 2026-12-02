@@ -17,7 +17,7 @@ import { revealAboveTabs } from './revealAboveTabs';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { readSession, useStored, writeSession } from './storage';
-import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, recordRun } from './mastery';
+import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, recordRun, refreshDays } from './mastery';
 import { InstallCard } from './InstallCard';
 import { setHidden, useHiddenRepertoires } from './hiddenReps';
 import { OpeningPicker } from './OpeningPicker';
@@ -480,6 +480,9 @@ export default function Learn({ onTrain, onDrill }: Props) {
                     ? tr(msg`You master all lines of ${repName(rep)} 🎉 — now practice them in a game.`)
                     : tr('Line mastered ✓')}
               </strong>
+              {!quiz.mistakes && (
+                <p className="muted">{tr(msg`It comes back for a short test in ${daysLabel(refreshDays(mastery[line.id]))}: each clean run makes the wait longer.`)}</p>
+              )}
               <p className="learn-done-idea">{text.idea}</p>
               <div className="buttons">
                 <button className={quiz.mistakes ? 'primary' : 'ghost'} onClick={startQuiz}>↻ {tr('Again')}</button>

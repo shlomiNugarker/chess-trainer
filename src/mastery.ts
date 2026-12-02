@@ -55,10 +55,13 @@ export const isMastered = (r?: LineRecord) => !!r && r.last === 0;
 
 const streakOf = (r?: LineRecord) => (!r || r.tries === 0 ? 0 : (r.streak ?? (r.last === 0 && r.clean > 0 ? 1 : 0)));
 
+/** Days until a mastered line is tested again: longer with every clean run in a row. */
+export const refreshDays = (r?: LineRecord) => REFRESH_DAYS[Math.min(Math.max(streakOf(r), 1), REFRESH_DAYS.length) - 1];
+
 /** A mastered line whose time to be tested again has come. */
 export function needsRefresh(r: LineRecord | undefined, now = Date.now()): boolean {
   if (!isMastered(r) || !r!.clean) return false;
-  const days = REFRESH_DAYS[Math.min(Math.max(streakOf(r), 1), REFRESH_DAYS.length) - 1];
+  const days = refreshDays(r);
   return dueToday(r!.at + days * DAY, now); // on that day, from the morning
 }
 

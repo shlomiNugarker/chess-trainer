@@ -250,6 +250,7 @@ const he: Record<string, string> = {
     'בקו משחקים כאן {0}. החץ הירוק מראה אותו. העמדה נשמרה לחזרה.',
   'Almost! Go through the line once more without mistakes to mark it ✓': 'כמעט! עבור על הקו פעם נוספת בלי טעויות כדי לסמן אותו ✓',
   'You master all lines of {0} 🎉 — now practice them in a game.': 'שולט בכל הקווים של {0} 🎉 — עכשיו תרגל אותם במשחק.',
+  'It comes back for a short test in {0}: each clean run makes the wait longer.': 'הקו יחזור לבחינה קצרה בעוד {0}: כל סיבוב נקי מאריך את ההמתנה.',
   'Line mastered ✓': 'שולט בקו ✓',
   'Again': 'שוב',
   'Next line to learn ›': 'הקו הבא ללמוד ›',

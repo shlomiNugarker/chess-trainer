@@ -964,6 +964,7 @@ def refresh(b):
         pg.wait_for_selector(f'.pill:text-is("Test · {k}/{n}")', timeout=8000)
         pg.click(f'.learn .board [data-square="{u[:2]}"]'); pg.click(f'.learn .board [data-square="{u[2:4]}"]')
     r.check(wait_until(lambda: pg.locator('.card.notice.tone-ok').count() == 1, 10), 'refresh: the test is passed')
+    r.check('comes back for a short test in 7 days' in text(pg, '.learn-done'), 'refresh: it says when the line comes back (7 days after two clean runs)', text(pg, '.learn-done'))
     pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
     rec = pg.evaluate(f"JSON.parse(localStorage.getItem('chess-trainer:mastery'))[{json.dumps(lon['id'])}][{json.dumps(lon['lines'][1]['id'])}]")
     r.check(pg.locator('.today .refresh-lines').count() == 0 and rec['streak'] == 2, 'refresh: a clean test sends it away, two clean in a row', str(rec))
