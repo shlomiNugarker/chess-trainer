@@ -663,6 +663,16 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   if (feedback && !viewing) arrows.push(uciToArrow(feedback.correctUci, GREEN_ARROW));
   if (hint && !viewing) arrows.push(hint);
 
+  // the hint in words, for a screen reader (the arrow is only seen)
+  let hintText: string | undefined;
+  if (hint && !viewing) {
+    try {
+      hintText = tr(msg`Hint: ${new Chess(shownFen).move({ from: hint.startSquare, to: hint.endSquare, promotion: 'q' }).san}`);
+    } catch {
+      /* the arrow is from another position */
+    }
+  }
+
   const last = history[shownPly - 1];
   // which line you are in, and why the last moves are played (training, inside the book)
   const info = useMemo(
@@ -808,7 +818,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
                 canDragPiece: ({ piece }) => !viewing && status === 'user' && piece.pieceType[0] === userColor,
               }}
             />
-            <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san} />
+            <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san} hint={hintText} />
           </div>
         </div>
 

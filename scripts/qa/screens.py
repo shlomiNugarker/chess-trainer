@@ -1308,6 +1308,11 @@ def a11y(b):
     black = "[...document.querySelectorAll('#trainer-board [data-piece]')].filter(e => e.dataset.piece[0]==='b').map(e => e.closest('[data-square]').dataset.square).sort().join()"
     r.check(wait_until(lambda: pg.evaluate("document.querySelector('#trainer-board [data-square=e4]').getAttribute('aria-label')") == 'e4, white pawn'
                        and pg.evaluate(black) != 'a7,a8,b7,b8,c7,c8,d7,d8,e7,e8,f7,f8,g7,g8,h7,h8', 30), 'a11y: Play: 1.e4 with the keyboard, and the computer answers')
+    # a hint is an arrow on the board: it is said in words too
+    wait_until(lambda: pg.locator('.actions button:has-text("Hint"):enabled').count() == 1, 30)
+    pg.click('.actions button:has-text("Hint")')
+    spoken = lambda: pg.evaluate("[...document.querySelectorAll('[aria-live]')].map(e => e.textContent).join(' | ')")
+    r.check(wait_until(lambda: 'Hint: ' in spoken(), 30), 'a11y: Play: the hint is said in words, not only drawn', spoken())
     ctx.close()
 
 

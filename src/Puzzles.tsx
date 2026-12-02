@@ -326,7 +326,10 @@ export default function Puzzles() {
                 canDragPiece: ({ piece }) => status === 'solving' && piece.pieceType[0] === me,
               }}
             />
-            <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove ? `${lastMove.slice(0, 2)}–${lastMove.slice(2, 4)}` : undefined} />
+            <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove ? `${lastMove.slice(0, 2)}–${lastMove.slice(2, 4)}` : undefined}
+              hint={!hint || status !== 'solving' ? undefined : hint === 1
+                ? tr(msg`Hint: the piece on ${puzzle.moves[ply].slice(0, 2)}`)
+                : tr(msg`Hint: from ${puzzle.moves[ply].slice(0, 2)} to ${puzzle.moves[ply].slice(2, 4)}`)} />
           </div>
         </div>
         <aside ref={panelRef} data-puzzle-id={puzzle.id}>

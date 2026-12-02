@@ -40,15 +40,17 @@ function placement(fen: string): Map<string, string> {
  * button named by its square and piece ("e4, white knight"); one Tab reaches the board, the arrows move between the
  * squares (as they are shown: also when the board is turned), and Enter or Space taps a square, which is how a move is
  * made by clicking (useClickToMove); the piece picked is named so ("e2, white pawn, selected") and Escape puts it down.
- * The pieces' own drag handles leave the Tab order. The last move is announced.
+ * The pieces' own drag handles leave the Tab order. The last move is announced, and a hint (the board shows it as an
+ * arrow or a marked square, which a screen reader does not see).
  */
-export function BoardA11y({ id, fen, lastMove, label, selected, onCancel }: {
+export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }: {
   id: string;
   fen: string;
   lastMove?: string;
   label?: string;
   selected?: string | null; // the square picked by a tap or Enter (useClickToMove)
   onCancel?: () => void; // puts it down (Escape)
+  hint?: string; // a hint shown on the board (an arrow, a marked square), said in words
 }) {
   const cancel = useRef(onCancel);
   useEffect(() => {
@@ -134,7 +136,7 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel }: {
 
   return (
     <div className="sr-only" aria-live="polite">
-      {lastMove ? tr(msg`Last move: ${lastMove}`) : ''}
+      {hint || (lastMove ? tr(msg`Last move: ${lastMove}`) : '')}
     </div>
   );
 }
