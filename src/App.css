@@ -1710,6 +1710,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
   .screen > .learn-header .name-full { display: none; }
   .screen > .learn-header .name-short { display: inline; }
+  /* the coach card's buttons on one row: short labels ("Practice it"), the full ones read by a screen reader */
+  .coach-actions .name-full { display: none; }
+  .coach-actions .name-short { display: inline; }
   /* puzzles: the switch and today's goal; the modes and the rating move under the buttons */
   .screen > .puzzle-header .daily-pill { order: -1; }
   .screen > .puzzle-header .segmented { order: -2; }
@@ -1746,6 +1749,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen aside::-webkit-scrollbar { display: none; }
   .screen aside > * { flex-shrink: 0; }
   .screen aside > .panel-buttons { order: -1; position: sticky; top: 0; z-index: 2; gap: 8px; background: var(--bg); }
+  /* the first visit's guide right under the buttons, before the move's text: seen without scrolling (the board and
+     the buttons stay where they are) */
+  .screen aside > .card.guide { order: -1; }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
   .screen .panel-info:has(> .feedback) > .status { display: none; }
   /* the game's three buttons on one line, the icon beside the label (as Learn's), not above it: room for the text */

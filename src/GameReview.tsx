@@ -24,6 +24,14 @@ import { dialogOpen } from './useDialog';
 import { formatDate, msg, tr, trKey, useLang } from './i18n';
 import { count } from './stats';
 
+/** A label and its short form for a phone, where the coach card's buttons must stay on one row (the CSS picks one). */
+const fullShort = (full: string, short: string) => (
+  <>
+    <span className="name-full">{full}</span>
+    <span className="name-short" aria-hidden="true">{short}</span>
+  </>
+);
+
 const CLASS_LABEL: Record<MoveClass, string> = {
   book: trKey('Book'),
   great: trKey('Great'),
@@ -537,11 +545,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                     )}
                     <div className="buttons coach-actions">
                       {!inLine && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls) && (
-                        <button className="small primary" onClick={() => retry(coachMove)}>{tr('Retry')}</button>
+                        <button className="small primary" onClick={() => retry(coachMove)} aria-label={tr('Retry')} title={tr('Retry')}>{fullShort(tr('Retry'), tr('Retry', 'short'))}</button>
                       )}
-                      {coachMove.pv.length > 0 && <button className="small" onClick={() => showLine(coachMove, coachFenBefore, inLine, answered ? explore!.at - 1 : explore?.at)}>{tr('Show the line')}</button>}
+                      {coachMove.pv.length > 0 && <button className="small" onClick={() => showLine(coachMove, coachFenBefore, inLine, answered ? explore!.at - 1 : explore?.at)} aria-label={tr('Show the line')} title={tr('Show the line')}>{fullShort(tr('Show the line'), tr('The line'))}</button>}
                       {!inLine && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls) && !saved.has(coachMove.ply) && (
-                        <button className="small" onClick={() => save([coachMove])}>{tr('Practice this position')}</button>
+                        <button className="small" onClick={() => save([coachMove])} aria-label={tr('Practice this position')} title={tr('Practice this position')}>{fullShort(tr('Practice this position'), tr('Practice it'))}</button>
                       )}
                     </div>
                     {!inLine && saved.has(coachMove.ply) && (
