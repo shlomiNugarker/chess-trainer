@@ -1,7 +1,9 @@
 // The anonymous counts (src/statsCore.ts): a visit a day, the week of a first visit, coming back in the first week,
 // the first steps counted once, and a request that holds counters and numbers only.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { COHORT_COUNTERS, DAY_COUNTERS, MAX_STEP, commitBody, dayKey, record, weekKey, type Queue } from '../src/statsCore.ts';
+import { statsRules } from './stats-rules.ts';
 
 const q = (): Queue => ({ day: {}, cohort: {} });
 const at = (s: string) => Date.parse(s + 'T10:00:00');
@@ -78,5 +80,9 @@ for (const w of body.writes) {
 }
 assert.equal(body.writes[0].transform.fieldTransforms.find((t) => t.fieldPath === 'puzzle_solved')!.increment.integerValue, String(MAX_STEP));
 assert.ok(!/uid|user|id"|name|url|fen/i.test(json.replace(/"(transform|document|fieldTransforms|fieldPath|increment|integerValue|writes)"/g, '')), json);
+
+// firestore.rules lists exactly these counters (scripts/stats-rules.ts --write makes them so)
+const rules = readFileSync('firestore.rules', 'utf8').split(String.fromCharCode(13)).join(''); // CRLF on Windows checkouts
+assert.equal(statsRules(rules), rules, 'firestore.rules does not match src/statsCore.ts: node --experimental-strip-types scripts/stats-rules.ts --write');
 
 console.log('check-stats: all good');

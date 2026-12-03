@@ -25,6 +25,9 @@ import { msg, tr, trKey, useLang } from './i18n';
 import { go, useNav } from './nav';
 import { loadGame, saveGame } from './savedGame';
 import { count } from './stats';
+import { pickReply } from './humanMovesCore';
+import { humanMoves, loadHumanMoves, userBand, type BandChoice } from './humanMoves';
+import { addCustomLine } from './customLines';
 
 /** Below this win% loss a non-best move is not worth a remark. */
 const MIN_REMARK_DROP = 2;
@@ -109,6 +112,18 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const [threshold, setThreshold] = useStored('threshold', 20);
   const [showEval, setShowEval] = useStored('show-eval', true);
   const [showNotes, setShowNotes] = useStored('show-notes', true); // line name + why each move is played
+  // the opponent in training: what players at the user's level play (humanMoves.ts), and with "like real players" also
+  // a common move the repertoire does not cover
+  const [likeReal, setLikeReal] = useStored('opponent-wide', false);
+  const [bandChoice, setBandChoice] = useStored<BandChoice>('opponent-band', 'auto');
+  const likeRealRef = useRef(likeReal);
+  likeRealRef.current = likeReal;
+  /** How often players at this level play the opponent's last move here (null: not known), for the line's card. */
+  const [replyShare, setReplyShare] = useState<number | null>(null);
+  /** The opponent left the repertoire with a common move: what to add as a branch, and how common it is. */
+  const [outside, setOutside] = useState<{ moves: string[]; san: string; share: number } | null>(null);
+  const [branch, setBranch] = useState<'adding' | 'added' | 'failed' | null>(null);
+  useEffect(() => void loadHumanMoves(), []);
   const lang = useLang(); // notes and line names follow the language
   const [correctAll, setCorrectAll] = useStored('correct-all', true); // learning zone: correct every worse move
   // learned positions met in this game: posKey -> remembered on the first try?
@@ -227,8 +242,20 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
         const replies = book.get(posKey(g.fen()));
         const wanted = focus.current?.[Math.floor(g.history().length / 2)]; // the opening "Train" was asked for
         if (wanted && replies?.includes(wanted)) san = wanted;
-        else if (replies?.length) san = replies[Math.floor(Math.random() * replies.length)];
-        else {
+        else if (replies?.length) {
+          const pick = pickReply(humanMoves()?.[posKey(g.fen())]?.[userBand()], replies, likeRealRef.current, Math.random());
+          san = pick.san;
+          setReplyShare(pick.share);
+          if (pick.outside) {
+            // a common move the repertoire does not cover: from here the coach checks the user, as after the book
+            nextPhase = 'free';
+            count('book_left_by_opponent');
+            const share = pick.share ?? 0;
+            setOutside({ moves: [...g.history(), pick.san], san: pick.san, share });
+            setBranch(null);
+            setNotice(() => tr(msg`A common move (${Math.round(share * 100) + '%'} of games at your level) that your repertoire does not cover. From here the coach checks you with the engine.`));
+          }
+        } else {
           nextPhase = 'free';
           setNotice(bookEndNotice());
         }
@@ -290,6 +317,8 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       setEvalWhite(null);
       setRemembered({});
       setUndoable(null);
+      setReplyShare(null);
+      setOutside(null);
       learnedThisGame.current = new Set();
       sync();
       opponent.current?.newGame();
@@ -631,6 +660,31 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     opponentMove(p);
   };
 
+  /** The opponent's common move, with the engine's answer, as a ★ branch of the repertoire (as in My games). */
+  const addBranch = async () => {
+    if (!outside || branch === 'adding') return;
+    setBranch('adding');
+    try {
+      const c = new Chess();
+      for (const m of outside.moves) c.move(m);
+      const a = await coach.current!.analyze(c.fen(), 'depth 16');
+      const answer: string[] = [];
+      for (const u of a.pv.slice(0, 2)) {
+        try {
+          answer.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san);
+        } catch {
+          break;
+        }
+      }
+      if (!answer.length) throw new Error('no move');
+      addCustomLine(rep.id, [...outside.moves, ...answer], moveLabel(outside.moves.length - 1, outside.san));
+      count('branch_added_in_play');
+      setBranch('added');
+    } catch {
+      setBranch('failed');
+    }
+  };
+
   const takeBack = () => {
     // undo the last full move pair (opponent + user)
     if (status !== 'user' && status !== 'over') return;
@@ -644,6 +698,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     setNotice(null);
     setUndoable(null);
     setHint(null);
+    setOutside(null);
     // back inside the book?
     if (mode === 'train' && book.get(posKey(g.fen()))?.length) setPhase('book');
     startPreAnalysis();
@@ -791,8 +846,19 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
                 {mode === 'train' && toggle(correctAll, setCorrectAll, tr(msg`Correct every move up to move ${LEARN_UNTIL}`))}
                 {mode === 'train' && toggle(showNotes, setShowNotes, tr('Show the line name and explanations'))}
                 {toggle(showEval, setShowEval, tr('Show win-chance bar'))}
+                {mode === 'train' && humanMoves() && toggle(likeReal, setLikeReal, tr('Opponent like real players: now and then a common move your repertoire does not cover'))}
                 {toggle(soundOn, setSoundOn, tr('Sounds'))}
               </div>
+              {mode === 'train' && humanMoves() && (
+                <label>
+                  {tr('Opponents of your level')}
+                  <select value={bandChoice} onChange={(e) => setBandChoice(e.target.value as BandChoice)}>
+                    <option value="auto">{tr('Automatic (from your puzzle rating)')}</option>
+                    <option value="low">{tr('Up to 1600')}</option>
+                    <option value="high">{tr('1600 and up')}</option>
+                  </select>
+                </label>
+              )}
               {mode === 'train' && (
                 <label>
                   {correctAll ? tr(msg`When to stop (from move ${LEARN_UNTIL + 1})`) : tr('When to stop')}
@@ -878,6 +944,9 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
                   <span className="note-label" dir="ltr">{n.label}</span> {n.text}
                 </p>
               ))}
+              {replyShare !== null && phase === 'book' && (
+                <p className="muted reply-share">{tr(msg`This reply is played in ${Math.round(replyShare * 100) + '%'} of games at your level.`)}</p>
+              )}
             </div>
           )}
 
@@ -887,6 +956,18 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
               {status === 'over' && history.length >= 2 && (
                 <div className="buttons">
                   <button className="primary" onClick={reviewGame}>{tr('Review this game ›')}</button>
+                </div>
+              )}
+              {outside && (
+                <div className="buttons">
+                  {branch === 'added' ? (
+                    <p className="branch-added">✓ {tr('Branch added: Learn has it as a ★ line.')}</p>
+                  ) : (
+                    <button onClick={() => void addBranch()} disabled={branch === 'adding'}>
+                      {branch === 'adding' ? tr('Adding…') : tr(msg`Add ${ltr(moveLabel(outside.moves.length - 1, outside.san))} as a branch`)}
+                    </button>
+                  )}
+                  {branch === 'failed' && <p className="muted">{tr('The engine could not answer: try again.')}</p>}
                 </div>
               )}
               {undoable && (

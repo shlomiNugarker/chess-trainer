@@ -211,5 +211,41 @@ with sync_playwright() as p:
             r.check(count() == was + 1, 'the "To review" count follows a mistake saved on another screen', f'{was} -> {count()}')
         except Exception as e:
             r.check(False, 'states', str(e).splitlines()[0][:200]); r.shot(pg2, 'play-states')
+    if not a.only or 'human' in a.only:
+        try:  # the opponent by what players play (fake numbers: after 1.d4 in the London, Nf6 almost always)
+            AFTER_D4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -'
+            numbers = {'low': [['Nf6', 960], ['d5', 20], ['f5', 20]]}
+            ctx2 = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}, service_workers='block')  # the numbers change below: no cached copy
+            ctx2.route('**/human-moves-v1.json', lambda route: route.fulfill(status=200, content_type='application/json', body=json.dumps({AFTER_D4: numbers})))
+            hp = ctx2.new_page(); r.watch(hp, 'human'); hp.goto(a.url); hp.wait_for_selector('.tabs', timeout=60000)
+            hp.click('[data-tab=play]'); time.sleep(1); settings(hp, mode='train', rep='london'); first_turn(hp, 'w')
+            replies = []
+            for _ in range(8):
+                move(hp, 'd2d4')
+                replies.append(hp.evaluate("[...document.querySelectorAll('.trainer .moves button.move')].map(b => b.textContent)[1] ?? ''"))
+                hp.click('.trainer .actions button:has-text("New game")'); first_turn(hp, 'w')
+            r.check(replies.count('Nf6') >= 6, 'human: the opponent picks by what players play (Nf6 at 96%)', ' '.join(replies))
+            move(hp, 'd2d4')
+            share = hp.locator('.trainer .reply-share')
+            r.check(share.count() == 0 or 'of games at your level' in share.inner_text(), 'human: the line card says how often the reply is played', share.inner_text() if share.count() else '(not Nf6 this time)')
+            # "like real players": a common move outside the book (e6 at 90%), with "Add a branch"
+            numbers['low'] = [['e6', 900], ['Nf6', 100]]
+            hp.reload(); hp.wait_for_selector('.tabs'); hp.click('[data-tab=play]'); time.sleep(1)
+            hp.click('.trainer .settings-toggle'); hp.locator('.more-settings summary').click(); time.sleep(0.3)
+            hp.click('.toggle:has-text("Opponent like real players")'); hp.click('.trainer .sheet-done'); time.sleep(0.3)
+            seen = False
+            for _ in range(4):
+                hp.click('.trainer .actions button:has-text("New game")'); first_turn(hp, 'w'); move(hp, 'd2d4')
+                if 'not cover' in (hp.locator('.trainer .card.notice').inner_text() if hp.locator('.trainer .card.notice').count() else ''):
+                    seen = True; break
+            r.check(seen and hp.locator('.trainer .card.notice button:has-text("as a branch")').count() == 1,
+                    'human: like real players: a common move outside the book, with "Add … as a branch"')
+            if seen:
+                hp.click('.trainer .card.notice button:has-text("as a branch")')
+                r.check(wait_until(lambda: 'Branch added' in hp.locator('.trainer .card.notice').inner_text(), 60), 'human: the branch is added (Learn has it as a ★ line)')
+            ctx2.close()
+        except Exception as e:
+            r.check(False, 'human: crashed', str(e).splitlines()[0][:200])
+
     b.close()
 r.done()

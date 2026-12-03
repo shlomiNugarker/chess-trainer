@@ -10,6 +10,7 @@ import { startCloud } from './cloud'
 import { langReady } from './i18n'
 import './install'
 import { migrateMastery } from './legacyMastery'
+import { HUMAN_MOVES_URL } from './humanMoves'
 import { PUZZLES_URL } from './puzzleData'
 import { installErrorHandlers } from './errorLog'
 
@@ -38,7 +39,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     // worker keeps the engine (1.8MB) and the puzzle file (0.7MB), not during the first visit's loading. Not with the
     // browser's "save data": then each is kept when it is first used
     if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const LATER = ['/engine/stockfish-19-lite-single.js', '/engine/stockfish-19-lite-single.wasm', PUZZLES_URL];
+    const LATER = ['/engine/stockfish-19-lite-single.js', '/engine/stockfish-19-lite-single.wasm', PUZZLES_URL, HUMAN_MOVES_URL];
     const keep = () =>
       void navigator.serviceWorker.ready.then((reg) => LATER.forEach((url) => reg.active?.postMessage({ type: 'keep', url })));
     setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(keep, { timeout: 10_000 }) : keep()), 5000);
