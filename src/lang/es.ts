@@ -614,6 +614,7 @@ const es: Record<string, string> = {
   "In this theme: {0} of {1}": "En este tema: {0} de {1}",
   "Practice it": "Practicarlo",
   "Rush over: {0} solved": "Carrera terminada: {0} resueltos",
+  "The rush is over": "La carrera terminó",
   "Rush": "Rápido",
   "Tactics": "Táctica",
   "Theme": "Tema",

@@ -142,8 +142,9 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
 
   // the puzzle on the board until it is finished (solved, shown, or failed: its answer was shown), for a reload
   useEffect(() => {
-    if (puzzle) writeSession('puzzle', status === 'solved' || status === 'shown' || failed ? null : puzzle.id);
-  }, [puzzle, status, failed]);
+    // not a rush's puzzle: a rush is never kept over a reload, and its puzzle does not belong to the mode it comes back in
+    if (puzzle) writeSession('puzzle', rush || status === 'solved' || status === 'shown' || failed ? null : puzzle.id);
+  }, [puzzle, status, failed, rush]);
 
   const rate = (p: Puzzle, score: number) => {
     if (rush) return; // a rush changes no rating
@@ -490,10 +491,12 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           <div className="panel-info">
           {/* a wrong try shows in the status line too: on a phone the card with the details is not shown (it would sit
               under the tab bar), the status line under the board always is */}
-          <div className={missedNow ? 'status status-paused' : done || status === 'solving' ? 'status status-user' : 'status status-opponent'}>
+          <div className={rush?.over ? 'status status-opponent' : missedNow ? 'status status-paused' : done || status === 'solving' ? 'status status-user' : 'status status-opponent'}>
             <span className="status-dot" aria-hidden />
             <span className="status-text">
-              {status === 'solved'
+              {rush?.over
+                ? tr('The rush is over')
+                : status === 'solved'
                 ? failed
                   ? tr('Solved — with help')
                   : usedHint
@@ -515,7 +518,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
             </span>
             {rush ? (
               <span className="pill rush-clock" aria-live="off">
-                ⚡ {rush.over ? '0:00' : clock} · {'✕'.repeat(rush.strikes)}{'○'.repeat(RUSH_STRIKES - rush.strikes)} · {rush.score}
+                ⚡ {rush.over ? '' : `${clock} · `}{'✕'.repeat(rush.strikes)}{'○'.repeat(RUSH_STRIKES - rush.strikes)} · {rush.score}
               </span>
             ) : (
               <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
