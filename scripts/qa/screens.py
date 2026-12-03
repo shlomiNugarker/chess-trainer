@@ -149,6 +149,14 @@ def solving(s):
     return 'Find the best move' in s or 'Find mate in' in s
 
 
+def puzzle_mode(pg, m):
+    """A mode of the puzzles: a chip ("For my level", "From my openings"), or "Mates": the theme picker's "Any mate"."""
+    if m == 'Mates':
+        pg.click('.puzzle-header .chips button:has-text("Theme")'); pg.click('.theme-sheet .sheet-row:has-text("Any mate")')
+    else:
+        pg.click(f'.puzzle-header .chips button:has-text("{m}")')
+
+
 @section('puzzles')
 def puzzles(pg):
     pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")')
@@ -163,7 +171,7 @@ def puzzles(pg):
     r.check(wait_until(lambda: pg.locator('button:visible:has-text("Next puzzle")').count() > 0, 15), 'show solution, then "Next puzzle"', status(pg))
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
     for m in ['From my openings', 'Mates', 'For my level']:
-        pg.click(f'.puzzle-header .chips button:has-text("{m}")'); time.sleep(1.5)
+        puzzle_mode(pg, m); time.sleep(1.5)
         r.check(solving(status(pg)) and not pg.locator('.drill-empty').count(), f'puzzle mode "{m}" loads', status(pg))
         r.check(('Find mate in' in status(pg)) == (m == 'Mates'), f'"{m}" says how many moves the mate takes only there', status(pg))
         meta = text(pg, '.drill-meta:visible') if pg.locator('.drill-meta:visible').count() else ''
@@ -177,7 +185,7 @@ def puzzles(pg):
     for mode, how, want in [('For my level', 'clean', 'Solved ✓'), ('For my level', 'hint', 'half credit'),
                             ('For my level', 'wrong', 'with help'), ('From my openings', 'clean', 'Solved ✓'),
                             ('Mates', 'clean', 'Solved ✓')]:
-        pg.click(f'.puzzle-header .chips button:has-text("{mode}")'); time.sleep(1.5)
+        puzzle_mode(pg, mode); time.sleep(1.5)
         before = rating()
         res = solve_puzzle(pg, how)
         after = rating()
@@ -200,6 +208,38 @@ def puzzles(pg):
         pg.click('button:visible:has-text("Skip")'); time.sleep(0.8)
     r.check(len(got) == 4 and all(o and 'pirc' in o for o in got), '"From my openings" gives puzzles from the shown openings only', got)
     pg.evaluate("localStorage.setItem('chess-trainer:hidden-repertoires', '[]')"); pg.reload(); pg.wait_for_selector('.tabs')
+    # a theme from the picker: every puzzle has it, the task names it, a solve counts in it
+    pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")'); pg.wait_for_selector('.puzzle-rating', timeout=20000)
+    pg.click('.puzzle-header .chips button:has-text("Theme")')
+    r.check(pg.locator('.theme-sheet .sheet-row').count() >= 12, 'theme picker: the themes in groups', str(pg.locator('.theme-sheet .sheet-row').count()))
+    pg.click('.theme-sheet .sheet-row:has-text("Fork")'); time.sleep(1.2)
+    forks = []
+    for _ in range(3):
+        wait_until(lambda: solving(status(pg)), 15)
+        pid = pg.evaluate("document.querySelector('aside[data-puzzle-id]').dataset.puzzleId")  # not the board: it may not show the first move yet
+        forks.append('fork' in next((v['themes'] for v in PUZZLES.values() if v['id'] == pid), []))
+        pg.click('button:visible:has-text("Skip")'); time.sleep(0.8)
+    r.check(all(forks) and 'Fork' in status(pg) and 'Theme: Fork' in text(pg, '.puzzle-header'), 'theme: every puzzle has it, the task and the chip name it', f'{forks} {status(pg)}')
+    time.sleep(1.2)  # the board finishes its animation before it is read
+    res = solve_puzzle(pg, 'clean')
+    rec = re.search(r'In this theme: (\d+) of (\d+)', text(pg, '.card.notice'))
+    r.check('Solved' in res and rec is not None and rec.group(1) == rec.group(2), 'theme: a solve counts in the theme', f"{res} / {text(pg, '.card.notice')[:120]}")
+    pg.click('button:visible:has-text("Next puzzle")'); time.sleep(0.8)
+    # the rush: one solved, three skips end it; the score, the best, the missed ones to My mistakes; no rating change
+    before = rating()
+    pg.click('.puzzle-header .chips button:has-text("Rush")'); time.sleep(2)
+    r.check('⚡' in text(pg, '.rush-clock') and ':' in text(pg, '.rush-clock'), 'rush: the clock and the strikes in the status line', text(pg, '.rush-clock'))
+    res = solve_puzzle(pg, 'clean'); time.sleep(0.8)
+    for _ in range(3):
+        wait_until(lambda: solving(status(pg)), 10); pg.click('button:visible:has-text("Skip")'); time.sleep(0.6)
+    over = text(pg, '.rush-over')
+    r.check('Rush over: 1 solved' in over and 'Your best: 1' in over, 'rush: three skips end it, with the score and the best', over[:120])
+    n0 = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').length")
+    pg.click('.rush-over button:has-text("missed to My mistakes")'); time.sleep(0.3)
+    n1 = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').length")
+    r.check(n1 == n0 + 3 and rating() == before, 'rush: the missed ones go to My mistakes, the rating does not change', f'{n0} -> {n1}, rating {before} -> {rating()}')
+    pg.click('button:visible:has-text("Back to puzzles")'); time.sleep(1)
+    r.check(solving(status(pg)) and not pg.locator('.rush-clock').count(), 'rush: back to the puzzles')
 
 
 PUZZLE_BOARD_JS = """() => {
@@ -1370,6 +1410,8 @@ def layout(b):
         pg.click('[data-tab=drill]'); time.sleep(0.5)
         pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2")'); time.sleep(1.5); at('Puzzles, the next one')
+        pg.click('.puzzle-header .rush-chip'); time.sleep(2); at('Puzzles, a rush')
+        pg.locator('.puzzle-header .chips button').nth(0).click(); time.sleep(1.5)
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']

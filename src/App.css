@@ -1500,6 +1500,9 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
 .puzzle-header .puzzle-rating b { color: var(--text); font-variant-numeric: tabular-nums; }
 .puzzle-stats { font-size: 13px; }
+/* the rush: its clock, strikes and score are what the user watches */
+.rush-clock { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.rush-chip.active { color: var(--warn); }
 
 
 /* daily goal */

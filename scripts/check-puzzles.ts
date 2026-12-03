@@ -1,10 +1,10 @@
-// Checks public/puzzles-v4.json: every puzzle's moves are legal from its FEN, plus a few counts.
+// Checks public/puzzles-v5.json: every puzzle's moves are legal from its FEN, plus a few counts.
 // node --experimental-strip-types scripts/check-puzzles.ts
 import { readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { REPERTOIRES } from '../src/repertoire.ts';
 
-const rows: [string, string, string, number, string, string][] = JSON.parse(readFileSync('public/puzzles-v4.json', 'utf8'));
+const rows: [string, string, string, number, string, string][] = JSON.parse(readFileSync('public/puzzles-v5.json', 'utf8'));
 let ok = true;
 const themes = new Map<string, number>();
 const openings = new Map<string, number>();
@@ -38,4 +38,12 @@ console.log("as the repertoire's side:", Object.fromEntries(sameSide));
 for (const r of REPERTOIRES) if ((sameSide.get(r.id) ?? 0) < 20) { console.error(`FEW PUZZLES on ${r.id}'s side: ${sameSide.get(r.id) ?? 0}`); ok = false; }
 for (const o of openings.keys()) if (!REPERTOIRES.some((r) => r.id === o)) { console.error(`NO SUCH REPERTOIRE: ${o}`); ok = false; }
 console.log('themes:', Object.fromEntries([...themes].sort((a, b) => b[1] - a[1])));
+// the theme picker (src/puzzleData.ts THEME_GROUPS): enough puzzles of each theme at every level a user is likely at
+const PICKER = ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'deflection', 'sacrifice', 'mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'endgame', 'defensiveMove'];
+const band = (rating: number) => 500 + Math.floor((rating - 500) / 200) * 200;
+const perBand = new Map<string, number>();
+for (const [, , , rating, t] of rows) for (const x of t.split(' ')) if (PICKER.includes(x)) perBand.set(`${x} ${band(rating)}`, (perBand.get(`${x} ${band(rating)}`) ?? 0) + 1);
+for (const t of PICKER)
+  for (let b = 700; b <= 2100; b += 200)
+    if ((perBand.get(`${t} ${b}`) ?? 0) < 40) { console.error(`FEW PUZZLES for the theme ${t} at ${b}: ${perBand.get(`${t} ${b}`) ?? 0}`); ok = false; }
 process.exit(ok ? 0 : 1);

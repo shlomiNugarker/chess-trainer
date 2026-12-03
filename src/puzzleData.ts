@@ -1,4 +1,4 @@
-// Puzzles from the Lichess puzzle database (CC0), bundled as public/puzzles-v4.json by scripts/build-puzzles.py.
+// Puzzles from the Lichess puzzle database (CC0), bundled as public/puzzles-v5.json by scripts/build-puzzles.py.
 // Lichess format: `fen` is the position BEFORE the opponent's move; moves[0] is that move, then the solver and
 // the opponent alternate. The solver plays the side to move after moves[0].
 
@@ -15,9 +15,10 @@ export type Puzzle = {
   openings: string[]; // the repertoires whose games reach it ('london', 'caro', ...); may be empty
 };
 
-export type PuzzleMode = 'level' | 'openings' | 'mates';
+/** 'theme': a theme chosen in the picker (THEME_GROUPS); 'rush': three minutes, three mistakes (rushStart, rushNext). */
+export type PuzzleMode = 'level' | 'openings' | 'mates' | 'theme' | 'rush';
 
-export const PUZZLES_URL = `${import.meta.env.BASE_URL}puzzles-v4.json`;
+export const PUZZLES_URL = `${import.meta.env.BASE_URL}puzzles-v5.json`;
 
 let cache: Promise<Puzzle[]> | null = null;
 
@@ -38,7 +39,17 @@ export function loadPuzzles(): Promise<Puzzle[]> {
 
 // ---- the solver's progress (localStorage) ----
 
-export type PuzzleStats = { rating: number; played: number; solved: number; streak: number; best: number; seen: string[] };
+/** themes: per theme of the picker, [tried, solved] (the weakest one is offered); rush: the best score, and today's. */
+export type PuzzleStats = {
+  rating: number;
+  played: number;
+  solved: number;
+  streak: number;
+  best: number;
+  seen: string[];
+  themes?: Record<string, [number, number]>;
+  rush?: { best: number; day: string; today: number };
+};
 
 const KEY = 'chess-trainer:puzzles';
 export const START_RATING = 1200;
@@ -72,6 +83,8 @@ export function recordResult(p: Puzzle, score: number): { stats: PuzzleStats; de
     streak,
     best: Math.max(s.best, streak),
     seen: [...s.seen.filter((id) => id !== p.id), p.id].slice(-MAX_SEEN),
+    themes: countThemes(s.themes, p, score > 0),
+    ...(s.rush && { rush: s.rush }),
   };
   saveStats(stats);
   return { stats, delta };
@@ -85,6 +98,67 @@ export function markSeen(id: string) {
 
 const isMate = (p: Puzzle) => p.themes.some((t) => t.startsWith('mate') || t.endsWith('Mate'));
 
+// ---- themes ----
+
+/** The theme picker: groups of themes, each with enough puzzles at every level (scripts/build-puzzles.py THEME_PICKER). */
+export const THEME_GROUPS: { id: string; label: string; themes: string[] }[] = [
+  { id: 'tactics', label: trKey('Tactics'), themes: ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'deflection', 'sacrifice'] },
+  { id: 'mates', label: trKey('Mates'), themes: ['mate', 'mateIn1', 'mateIn2', 'mateIn3', 'backRankMate'] },
+  { id: 'endgames', label: trKey('Endgames'), themes: ['endgame'] },
+  { id: 'defense', label: trKey('Defense'), themes: ['defensiveMove'] },
+];
+const PICKER = THEME_GROUPS.flatMap((g) => g.themes);
+
+/** A puzzle has the theme ("mate": any mate). */
+export const hasTheme = (p: Puzzle, theme: string) => (theme === 'mate' ? isMate(p) : p.themes.includes(theme));
+
+/** The tries and solves of the picker's themes, with one more puzzle counted. */
+function countThemes(was: PuzzleStats['themes'], p: Puzzle, solved: boolean): PuzzleStats['themes'] {
+  const out = { ...(was ?? {}) };
+  for (const t of PICKER)
+    if (hasTheme(p, t)) {
+      const [tried, ok] = out[t] ?? [0, 0];
+      out[t] = [tried + 1, ok + (solved ? 1 : 0)];
+    }
+  return out;
+}
+
+/** The theme the user solves least often, among those tried at least `min` times (the broad "any mate" aside). */
+export function weakestTheme(s: PuzzleStats, min = 5): { theme: string; tried: number; solved: number } | null {
+  const tried = Object.entries(s.themes ?? {}).filter(([t, [n]]) => t !== 'mate' && n >= min);
+  if (!tried.length) return null;
+  const [theme, [n, ok]] = tried.sort(([, [a, x]], [, [b, y]]) => x / a - y / b)[0];
+  return { theme, tried: n, solved: ok };
+}
+
+// ---- the rush: three minutes, three mistakes, each solve a little harder ----
+
+export const RUSH_SECONDS = 180;
+export const RUSH_STRIKES = 3;
+/** The first puzzle of a rush: easy for the user. */
+export const rushStart = (rating: number) => Math.max(400, rating - 600);
+/** After each one solved: a little harder. */
+export const rushNext = (target: number) => target + 60;
+
+/** The rush's next puzzle: not used in this rush, as near the target as there is. */
+export function pickRush(all: Puzzle[], target: number, used: Set<string>): Puzzle | undefined {
+  const pool = all.filter((p) => !used.has(p.id));
+  for (const width of [50, 100, 200]) {
+    const near = pool.filter((p) => Math.abs(p.rating - target) <= width);
+    if (near.length) return near[Math.floor(Math.random() * near.length)];
+  }
+  return [...pool].sort((a, b) => Math.abs(a.rating - target) - Math.abs(b.rating - target))[0];
+}
+
+/** A rush ended: the best score and today's. */
+export function recordRush(score: number, day: string): PuzzleStats {
+  const s = loadStats();
+  const today = s.rush?.day === day ? Math.max(s.rush.today, score) : score;
+  const stats = { ...s, rush: { best: Math.max(s.rush?.best ?? 0, score), day, today } };
+  saveStats(stats);
+  return stats;
+}
+
 /**
  * The next puzzle for this mode: unseen, as close to the solver's rating as possible, with some variety.
  * `mine` — the repertoires the user plays (not hidden): "from my openings" takes puzzles from those only, where the
@@ -97,11 +171,13 @@ export function pickNext(
   seen: string[],
   mine: { id: string; userColor: 'w' | 'b' }[],
   exclude?: string,
+  theme?: string,
 ): Puzzle | undefined {
   const done = new Set(seen);
   if (exclude) done.add(exclude);
   const fromMine = (p: Puzzle) => mine.some((r) => p.openings.includes(r.id) && r.userColor === solverColor(p));
-  const fits = (p: Puzzle) => mode === 'level' || (mode === 'openings' ? fromMine(p) : isMate(p));
+  const fits = (p: Puzzle) =>
+    mode === 'level' || mode === 'rush' || (mode === 'openings' ? fromMine(p) : mode === 'theme' && theme ? hasTheme(p, theme) : isMate(p));
   let pool = all.filter((p) => !done.has(p.id) && fits(p));
   // everything here was seen: start the round again (but not the same puzzle twice in a row)
   if (!pool.length) pool = all.filter((p) => p.id !== exclude && fits(p));
@@ -175,6 +251,9 @@ const THEME_NAMES: Record<string, string> = {
   zugzwang: trKey('Zugzwang'),
   endgame: trKey('Endgame'),
 };
+
+/** A theme's name ("mate": any mate). */
+export const themeLabel = (t: string) => (t === 'mate' ? tr('Any mate') : tr(THEME_NAMES[t] ?? t));
 
 /** Named themes of a puzzle, most specific first ("Mate in 2" rather than "Mate"). */
 export function themeNames(p: Puzzle): string[] {

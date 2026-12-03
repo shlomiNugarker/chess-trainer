@@ -1,7 +1,11 @@
-"""Builds public/puzzles-v3.json from the Lichess puzzle database (CC0, https://database.lichess.org/#puzzles).
+"""Builds the puzzle file from the Lichess puzzle database (CC0, https://database.lichess.org/#puzzles).
 
-usage: python scripts/build-puzzles.py path/to/lichess_db_puzzle.csv.zst public/puzzles-v3.json
+usage: python scripts/build-puzzles.py path/to/lichess_db_puzzle.csv.zst public/puzzles-vN.json [--keep public/puzzles-vM.json]
 needs: pip install zstandard
+
+--keep: every puzzle of an earlier file stays as it was (the ones a user has seen and rated keep their ids), and only
+puzzles for the themes of the picker are added (THEME_PICKER), up to PER_THEME_BAND in every band of 200 — so a theme
+chosen in Practice has enough near the user's rating. Without it, a new file from scratch (the earlier rules below).
 
 Keeps well-tested, popular puzzles spread evenly over the rating range, plus extra puzzles from games
 in the app's repertoire openings. Output rows: [id, fen, "uci uci ...", rating, "theme theme", "openingId openingId"].
@@ -10,6 +14,11 @@ import csv, io, json, sys
 import zstandard
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+KEEP = sys.argv[sys.argv.index('--keep') + 1] if '--keep' in sys.argv else None
+# the themes of the picker (src/puzzleData.ts THEME_GROUPS) and how many of each in every band of 200 rating points
+THEME_PICKER = ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'deflection', 'sacrifice',
+                'mateIn1', 'mateIn2', 'mateIn3', 'backRankMate', 'endgame', 'defensiveMove']
+PER_THEME_BAND, BAND = 80, 200
 
 LOW, HIGH, STEP = 500, 2500, 100
 PER_BUCKET = 150
@@ -75,6 +84,37 @@ def row(r):
     opening = ' '.join(reps_of(r['OpeningTags'].split()))
     return [r['PuzzleId'], r['FEN'], r['Moves'], int(r['Rating']), ' '.join(t for t in themes if t in THEMES), opening]
 
+
+if KEEP:
+    with open(KEEP, encoding='utf-8') as f:
+        rows = json.load(f)
+    have = {p[0] for p in rows}
+    count = {(t, b): 0 for t in THEME_PICKER for b in range(LOW, HIGH, BAND)}
+    band = lambda rating: LOW + (rating - LOW) // BAND * BAND
+    for p in rows:
+        for t in p[4].split():
+            if (t, band(p[3])) in count: count[(t, band(p[3]))] += 1
+    added = seen = 0
+    with open(SRC, 'rb') as f:
+        reader = csv.DictReader(io.TextIOWrapper(zstandard.ZstdDecompressor().stream_reader(f), encoding='utf-8'))
+        for r in reader:
+            seen += 1
+            if r['PuzzleId'] in have or not good(r):
+                continue
+            out = row(r)
+            wants = [t for t in out[4].split() if count.get((t, band(out[3])), PER_THEME_BAND) < PER_THEME_BAND]
+            if not wants:
+                continue
+            rows.append(out); have.add(out[0]); added += 1
+            for t in out[4].split():
+                if (t, band(out[3])) in count: count[(t, band(out[3]))] += 1
+    rows.sort(key=lambda p: p[3])
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(rows, f, separators=(',', ':'))
+    print(f'read {seen} puzzles, kept {len(rows)} ({added} added for the themes)')
+    short = {k: v for k, v in count.items() if v < PER_THEME_BAND}
+    print('themes still short of', PER_THEME_BAND, 'in a band:', short or 'none')
+    sys.exit(0)
 
 buckets = {b: [] for b in range(LOW, HIGH, STEP)}
 mates = {b: 0 for b in buckets}
