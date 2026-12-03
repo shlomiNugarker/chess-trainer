@@ -10,7 +10,7 @@
 import { firebaseConfig } from './cloudConfig';
 import { getLang } from './i18n';
 import { readStored, writeStored } from './storage';
-import { DAY_COUNTERS, commitBody, record, type Counter, type Device, type Event, type Queue } from './statsCore';
+import { DAY_COUNTERS, MAX_STEP, commitBody, record, type Counter, type Device, type Event, type Queue } from './statsCore';
 
 /** Where the counts may go: the app as served by Vercel, with Firebase configured (QA sets a stand-in project). */
 function project(): string | null {
@@ -67,6 +67,9 @@ export async function flush() {
   const q = readStored<Queue>('stats-queue', emptyQueue());
   if (!size(q)) return;
   sending = true;
+  // taken out of the queue before it is sent: a page closed while the request is out (keepalive still delivers it)
+  // never runs the code after it, and the same counts would go again on the next visit. A failure puts them back.
+  writeStored('stats-queue', emptyQueue());
   try {
     const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
@@ -76,28 +79,36 @@ export async function flush() {
       keepalive: true, // also when the page is being hidden or closed
       credentials: 'omit',
     });
-    // sent (or refused for good: rules not published, an old counter): either way it is not sent again
-    if (res.ok || res.status === 400 || res.status === 403) {
-      const now = readStored<Queue>('stats-queue', emptyQueue());
-      if (JSON.stringify(now) === JSON.stringify(q)) writeStored('stats-queue', emptyQueue());
-      else writeStored('stats-queue', subtract(now, q)); // counted meanwhile: keep only what was added since
-    }
+    // sent (or refused for good: rules not published, an old counter): only what is above one request's step waits
+    if (res.ok || res.status === 400 || res.status === 403) putBack(beyondStep(q));
+    else putBack(q); // the server is busy or failing: next time
   } catch {
-    /* offline: next time */
+    putBack(q); // offline: next time
   } finally {
     sending = false;
   }
 }
 
-function subtract(now: Queue, sent: Queue): Queue {
+/** What one request could not add (a counter above MAX_STEP): the rest goes in the next one. */
+function beyondStep(q: Queue): Queue {
   const out = emptyQueue();
   for (const where of ['day', 'cohort'] as const)
-    for (const [k, counts] of Object.entries(now[where]))
-      for (const [c, n] of Object.entries(counts)) {
-        const left = n - (sent[where][k]?.[c] ?? 0);
-        if (left > 0) (out[where][k] ??= {})[c] = left;
-      }
+    for (const [k, counts] of Object.entries(q[where]))
+      for (const [c, n] of Object.entries(counts)) if (n > MAX_STEP) (out[where][k] ??= {})[c] = n - MAX_STEP;
   return out;
+}
+
+/** Back into the queue, beside what was counted meanwhile (unless the counting was turned off meanwhile). */
+function putBack(q: Queue) {
+  if (!size(q) || statsOff()) return;
+  const now = readStored<Queue>('stats-queue', emptyQueue());
+  for (const where of ['day', 'cohort'] as const)
+    for (const [k, counts] of Object.entries(q[where]))
+      for (const [c, n] of Object.entries(counts)) {
+        const at = (now[where][k] ??= {}) as Record<string, number>;
+        at[c] = (at[c] ?? 0) + n;
+      }
+  writeStored('stats-queue', now);
 }
 
 /** Turning the counting off also forgets what was waiting, and what the device remembered for it. */

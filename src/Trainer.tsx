@@ -123,6 +123,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   /** The opponent left the repertoire with a common move: what to add as a branch, and how common it is. */
   const [outside, setOutside] = useState<{ moves: string[]; san: string; share: number } | null>(null);
   const [branch, setBranch] = useState<'adding' | 'added' | 'failed' | null>(null);
+  const leftBook = useRef(false); // the opponent already left the book once in this game ("like real players")
   useEffect(() => void loadHumanMoves(), []);
   const lang = useLang(); // notes and line names follow the language
   const [correctAll, setCorrectAll] = useStored('correct-all', true); // learning zone: correct every worse move
@@ -170,6 +171,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   const moveOn = () => {
     gameId.current++;
     preAnalysis.current = null;
+    setBranch((b) => (b === 'adding' ? null : b)); // its search is dropped with the coach's: the button comes back
     coach.current?.cancel();
     opponent.current?.cancel();
   };
@@ -241,12 +243,19 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       if (currentPhase === 'book') {
         const replies = book.get(posKey(g.fen()));
         const wanted = focus.current?.[Math.floor(g.history().length / 2)]; // the opening "Train" was asked for
-        if (wanted && replies?.includes(wanted)) san = wanted;
-        else if (replies?.length) {
-          const pick = pickReply(humanMoves()?.[posKey(g.fen())]?.[userBand()], replies, likeRealRef.current, Math.random());
+        if (wanted && replies?.includes(wanted)) {
+          san = wanted;
+          setReplyShare(null);
+        } else if (replies?.length) {
+          // "like real players": the book is left once a game at most
+          const pick = pickReply(humanMoves()?.[posKey(g.fen())]?.[userBand()], replies, likeRealRef.current && !leftBook.current, Math.random());
           san = pick.san;
           setReplyShare(pick.share);
-          if (pick.outside) {
+          // a move outside the book that reaches a position of the book by another order: still the book
+          const after = new Chess(g.fen());
+          after.move(pick.san);
+          if (pick.outside && !book.get(posKey(after.fen()))?.length) {
+            leftBook.current = true;
             // a common move the repertoire does not cover: from here the coach checks the user, as after the book
             nextPhase = 'free';
             count('book_left_by_opponent');
@@ -257,6 +266,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
           }
         } else {
           nextPhase = 'free';
+          setReplyShare(null);
           setNotice(bookEndNotice());
         }
       }
@@ -319,6 +329,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       setUndoable(null);
       setReplyShare(null);
       setOutside(null);
+      leftBook.current = false;
       learnedThisGame.current = new Set();
       sync();
       opponent.current?.newGame();
@@ -699,6 +710,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
     setUndoable(null);
     setHint(null);
     setOutside(null);
+    setReplyShare(null);
     // back inside the book?
     if (mode === 'train' && book.get(posKey(g.fen()))?.length) setPhase('book');
     startPreAnalysis();

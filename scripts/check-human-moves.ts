@@ -3,7 +3,7 @@
 // With the data file there (public/human-moves-v1.json), every opponent position of the book has its numbers.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { FLOOR, HUMAN_MOVES_FILE, WIDE_MIN, bandOf, pickReply, type HumanMoves } from '../src/humanMovesCore.ts';
+import { FLOOR, HUMAN_MOVES_FILE, OUTSIDE_WEIGHT, WIDE_MIN, bandOf, pickReply, type HumanMoves } from '../src/humanMovesCore.ts';
 import { REPERTOIRES, buildBook } from '../src/repertoire.ts';
 
 /** How often each move comes in n picks (a fixed sequence of numbers in [0, 1), so the check never flakes). */
@@ -26,11 +26,11 @@ s = shares([['e5', 990], ['c5', 1]], ['e5', 'c5', 'c6'], false);
 const floor = (FLOOR * 991) / 3;
 assert.ok(s.c5 > 0.02 && s.c6 > 0.02 && near(s.c6, floor / (990 + 2 * floor), 0.005), JSON.stringify(s));
 
-// a common move outside the book: never without "like real players"; with it, by its share
+// a common move outside the book: never without "like real players"; with it, by a part of its share
 s = shares([['e5', 500], ['d5', 300], ['c5', 200]], ['e5', 'c5'], false);
 assert.equal(s.d5, undefined);
 s = shares([['e5', 500], ['d5', 300], ['c5', 200]], ['e5', 'c5'], true);
-assert.ok(near(s.d5, 0.3), JSON.stringify(s));
+assert.ok(near(s.d5, (300 * OUTSIDE_WEIGHT) / (700 + 300 * OUTSIDE_WEIGHT)), JSON.stringify(s)); // a part of its share: now and then
 // … only from WIDE_MIN
 s = shares([['e5', 800], ['h6', WIDE_MIN - 1], ['c5', 51]], ['e5', 'c5'], true);
 assert.equal(s.h6, undefined);

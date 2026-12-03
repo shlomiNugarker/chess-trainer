@@ -17,7 +17,7 @@ export const RESET_MARK = '@reset';
 
 type Mistake = { fen: string; repertoire: string; at: number; due: number; reviewed?: number };
 type LineRecord = { at: number };
-type Stats = { played: number; seen: string[] };
+type Stats = { played: number; seen: string[]; rush?: { best: number; day: string; today: number } };
 
 const parse = <T>(s: string | undefined, fallback: T): T => {
   try {
@@ -63,7 +63,11 @@ const MERGERS: Record<string, (a: string, b: string) => string> = {
     const y = parse<Stats>(b, { played: 0, seen: [] });
     const [base, other] = (y.played ?? 0) > (x.played ?? 0) ? [y, x] : [x, y];
     const seen = [...(other.seen ?? []).filter((id) => !(base.seen ?? []).includes(id)), ...(base.seen ?? [])].slice(-2000);
-    return JSON.stringify({ ...base, seen });
+    // the rush changes no rating and plays no rated puzzle: its best is kept from both, today's from the later day
+    const ra = base.rush, rb = other.rush;
+    const later = !ra ? rb : !rb ? ra : ra.day === rb.day ? { ...ra, today: Math.max(ra.today, rb.today) } : ra.day > rb.day ? ra : rb;
+    const rush = later && { ...later, best: Math.max(ra?.best ?? 0, rb?.best ?? 0) };
+    return JSON.stringify({ ...base, seen, ...(rush && { rush }) });
   },
   // repertoire -> position -> move: every lesson from both devices (the first lesson stays); a repertoire that was
   // reset on one device drops the lessons of the other, which are from before (RESET_MARK: when)

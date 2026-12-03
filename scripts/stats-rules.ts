@@ -8,6 +8,8 @@ const block = (collection: string, id: string, pattern: string, fields: readonly
   `    match /${collection}/{${id}} {\n` +
   `      allow create, update: if ${id}.matches('${pattern}')\n` +
   `        && request.resource.data.keys().hasOnly([${fields.map((f) => `'${f}'`).join(', ')}])\n` +
+  // an update keeps every counter already there: a write may not remove one (grew() alone lets a missing field pass)
+  `        && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()))\n` +
   `        && ${fields.map((f) => `grew('${f}')`).join('\n        && ')};\n` +
   `      allow read, delete: if false;\n` +
   `    }\n`;

@@ -15,13 +15,15 @@ export type HumanMoves = Record<string, Partial<Record<Band, [string, number][]>
 export const FLOOR = 0.1;
 /** A common move outside the book (in thousandths): with "like real players", it may be played from this often. */
 export const WIDE_MIN = 150;
+/** A move outside the book weighs this part of its share: "now and then", so most games still go down a line. */
+export const OUTSIDE_WEIGHT = 0.25;
 
 /** The band of a rating (an online rating, any site: the bands are wide). */
 export const bandOf = (rating: number | null | undefined): Band => (rating && rating >= 1600 ? 'high' : 'low');
 
 /**
  * The opponent's move: among the book's replies by how often players at that level play them (none under FLOOR of
- * the even share), and with `wide`, also a common move outside the book, by its own share. No data: an even pick
+ * the even share), and with `wide`, also a common move outside the book, by a part of its share (OUTSIDE_WEIGHT). No data: an even pick
  * among the book's replies, as before. `rand` is in [0, 1).
  */
 export function pickReply(stats: [string, number][] | undefined, book: string[], wide: boolean, rand: number): { san: string; share: number | null; outside: boolean } {
@@ -41,7 +43,7 @@ export function pickReply(stats: [string, number][] | undefined, book: string[],
   // the book's replies keep at least FLOOR of an even share of what the book's moves are played in
   const floor = (FLOOR * total) / options.length;
   for (const o of options) o.w = Math.max(o.w, floor);
-  if (wide) for (const [san, n] of stats ?? []) if (!book.includes(san) && n >= WIDE_MIN) options.push({ san, w: n, share: n / 1000, outside: true });
+  if (wide) for (const [san, n] of stats ?? []) if (!book.includes(san) && n >= WIDE_MIN) options.push({ san, w: n * OUTSIDE_WEIGHT, share: n / 1000, outside: true });
   const sum = options.reduce((n, o) => n + o.w, 0);
   let x = rand * sum;
   for (const o of options) {

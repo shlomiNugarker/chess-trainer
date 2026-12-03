@@ -59,6 +59,17 @@ m = mergeSides(
 const pz = JSON.parse(m.data[P + 'puzzles']);
 assert.equal(pz.rating, 1300);
 assert.deepEqual([...pz.seen].sort(), ['a', 'b', 'c']);
+// the rush plays no rated puzzle: its best is kept from the device that played fewer, today's from the later day
+m = mergeSides(
+  { data: { [P + 'puzzles']: j({ played: 300, seen: [], rush: { best: 12, day: '2026-12-02', today: 12 } }) }, stamps: {} },
+  { data: { [P + 'puzzles']: j({ played: 0, seen: [], rush: { best: 25, day: '2026-12-03', today: 9 } }) }, stamps: {} },
+);
+assert.deepEqual(JSON.parse(m.data[P + 'puzzles']).rush, { best: 25, day: '2026-12-03', today: 9 });
+m = mergeSides(
+  { data: { [P + 'puzzles']: j({ played: 300, seen: [], rush: { best: 12, day: '2026-12-03', today: 4 } }) }, stamps: {} },
+  { data: { [P + 'puzzles']: j({ played: 0, seen: [] }) }, stamps: {} },
+);
+assert.deepEqual(JSON.parse(m.data[P + 'puzzles']).rush, { best: 12, day: '2026-12-03', today: 4 });
 
 // learned: union, an existing lesson is never replaced
 m = mergeSides(

@@ -60,6 +60,13 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   // "Mates" was a mode of its own: now a theme of the picker (any mate)
   const mode: PuzzleMode = storedMode === 'mates' ? 'theme' : storedMode === 'rush' ? 'level' : storedMode;
   const theme = storedMode === 'mates' ? 'mate' : storedTheme;
+  // stored once as the theme, so "Back to puzzles" and every next puzzle stay on mates
+  useEffect(() => {
+    if (storedMode !== 'mates') return;
+    setTheme('mate');
+    setMode('theme');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [picker, setPicker] = useState(false);
   /** A rush under way (three minutes, three mistakes) or just over; never kept over a reload. */
   type Rush = { startAt: number; strikes: number; score: number; target: number; used: string[]; missed: { fen: string; played: string; correct: string; id: string }[]; over: boolean };
@@ -173,7 +180,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   };
 
   const onMove = (from: string, to: string) => {
-    if (!puzzle || status !== 'solving') return false;
+    if (!puzzle || status !== 'solving' || rush?.over) return false; // a rush that ended leaves its last puzzle as it was
     const uci = from + to;
     let san: string;
     try {
@@ -229,7 +236,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     if (!all) return;
     const p = pickRush(all, r.target, new Set(r.used));
     if (!p) return endRush(r);
-    setRush({ ...r, used: [...r.used, p.id] });
+    // the clock's start as it is now: a pause while hidden may have moved it since `r` was made
+    setRush((cur) => ({ ...r, startAt: cur && !cur.over ? cur.startAt : r.startAt, used: [...r.used, p.id] }));
     start(p);
   };
   const startRush = () => {
@@ -256,7 +264,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const leftMs = rush ? Math.max(0, rush.startAt + RUSH_SECONDS * 1000 - now) : 0;
   // the clock: by the time itself (not by counting ticks), paused while the page is hidden
   useEffect(() => {
-    if (!rush || rush.over) return;
+    if (!rush || rush.over || document.hidden) return; // hidden: no tick and no time-out (the pause moves startAt back)
     if (leftMs <= 0) return endRush(rush);
     const t = window.setTimeout(() => setNow(Date.now()), 250);
     return () => clearTimeout(t);
@@ -279,7 +287,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
 
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
-    (color) => status === 'solving' && !!puzzle && color === solverColor(puzzle),
+    (color) => status === 'solving' && !rush?.over && !!puzzle && color === solverColor(puzzle),
     onMove,
   );
   const boardRef = useFitBoard<HTMLDivElement>();
