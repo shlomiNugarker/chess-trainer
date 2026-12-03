@@ -549,12 +549,12 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
             <div className="card notice tone-ok rush-over">
               <strong>{tr(msg`Rush over: ${rush.score} solved`)}</strong>
               <p>{tr(msg`Your best: ${stats.rush?.best ?? rush.score} · today: ${stats.rush?.today ?? rush.score}`)}</p>
-              <div className="buttons">
-                <button className="primary" onClick={startRush}>⚡ {tr('Again')}</button>
-                {rush.missed.length > 0 && (
+              {/* "Again" is in the button row below the box, beside "Back to puzzles": the card stays short on a phone */}
+              {rush.missed.length > 0 && (
+                <div className="buttons">
                   <button onClick={addMissed}>{tr(msg`Add the ${rush.missed.length} missed to My mistakes`)}</button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
           {done && !rush && (
@@ -581,7 +581,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           <div className="buttons" ref={nextRow}>
             {rush ? (
               rush.over ? (
-                <button className="primary" onClick={() => changeMode(mode)}>{tr('Back to puzzles')}</button>
+                <>
+                  <button className="primary" onClick={startRush}>⚡ {tr('Again')}</button>
+                  <button onClick={() => changeMode(mode)}>{tr('Back to puzzles')}</button>
+                </>
               ) : (
                 <>
                   <button className="ghost" onClick={() => puzzle && rushMiss(puzzle, '—')} disabled={status !== 'solving'}>{tr('Skip')}</button>
