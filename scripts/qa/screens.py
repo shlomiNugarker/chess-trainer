@@ -221,9 +221,12 @@ def puzzles(pg):
         pg.click('button:visible:has-text("Skip")'); time.sleep(0.8)
     r.check(all(forks) and 'Fork' in status(pg) and 'Theme: Fork' in text(pg, '.puzzle-header'), 'theme: every puzzle has it, the task and the chip name it', f'{forks} {status(pg)}')
     time.sleep(1.2)  # the board finishes its animation before it is read
+    # the theme's record before and after: puzzles of earlier checks (any mode) may have had the theme too
+    fork = lambda: pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:puzzles') || '{}').themes || {}).fork || [0, 0]")
+    f0 = fork()
     res = solve_puzzle(pg, 'clean')
-    rec = re.search(r'In this theme: (\d+) of (\d+)', text(pg, '.card.notice'))
-    r.check('Solved' in res and rec is not None and rec.group(1) == rec.group(2), 'theme: a solve counts in the theme', f"{res} / {text(pg, '.card.notice')[:120]}")
+    f1 = fork()
+    r.check('Solved' in res and 'In this theme:' in text(pg, '.card.notice') and f1 == [f0[0] + 1, f0[1] + 1], 'theme: a solve counts in the theme', f"{res} / {f0} -> {f1} / {text(pg, '.card.notice')[:120]}")
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(0.8)
     # the rush: one solved, three skips end it; the score, the best, the missed ones to My mistakes; no rating change
     before = rating()
@@ -233,6 +236,7 @@ def puzzles(pg):
     for _ in range(3):
         wait_until(lambda: solving(status(pg)), 10); pg.click('button:visible:has-text("Skip")'); time.sleep(0.6)
     over = text(pg, '.rush-over')
+    r.check('The rush is over' in status(pg) and not re.search(r'\d:\d\d', text(pg, '.rush-clock')), 'rush: an ended rush says so, without a clock', f"{status(pg)} / {text(pg, '.rush-clock')}")
     r.check('Rush over: 1 solved' in over and 'Your best: 1' in over, 'rush: three skips end it, with the score and the best', over[:120])
     n0 = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').length")
     pg.click('.rush-over button:has-text("missed to My mistakes")'); time.sleep(0.3)
