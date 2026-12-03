@@ -1447,7 +1447,8 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .search input { width: 100%; }
   .search button { width: 100%; }
   .search .games-site button { flex: 1; width: auto; }
-  .tiles { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 8px; grid-auto-flow: dense; }
+  .tile.wide { grid-column: 1 / -1; } /* "2,403 / 218 / 2,379" broke across two lines in half the width */
   .tile { padding: 12px; }
   .tile-value { font-size: 22px; }
   .grid2 { grid-template-columns: 1fr; gap: 12px; }

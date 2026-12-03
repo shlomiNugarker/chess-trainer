@@ -375,13 +375,14 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             <section className="tiles">
               <Tile label={tr('Games')} value={overview.total.games.toLocaleString(locale())} />
               <Tile
+                wide
                 label={tr('Win / draw / loss')}
                 // no ltr(): the numbers must read right-to-left in the same order as the label
                 value={[overview.total.wins, overview.total.draws, overview.total.losses].map((n) => n.toLocaleString(locale())).join(' / ')}
               />
               <Tile label={tr('Score')} value={pct(overview.total.score)} />
               {overview.accuracy && (
-                <Tile label={tr(msg`Average accuracy (${overview.accuracy.games} reviewed games)`)} value={pct(overview.accuracy.avg)} />
+                <Tile wide label={tr(msg`Average accuracy (${overview.accuracy.games} reviewed games)`)} value={pct(overview.accuracy.avg)} />
               )}
             </section>
 
@@ -480,9 +481,10 @@ function DeepProgress({ store }: { store: Store<Deep | null> }) {
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+/** `wide`: a value too long for half a phone's width (it takes the whole row there). */
+function Tile({ label, value, wide }: { label: string; value: string; wide?: boolean }) {
   return (
-    <div className="tile">
+    <div className={wide ? 'tile wide' : 'tile'}>
       <div className="tile-value">{value}</div>
       <div className="muted">{label}</div>
     </div>
