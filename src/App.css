@@ -803,6 +803,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 /* ---------- review ---------- */
 
 .review { display: flex; flex-direction: column; gap: 16px; }
+.review > p { margin: 0; } /* the column's gap spaces them: a paragraph's own margin on top of it left the notes under the form floating */
 
 .search {
   display: flex;

@@ -31,7 +31,9 @@ const FRESH_MS = 10 * 60_000;
 function updatedAgo(at: number): string {
   const minutes = Math.floor((Date.now() - at) / 60_000);
   if (minutes < 1) return tr('just now');
-  const rtf = new Intl.RelativeTimeFormat(locale(), { numeric: 'always' });
+  const intl = new Intl.RelativeTimeFormat(locale(), { numeric: 'always' });
+  // Hebrew writes one unit with the number after it, "a minute ago (1)": the number adds nothing there
+  const rtf = { format: (n: number, unit: Intl.RelativeTimeFormatUnit) => intl.format(n, unit).replace(/\s*\(1\)/, '') };
   if (minutes < 60) return rtf.format(-minutes, 'minute');
   if (minutes < 48 * 60) return rtf.format(-Math.floor(minutes / 60), 'hour');
   return rtf.format(-Math.floor(minutes / 1440), 'day');
