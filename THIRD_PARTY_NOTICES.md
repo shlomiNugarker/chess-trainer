@@ -61,7 +61,11 @@ The MIT and Apache-2.0 license texts are included with each package in `node_mod
 
 ### Lichess puzzle database — CC0 1.0
 
-`public/puzzles-v3.json` is a selection from the [Lichess puzzle database](https://database.lichess.org/#puzzles), released into the public domain (CC0). Thanks to Lichess and its players.
+`public/puzzles-v5.json` is a selection from the [Lichess puzzle database](https://database.lichess.org/#puzzles), released into the public domain (CC0). Thanks to Lichess and its players.
+
+### Lichess games — CC0 1.0
+
+`public/human-moves-v1.json` (what players play in the repertoire's positions, by rating) is counted from the [Lichess games database](https://database.lichess.org/), released into the public domain (CC0), through the [Lichess opening explorer](https://github.com/lichess-org/lila-openingexplorer) (`scripts/build-human-moves.ts`).
 
 ## Loaded at runtime (not in this repository)
 

@@ -9,12 +9,23 @@ import {
   loadStats,
   markSeen,
   pickNext,
+  pickRush,
   recordResult,
+  recordRush,
+  RUSH_SECONDS,
+  RUSH_STRIKES,
+  rushNext,
+  rushStart,
   solverColor,
+  THEME_GROUPS,
+  themeLabel,
   themeNames,
+  weakestTheme,
   type Puzzle,
   type PuzzleMode,
 } from './puzzleData';
+import { Sheet } from './LearnSheets';
+import { dayKey } from './statsCore';
 import { hiddenIds, visibleOf } from './hiddenReps';
 import { repName } from './repertoire';
 import { saveMistake } from './mistakes';
@@ -44,7 +55,16 @@ const myOpenings = () => visibleOf(hiddenIds());
 export default function Puzzles({ head }: { head?: ReactNode }) {
   const [all, setAll] = useState<Puzzle[] | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [mode, setMode] = useStored<PuzzleMode>('puzzle-mode', 'level');
+  const [storedMode, setMode] = useStored<PuzzleMode>('puzzle-mode', 'level');
+  const [storedTheme, setTheme] = useStored<string>('puzzle-theme', 'fork');
+  // "Mates" was a mode of its own: now a theme of the picker (any mate)
+  const mode: PuzzleMode = storedMode === 'mates' ? 'theme' : storedMode === 'rush' ? 'level' : storedMode;
+  const theme = storedMode === 'mates' ? 'mate' : storedTheme;
+  const [picker, setPicker] = useState(false);
+  /** A rush under way (three minutes, three mistakes) or just over; never kept over a reload. */
+  type Rush = { startAt: number; strikes: number; score: number; target: number; used: string[]; missed: { fen: string; played: string; correct: string; id: string }[]; over: boolean };
+  const [rush, setRush] = useState<Rush | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const [stats, setStats] = useState(loadStats);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [fen, setFen] = useState(new Chess().fen());
@@ -103,7 +123,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
         const s = loadStats();
         // after a reload, the puzzle that was on the board (not yet finished) again, from its start
         const kept = readSession<string | null>('puzzle', null);
-        start(list.find((p) => p.id === kept) ?? pickNext(list, mode, s.rating, s.seen, myOpenings()));
+        start(list.find((p) => p.id === kept) ?? pickNext(list, mode, s.rating, s.seen, myOpenings(), undefined, theme));
       })
       .catch(() => alive && setLoadError(true));
     return () => {
@@ -119,6 +139,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   }, [puzzle, status, failed]);
 
   const rate = (p: Puzzle, score: number) => {
+    if (rush) return; // a rush changes no rating
     count(score > 0 ? 'puzzle_solved' : 'puzzle_missed');
     const r = recordResult(p, score);
     setStats(r.stats);
@@ -133,6 +154,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   };
 
   const finish = (p: Puzzle) => {
+    if (rush && !rush.over) {
+      playSound('success', 0.1);
+      const next = { ...rush, score: rush.score + 1, target: rushNext(rush.target) };
+      setRush(next);
+      setStatus('solved');
+      later(() => rushPuzzle(next), 250);
+      return;
+    }
     setStatus('solved');
     setWrong(null);
     playSound('success', 0.15);
@@ -154,6 +183,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     }
     if (!isCorrect(puzzle, ply, fen, uci)) {
       playSound('error');
+      if (rush && !rush.over) {
+        rushMiss(puzzle, san);
+        return false;
+      }
       const right = puzzle.moves[ply];
       // like Lichess: the first wrong try counts as a miss but gives another chance; the second one shows the move
       setMissed(missed + 1);
@@ -189,6 +222,59 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       setStatus('solving');
     }, 450);
     return true;
+  };
+
+  // ---- the rush ----
+  const rushPuzzle = (r: Rush) => {
+    if (!all) return;
+    const p = pickRush(all, r.target, new Set(r.used));
+    if (!p) return endRush(r);
+    setRush({ ...r, used: [...r.used, p.id] });
+    start(p);
+  };
+  const startRush = () => {
+    if (!all) return;
+    const r: Rush = { startAt: Date.now() + 600, strikes: 0, score: 0, target: rushStart(loadStats().rating), used: [], missed: [], over: false };
+    setNow(Date.now());
+    rushPuzzle(r);
+  };
+  const endRush = (r: Rush) => {
+    clearTimers();
+    setRush({ ...r, over: true });
+    setStats(recordRush(r.score, dayKey(Date.now())));
+    count('rush_done');
+  };
+  /** A wrong move or a skip: a strike; the third ends the rush. */
+  const rushMiss = (p: Puzzle, played: string) => {
+    if (!rush || rush.over) return;
+    const missed = [...rush.missed, { fen, played, correct: applyUci(fen, p.moves[ply]).san, id: p.id }];
+    const r = { ...rush, strikes: rush.strikes + 1, missed };
+    if (r.strikes >= RUSH_STRIKES) return endRush(r);
+    setRush(r);
+    rushPuzzle(r);
+  };
+  const leftMs = rush ? Math.max(0, rush.startAt + RUSH_SECONDS * 1000 - now) : 0;
+  // the clock: by the time itself (not by counting ticks), paused while the page is hidden
+  useEffect(() => {
+    if (!rush || rush.over) return;
+    if (leftMs <= 0) return endRush(rush);
+    const t = window.setTimeout(() => setNow(Date.now()), 250);
+    return () => clearTimeout(t);
+  });
+  useEffect(() => {
+    if (!rush || rush.over) return;
+    let hiddenAt = 0;
+    const on = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt) setRush((r) => (r && !r.over ? { ...r, startAt: r.startAt + Date.now() - hiddenAt } : r));
+    };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, [rush?.over, rush === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addMissed = () => {
+    if (!rush) return;
+    for (const m of rush.missed) saveMistake({ fen: m.fen, played: m.played, correct: m.correct, source: 'puzzle', repertoire: 'puzzle', puzzleId: m.id });
+    setRush({ ...rush, missed: [] });
   };
 
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
@@ -229,23 +315,31 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     });
   };
 
-  const nextPuzzle = (m: PuzzleMode = mode) => {
+  const nextPuzzle = (m: PuzzleMode = mode, t: string = theme) => {
     if (!all) return;
     if (puzzle && (status === 'intro' || status === 'solving') && !failed && ply <= 1) markSeen(puzzle.id); // skipped untried
     const s = loadStats();
     setStats(s);
-    start(pickNext(all, m, s.rating, s.seen, myOpenings(), puzzle?.id));
+    start(pickNext(all, m, s.rating, s.seen, myOpenings(), puzzle?.id, t));
   };
 
   const changeMode = (m: PuzzleMode) => {
+    setRush(null);
     setMode(m);
     nextPuzzle(m);
+  };
+  const chooseTheme = (t: string) => {
+    count('puzzle_theme');
+    setPicker(false);
+    setRush(null);
+    setTheme(t);
+    setMode('theme');
+    nextPuzzle('theme', t);
   };
 
   const modes: { id: PuzzleMode; label: string }[] = [
     { id: 'level', label: tr('For my level') },
     { id: 'openings', label: tr('From my openings') },
-    { id: 'mates', label: tr('Mates') },
   ];
 
   // solved on a phone: the rating card and "Next puzzle" come in under the board, below the tab bar; bring them up
@@ -261,10 +355,16 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       {head}
       <div className="chips" role="group" aria-label={tr('Puzzles')}>
         {modes.map((m) => (
-          <button key={m.id} className={m.id === mode ? 'chip active' : 'chip'} aria-pressed={m.id === mode} onClick={() => changeMode(m.id)}>
+          <button key={m.id} className={m.id === mode && !rush ? 'chip active' : 'chip'} aria-pressed={m.id === mode && !rush} onClick={() => changeMode(m.id)}>
             {m.label}
           </button>
         ))}
+        <button className={mode === 'theme' && !rush ? 'chip active' : 'chip'} aria-pressed={mode === 'theme' && !rush} aria-haspopup="dialog" onClick={() => setPicker(true)}>
+          {mode === 'theme' ? `${tr('Theme')}: ${themeLabel(theme)}` : tr('Theme')} ▾
+        </button>
+        <button className={rush ? 'chip active rush-chip' : 'chip rush-chip'} aria-pressed={!!rush} onClick={startRush}>
+          ⚡ {tr('Rush')}
+        </button>
       </div>
       <span className="pill puzzle-rating" title={tr('Your puzzle rating')}>
         {tr('Rating')} <b>{stats.rating}</b>
@@ -276,10 +376,37 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     </header>
   );
 
+  const weak = weakestTheme(stats);
+  const themePicker = picker && (
+    <Sheet title={tr('Choose a theme')} onClose={() => setPicker(false)} className="theme-sheet">
+      {weak && (
+        <div className="picker-recommend">
+          <p>{tr(msg`Your weakest theme: ${themeLabel(weak.theme)} (${Math.round((100 * weak.solved) / weak.tried) + '%'} of ${weak.tried})`)}</p>
+          <button className="recommend-btn" onClick={() => chooseTheme(weak.theme)}>{tr('Practice it')}</button>
+        </div>
+      )}
+      {THEME_GROUPS.map((g) => (
+        <div key={g.id} className="sheet-group">
+          <span className="picker-label">{tr(g.label)}</span>
+          {g.themes.map((t) => {
+            const [tried, ok] = stats.themes?.[t] ?? [0, 0];
+            return (
+              <button key={t} className={mode === 'theme' && theme === t ? 'sheet-row active' : 'sheet-row'} onClick={() => chooseTheme(t)}>
+                <span className="sheet-row-name">{themeLabel(t)}</span>
+                {tried >= 5 && <span className="sheet-row-meta">{Math.round((100 * ok) / tried)}% · {ok}/{tried}</span>}
+              </button>
+            );
+          })}
+        </div>
+      ))}
+    </Sheet>
+  );
+
   if (loadError) {
     return (
       <>
       {header}
+      {themePicker}
       <div className="card drill-empty">
         <div className="empty-mark" aria-hidden>🧩</div>
         <h2>{tr('Could not load the puzzles')}</h2>
@@ -293,6 +420,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     return (
       <>
         {header}
+        {themePicker}
         <div className="card drill-empty">
           <div className="empty-mark" aria-hidden>🧩</div>
           <p className="muted">{all ? tr('No puzzles in this mode.') : tr('Loading puzzles…')}</p>
@@ -315,11 +443,17 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   // "From my openings": which of them the puzzle comes from (one the user plays first)
   const fromRep = mode === 'openings' ? myOpenings().find((r) => puzzle.openings.includes(r.id) && r.userColor === me) : undefined;
   // a mate the user chose to look for: how many moves is part of the task (elsewhere it would give the puzzle away)
-  const mateIn = mode === 'mates' ? Number(puzzle.themes.find((t) => /^mateIn\d$/.test(t))?.slice(6) ?? 0) : 0;
+  const mateTheme = mode === 'theme' && (theme === 'mate' || theme.startsWith('mateIn') || theme === 'backRankMate');
+  const mateIn = mateTheme && !rush ? Number(puzzle.themes.find((t) => /^mateIn\d$/.test(t))?.slice(6) ?? 0) : 0;
+  // a theme the user chose: part of the task (as a mate is); elsewhere it would give the puzzle away
+  const taskTheme = mode === 'theme' && !mateTheme && !rush ? themeLabel(theme) : null;
+  const themeRecord = mode === 'theme' && !rush ? stats.themes?.[theme] : undefined;
+  const clock = `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, '0')}`;
 
   return (
     <>
       {header}
+      {themePicker}
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
           <div className="board">
@@ -366,10 +500,18 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
                     : status === 'solving'
                     ? mateIn
                       ? tr(msg`Find mate in ${mateIn} for ${side}`)
-                      : tr(msg`Find the best move for ${side}`)
+                      : taskTheme
+                        ? `${tr(msg`Find the best move for ${side}`)} · ${taskTheme}`
+                        : tr(msg`Find the best move for ${side}`)
                     : tr('Opponent is moving…')}
             </span>
-            <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
+            {rush ? (
+              <span className="pill rush-clock" aria-live="off">
+                ⚡ {rush.over ? '0:00' : clock} · {'✕'.repeat(rush.strikes)}{'○'.repeat(RUSH_STRIKES - rush.strikes)} · {rush.score}
+              </span>
+            ) : (
+              <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
+            )}
           </div>
           {fromRep && <div className="muted drill-meta">{tr(msg`From your opening: ${repName(fromRep)}`)}</div>}
 
@@ -387,7 +529,19 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
             </div>
           )}
 
-          {done && (
+          {rush?.over && (
+            <div className="card notice tone-ok rush-over">
+              <strong>{tr(msg`Rush over: ${rush.score} solved`)}</strong>
+              <p>{tr(msg`Your best: ${stats.rush?.best ?? rush.score} · today: ${stats.rush?.today ?? rush.score}`)}</p>
+              <div className="buttons">
+                <button className="primary" onClick={startRush}>⚡ {tr('Again')}</button>
+                {rush.missed.length > 0 && (
+                  <button onClick={addMissed}>{tr(msg`Add the ${rush.missed.length} missed to My mistakes`)}</button>
+                )}
+              </div>
+            </div>
+          )}
+          {done && !rush && (
             <div className={status === 'solved' && !failed ? 'card notice tone-ok' : 'card notice'}>
               <strong>
                 {delta !== null &&
@@ -396,6 +550,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
                     : tr(msg`Your rating: ${stats.rating} (${delta})`))}
               </strong>
               {themes.length > 0 && <p>{tr(msg`Theme: ${themes.join(' · ')}`)}</p>}
+              {themeRecord && <p className="muted">{tr(msg`In this theme: ${themeRecord[1]} of ${themeRecord[0]}`)}</p>}
               {goalJustMet && (
                 <p className="daily-done">
                   {tr(msg`🎯 Daily goal reached! 🔥 ${daysLabel(streakDays)} in a row. Keep going, or come back tomorrow.`)}
@@ -408,7 +563,16 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
 
           <div className="panel-buttons">
           <div className="buttons" ref={nextRow}>
-            {done ? (
+            {rush ? (
+              rush.over ? (
+                <button className="primary" onClick={() => changeMode(mode)}>{tr('Back to puzzles')}</button>
+              ) : (
+                <>
+                  <button className="ghost" onClick={() => puzzle && rushMiss(puzzle, '—')} disabled={status !== 'solving'}>{tr('Skip')}</button>
+                  <button className="ghost" onClick={() => endRush(rush)}>{tr('End the rush')}</button>
+                </>
+              )
+            ) : done ? (
               <button className="primary" onClick={() => nextPuzzle()}>{tr('Next puzzle ›')}</button>
             ) : (
               <>

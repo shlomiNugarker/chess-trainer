@@ -8,6 +8,8 @@ export const DAY_COUNTERS = [
   'game_train', 'game_play', 'game_finished', 'correction',
   'puzzle_solved', 'puzzle_missed', 'mistake_reviewed',
   'games_chesscom', 'games_lichess', 'game_reviewed',
+  'book_left_by_opponent', 'branch_added_in_play',
+  'puzzle_theme', 'rush_done',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
   'from_reminder',
 ] as const;
