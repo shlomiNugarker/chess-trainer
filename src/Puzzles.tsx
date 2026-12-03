@@ -359,10 +359,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   }, [finished]);
 
   const streakDays = dayStreak();
-  const header = (
-    <header className="learn-header puzzle-header stage-head">
-      {head}
-      <div className="chips" role="group" aria-label={tr('Puzzles')}>
+  // the modes: in the header row on a computer; on a phone a row of their own under the buttons (the header row has
+  // room for the switch and today's goal only, and the modes would sit out of sight)
+  const modeChips = (where: 'head' | 'panel') => (
+      <div className={where === 'head' ? 'chips' : 'chips puzzle-modes'} role="group" aria-label={tr('Puzzles')}>
         {modes.map((m) => (
           <button key={m.id} className={m.id === mode && !rush ? 'chip active' : 'chip'} aria-pressed={m.id === mode && !rush} onClick={() => changeMode(m.id)}>
             {m.label}
@@ -375,6 +375,11 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           ⚡ {tr('Rush')}
         </button>
       </div>
+  );
+  const header = (
+    <header className="learn-header puzzle-header stage-head">
+      {head}
+      {modeChips('head')}
       <span className="pill puzzle-rating" title={tr('Your puzzle rating')}>
         {tr('Rating')} <b>{stats.rating}</b>
       </span>
@@ -599,8 +604,9 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           </div>
           </div>
 
+          {modeChips('panel')}
           <div className="muted puzzle-stats">
-            {/* on a phone the rating is here: the header row keeps the modes and today's goal in view */}
+            {/* on a phone the rating is here: the header row keeps the switch and today's goal in view */}
             <span className="phone-only">{tr('Rating')} {stats.rating} · </span>
             {stats.played > 0 && (
               <>

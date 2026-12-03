@@ -1414,8 +1414,8 @@ def layout(b):
         pg.click('[data-tab=drill]'); time.sleep(0.5)
         pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2")'); time.sleep(1.5); at('Puzzles, the next one')
-        pg.click('.puzzle-header .rush-chip'); time.sleep(2); at('Puzzles, a rush')
-        pg.locator('.puzzle-header .chips button').nth(0).click(); time.sleep(1.5)
+        pg.click('.rush-chip:visible'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
+        pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
