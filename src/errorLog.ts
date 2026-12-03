@@ -41,6 +41,8 @@ const RELOADED = 'chess-trainer:reloaded-for-update';
  * with the page does that), and "Script error." from another site's script, which carries no details at all.
  */
 const NOISE = /^(ResizeObserver loop|Script error\.?$)/;
+/** What a request that failed for lack of a network says (Chrome, Safari, Firefox, Firebase). */
+const OFFLINE_FAILURE = /failed to fetch|load failed|networkerror|network[- ]request[- ]failed|internet[_ ]disconnected|unavailable|offline/i;
 
 /** Reloads the page, once a minute at most (a second time within it would be a loop, not a new version). */
 function reloadOnce() {
@@ -65,7 +67,11 @@ export function installErrorHandlers() {
     if (NOISE.test(e.message ?? '')) return;
     logError('window', e.error ?? e.message);
   });
-  window.addEventListener('unhandledrejection', (e) => logError('promise', e.reason));
+  window.addEventListener('unhandledrejection', (e) => {
+    // without a network, a request that fails (a sign-in token refresh, a library's own fetch) is not a bug of the app
+    if (!navigator.onLine && OFFLINE_FAILURE.test(String((e.reason as Error)?.message ?? e.reason))) return;
+    logError('promise', e.reason);
+  });
   window.addEventListener('vite:preloadError', (e) => {
     const error = (e as Event & { payload?: unknown }).payload;
     const url = String(error instanceof Error ? error.message : error ?? '').match(/https?:\/\/[^\s'"]+/)?.[0];

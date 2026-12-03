@@ -153,6 +153,7 @@ export function startCloud() {
     if (document.visibilityState === 'visible' && state.user) void sync(true);
   });
   window.addEventListener('online', () => state.user && void sync(false));
+  window.addEventListener('offline', () => state.user && !deletingNow() && update({ status: 'offline' }));
   // back from Google's page without signing in, and the browser shows this page as it was (not loaded again)
   window.addEventListener('pageshow', (e) => {
     if (!e.persisted || state.user || state.status !== 'signing-in') return;
@@ -297,6 +298,14 @@ function ownData(uid: string): boolean {
 // ---- syncing ----
 
 let running: Promise<void> | null = null;
+/** How long a sync may wait for the cloud before it counts as offline. */
+const SYNC_TIMEOUT = 20_000;
+const TIMED_OUT = new Error('sync timed out');
+function withTimeout<T>(ms: number, p: Promise<T>): Promise<T> {
+  let t = 0;
+  return Promise.race([p, new Promise<never>((_, reject) => (t = window.setTimeout(() => reject(TIMED_OUT), ms)))]).finally(() => clearTimeout(t));
+}
+
 /** Another sync was asked for while one was running (null: none); true if any of them asked to reload. */
 let again: boolean | null = null;
 
@@ -329,13 +338,20 @@ export function sync(reloadOnChange: boolean): Promise<void> {
     const stillHere = () => state.user?.uid === user.uid && !leaving && !deletingNow();
     /** This device synced this account before, and now its document is gone: deleted on another device. */
     let goneElsewhere = false;
+    // no network: nothing to try (Firestore would retry without end, and "Syncing…" would stay); the 'online' event
+    // syncs when it is back
+    if (!navigator.onLine) {
+      update({ status: 'offline' });
+      return;
+    }
     update({ status: 'syncing' });
     try {
       const fb = await firebase();
       let local: Side = { data: {}, stamps: {} };
       let merged = local;
-      // may run more than once, when another device writes at the same moment
-      await fb.mergeDoc(user.uid, (remoteDoc) => {
+      // may run more than once, when another device writes at the same moment; a network that answers nothing (no
+      // signal, a captive Wi-Fi) ends it after a while, so the status says so (the 'online' event tries again)
+      await withTimeout(SYNC_TIMEOUT, fb.mergeDoc(user.uid, (remoteDoc) => {
         if (!stillHere()) return null;
         // never bring deleted data back: a device that synced before finds no document only after a deletion
         if (!remoteDoc && get(LAST_SYNC)) {
@@ -351,7 +367,7 @@ export function sync(reloadOnChange: boolean): Promise<void> {
         const next = { data: strip(merged.data) as Record<string, string>, stamps: strip(merged.stamps) as Record<string, number>, updatedAt: Date.now() };
         if (new TextEncoder().encode(JSON.stringify(next)).length > MAX_DOC_BYTES) throw TOO_BIG;
         return next;
-      });
+      }));
       if (!stillHere()) return; // signed out (or another account) meanwhile: this device's data is not touched
       if (goneElsewhere) {
         // the account's cloud data was deleted: this device signs out of it and keeps its progress
@@ -378,7 +394,7 @@ export function sync(reloadOnChange: boolean): Promise<void> {
       update({ status: 'synced', lastSync: now });
       if (localChanged && reloadOnChange) location.reload();
     } catch (e) {
-      if (stillHere()) update({ status: e === TOO_BIG ? 'too-big' : navigator.onLine ? 'error' : 'offline' });
+      if (stillHere()) update({ status: e === TOO_BIG ? 'too-big' : navigator.onLine && e !== TIMED_OUT ? 'error' : 'offline' });
     }
   })().finally(() => {
     running = null;

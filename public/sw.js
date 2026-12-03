@@ -6,6 +6,7 @@
 // a new name drops everything cached before: needed when a file changes under the same name (the icons, v3), or to
 // drop entries no longer used (v4: the Google Fonts files of returning users)
 const CACHE = 'chess-trainer-v5';
+const NAV_TIMEOUT = 4000; // ms a page waits for the network before the kept copy opens
 // the engine (1.8MB) is not here: the page asks for it a while after the first visit has loaded (see 'keep' below)
 const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/favicon.svg']; // the logo in the top bar too: offline as well
 const KEPT_LATER = /^\/(puzzles-v\d+\.json|human-moves-v\d+\.json|engine\/stockfish-19-lite-single\.(js|wasm))$/; // the opponent's data too (humanMoves.ts)
@@ -93,13 +94,19 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
-        try {
-          const res = await fetch(req, { cache: 'no-store' });
+        const cached = await cache.match('/');
+        // no network at all (airplane mode): the kept copy at once, without waiting for the request to fail
+        if (cached && self.navigator.onLine === false) return cached;
+        const fresh = fetch(req, { cache: 'no-store' }).then((res) => {
           if (res.ok) event.waitUntil(cacheIndex(cache, res.clone()));
           return res;
-        } catch {
-          return (await cache.match('/')) || Response.error();
-        }
+        });
+        event.waitUntil(fresh.catch(() => {}));
+        if (!cached) return fresh.catch(() => Response.error());
+        // a network that answers nothing (weak signal, a Wi-Fi that wants a sign-in): the kept copy after a few
+        // seconds, and the new version, when it comes, is kept for the next time
+        const slow = new Promise((resolve) => setTimeout(() => resolve(cached), NAV_TIMEOUT));
+        return Promise.race([fresh.catch(() => cached), slow]);
       })(),
     );
     return;
