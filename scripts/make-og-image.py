@@ -26,7 +26,8 @@ with sync_playwright() as pw:
     # the board: Learn, two steps into the London (a position that says "openings" at a glance)
     pg = b.new_page(viewport={'width': 1280, 'height': 900}, device_scale_factor=1, locale='en-US')
     pg.goto(a.url)
-    pg.evaluate("localStorage.setItem('chess-trainer:guide-dismissed', 'true'); localStorage.setItem('chess-trainer:screen', JSON.stringify('learn'))")
+    # past the first visit's question (which openings you play) and its guide, straight to Learn
+    pg.evaluate("localStorage.setItem('chess-trainer:openings-chosen', 'true'); localStorage.setItem('chess-trainer:guide-dismissed', 'true'); localStorage.setItem('chess-trainer:screen', JSON.stringify('learn'))")
     pg.reload(); pg.wait_for_selector('.learn .stepper')
     for _ in range(3): pg.locator('.learn .stepper button.primary').click()
     pg.wait_for_timeout(800)
