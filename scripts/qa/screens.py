@@ -311,7 +311,7 @@ def mistakes(pg):
     r.check('Sicilian' in text(pg, '.drill-meta'), 'the training mistake is in "My mistakes"', text(pg, '.drill-meta'))
     pg.click('[data-square="h7"]:visible'); pg.click('[data-square="h6"]:visible'); time.sleep(1.5)
     r.check('c5' in text(pg, '.card.feedback'), 'a wrong answer shows the right move', text(pg, '.card.feedback'))
-    r.check(text(pg, '.status:visible').startswith('That is the solution') and '1 left' in text(pg, '.status:visible'),
+    r.check(text(pg, '.status:visible').startswith('Not the right move') and '1 left' in text(pg, '.status:visible'),
             'the status line says so too, and the position still counts as left (it comes back)', text(pg, '.status:visible'))
     pg.locator('button:visible:has-text("Next")').first.click(); time.sleep(1)
     pg.click('[data-square="c7"]:visible'); pg.click('[data-square="c5"]:visible'); time.sleep(1.5)

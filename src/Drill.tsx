@@ -18,7 +18,7 @@ import { count } from './stats';
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
 
-type Answer = { ok: boolean; text: () => string }; // said at render: it follows a change of language
+type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
 /** `first`: the game whose positions come first (opened from its review); `head`: Practice's switch, in the header row. */
 export default function Drill({ first, head }: { first?: string; head?: ReactNode }) {
@@ -95,7 +95,7 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
     count('mistake_reviewed');
     recordReview(current, false);
     setQueue((q) => [...q, current]);
-    setAnswer({ ok: false, text: () => tr(msg`The right move: ${current.correct}.`) });
+    setAnswer({ ok: false, shown: true, text: () => tr(msg`The right move: ${current.correct}.`) });
   };
 
   const next = () => {
@@ -231,7 +231,9 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
               : answer
                 ? answer.ok
                   ? tr('Solved ✓')
-                  : tr('That is the solution')
+                  : answer.shown
+                    ? tr('That is the solution')
+                    : tr('Not the right move')
                 : tr(msg`Find the best move for ${side}`)}
           </span>
           {/* the position answered no longer counts as left */}

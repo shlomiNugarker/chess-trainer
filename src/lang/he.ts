@@ -635,6 +635,7 @@ const he: Record<string, string> = {
   "In this theme: {0} of {1}": "בנושא הזה: {0} מתוך {1}",
   "Practice it": "תרגל אותו",
   "Rush over: {0} solved": "הריצה נגמרה: {0} נפתרו",
+  "Not the right move": "לא המהלך הנכון",
   "The rush is over": "הריצה נגמרה",
   "Rush": "מהיר",
   "Tactics": "טקטיקה",
