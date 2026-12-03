@@ -84,6 +84,9 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }
           set(h, 'aria-hidden', 'true');
         }
       }
+      // the drag library's own announcements ("Picked up draggable item e2"), in English and "assertive": silent; the
+      // move is announced below, in the app's language
+      for (const r of document.querySelectorAll('[id^="DndLiveRegion-"]')) set(r, 'aria-live', 'off');
     };
     apply();
     const watch = new MutationObserver(apply); // the board renders its squares again after a move or a drag
