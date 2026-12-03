@@ -704,7 +704,7 @@ aside {
   .panel-info > * { flex-shrink: 0; }
   .panel-info > .status { position: sticky; top: 0; z-index: 1; }
   .panel-info > .card:last-child { flex-grow: 1; }
-  .panel-info .card > .buttons:last-child { position: sticky; bottom: -14px; padding: 8px 0 14px; margin-bottom: -14px; background: var(--surface); }
+  .panel-info .card > .buttons:last-child { position: sticky; bottom: -14px; padding: 8px 0 14px; margin-bottom: -14px; background: var(--surface); box-shadow: 0 0 0 1px var(--surface); }
   .panel-info .learn-move { min-height: 0; }
   .coach { --coach-h: var(--info-h); }
 
@@ -1747,7 +1747,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen .panel-buttons .actions button { flex-direction: row; gap: 6px; min-height: 46px; padding: 6px 4px; font-size: 13px; }
   .screen .panel-buttons .actions .icon { font-size: 16px; }
   /* a card's own buttons (try again, continue, next line) stay in sight at the bottom while its text scrolls */
-  .screen aside .card > .buttons:last-child { position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding: 8px 0 12px; background: var(--surface); }
+  .screen aside .card > .buttons:last-child { position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding: 8px 0 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--surface); /* no seam around the pinned row (a layer at a fractional position) */ }
 }
 
 .lang-note { font-size: 12px; line-height: 1.5; }
