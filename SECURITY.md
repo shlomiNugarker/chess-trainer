@@ -11,6 +11,7 @@ Include what you found, how to reproduce it, and its impact. You'll get a reply 
 
 - The web app and its service worker (`src/`, `public/sw.js`).
 - The optional sign-in and sync: Firestore security rules (`firestore.rules`) and how user data is stored.
+- The anonymous usage counters (`src/stats.ts`, the `stats` and `cohorts` collections in `firestore.rules`): anyone may add to a known counter, by at most 100 a request, and no one may read, lower or delete them. A way around that, or anything that ties a count to a person or a device, is a bug.
 
 The Firebase web configuration (API key, project id) is public by design; access to data is enforced by the Firestore rules. Reports showing that one user can read or write another user's data are especially welcome.
 

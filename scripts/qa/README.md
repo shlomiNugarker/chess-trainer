@@ -43,6 +43,12 @@ npx vite preview --outDir dist-emu --port 4188                          # in a t
 python scripts/qa/sync.py --url http://localhost:4188                   # (~3 min; needs internet for Google's sign-in script)
 ```
 
+The anonymous counters' rules (`stats`, `cohorts`) have a short check of their own against the Firestore emulator:
+
+```bash
+firebase emulators:exec --only firestore --project demo-chess "python scripts/qa/rules.py"
+```
+
 Each script prints every check, ends with a summary, and exits non-zero if a check failed or the page logged an error. Reports (`*.json`) and screenshots (`shots/`) go to `scripts/qa/out/`, which git ignores.
 
 ## Options
@@ -50,7 +56,7 @@ Each script prints every check, ends with a summary, and exits non-zero if a che
 | Option | Scripts | Meaning |
 |---|---|---|
 | `--url URL` | all | the app to test (default `http://localhost:4173`; the live site works too, except for `sync`) |
-| `--only a,b` | all but `sync` | a subset: repertoire ids (`london,qga`) for `learn_lines`/`play` (`play` also takes `regular` and `states`), or sections (`learn,puzzles,mistakes,review,account,layout,phone,touch,lang,offline`…) for `screens` |
+| `--only a,b` | all but `sync` | a subset: repertoire ids (`london,qga`) for `learn_lines`/`play` (`play` also takes `regular`, `states` and `human`), or sections (`learn,puzzles,mistakes,review,account,layout,phone,touch,lang,offline,stats`…) for `screens` |
 | `--chesscom USER` | `screens`, `nav` | the Chess.com account the review loads (real API calls); or the `CHESSCOM_USER` environment variable. Needed by the review sections; an account with games reviewed on Chess.com shows the most. Chess.com turns a headless browser away, so the checks fetch its API from Python and hand the answers to the page (`common.py`). Every answer is kept in `out/chesscom-cache/`, and a day Chess.com refuses the checks (403) is answered from it, with a note in the output |
 | `--depth N`, `--limit P`, `--end E`, `--fresh` | `engine_lines` | search depth (16); the most winning chance in % a move may lose to the engine's choice (5); how many pawns a line may end against the user (0.7); ignore the cache |
 | `--account-url URL` | `screens` | a build with Firebase configured, for the account panel (default: the live site, since a local build without `.env.local` has no account panel) |

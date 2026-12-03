@@ -1,7 +1,7 @@
 {
   "name": "Chess Trainer",
   "short_name": "Chess Trainer",
-  "description": "Learn your openings step by step, train against the computer and review your mistakes.",
+  "description": "Learn your openings step by step, train them against the computer, solve puzzles and review your Chess.com or Lichess games.",
   "id": "/",
   "lang": "en",
   "dir": "ltr",

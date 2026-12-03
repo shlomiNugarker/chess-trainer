@@ -47,13 +47,17 @@ POSSIBILITY OF SUCH DAMAGE.
 
 Copyright (c) Meta Platforms, Inc. and affiliates. https://github.com/facebook/react
 
-### react-chessboard 5.12.1 — MIT
+### react-chessboard 5.12.4 — MIT
 
 Copyright (c) 2022 Ryan Gregory. https://github.com/Clariity/react-chessboard (also the source of the board pieces).
 
 ### Firebase JavaScript SDK 13.4.0 — Apache-2.0
 
-Copyright Google LLC. https://github.com/firebase/firebase-js-sdk — loaded only when the optional Google sign-in is configured.
+Copyright Google LLC. https://github.com/firebase/firebase-js-sdk — loaded only when the optional Google sign-in is configured (and, on the live site, for the anonymous usage counters, which use Firestore's REST API without the SDK).
+
+### Vercel Web Analytics (`@vercel/analytics` 2.0.1) — MIT
+
+Copyright Vercel, Inc. https://github.com/vercel/analytics — anonymous page views, only in the build Vercel makes.
 
 The MIT and Apache-2.0 license texts are included with each package in `node_modules` and are available at https://opensource.org/license/mit and https://www.apache.org/licenses/LICENSE-2.0.
 
@@ -71,3 +75,4 @@ The MIT and Apache-2.0 license texts are included with each package in `node_mod
 
 - **Heebo font** — SIL Open Font License 1.1, from the `@fontsource/heebo` package and served with the app (Hebrew, Latin and symbols subsets).
 - **Chess.com published-data API** — the review screen reads a player's public games from https://api.chess.com in the browser; nothing from it is stored in this repository.
+- **Lichess API** — the review screen reads a player's public games from https://lichess.org/api in the browser; nothing from it is stored in this repository.
