@@ -69,7 +69,11 @@ export function installErrorHandlers() {
   });
   window.addEventListener('unhandledrejection', (e) => {
     // without a network, a request that fails (a sign-in token refresh, a library's own fetch) is not a bug of the app
-    if (!navigator.onLine && OFFLINE_FAILURE.test(String((e.reason as Error)?.message ?? e.reason))) return;
+    const message = String((e.reason as Error)?.message ?? e.reason);
+    if (!navigator.onLine && OFFLINE_FAILURE.test(message)) return;
+    // Firestore's own assertion when the sign-in token could not be refreshed for lack of a network (also on a weak
+    // signal the browser still calls online): the sync's timeout handles it, and it is not the app's bug
+    if (/auth\/network-request-failed/.test(message)) return;
     logError('promise', e.reason);
   });
   window.addEventListener('vite:preloadError', (e) => {
