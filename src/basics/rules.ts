@@ -43,6 +43,8 @@ export function play(fen: string, from: string, to: string): { fen: string; move
 }
 
 const file = (s: string) => s.charCodeAt(0) - 97;
+/** One step of a king (castling is two: it has rules of its own, said by chess.js's refusal). */
+const kingStep = (from: string, to: string) => Math.max(Math.abs(file(to) - file(from)), Math.abs(rank(to) - rank(from))) === 1;
 const rank = (s: string) => Number(s[1]) - 1;
 
 export const PIECE_NAMES: Record<string, string> = {
@@ -61,6 +63,17 @@ export function illegalReason(fen: string, from: string, to: string): string {
   const target = g.get(to as Square);
   if (!piece) return trKey('Pick one of your pieces first.');
   if (target && target.color === piece.color) return trKey('That square has one of your own pieces.');
+  // with kings on the board: the move may be fine for the piece, and wrong for the king
+  const king = g.findPiece({ type: 'k', color: piece.color })[0];
+  if (king) {
+    const free = game(fen);
+    if (piece.type !== 'k') free.remove(king);
+    const reachable = piece.type === 'k' ? kingStep(from, to) : !!legalMove(free.fen(), from, to);
+    if (reachable) {
+      if (piece.type === 'k') return g.inCheck() ? trKey('The king may not stay in check, nor step where it can be taken.') : trKey('The king may not step where it can be taken.');
+      return g.inCheck() ? trKey('Your king is in check: first get it out of check (move it, block, or capture).') : trKey('That piece is pinned to your king: if it moves, your king can be taken.');
+    }
+  }
   const df = Math.abs(file(to) - file(from));
   const dr = Math.abs(rank(to) - rank(from));
   const straight = df === 0 || dr === 0;

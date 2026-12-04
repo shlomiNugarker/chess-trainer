@@ -8,6 +8,7 @@
 // (renamed, removed) fails the check; `--write` updates the list on purpose.
 
 import { LESSONS, type Exercise } from '../src/basics/lessons.ts';
+import { factsOf } from '../src/basics/facts.ts';
 import { battleReply, game, isProtected, legalMove, pawnsReply, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -55,6 +56,13 @@ for (const lesson of LESSONS)
           const after = play(ex.fen, m.slice(0, 2), m.slice(2, 4));
           if (!after || !move(after.fen, r.reply)) fail(ex, `the reply ${r.reply} to ${m} is not legal`);
         }
+      }
+      // a refutation written by hand agrees with the facts found by code: the piece it says is lost is the one taken
+      for (const [m, r] of Object.entries(ex.refutes ?? {})) {
+        if (m === '*' || !r.reply) continue;
+        const facts = factsOf(ex.fen, m.slice(0, 2), m.slice(2, 4));
+        const lost = r.reply.slice(2, 4);
+        if (!facts.some((f) => ('square' in f && f.square === lost) || (f.kind === 'badTrade' && f.on === lost))) fail(ex, `${m}: the facts do not say the piece on ${lost} is lost (${JSON.stringify(facts)})`);
       }
       if (ex.kind === 'avoid') {
         // a refuted move really loses the piece; a move not refuted really is safe

@@ -10,7 +10,9 @@ import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import type { Exercise, Lesson } from './lessons';
 import { Stars } from './Stars';
-import { PIECE_NAMES, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { explain } from './explain';
+import { factsOf, type Fact } from './facts';
+import { battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -169,7 +171,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     setPhase('wait');
   };
 
-  const opponentMoves = (f: string, plies: number, took: { square: string; mine: string; theirs: string } | null = null) => {
+  const opponentMoves = (f: string, plies: number, facts: Fact[] = []) => {
     if (!ex) return;
     const reply = ex.opponent === 'pawns' ? pawnsReply(f) : battleReply(f);
     if (!reply) {
@@ -187,9 +189,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     if (plies >= MAX_PLIES) return wrong(() => tr('A draw: it went on too long. Try again, and go after the black pieces.'));
     if (move.captured) {
       const captured = move.captured;
-      const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
-      if (took && move.to === took.square && !isProtected(f, move.to) && VALUE[took.mine] > VALUE[took.theirs])
-        return wrong(() => tr(msg`The piece you took on ${took.square} was protected, and Black took back: you gave a ${tr(PIECE_NAMES[took.mine])} for a ${tr(PIECE_NAMES[took.theirs])}.`), reply);
+      // what the learner's move allowed, as found before Black answered (facts.ts): said when Black took that piece
+      const fact = facts.find((x) => ((x.kind === 'hangsMoved' || x.kind === 'leftHanging') && x.square === move.to) || (x.kind === 'badTrade' && x.on === move.to));
+      const fix = fails >= 1; // what to do instead: after a second mistake
+      if (fact) return wrong(() => explain(fact, { fix }), reply);
       // a piece lost for nothing ends the game: playing on, a piece down, teaches nothing; take it again with why
       if (!isProtected(f, move.to)) return wrong(() => takenText(captured, move.to, false), reply);
       setFeedback({ tone: 'info', text: () => takenText(captured, move.to, true) });
@@ -269,8 +272,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     }
     wait(() => tr('Black is moving…'));
     // took a protected piece: if Black takes back on that square, the trade is said (a rook for a pawn)
-    const took = after.move.captured && isProtected(fen, to) ? { square: to, mine: after.move.piece, theirs: after.move.captured } : null;
-    later(600, () => opponentMoves(after.fen, n * 2, took));
+    const facts = factsOf(fen, from, to); // before Black answers: what this move allows
+    later(600, () => opponentMoves(after.fen, n * 2, facts));
     return true;
   };
 
