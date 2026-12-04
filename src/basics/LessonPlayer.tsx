@@ -493,7 +493,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               <span className="status-text" tabIndex={-1}>{status}</span>
               {pill && <span className="pill">{pill}</span>}
             </div>
-            {idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && (
+            {idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
@@ -511,9 +511,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               </div>
             )}
             {ex?.kind === 'game' && moves === 0 && phase === 'play' && !feedback && (
+              // a lesson that opens with a game: its title and first sentence on the same card as the rules (two
+              // cards did not fit the text slot)
               <div className="card notice basics-intro">
-                <strong>{tr('Mini-game!')}</strong>
-                {ex.rules && tr(ex.rules)}
+                <strong>{idx === 0 ? tr(lesson.title) : tr('Mini-game!')}</strong>
+                {idx === 0 && <span>{tr(lesson.intro)}</span>}
+                {ex.rules && <span>{tr(ex.rules)}</span>}
               </div>
             )}
             {feedback && !finished && (
@@ -542,7 +545,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               ) : phase === 'solved' ? (
                 <>
                   <button className="primary" onClick={() => begin(idx + 1)}>{tr('Next')} ›</button>
-                  {lastStars < 3 && <button onClick={redo}>{tr('Again, for 3 stars')}</button>}
+                  {/* a question already answered teaches nothing the second time: no "again" for one */}
+                  {lastStars < 3 && ex?.kind !== 'choice' && <button onClick={redo}>{tr('Again, for 3 stars')}</button>}
                 </>
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
