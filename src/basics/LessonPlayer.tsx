@@ -12,7 +12,7 @@ import type { Exercise, Lesson } from './lessons';
 import { Stars } from './Stars';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
-import { battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { kingReply, meetsRule, pawnWarReply, ruleWhy, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -134,15 +134,16 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
   const solved = (movesUsed: number) => {
     if (!ex) return;
     const clean = fails === 0 && hint === 0;
-    const inBudget = ex.kind !== 'stars' || movesUsed <= (ex.budget ?? movesUsed);
-    const nearBudget = ex.kind !== 'stars' || movesUsed <= (ex.budget ?? movesUsed) + 2;
+    const counted = ex.kind === 'stars' || ex.kind === 'game'; // the moves count where there is a budget
+    const inBudget = !counted || movesUsed <= (ex.budget ?? movesUsed);
+    const nearBudget = !counted || movesUsed <= (ex.budget ?? movesUsed) + 2;
     const s = clean && inBudget ? 3 : fails <= 1 && hint <= 1 && nearBudget ? 2 : 1;
     const all = [...stars, s];
     setStarNote(s === 3 ? null : hint > 0 ? trKey('with a hint') : fails > 0 ? trKey('after a mistake') : trKey('more moves than needed'));
     setStars(all);
     setPhase('solved');
     playSound('success', 0.1);
-    const over = ex.kind === 'stars' && ex.budget && movesUsed > ex.budget ? ex.budget : 0;
+    const over = counted && ex.budget && movesUsed > ex.budget ? ex.budget : 0;
     const text = over
       ? () => tr(msg`Done in ${movesUsed} moves. It can be done in ${over}.`)
       : ex.praise
@@ -173,7 +174,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
 
   const opponentMoves = (f: string, plies: number, facts: Fact[] = []) => {
     if (!ex) return;
-    const reply = ex.opponent === 'pawns' ? pawnsReply(f) : battleReply(f);
+    const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent ?? 'battle'](f);
     if (!reply) {
       setFen(withTurn(f, 'w')); // Black cannot move: White goes on
       setPhase('play');
@@ -185,9 +186,13 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     const { move } = res;
     if (ex.opponent === 'pawns' && move.captured) return wrong(() => tr(msg`The pawn took your rook on ${move.to}: pawns capture one square diagonally forward.`), reply);
     if (ex.opponent === 'pawns' && move.promotion) return wrong(() => tr('A pawn reached the last row and became a queen. Stop the pawns before they get there.'), reply);
+    if (ex.opponent === 'pawnWar' && move.promotion) return wrong(() => tr('A black pawn reached the last row first. Stop the pawns that run, or run faster.'), reply);
     if (piecesOf(res.fen, 'w').size === 0) return wrong(() => tr('All your pieces were taken. Keep them protected, and try again.'), reply);
     if (plies >= MAX_PLIES) return wrong(() => tr('A draw: it went on too long. Try again, and go after the black pieces.'));
-    if (move.captured) {
+    if (move.captured && ex.opponent === 'pawnWar') {
+      // a pawn war goes on after a pawn is lost: it is a race, not a battle
+      setFeedback({ tone: 'info', text: () => takenText(move.captured!, move.to, isProtected(f, move.to)) });
+    } else if (move.captured) {
       const captured = move.captured;
       // what the learner's move allowed, as found before Black answered (facts.ts): said when Black took that piece
       const fact = facts.find((x) => ((x.kind === 'hangsMoved' || x.kind === 'leftHanging') && x.square === move.to) || (x.kind === 'badTrade' && x.on === move.to));
@@ -201,7 +206,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
   };
 
   const onMove = (from: string, to: string): boolean => {
-    if (!ex || phase !== 'play' || ex.kind === 'pick') return false;
+    if (!ex || phase !== 'play' || ex.kind === 'pick' || ex.kind === 'choice') return false;
     const m = legalMove(fen, from, to);
     if (ex.only && m && m.piece !== ex.only) {
       setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
@@ -244,12 +249,13 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
 
     if (ex.kind === 'find' || ex.kind === 'avoid') {
       setFen(after.fen);
-      const good = ex.kind === 'find' ? !!ex.answers?.includes(uci) : !ex.refutes?.[uci];
+      const rule = typeof ex.answers === 'string' ? ex.answers : null;
+      const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meetsRule(fen, from, to, rule) : !!ex.answers?.includes(uci);
       if (good) {
         solved(1);
         return true;
       }
-      const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
+      const r = ex.refutes?.[uci] ?? ex.refutes?.['*'] ?? (rule ? { why: ruleWhy(fen, from, to, rule) } : undefined);
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
       wait(() => tr('Black is moving…'));
       // the opponent answers on the board first: the mistake has a result, then a sentence says why
@@ -266,8 +272,14 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
 
     // a mini-game
     setFen(after.fen);
-    if (piecesOf(after.fen, 'b').size === 0) {
+    const win = ex.win ?? 'captureAll';
+    const won = win === 'mate' ? game(after.fen).isCheckmate() : win === 'promote' ? !!after.move.promotion : piecesOf(after.fen, 'b').size === 0;
+    if (won) {
       solved(n);
+      return true;
+    }
+    if (game(after.fen).isStalemate()) {
+      wrong(() => tr('Stalemate! The king has no move and is not in check: a draw. Leave it a square.'));
       return true;
     }
     wait(() => tr('Black is moving…'));
@@ -279,7 +291,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
 
   const { onSquareClick: clickToMove, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
-    (color) => !!ex && color === 'w' && phase === 'play' && ex.kind !== 'pick',
+    (color) => !!ex && color === 'w' && phase === 'play' && ex.kind !== 'pick' && ex.kind !== 'choice',
     onMove,
   );
 
@@ -295,29 +307,42 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
       }
       return clickToMove(args);
     }
-    if (phase !== 'play' || !args.piece) return;
+    if (phase !== 'play' || (!args.piece && !ex.pickSquares)) return;
     const sq = args.square;
     if (ex.picks?.includes(sq)) {
       if (picked.includes(sq)) return;
       const all = [...picked, sq];
       setPicked(all);
       setShown(null);
-      if (all.length === ex.picks.length) solved(1);
+      if (all.length === ex.picks.length || ex.pickOne) solved(1);
       else setFeedback({ tone: 'ok', text: () => tr(msg`Right. ${ex.picks!.length - all.length} more.`) });
     } else {
       setFails((f) => f + 1);
       playSound('error');
-      const why = ex.pickWhy?.[sq];
+      const why = ex.pickWhy?.[sq] ?? ex.pickWrong;
       const guard = ex.pickGuard?.[sq];
       setShown(guard ? [guard, sq] : null); // who guards it, drawn
-      setFeedback({ tone: 'error', text: why ? () => tr(why) : () => tr('Not this one.') });
+      setFeedback({ tone: 'error', text: why ? () => tr(why) : ex.pickSquares ? () => tr(msg`That is ${sq}.`) : () => tr('Not this one.') });
     }
+  };
+
+  /** A question answered: the right one is solved; a wrong one says why (and the question comes back with "Try again"). */
+  const choose = (id: string) => {
+    if (!ex || phase !== 'play') return;
+    if (id === ex.answer) return solved(1);
+    const why = ex.options?.find((o) => o.id === id)?.why;
+    wrong(why ? () => tr(why) : () => tr('Not this one. Try again.'));
   };
 
   // what the hint shows: first a sentence, then the piece and where it goes
   const hintMove = useMemo((): Line | null => {
     if (!ex || hintShown < 2) return null;
-    if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll)?.first ?? null;
+    if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll, ex.only)?.first ?? null;
+    if (ex.kind === 'find' && typeof ex.answers === 'string') {
+      const rule = ex.answers;
+      const m = game(fen).moves({ verbose: true }).find((x) => meetsRule(fen, x.from, x.to, rule));
+      return m ? [m.from, m.to] : null;
+    }
     if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
     if (ex.kind === 'avoid') {
       const safe = game(fen).moves({ verbose: true }).find((m) => !ex.refutes?.[m.from + m.to]);
@@ -330,7 +355,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     const level = Math.min(hintShown + 1, 2);
     setHintShown(level);
     setHint((h) => Math.max(h, level));
-    if (level === 1 || ex.kind === 'game') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
+    if (level === 1 || ex.kind === 'game' || ex.kind === 'choice') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
     else if (ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
       if (nextPick) setFeedback({ tone: 'info', text: () => tr(msg`Look at the piece on ${nextPick}.`) });
@@ -415,7 +440,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
                 ...BOARD_THEME,
                 ...(STILL ? { animationDurationInMs: 0 } : {}),
                 allowDrawingArrows: false,
-                canDragPiece: ({ piece }) => !!ex && phase === 'play' && ex.kind !== 'pick' && piece.pieceType[0] === 'w' && (!ex.only || piece.pieceType[1].toLowerCase() === ex.only),
+                canDragPiece: ({ piece }) => !!ex && phase === 'play' && ex.kind !== 'pick' && ex.kind !== 'choice' && piece.pieceType[0] === 'w' && (!ex.only || piece.pieceType[1].toLowerCase() === ex.only),
               }}
             />
             {/* a new exercise says its goal; then what happens (a mistake, a hint, a star) */}
@@ -479,6 +504,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
                 </>
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
+              ) : ex?.kind === 'choice' ? (
+                // a question: its answers are the buttons
+                ex.options?.map((o) => (
+                  <button key={o.id} onClick={() => choose(o.id)} disabled={phase !== 'play'}>{tr(o.label)}</button>
+                ))
               ) : (
                 <>
                   <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>

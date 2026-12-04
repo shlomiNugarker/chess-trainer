@@ -9,7 +9,7 @@
 
 import { LESSONS, type Exercise } from '../src/basics/lessons.ts';
 import { factsOf } from '../src/basics/facts.ts';
-import { battleReply, game, isProtected, legalMove, pawnsReply, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { battleReply, boardState, game, isProtected, kingReply, legalMove, meetsRule, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -29,26 +29,35 @@ for (const lesson of LESSONS)
       fail(ex, 'the position does not load');
       continue;
     }
-    if (ex.fen.split(' ')[1] !== 'w') fail(ex, 'White must be to move');
+    if (ex.fen.split(' ')[1] !== 'w' && ex.kind !== 'choice') fail(ex, 'White must be to move');
+    if (ex.fen.split(' ')[1] === 'b' && boardState(withTurn(ex.fen, 'w')) === 'check') fail(ex, 'the side not to move is in check');
 
     if (ex.kind === 'stars') {
       for (const s of ex.stars ?? []) if (g.get(s as Square)) fail(ex, `a star on ${s} stands on a piece`);
-      const best = solveStars(ex.fen, ex.stars ?? [], ex.captureAll);
+      const best = solveStars(ex.fen, ex.stars ?? [], ex.captureAll, ex.only);
       if (!best) fail(ex, 'cannot be solved');
       else if (best.moves !== ex.budget) fail(ex, `the budget is ${ex.budget}, the fewest moves are ${best.moves}`);
       if (ex.arrow && !move(ex.fen, ex.arrow.join(''))) fail(ex, 'the arrow is not a legal move');
     }
 
     if (ex.kind === 'find' || ex.kind === 'avoid') {
-      for (const a of ex.answers ?? []) if (!move(ex.fen, a)) fail(ex, `the answer ${a} is not legal`);
-      if (ex.kind === 'find' && !ex.answers?.length) fail(ex, 'no answer');
+      const rule = typeof ex.answers === 'string' ? ex.answers : null;
+      const list = Array.isArray(ex.answers) ? ex.answers : [];
+      for (const a of list) if (!move(ex.fen, a)) fail(ex, `the answer ${a} is not legal`);
+      if (ex.kind === 'find' && !rule && !list.length) fail(ex, 'no answer');
+      if (rule) {
+        // a rule: some legal move meets it, and (to be a lesson) not every one does
+        const meets = game(ex.fen).moves({ verbose: true }).filter((x) => meetsRule(ex.fen, x.from, x.to, rule));
+        if (!meets.length) fail(ex, `no move meets the rule ${rule}`);
+        if (meets.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
+      }
       for (const [m, r] of Object.entries(ex.refutes ?? {})) {
         if (m !== '*' && !move(ex.fen, m)) fail(ex, `the refuted move ${m} is not legal`);
         if (m === '*' && r.reply) {
           // the reply must answer every other move (the piece moved may not stand in its way)
           for (const x of game(ex.fen).moves({ verbose: true })) {
             const uci = x.from + x.to;
-            if (ex.answers?.includes(uci) || (ex.only && x.piece !== ex.only)) continue;
+            if (list.includes(uci) || (ex.only && x.piece !== ex.only)) continue;
             const after = play(ex.fen, x.from, x.to)!.fen;
             if (!move(after, r.reply)) fail(ex, `the reply ${r.reply} is not legal after ${uci}`);
           }
@@ -75,7 +84,10 @@ for (const lesson of LESSONS)
       }
     }
 
-    if (ex.kind === 'pick') {
+    if (ex.kind === 'pick' && ex.pickSquares) {
+      for (const s of [...(ex.picks ?? []), ...Object.keys(ex.pickWhy ?? {})]) if (!/^[a-h][1-8]$/.test(s)) fail(ex, `${s} is not a square`);
+      if (!ex.picks?.length) fail(ex, 'nothing to pick');
+    } else if (ex.kind === 'pick') {
       const black = game(ex.fen).board().flat().filter((p) => p && p.color === 'b').map((p) => p!.square as string);
       for (const s of ex.picks ?? []) if (!black.includes(s)) fail(ex, `the pick ${s} is not a black piece`);
       for (const s of Object.keys(ex.pickWhy ?? {})) if (!black.includes(s) || ex.picks?.includes(s)) fail(ex, `the explanation for ${s} is not of a wrong pick`);
@@ -97,9 +109,55 @@ for (const lesson of LESSONS)
       }
     }
 
+    if (ex.kind === 'choice') {
+      const ids = (ex.options ?? []).map((o) => o.id);
+      if (ids.length < 2 || !ex.answer || !ids.includes(ex.answer)) fail(ex, 'a question needs options and one right answer among them');
+      // the right answer is the board's truth
+      if (ex.verify?.startsWith('legal:')) {
+        const uci = ex.verify.slice(6);
+        const truth = move(withTurn(ex.fen, game(ex.fen).get(uci.slice(0, 2) as Square)?.color ?? 'w'), uci) ? 'yes' : 'no';
+        if (truth !== ex.answer) fail(ex, `${uci} is ${truth === 'yes' ? 'legal' : 'not legal'}, the answer says ${ex.answer}`);
+      } else if (ex.verify === 'state') {
+        const truth = boardState(ex.fen);
+        if (truth !== ex.answer) fail(ex, `the position is ${truth}, the answer says ${ex.answer}`);
+      }
+    }
+
     if (ex.kind === 'game') {
-      const reply = ex.opponent === 'pawns' ? pawnsReply(ex.fen) : battleReply(ex.fen);
-      if (!reply) fail(ex, 'the opponent has no move');
+      const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent ?? 'battle'];
+      if (!reply(ex.fen)) fail(ex, 'the opponent has no move');
+      // the winning line, against the opponent as it plays (the QA plays it too): it is legal, and it wins
+      if (!ex.solution) fail(ex, 'a mini-game needs a winning line (solution)');
+      else {
+        let fen = ex.fen;
+        let won = false;
+        for (const [i, m] of ex.solution.entries()) {
+          const p = play(withTurn(fen, 'w'), m.slice(0, 2), m.slice(2, 4));
+          if (!p) {
+            fail(ex, `solution move ${i + 1} (${m}) is not legal`);
+            break;
+          }
+          const win = ex.win ?? 'captureAll';
+          won = win === 'mate' ? game(p.fen).isCheckmate() : win === 'promote' ? !!p.move.promotion : piecesOf(p.fen, 'b').size === 0;
+          if (won) {
+            if (i !== ex.solution.length - 1) fail(ex, 'the solution wins before its end');
+            break;
+          }
+          const r = reply(p.fen);
+          if (!r) {
+            fen = withTurn(p.fen, 'w');
+            continue;
+          }
+          const q = play(withTurn(p.fen, 'b'), r[0], r[1])!;
+          if (q.move.promotion && ex.opponent !== 'battle') {
+            fail(ex, `Black promotes after solution move ${i + 1}`);
+            break;
+          }
+          fen = q.fen;
+        }
+        if (!won) fail(ex, 'the solution does not win');
+        if (ex.budget && ex.solution.length > ex.budget) fail(ex, `the solution takes ${ex.solution.length} moves, the budget is ${ex.budget}`);
+      }
     }
   }
 

@@ -1,0 +1,28 @@
+// For scripts/qa/basics.py: every exercise of the lessons that are built, with what solves it (three stars).
+// node --experimental-strip-types scripts/qa/dump-basics.ts
+import { LESSONS } from '../../src/basics/lessons.ts';
+import { game, meetsRule, solveStars } from '../../src/basics/rules.ts';
+
+const out = LESSONS.filter((l) => !l.soon).map((l) => ({
+  id: l.id,
+  title: l.title,
+  exercises: l.exercises.map((ex) => {
+    // steps: 'e2e4' a move, 'tap:e4' a square, 'choose:<id>' an answer
+    let steps: string[] = [];
+    if (ex.kind === 'stars') steps = solveStars(ex.fen, ex.stars ?? [], ex.captureAll, ex.only)!.line;
+    else if (ex.kind === 'game') steps = ex.solution ?? [];
+    else if (ex.kind === 'pick') steps = (ex.pickOne ? ex.picks!.slice(0, 1) : ex.picks!).map((s) => `tap:${s}`);
+    else if (ex.kind === 'choice') steps = [`choose:${ex.answer}`];
+    else if (typeof ex.answers === 'string') {
+      const rule = ex.answers;
+      const m = game(ex.fen).moves({ verbose: true }).find((x) => meetsRule(ex.fen, x.from, x.to, rule))!;
+      steps = [m.from + m.to];
+    } else if (ex.kind === 'find') steps = [ex.answers![0]];
+    else {
+      const m = game(ex.fen).moves({ verbose: true }).find((x) => !ex.refutes?.[x.from + x.to] && (!ex.only || x.piece === ex.only))!;
+      steps = [m.from + m.to];
+    }
+    return { id: ex.id, kind: ex.kind, game: ex.kind === 'game', options: ex.options?.map((o) => o.id), steps };
+  }),
+}));
+console.log(JSON.stringify(out));

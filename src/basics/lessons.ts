@@ -10,30 +10,43 @@ export type Exercise = {
   id: string;
   /**
    * stars: land on every star (and capture every black piece with captureAll), only White moves;
-   * find: one of `answers` is right, anything else is answered by `refutes` (by move, or '*');
+   * find: one of `answers` is right (a list of moves, or a rule: any move that checks, mates, gets out of check...),
+   *       anything else is answered by `refutes` (by move, or '*') or by why the rule is not met;
    * avoid: any move is right except those in `refutes`;
-   * pick: tap the squares in `picks` (no move);
-   * game: a mini-game against a small opponent, won by capturing every black piece.
+   * pick: tap the squares in `picks` (pieces, or empty squares with `pickSquares`; `pickOne`: any one of them);
+   * choice: a question answered with a button (`options`, `answer`), the board shows the position;
+   * game: a mini-game against a small opponent, won as `win` says (every black piece captured, checkmate, promotion).
    */
-  kind: 'stars' | 'find' | 'avoid' | 'pick' | 'game';
+  kind: 'stars' | 'find' | 'avoid' | 'pick' | 'choice' | 'game';
   fen: string;
   goal: string;
   hint?: string;
   stars?: string[];
   captureAll?: boolean;
-  budget?: number; // moves for three stars (stars)
+  budget?: number; // moves for three stars (stars, game)
   arrow?: [string, string]; // a worked example: the way, drawn
   only?: string; // the one kind of piece moved in this exercise ('r')
-  answers?: string[]; // moves as 'a1h1'
+  answers?: string[] | Rule; // moves as 'a1h1', or a rule
   refutes?: Record<string, { reply?: string; why: string; fix?: string }>; // fix: said after a second mistake only
   picks?: string[];
+  pickSquares?: true; // the picks are squares (empty ones too); a wrong one is named
+  pickOne?: true; // any one of the picks answers
+  pickWrong?: string; // said for a wrong pick that has no pickWhy
   pickWhy?: Record<string, string>;
   pickGuard?: Record<string, string>; // a wrong pick -> the square of the piece that guards it (drawn as an arrow)
-  opponent?: 'pawns' | 'battle';
+  options?: { id: string; label: string; why?: string }[]; // choice: the buttons; why: said when that wrong one is picked
+  answer?: string; // choice: the right option
+  verify?: string; // choice, for check-basics: 'legal:e2e4' (yes / no) or 'state' (mate / stalemate / check / none)
+  opponent?: 'pawns' | 'battle' | 'pawnWar' | 'king';
+  win?: 'captureAll' | 'mate' | 'promote'; // game: how it is won (captureAll by default)
+  solution?: string[]; // game: a winning line against the opponent (checked by check-basics, played by the QA)
   rules?: string; // a mini-game's rules, on its first card
   showAfter?: [string, string][]; // arrows shown once it is solved (the other way)
   praise?: string; // said when solved
 };
+
+/** A rule for the right answers of a `find`: chess.js decides if a move meets it. */
+export type Rule = 'check' | 'mate' | 'escape' | 'escape:move' | 'escape:block' | 'escape:capture' | 'castle' | 'enPassant';
 
 export type Lesson = {
   id: string; // stable: the progress is kept by the ids of the exercises (scripts/basics-ids.json)
@@ -71,6 +84,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a2.8', kind: 'stars', fen: '8/8/n7/8/8/8/8/R7 w - - 0 1', goal: trKey('Capture the black knight.'), stars: [], captureAll: true, budget: 1, hint: trKey('Move the rook onto the knight’s square.'), praise: trKey('The rook captures a piece in its way, and stops there.') },
       { id: 'a2.9', kind: 'stars', fen: '4p3/8/8/p3p3/8/8/8/R7 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Start with the pawn on the rook’s line.'), praise: trKey('Three captures in a row.') },
       { id: 'a2.10', kind: 'game', fen: '8/ppp5/8/8/8/8/8/7R w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
+        solution: ['h1h5', 'h5h2', 'h2g2', 'g2f2', 'f2f5', 'f5a5', 'a5a2', 'a2a7', 'a7c7', 'c7b7', 'b7b2'],
         rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'), hint: trKey('Pawns capture diagonally. Stay away from the squares in front of them, to the side.'), praise: trKey('You won the first mini-game!') },
     ],
   },
@@ -136,6 +150,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         id: 'a8.7', kind: 'game', fen: '6n1/2p2p2/8/8/8/8/2P2P2/R7 w - - 0 1', goal: trKey('Capture all the black pieces.'), opponent: 'battle',
+        solution: ['a1f1', 'f1d1', 'd1d6', 'd6d5', 'd5f5', 'f5f6', 'f6f5', 'f2f3', 'f5g5', 'g5a5', 'a5f5', 'f5h5', 'h5h3', 'h3h7', 'h7e7', 'e7e2', 'e2c2', 'c2c3'],
         rules: trKey('Both sides move in turn. A piece nobody protects can be taken for free: keep yours protected.'),
         hint: trKey('Before each move: can the piece be taken where it goes?'), praise: trKey('You won the battle!'),
       },

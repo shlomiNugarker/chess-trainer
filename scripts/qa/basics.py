@@ -2,28 +2,20 @@
 
     python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,layout,offline]
 
-Solves both lessons to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
+Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
 map, that the buttons under the board never move, and that a lesson loads and is solved offline.
 """
-import time
+import json, subprocess, time
 from playwright.sync_api import sync_playwright
-from common import SHOTS, Report, args, wait_until
+from common import ROOT, SHOTS, Report, args, wait_until
 
 a = args('Basics QA')
 r = Report('basics')
 
-# every exercise of both lessons, as the moves (or the taps) that solve it with three stars
-SOLVE = {
-    'a2': [['e2e7'], ['d4h4'], ['c7c2'], ['a1a5', 'a5d5', 'd5d8'], ['c1d1', 'd1d7', 'd7c7'], ['a1a8', 'a8h8'],
-           ['h1h5', 'h5c5', 'c5c8', 'c8a8'], ['a1a6'], ['a1a5', 'a5e5', 'e5e8'],
-           # the mini-games: the opponents are deterministic, so a line that won once wins again (found by a search
-           # against src/basics/rules.ts; if an opponent changes, find a new one)
-           ['h1h5', 'h5h2', 'h2g2', 'g2f2', 'f2f5', 'f5a5', 'a5a2', 'a2a7', 'a7c7', 'c7b7', 'b7b2']],
-    'a8': [['d1d6'], ['a1h1'], ['a1d1'], ['a1e1'], ['tap:b7', 'tap:g4'], ['tap:f5'],
-           ['a1f1', 'f1d1', 'd1d6', 'd6d5', 'd5f5', 'f5f6', 'f6f5', 'f2f3', 'f5g5', 'g5a5', 'a5f5', 'f5h5', 'h5h3', 'h3h7', 'h7e7',
-            'e7e2', 'e2c2', 'c2c3']],
-}
+# every exercise of the lessons that are built, with what solves it (from the lessons themselves: dump-basics.ts)
+LESSONS = json.loads(subprocess.run(['node', '--experimental-strip-types', str(ROOT / 'scripts/qa/dump-basics.ts')],
+                                    cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
 
 
 def section(name):
@@ -78,25 +70,27 @@ def next_exercise(pg, before):
 def lessons(b, phone=False):
     tag = 'phone' if phone else 'desktop'
     ctx, pg = open_basics(b, tag, *((375, 740, True) if phone else (1280, 850)))
-    for i, lesson in enumerate(['a2', 'a8']):
+    for lesson in LESSONS:
         if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
         pg.wait_for_selector('.basics-map')
-        pg.locator('.basics-lesson').filter(has_text='The rook' if lesson == 'a2' else 'Capturing').first.click()
+        pg.locator('button.basics-lesson').filter(has_text=lesson['title']).first.click()
         pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
-        for n, steps in enumerate(SOLVE[lesson]):
-            pill = exercise(pg)
-            game = n == len(SOLVE[lesson]) - 1  # the last one is the mini-game: wait for the opponent after each move
-            for s in steps:
+        for n, ex in enumerate(lesson['exercises']):
+            before = exercise(pg)
+            for s in ex['steps']:
                 if s.startswith('tap:'): tap(pg, s[4:])
-                else: move(pg, s, 1.1 if game else 0.45)
+                elif s.startswith('choose:'):
+                    pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
+                else: move(pg, s, 1.1 if ex['game'] else 0.45)
             solved = wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
-            r.check(solved, f'{tag} {lesson}.{n + 1}: solved', info(pg))
+            r.check(solved, f"{tag} {ex['id']}: solved", info(pg))
             if not solved:
-                r.shot(pg, f'basics-{tag}-{lesson}-{n + 1}'); break
-            if n < len(SOLVE[lesson]) - 1: next_exercise(pg, pill)
-        r.check(pg.locator('.basics-done').count() == 1, f'{tag} {lesson}: the lesson ends with its card', info(pg))
+                r.shot(pg, f"basics-{tag}-{ex['id']}"); break
+            if n < len(lesson['exercises']) - 1: next_exercise(pg, before)
+        r.check(pg.locator('.basics-done').count() == 1, f"{tag} {lesson['id']}: the lesson ends with its card", info(pg))
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
-    r.check(len(stored) == 17 and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all 17 exercises are kept', str(len(stored)))
+    total = sum(len(l['exercises']) for l in LESSONS)
+    r.check(len(stored) == total and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all {total} exercises are kept', str(len(stored)))
     r.shot(pg, f'basics-{tag}-done')
     ctx.close()
 

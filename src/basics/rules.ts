@@ -4,6 +4,7 @@
 
 import { Chess, type Move, type Square } from 'chess.js';
 import { trKey } from '../i18n.ts';
+import type { Rule } from './lessons.ts';
 
 export const game = (fen: string) => new Chess(fen, { skipValidation: true });
 
@@ -98,20 +99,21 @@ export function illegalReason(fen: string, from: string, to: string): string {
  * The fewest moves that land on every star (passing over a star does not collect it) and capture every black piece
  * when `captureAll`; only White moves. With the first move of such a way (for a hint). Null: no way within 8 moves.
  */
-export function solveStars(fen: string, stars: string[], captureAll = false): { moves: number; first: [string, string] | null } | null {
-  type Node = { fen: string; left: string[]; first: [string, string] | null };
+export function solveStars(fen: string, stars: string[], captureAll = false, only?: string): { moves: number; first: [string, string] | null; line: string[] } | null {
+  type Node = { fen: string; left: string[]; first: [string, string] | null; line: string[] };
   const done = (n: Node) => n.left.length === 0 && (!captureAll || piecesOf(n.fen, 'b').size === 0);
   const key = (n: Node) => `${n.fen.split(' ')[0]}|${n.left.join()}`;
-  let level: Node[] = [{ fen: withTurn(fen, 'w'), left: [...stars].sort(), first: null }];
+  let level: Node[] = [{ fen: withTurn(fen, 'w'), left: [...stars].sort(), first: null, line: [] }];
   const seen = new Set(level.map(key));
   for (let depth = 0; depth <= 8; depth++) {
     const hit = level.find(done);
-    if (hit) return { moves: depth, first: hit.first };
+    if (hit) return { moves: depth, first: hit.first, line: hit.line };
     const next: Node[] = [];
     for (const n of level)
       for (const m of game(n.fen).moves({ verbose: true })) {
+        if (only && m.piece !== only) continue; // the exercise moves one kind of piece
         const after = play(n.fen, m.from, m.to)!;
-        const child: Node = { fen: withTurn(after.fen, 'w'), left: n.left.filter((s) => s !== m.to), first: n.first ?? [m.from, m.to] };
+        const child: Node = { fen: withTurn(after.fen, 'w'), left: n.left.filter((s) => s !== m.to), first: n.first ?? [m.from, m.to], line: [...n.line, m.from + m.to] };
         const k = key(child);
         if (!seen.has(k)) {
           seen.add(k);
@@ -182,4 +184,101 @@ export function isProtected(fen: string, square: string): boolean {
   g.remove(square as Square);
   g.put({ type: p.type, color: p.color === 'w' ? 'b' : 'w' }, square as Square);
   return g.isAttacked(square as Square, p.color);
+}
+
+/** What the position is for the side to move: checkmate, stalemate, check, or nothing of these. */
+export function boardState(fen: string): 'mate' | 'stalemate' | 'check' | 'none' {
+  const g = game(fen);
+  return g.isCheckmate() ? 'mate' : g.isStalemate() ? 'stalemate' : g.inCheck() ? 'check' : 'none';
+}
+
+/** Does the legal move from-to meet the rule? (In check, every legal move gets out of it: the rule says which way.) */
+export function meetsRule(fen: string, from: string, to: string, rule: Rule): boolean {
+  const m = legalMove(fen, from, to);
+  if (!m) return false;
+  const after = play(fen, from, to)!.fen;
+  switch (rule) {
+    case 'check':
+      return game(after).inCheck();
+    case 'mate':
+      return game(after).isCheckmate();
+    case 'castle':
+      return m.isKingsideCastle() || m.isQueensideCastle();
+    case 'enPassant':
+      return m.isEnPassant();
+    case 'escape':
+      return game(fen).inCheck();
+    case 'escape:move':
+      return game(fen).inCheck() && m.piece === 'k';
+    case 'escape:capture':
+      return game(fen).inCheck() && !!m.captured && m.piece !== 'k';
+    case 'escape:block':
+      return game(fen).inCheck() && m.piece !== 'k' && !m.captured;
+  }
+}
+
+/** Why a legal move does not meet the rule (an English text of the dictionary). */
+export function ruleWhy(fen: string, from: string, to: string, rule: Rule): string {
+  const after = play(fen, from, to)?.fen;
+  const state = after ? boardState(after) : 'none';
+  if (state === 'stalemate') return trKey('Stalemate! The king has no move and is not in check: a draw. Leave it a square.');
+  switch (rule) {
+    case 'check':
+      return trKey('That is not check: none of your pieces attacks the king now.');
+    case 'mate':
+      return state === 'check' ? trKey('Check, but not checkmate: the king can still get out of it.') : trKey('That is not even check. Look for a check the king cannot escape.');
+    case 'castle':
+      return trKey('To castle, move the king two squares toward the rook.');
+    case 'enPassant':
+      return trKey('Capture the pawn that just jumped: your pawn goes to the square behind it.');
+    case 'escape:move':
+      return trKey('That gets out of check too, but this time move the king.');
+    case 'escape:capture':
+      return trKey('That gets out of check too, but this time capture the piece that gives check.');
+    case 'escape:block':
+      return trKey('That gets out of check too, but this time block: put a piece between.');
+    default:
+      return trKey('Not this one. Try again.');
+  }
+}
+
+/**
+ * A lone king (Black) running from mate: it takes a piece left unprotected, else goes where it keeps the most room
+ * (away from the edge, with the most moves after). Always the same answer to the same position.
+ */
+export function kingReply(fen: string): [string, string] | null {
+  const g = game(withTurn(fen, 'b'));
+  const moves = g.moves({ verbose: true });
+  if (!moves.length) return null;
+  const take = moves.find((m) => m.captured);
+  if (take) return [take.from, take.to];
+  const room = (s: string) => Math.min(file(s), 7 - file(s), rank(s), 7 - rank(s));
+  const score = (m: (typeof moves)[number]) => {
+    const after = game(play(withTurn(fen, 'b'), m.from, m.to)!.fen);
+    const mobility = game(withTurn(after.fen(), 'b')).moves().length;
+    return room(m.to) * 10 + mobility - file(m.to) * 0.001;
+  };
+  const best = [...moves].sort((a, b) => score(b) - score(a))[0];
+  return [best.from, best.to];
+}
+
+/**
+ * Black's pawns in a pawn war: promote if it can, take a pawn when it does not lose one, else move the most advanced
+ * pawn that is safe where it goes (the same answer to the same position).
+ */
+export function pawnWarReply(fen: string): [string, string] | null {
+  const start = withTurn(fen, 'b');
+  const moves = game(start).moves({ verbose: true });
+  if (!moves.length) return null;
+  const promote = moves.find((m) => m.promotion);
+  if (promote) return [promote.from, promote.to];
+  const safe = (m: (typeof moves)[number]) => {
+    const after = withTurn(play(start, m.from, m.to)!.fen, 'w');
+    return !game(after).isAttacked(m.to as Square, 'w') || game(after).isAttacked(m.to as Square, 'b');
+  };
+  const take = moves.find((m) => m.captured && safe(m)) ?? moves.find((m) => m.captured);
+  if (take) return [take.from, take.to];
+  const score = (m: (typeof moves)[number]) => (safe(m) ? 100 : 0) + (7 - rank(m.to)) - file(m.to) * 0.01;
+  const best = [...moves].sort((a, b) => score(b) - score(a))[0];
+  return [best.from, best.to];
 }
