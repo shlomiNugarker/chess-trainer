@@ -309,6 +309,8 @@ def placement(b):
     r.check(exercise(pg) == 'a10.1', 'placement: the button opens that lesson', str(exercise(pg)))
     pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
     r.check('out of check' in pg.locator('.basics-continue').inner_text(), 'placement: the map goes on from there')
+    first = pg.locator('button.basics-lesson').first.inner_text()
+    r.check('Known' in first and '★' not in first, 'placement: a lesson known from the test says so, without stars', first.replace(chr(10), ' | ')[-60:])
     ctx.close()
     ctx, pg = placement_run(b, ['p6'], 'placement-fork')
     res = pg.locator('.basics-placement').inner_text()

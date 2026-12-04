@@ -14,21 +14,26 @@ const store = createStore<Progress>(readStored<Progress>(KEY, {}));
 /** The progress, re-rendering on every change. */
 export const useProgress = store.use;
 
-/** An exercise solved with `stars`: the best stays (another try never takes stars away). */
-export function recordExercise(id: string, stars: number) {
+/**
+ * An exercise solved with `stars`: the best stays (another try never takes stars away). `known`: not played, known from
+ * the placement test (one star, no try: the map says "known" until it is played).
+ */
+export function recordExercise(id: string, stars: number, known = false) {
   const all = { ...readStored<Progress>(KEY, {}) }; // read again: another tab may have written meanwhile
   const prev = all[id];
-  all[id] = { best: Math.max(prev?.best ?? 0, stars), at: Date.now(), tries: (prev?.tries ?? 0) + 1 };
+  all[id] = { best: Math.max(prev?.best ?? 0, stars), at: Date.now(), tries: (prev?.tries ?? 0) + (known ? 0 : 1) };
   writeStored(KEY, all);
   store.set(all);
 }
 
 /** How far a lesson is: its exercises solved, and its stars once all of them are (the average, rounded). */
-export function lessonState(lesson: Lesson, p: Progress): { done: number; total: number; stars: number | null } {
+export function lessonState(lesson: Lesson, p: Progress): { done: number; total: number; stars: number | null; known: boolean } {
   const total = lesson.exercises.length;
   const bests = lesson.exercises.map((e) => p[e.id]?.best ?? 0);
   const done = bests.filter((b) => b > 0).length;
-  return { done, total, stars: total && done === total ? Math.round(bests.reduce((a, b) => a + b, 0) / total) : null };
+  // known from the placement test, and not played since: every exercise there without a try
+  const known = total > 0 && lesson.exercises.every((e) => p[e.id] && p[e.id].tries === 0);
+  return { done, total, stars: total && done === total ? Math.round(bests.reduce((a, b) => a + b, 0) / total) : null, known };
 }
 
 /** The lessons that are built, track A first. */

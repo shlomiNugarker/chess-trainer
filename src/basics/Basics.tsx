@@ -160,13 +160,15 @@ function LessonCard({ lesson, progress, onOpen }: { lesson: Lesson; progress: Pr
         <span className="basics-lesson-stars muted">{tr('Soon')}</span>
       </div>
     );
-  const { done, total, stars } = lessonState(lesson, progress);
+  const { done, total, stars, known } = lessonState(lesson, progress);
   return (
     <button className="basics-lesson" onClick={onOpen}>
       {title}
       <span className="muted">{tr(lesson.intro)}</span>
       <span className="basics-lesson-stars">
-        {stars !== null ? (
+        {known ? (
+          <span className="basics-known">✓ {tr('Known')}</span>
+        ) : stars !== null ? (
           <Stars n={stars} />
         ) : done ? (
           <span className="muted">{tr(msg`Started · ${`${done}/${total}`}`)}</span>

@@ -1871,6 +1871,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; border-color: var(--accent); }
 .basics-continue-label { font-size: 13px; color: var(--accent); font-weight: 700; }
 .basics-continue strong { font-size: 17px; }
+.basics-known { color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .basics-today { display: flex; flex-direction: column; gap: 8px; }
 .basics-today-row { text-align: start; padding: 10px 16px; }
 .basics-streak { font-size: 14px; }

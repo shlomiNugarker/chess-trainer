@@ -70,6 +70,12 @@ assert.match(why('4k3/8/8/8/8/8/3N4/r3K3 w - - 0 1', 'd2f3'), /in check/, 'in ch
 assert.match(why('4k3/8/8/8/1b6/8/3N4/4K3 w - - 0 1', 'd2f3'), /pinned/, 'a pinned piece');
 assert.match(why('4k3/8/8/8/8/8/8/r3K3 w - - 0 1', 'e1e2'), /The king may not/, 'the king into check');
 assert.match(why('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', 'a1b2'), /straight lines/, 'a rook diagonally (as before)');
+// castling: the rule that stops it, not "the king moves one square"
+assert.match(why('4k3/8/8/8/8/5n2/8/R3K2R w KQ - 0 1', 'e1g1'), /out of check/, 'castling out of check');
+assert.match(why('4k3/8/8/8/2b5/8/8/4K2R w K - 0 1', 'e1g1'), /pass through/, 'castling through an attacked square');
+assert.match(why('6k1/8/8/8/8/8/8/4K2R w - - 0 1', 'e1g1'), /not moved/, 'castling after the king moved');
+assert.match(why('4k3/8/8/8/8/8/8/R2QK3 w Q - 0 1', 'e1c1'), /empty/, 'castling with a piece between');
+assert.match(why('4k3/8/8/8/8/8/8/R3K3 w Q - 0 1', 'e1c2'), /one square/, 'a king two squares off its row is still a king move');
 
 // 3. the puzzles
 const all = process.argv.includes('--corpus');

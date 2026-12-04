@@ -1181,6 +1181,11 @@ const es: Record<string, string> = {
   "Choose your openings and learn their lines.": "Elige tus aperturas y aprende sus líneas.",
   "Children": "Niños",
   "Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.": "Fundamentos (aprender ajedrez desde cero) también sirve para niños: no hay cuenta que abrir, ni chat, ni anuncios, ni nada que comprar. El progreso se queda en el dispositivo. De Fundamentos solo contamos «hoy se terminó una lección», «hoy se jugó una partida contra el bot» y similares, como el resto de los contadores: sin nombre ni identificador.",
+  "Known": "Sabida",
+  "Castling is allowed only when the king and that rook have not moved yet.": "El enroque solo se permite si el rey y esa torre aún no se han movido.",
+  "To castle, every square between the king and the rook must be empty.": "Para enrocar, todas las casillas entre el rey y la torre deben estar vacías.",
+  "You may not castle out of check.": "No se puede enrocar estando en jaque.",
+  "The king may not pass through a square that is attacked.": "El rey no puede pasar por una casilla atacada.",
 };
 
 export default es;

@@ -1197,6 +1197,11 @@ const he: Record<string, string> = {
   "Choose your openings and learn their lines.": "בחרו את הפתיחות שלכם ולמדו את הווריאנטים שלהן.",
   "Children": "ילדים",
   "Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.": "„יסודות” (לומדים שחמט מאפס) מתאים גם לילדים: אין חשבון לפתוח, אין צ'אט, אין פרסומות ואין מה לקנות. ההתקדמות נשמרת במכשיר. מ„יסודות” נספרים רק „שיעור הושלם היום”, „משחק נגד הבוט שוחק היום” וכדומה, כמו שאר המונים: בלי שם ובלי מזהה.",
+  "Known": "ידוע",
+  "Castling is allowed only when the king and that rook have not moved yet.": "הצרחה מותרת רק כשהמלך והצריח הזה עוד לא זזו.",
+  "To castle, every square between the king and the rook must be empty.": "כדי להצריח, כל המשבצות בין המלך לצריח צריכות להיות ריקות.",
+  "You may not castle out of check.": "אסור להצריח כשהמלך בשח.",
+  "The king may not pass through a square that is attacked.": "המלך לא יכול לעבור דרך משבצת מותקפת.",
 };
 
 export default he;

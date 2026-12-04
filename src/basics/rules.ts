@@ -64,6 +64,22 @@ export function illegalReason(fen: string, from: string, to: string): string {
   const target = g.get(to as Square);
   if (!piece) return trKey('Pick one of your pieces first.');
   if (target && target.color === piece.color) return trKey('That square has one of your own pieces.');
+  // castling (the king two squares along its first row): why not, in the rule that stops it
+  const home = piece.color === 'w' ? '1' : '8';
+  if (piece.type === 'k' && from === `e${home}` && to[1] === home && (to[0] === 'g' || to[0] === 'c')) {
+    const short = to[0] === 'g';
+    const rights = fen.split(' ')[2] ?? '-';
+    const right = piece.color === 'w' ? (short ? 'K' : 'Q') : short ? 'k' : 'q';
+    const rook = g.get(`${short ? 'h' : 'a'}${home}` as Square);
+    const enemy = piece.color === 'w' ? 'b' : 'w';
+    if (!rights.includes(right) || rook?.type !== 'r' || rook.color !== piece.color)
+      return trKey('Castling is allowed only when the king and that rook have not moved yet.');
+    if ((short ? ['f', 'g'] : ['b', 'c', 'd']).some((f) => g.get(`${f}${home}` as Square)))
+      return trKey('To castle, every square between the king and the rook must be empty.');
+    if (g.inCheck()) return trKey('You may not castle out of check.');
+    if (g.isAttacked(`${short ? 'f' : 'd'}${home}` as Square, enemy)) return trKey('The king may not pass through a square that is attacked.');
+    return trKey('The king may not step where it can be taken.');
+  }
   // with kings on the board: the move may be fine for the piece, and wrong for the king
   const king = g.findPiece({ type: 'k', color: piece.color })[0];
   if (king) {

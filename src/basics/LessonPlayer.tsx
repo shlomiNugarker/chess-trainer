@@ -150,7 +150,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     setWaiting(() => () => (right ? tr('Right.') : tr('Not quite')));
     if (right) playSound('success', 0.1);
     else playSound('error');
-    later(right ? 900 : 1800, () => (idx === lesson.exercises.length - 1 ? exam?.(all) : begin(idx + 1)));
+    // the last one stays a little longer: its answer is seen on the board before the result
+    const last = idx === lesson.exercises.length - 1;
+    later(last ? 1800 : right ? 900 : 1800, () => (last ? exam?.(all) : begin(idx + 1)));
   };
 
   const solved = (movesUsed: number) => {
@@ -465,7 +467,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               {starNote && <span className="star-note">{tr(starNote)}</span>}
             </>
           : tr(ex.goal);
-  const pill = ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
+  const pill = exam
+    ? '' // the placement test's card says which position this is
+    : ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
     ? tr(msg`Moves ${`${moves}/${ex.budget}`}`)
     : ex
       ? tr(msg`Exercise ${`${idx + 1}/${total}`}`)

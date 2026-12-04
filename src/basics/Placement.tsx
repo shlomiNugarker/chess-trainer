@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { msg, tr } from '../i18n';
 import { count } from '../stats';
-import { LESSONS, PLACEMENT, placementStart } from './lessons';
+import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart } from './lessons';
 import LessonPlayer from './LessonPlayer';
 import { recordExercise } from './progress';
 import { readStored } from '../storage';
@@ -12,7 +12,13 @@ function markKnown(start: string) {
   const at = LESSONS.find((l) => l.id === start)!.order;
   const p = readStored<Progress>('basics', {});
   for (const l of LESSONS.filter((x) => x.track === 'a' && x.order < at && !x.soon))
-    for (const e of l.exercises) if (!p[e.id]) recordExercise(e.id, 1);
+    for (const e of l.exercises) if (!p[e.id]) recordExercise(e.id, 1, true);
+}
+
+/** Where a placement position is taught: its lesson, or track B (coming). */
+function lessonName(id: string): string {
+  const l = LESSONS.find((x) => x.id === PLACEMENT_LESSON[id]);
+  return l ? tr(l.title) : `${tr('Getting better')} (${tr('Soon')})`;
 }
 
 /** "I know the rules": six positions, then where to start (a lesson, or the openings). */
@@ -48,11 +54,14 @@ export default function Placement({ head, onBack, onLesson, onOpenings }: {
     <>
       <header className="stage-head">{head}</header>
       <div className="card basics-map basics-placement" role="main">
-        <h2>{tr(msg`${`${n}/${right.length}`} right`)}</h2>
+        <h2>{tr('Placement test')}</h2>
+        <strong>{tr(msg`${`${n}/${right.length}`} right`)}</strong>
         <ol className="basics-placement-list">
           {PLACEMENT.exercises.map((e, i) => (
             <li key={e.id} className={right[i] ? 'placement-ok' : 'placement-miss'}>
               <span aria-hidden>{right[i] ? '✓' : '✗'}</span> {tr(e.goal)}
+              {/* a miss says where it is taught */}
+              {!right[i] && <span className="muted"> · {lessonName(e.id)}</span>}
               <span className="sr-only">{right[i] ? tr('Right.') : tr('Not quite')}</span>
             </li>
           ))}
