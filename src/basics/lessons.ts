@@ -135,7 +135,7 @@ export const LESSONS: Lesson[] = [
         praise: trKey('Right: the knight jumps from f5 to d4.'),
       },
       {
-        id: 'a8.7', kind: 'game', fen: '7r/2p2p2/8/8/8/8/2P2P2/R7 w - - 0 1', goal: trKey('Capture all the black pieces.'), opponent: 'battle',
+        id: 'a8.7', kind: 'game', fen: '6n1/2p2p2/8/8/8/8/2P2P2/R7 w - - 0 1', goal: trKey('Capture all the black pieces.'), opponent: 'battle',
         rules: trKey('Both sides move in turn. A piece nobody protects can be taken for free: keep yours protected.'),
         hint: trKey('Before each move: can the piece be taken where it goes?'), praise: trKey('You won the battle!'),
       },

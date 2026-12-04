@@ -381,7 +381,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
       : '';
 
   return (
-    <div className="basics screen">
+    <div className="basics screen" data-exercise={ex?.id}>
       <header className="stage-head">
         {head}
         <button className="ghost basics-back" onClick={onBack} aria-label={tr('Lessons')} title={tr('Lessons')}>
