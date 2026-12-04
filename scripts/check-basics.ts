@@ -67,6 +67,13 @@ for (const lesson of LESSONS)
       const black = game(ex.fen).board().flat().filter((p) => p && p.color === 'b').map((p) => p!.square as string);
       for (const s of ex.picks ?? []) if (!black.includes(s)) fail(ex, `the pick ${s} is not a black piece`);
       for (const s of Object.keys(ex.pickWhy ?? {})) if (!black.includes(s) || ex.picks?.includes(s)) fail(ex, `the explanation for ${s} is not of a wrong pick`);
+      // the arrow of a wrong pick comes from a piece that really guards it
+      for (const [s, guard] of Object.entries(ex.pickGuard ?? {})) {
+        const g2 = game(ex.fen);
+        g2.remove(s as Square);
+        g2.put({ type: 'q', color: 'w' }, s as Square); // a white piece there: does the guard attack it?
+        if (!black.includes(guard) || !legalMove(withTurn(g2.fen(), 'b'), guard, s)) fail(ex, `${guard} does not guard ${s}`);
+      }
       if (ex.id === 'a8.5')
         for (const s of black) if (isProtected(ex.fen, s) === ex.picks!.includes(s)) fail(ex, `${s}: protected or not, the picks say otherwise`);
       if (ex.id === 'a8.6') {

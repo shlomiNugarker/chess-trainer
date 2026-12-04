@@ -2,21 +2,30 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
 import { BoardA11y } from '../BoardA11y';
-import { msg, tr } from '../i18n';
-import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW } from '../chessUtils';
+import { msg, tr, trKey } from '../i18n';
+import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
 import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import { readSession, writeSession } from '../storage';
 import { LESSONS, type Exercise, type Lesson } from './lessons';
-import { PIECE_NAMES, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 /** The stars of each exercise of a lesson, by lesson id (this visit only: the preview keeps no progress). */
 type Results = Record<string, number[]>;
 
-const starsText = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
+
+/** Three stars, the ones earned in gold and the others grey (an empty outline was too close to a full star). */
+function Stars({ n, label }: { n: number; label?: string }) {
+  return (
+    <span className="stars" role="img" aria-label={label ?? tr(msg`${n} stars of 3`)}>
+      <span className="stars-on">{'★'.repeat(n)}</span>
+      <span className="stars-off">{'★'.repeat(3 - n)}</span>
+    </span>
+  );
+}
 
 /** "Basics": learning chess from zero. A preview (stage y0 of the plan): two sample lessons, opened from Learn with ?basics=1. */
 export default function Basics({ head }: { head: ReactNode }) {
@@ -52,8 +61,8 @@ export default function Basics({ head }: { head: ReactNode }) {
               <button className="basics-lesson" onClick={() => setLessonId(l.id)}>
                 <span className="basics-lesson-title">{tr(l.title)}</span>
                 <span className="muted">{tr(l.intro)}</span>
-                <span className="basics-lesson-stars" aria-label={results[l.id] ? tr(msg`${average(results[l.id])} stars of 3`) : tr('Not started')}>
-                  {results[l.id] ? starsText(average(results[l.id])) : '☆☆☆'}
+                <span className="basics-lesson-stars">
+                  <Stars n={results[l.id] ? average(results[l.id]) : 0} label={results[l.id] ? undefined : tr('Not started')} />
                 </span>
               </button>
             </li>
@@ -66,12 +75,41 @@ export default function Basics({ head }: { head: ReactNode }) {
 
 type Feedback = { tone: 'ok' | 'error' | 'info'; text: () => string } | null; // said at render: it follows a change of language
 type Phase = 'play' | 'wait' | 'wrong' | 'solved';
+type Line = [string, string];
 
 const STAR: CSSProperties = { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' };
 const PICKED: CSSProperties = { background: 'rgba(95, 179, 107, 0.55)' };
 const HINT_SQUARE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(106, 167, 232, 0.9)' };
 const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
+const LAST: CSSProperties = { background: LAST_MOVE };
 const MAX_PLIES = 60; // a battle that goes on and on ends as a draw
+
+/** "Only the rook moves here", said as soon as another piece is tapped. */
+const ONLY: Record<string, string> = {
+  r: trKey('In this exercise, move only the rook.'),
+};
+
+/** Where the star is, after a one-move try that missed — in words a beginner has (no square names yet). */
+function missText(at: string, star: string): string {
+  if (at[0] === star[0]) return star[1] > at[1] ? trKey('Almost: the star is further up, in the same column.') : trKey('Almost: the star is further down, in the same column.');
+  if (at[1] === star[1]) return trKey('Almost: the star is further along the same row.');
+  return trKey('Not there. Look at the star: which straight line leads to it?');
+}
+
+/** A white piece taken in the battle: said with the piece's own word (the sentence agrees with it in every language). */
+function takenText(piece: string, square: string, guarded: boolean): string {
+  if (guarded)
+    return piece === 'r'
+      ? tr(msg`Black took your rook on ${square}. It was protected: take back!`)
+      : piece === 'p'
+        ? tr(msg`Black took your pawn on ${square}. It was protected: take back!`)
+        : tr(msg`Black took your piece on ${square}. It was protected: take back!`);
+  return piece === 'r'
+    ? tr(msg`Your rook on ${square} was taken: nothing protected it.`)
+    : piece === 'p'
+      ? tr(msg`Your pawn on ${square} was taken: nothing protected it.`)
+      : tr(msg`Your piece on ${square} was taken: nothing protected it.`);
+}
 
 function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; head: ReactNode; next?: () => void; onBack: () => void; onDone: (stars: number[]) => void }) {
   const [idx, setIdx] = useState(0);
@@ -82,10 +120,14 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   const [fails, setFails] = useState(0);
   const [hint, setHint] = useState(0);
   const [phase, setPhase] = useState<Phase>('play');
+  const [waiting, setWaiting] = useState<() => string>(() => () => '');
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dots, setDots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [stars, setStars] = useState<number[]>([]);
+  const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
+  const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
+  const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
   const timers = useRef<number[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -93,62 +135,80 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   const panelRef = useSidePanel<HTMLElement>();
   useMoveSound(fen);
 
-  const begin = (i: number) => {
+  const clearBoard = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
-    const e = lesson.exercises[i];
-    setIdx(i);
-    if (!e) return;
-    setFen(e.fen);
-    setLeft(e.stars ?? []);
     setMoves(0);
-    setFails(0);
-    setHint(0);
     setPhase('play');
     setFeedback(null);
     setDots([]);
     setPicked([]);
+    setLast(null);
+    setShown(null);
+    setFlash(false);
+  };
+
+  const begin = (i: number) => {
+    const e = lesson.exercises[i];
+    setIdx(i);
+    if (!e) return;
+    clearBoard();
+    setFen(e.fen);
+    setLeft(e.stars ?? []);
+    setFails(0);
+    setHint(0);
   };
 
   /** The same exercise again, from its start (what was learned from the mistake — fails, hints — stays). */
   const retry = () => {
     if (!ex) return;
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
+    clearBoard();
     setFen(ex.fen);
     setLeft(ex.stars ?? []);
-    setMoves(0);
-    setPhase('play');
-    setFeedback(null);
-    setDots([]);
-    setPicked([]);
   };
 
-  const solved = (movesUsed: number, failsNow = fails) => {
+  /** Once more for three stars: the last result is taken back, and the exercise starts clean. */
+  const redo = () => {
+    setStars((s) => s.slice(0, -1));
+    begin(idx);
+  };
+
+  const solved = (movesUsed: number) => {
     if (!ex) return;
-    const clean = failsNow === 0 && hint === 0;
+    const clean = fails === 0 && hint === 0;
     const inBudget = ex.kind !== 'stars' || movesUsed <= (ex.budget ?? movesUsed);
     const nearBudget = ex.kind !== 'stars' || movesUsed <= (ex.budget ?? movesUsed) + 2;
-    const s = clean && inBudget ? 3 : failsNow <= 1 && hint <= 1 && nearBudget ? 2 : 1;
+    const s = clean && inBudget ? 3 : fails <= 1 && hint <= 1 && nearBudget ? 2 : 1;
     const all = [...stars, s];
     setStars(all);
     setPhase('solved');
     playSound('success', 0.1);
-    const text = ex.praise
-      ? () => tr(ex.praise!)
-      : ex.kind === 'stars' && ex.budget && ex.budget > 1
-        ? () => tr(msg`Done, in ${movesUsed} moves.`)
-        : () => tr('Done.');
+    const over = ex.kind === 'stars' && ex.budget && movesUsed > ex.budget ? ex.budget : 0;
+    const text = over
+      ? () => tr(msg`Done in ${movesUsed} moves. It can be done in ${over}.`)
+      : ex.praise
+        ? () => tr(ex.praise!)
+        : ex.kind === 'stars' && ex.budget && ex.budget > 1
+          ? () => tr(msg`Done, in ${movesUsed} moves.`)
+          : () => tr('Done.');
     setFeedback({ tone: 'ok', text });
+    if (ex.showAfter) setShown(null);
     if (idx === lesson.exercises.length - 1) onDone(all);
-    else if (s === 3 && ex.kind !== 'game') later(1300, () => begin(idx + 1)); // the pace: a clean solve goes on by itself
+    // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after)
+    else if (s === 3 && ex.kind !== 'game' && !ex.showAfter) later(1300, () => begin(idx + 1));
   };
 
-  const wrong = (text: () => string) => {
+  const wrong = (text: () => string, arrow: Line | null = null) => {
     setFails((f) => f + 1);
     setFeedback({ tone: 'error', text });
+    setShown(arrow);
     setPhase('wrong');
     playSound('error');
+  };
+
+  const wait = (text: () => string) => {
+    setWaiting(() => text);
+    setPhase('wait');
   };
 
   const opponentMoves = (f: string, plies: number) => {
@@ -161,20 +221,17 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     }
     const res = play(withTurn(f, 'b'), reply[0], reply[1])!;
     setFen(res.fen);
+    setLast(reply);
     const { move } = res;
-    const lost = move.captured ? tr(PIECE_NAMES[move.captured]) : '';
-    if (ex.opponent === 'pawns' && move.captured) return wrong(() => tr(msg`The pawn took your rook on ${move.to}: pawns capture one square diagonally forward.`));
-    if (ex.opponent === 'pawns' && move.promotion) return wrong(() => tr('A pawn reached the last row and became a queen. Stop the pawns before they get there.'));
-    if (piecesOf(res.fen, 'w').size === 0) return wrong(() => tr('All your pieces were taken. Keep them protected, and try again.'));
+    if (ex.opponent === 'pawns' && move.captured) return wrong(() => tr(msg`The pawn took your rook on ${move.to}: pawns capture one square diagonally forward.`), reply);
+    if (ex.opponent === 'pawns' && move.promotion) return wrong(() => tr('A pawn reached the last row and became a queen. Stop the pawns before they get there.'), reply);
+    if (piecesOf(res.fen, 'w').size === 0) return wrong(() => tr('All your pieces were taken. Keep them protected, and try again.'), reply);
     if (plies >= MAX_PLIES) return wrong(() => tr('A draw: it went on too long. Try again, and go after the black pieces.'));
     if (move.captured) {
-      const guarded = isProtected(f, move.to);
-      setFeedback({
-        tone: 'info',
-        text: guarded
-          ? () => tr(msg`Black took your ${lost} on ${move.to}. It was protected: you can take back.`)
-          : () => tr(msg`Black took your ${lost} on ${move.to}: nothing protected it.`),
-      });
+      const captured = move.captured;
+      // a piece lost for nothing ends the game: playing on, a piece down, teaches nothing; take it again with why
+      if (!isProtected(f, move.to)) return wrong(() => takenText(captured, move.to, false), reply);
+      setFeedback({ tone: 'info', text: () => takenText(captured, move.to, true) });
     } else setFeedback(null);
     setPhase('play');
   };
@@ -183,7 +240,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     if (!ex || phase !== 'play' || ex.kind === 'pick') return false;
     const m = legalMove(fen, from, to);
     if (ex.only && m && m.piece !== ex.only) {
-      setFeedback({ tone: 'info', text: () => tr(msg`In this exercise you move the ${tr(PIECE_NAMES[ex.only!])}.`) });
+      setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
       return false;
     }
     if (!m) {
@@ -194,10 +251,12 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       return false;
     }
     setDots([]);
+    setShown(null);
     const after = play(fen, from, to)!;
     const uci = from + to;
     const n = moves + 1;
     setMoves(n);
+    setLast([from, to]);
 
     if (ex.kind === 'stars') {
       const nextFen = withTurn(after.fen, 'w');
@@ -206,12 +265,13 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       setLeft(nextLeft);
       if (!nextLeft.length && (!ex.captureAll || piecesOf(nextFen, 'b').size === 0)) solved(n);
       else if (ex.budget === 1) {
-        // one move, and it missed: say where, and start again
+        // one move, and it missed: say where (in words, not square names), make the star blink, and start again
         setFails((f) => f + 1);
         const target = ex.stars?.[0];
-        setFeedback({ tone: 'info', text: target ? () => tr(msg`Not there. The star is on ${target}.`) : () => tr('Not this time. Try again.') });
-        setPhase('wait');
-        later(1400, retry);
+        setFeedback({ tone: 'info', text: target ? () => tr(missText(to, target)) : () => tr('Not this time. Try again.') });
+        setFlash(true);
+        wait(() => tr('Back to the start…'));
+        later(1600, retry);
       } else if (nextLeft.length < left.length) setFeedback({ tone: 'ok', text: () => tr(msg`A star! ${nextLeft.length} left.`) });
       else setFeedback(null);
       return true;
@@ -225,11 +285,16 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
         return true;
       }
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
-      setPhase('wait');
+      const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
+      wait(() => tr('Black is moving…'));
       // the opponent answers on the board first: the mistake has a result, then a sentence says why
       later(r?.reply ? 650 : 0, () => {
-        if (r?.reply) setFen(play(after.fen, r.reply.slice(0, 2), r.reply.slice(2, 4))!.fen);
-        wrong(r ? () => tr(r.why) : () => tr('Not this one. Try again.'));
+        const reply = r?.reply ? ([r.reply.slice(0, 2), r.reply.slice(2, 4)] as Line) : null;
+        if (reply) {
+          setFen(play(after.fen, reply[0], reply[1])!.fen);
+          setLast(reply);
+        }
+        wrong(r ? () => tr(r.why) + (second && r.fix ? ` ${tr(r.fix)}` : '') : () => tr('Not this one. Try again.'), reply);
       });
       return true;
     }
@@ -240,7 +305,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       solved(n);
       return true;
     }
-    setPhase('wait');
+    wait(() => tr('Black is moving…'));
     later(600, () => opponentMoves(after.fen, n * 2));
     return true;
   };
@@ -252,25 +317,38 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   );
 
   const onSquareClick = (args: Parameters<typeof clickToMove>[0]) => {
-    if (!ex || ex.kind !== 'pick') return clickToMove(args);
+    if (!ex) return;
+    if (ex.kind !== 'pick') {
+      // a piece that does not move in this exercise: said at once, and not picked up
+      const type = args.piece?.pieceType;
+      if (ex.only && phase === 'play' && type?.[0] === 'w' && type[1].toLowerCase() !== ex.only) {
+        clearSelection();
+        setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
+        return;
+      }
+      return clickToMove(args);
+    }
     if (phase !== 'play' || !args.piece) return;
     const sq = args.square;
     if (ex.picks?.includes(sq)) {
       if (picked.includes(sq)) return;
       const all = [...picked, sq];
       setPicked(all);
+      setShown(null);
       if (all.length === ex.picks.length) solved(1);
       else setFeedback({ tone: 'ok', text: () => tr(msg`Right. ${ex.picks!.length - all.length} more.`) });
     } else {
       setFails((f) => f + 1);
       playSound('error');
       const why = ex.pickWhy?.[sq];
+      const guard = ex.pickGuard?.[sq];
+      setShown(guard ? [guard, sq] : null); // who guards it, drawn
       setFeedback({ tone: 'error', text: why ? () => tr(why) : () => tr('Not this one.') });
     }
   };
 
   // what the hint shows: first a sentence, then the piece and where it goes
-  const hintMove = useMemo((): [string, string] | null => {
+  const hintMove = useMemo((): Line | null => {
     if (!ex || hint < 2) return null;
     if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll)?.first ?? null;
     if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
@@ -291,7 +369,9 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     } else setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
   };
 
-  const squareStyles: Record<string, CSSProperties> = { ...clickStyles };
+  const squareStyles: Record<string, CSSProperties> = {};
+  if (last) for (const s of last) squareStyles[s] = LAST;
+  for (const [s, st] of Object.entries(clickStyles)) squareStyles[s] = { ...squareStyles[s], ...st };
   for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
   for (const p of picked) squareStyles[p] = { ...squareStyles[p], ...PICKED };
   if (ex?.kind === 'pick' && hint >= 2) {
@@ -302,19 +382,23 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   const arrows: Arrow[] = [];
   if (ex?.arrow && moves === 0 && phase === 'play') arrows.push({ startSquare: ex.arrow[0], endSquare: ex.arrow[1], color: GREEN_ARROW });
   if (hintMove && phase === 'play') arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
+  if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : WRONG_MOVE });
+  if (ex?.showAfter && phase === 'solved') for (const [a, b] of ex.showAfter) arrows.push({ startSquare: a, endSquare: b, color: BLUE_ARROW });
 
   const marks = useMemo(() => Object.fromEntries(left.map((s) => [s, tr('star')])), [left]);
   const finished = !ex || (idx === lesson.exercises.length - 1 && phase === 'solved');
   const total = lesson.exercises.length;
+  const lastStars = stars[stars.length - 1] ?? 0;
+  const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
 
-  const status = !ex
+  const status: ReactNode = !ex
     ? tr('Lesson complete')
     : phase === 'wait'
-      ? '…'
+      ? waiting()
       : phase === 'wrong'
         ? tr('Not quite')
         : phase === 'solved'
-          ? starsText(stars[stars.length - 1] ?? 0)
+          ? <Stars n={lastStars} />
           : tr(ex.goal);
   const pill = ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
     ? tr(msg`Moves ${`${moves}/${ex.budget}`}`)
@@ -326,7 +410,9 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     <div className="basics screen">
       <header className="stage-head">
         {head}
-        <button className="ghost basics-back" onClick={onBack}>‹ {tr('Lessons')}</button>
+        <button className="ghost basics-back" onClick={onBack} aria-label={tr('Lessons')} title={tr('Lessons')}>
+          ‹<span className="basics-back-label"> {tr('Lessons')}</span>
+        </button>
         <span className="basics-title">{tr(lesson.title)}</span>
       </header>
       <main>
@@ -344,7 +430,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
                   <div style={{ position: 'relative', width: '100%', height: '100%', ...squareStyles[square] }}>
                     {children}
                     {left.includes(square) && (
-                      <span className="basics-star" style={STAR} aria-hidden>★</span>
+                      <span className={flash ? 'basics-star flash' : 'basics-star'} style={STAR} aria-hidden>★</span>
                     )}
                   </div>
                 ),
@@ -370,6 +456,12 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
                 {tr(lesson.intro)}
               </div>
             )}
+            {ex?.kind === 'game' && moves === 0 && phase === 'play' && !feedback && (
+              <div className="card notice basics-intro">
+                <strong>{tr('Mini-game!')}</strong>
+                {ex.rules && tr(ex.rules)}
+              </div>
+            )}
             {feedback && !finished && (
               <div className={`card ${feedback.tone === 'error' ? 'feedback tone-error' : feedback.tone === 'ok' ? 'notice tone-ok' : 'notice'}`}>
                 <span>{feedback.text()}</span>
@@ -377,7 +469,8 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
             )}
             {finished && (
               <div className="card notice tone-ok basics-done">
-                <strong>{tr('Lesson complete')} {starsText(average(stars))}</strong>
+                <strong>{tr('Lesson complete')} <Stars n={average(stars)} /></strong>
+                {ending && <span>{tr(ending)}</span>}
                 <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>
               </div>
             )}
@@ -391,7 +484,10 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
                   <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
                 </>
               ) : phase === 'solved' ? (
-                <button className="primary" onClick={() => begin(idx + 1)}>{tr('Next')} ›</button>
+                <>
+                  <button className="primary" onClick={() => begin(idx + 1)}>{tr('Next')} ›</button>
+                  {lastStars < 3 && <button onClick={redo}>{tr('Again, for 3 stars')}</button>}
+                </>
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
               ) : (
