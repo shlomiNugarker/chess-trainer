@@ -3,10 +3,14 @@
 // fewest moves possible (a budget that is too easy or impossible would make the stars meaningless); every answer and
 // refutation is a legal move, and a refutation's reply is legal after it; the picks and their explanations agree with
 // the position (protected / attacks); the mini-games' opponents answer the start; ids are unique.
+// The tracks: each lesson's order follows on in its track, a lesson "soon" has no exercises and the others do.
+// The ids of the exercises are kept in scripts/basics-ids.json: the progress is saved by them, so one that disappears
+// (renamed, removed) fails the check; `--write` updates the list on purpose.
 
 import { LESSONS, type Exercise } from '../src/basics/lessons.ts';
 import { battleReply, game, isProtected, legalMove, pawnsReply, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const problems: string[] = [];
 const ids = new Set<string>();
@@ -91,8 +95,31 @@ for (const lesson of LESSONS)
     }
   }
 
+// the tracks
+for (const track of ['a', 'b']) {
+  const orders = LESSONS.filter((l) => l.track === track).map((l) => l.order);
+  orders.forEach((o, i) => o !== i + 1 && problems.push(`track ${track}: lesson ${i + 1} has order ${o}`));
+}
+const lessonIds = new Set<string>();
+for (const l of LESSONS) {
+  if (lessonIds.has(l.id)) problems.push(`${l.id}: the lesson id is used twice`);
+  lessonIds.add(l.id);
+  if (l.id[0] !== l.track) problems.push(`${l.id}: not in track ${l.track}`);
+  if (l.soon ? l.exercises.length : !l.exercises.length) problems.push(`${l.id}: ${l.soon ? 'soon, but has exercises' : 'has no exercises'}`);
+  if (!l.soon && !l.learned) problems.push(`${l.id}: no "learned" sentence`);
+  for (const ex of l.exercises) if (!ex.id.startsWith(`${l.id}.`)) problems.push(`${ex.id}: not an exercise of ${l.id}`);
+}
+
+// the ids the progress is saved by
+const ID_FILE = 'scripts/basics-ids.json';
+const all = LESSONS.flatMap((l) => l.exercises.map((e) => e.id));
+if (process.argv.includes('--write')) writeFileSync(ID_FILE, `${JSON.stringify(all, null, 1)}\n`);
+const kept: string[] = existsSync(ID_FILE) ? JSON.parse(readFileSync(ID_FILE, 'utf8')) : [];
+for (const id of kept) if (!all.includes(id)) problems.push(`${id}: gone (the progress saved by it is lost) - if on purpose, run with --write`);
+for (const id of all) if (!kept.includes(id)) problems.push(`${id}: new - add it to ${ID_FILE} with --write`);
+
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log(`basics: ${ids.size} exercises in ${LESSONS.length} lessons ok`);
+console.log(`basics: ${ids.size} exercises in ${LESSONS.filter((l) => !l.soon).length} lessons (${LESSONS.length} on the map) ok`);

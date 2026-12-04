@@ -51,6 +51,16 @@ const MERGERS: Record<string, (a: string, b: string) => string> = {
     }
     return JSON.stringify(x);
   },
+  // Basics: exercise -> best stars; the best of both, with the later try's time and the larger count of tries
+  basics: (a, b) => {
+    type R = { best: number; at: number; tries: number };
+    const x = parse<Record<string, R>>(a, {});
+    for (const [id, r] of Object.entries(parse<Record<string, R>>(b, {}))) {
+      const o = x[id];
+      x[id] = o ? { best: Math.max(o.best, r.best), at: Math.max(o.at, r.at), tries: Math.max(o.tries, r.tries) } : r;
+    }
+    return JSON.stringify(x);
+  },
   // date -> puzzles that day: the larger count (both devices count the same day separately)
   daily: (a, b) => {
     const x = parse<Record<string, number>>(a, {});

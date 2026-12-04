@@ -47,6 +47,20 @@ assert.equal(ms.london.L1.at, 5);
 assert.equal(ms.london.L2.last, 0);
 assert.ok(ms.caro.C1);
 
+// basics: per exercise, the best stars of both (never fewer), the later time, the larger count of tries
+m = mergeSides(
+  { data: { [P + 'basics']: j({ 'a2.1': { best: 3, at: 5, tries: 1 }, 'a2.2': { best: 1, at: 9, tries: 4 } }) }, stamps: {} },
+  { data: { [P + 'basics']: j({ 'a2.2': { best: 2, at: 7, tries: 2 }, 'a8.1': { best: 2, at: 1, tries: 1 } }) }, stamps: {} },
+);
+const bs = JSON.parse(m.data[P + 'basics']);
+assert.deepEqual(bs['a2.1'], { best: 3, at: 5, tries: 1 }); // only on one side
+assert.deepEqual(bs['a2.2'], { best: 2, at: 9, tries: 4 });
+assert.ok(bs['a8.1']);
+m = mergeSides({ data: { [P + 'basics']: j({ 'a2.1': { best: 3, at: 5, tries: 1 } }) }, stamps: {} }, { data: { [P + 'basics']: j({ 'a2.1': { best: 1, at: 50, tries: 2 } }) }, stamps: {} });
+assert.equal(JSON.parse(m.data[P + 'basics'])['a2.1'].best, 3); // a later, worse try keeps the best
+m = mergeSides({ data: { [P + 'basics']: '{bad' }, stamps: {} }, { data: { [P + 'basics']: j({ 'a2.1': { best: 2, at: 5, tries: 1 } }) }, stamps: {} });
+assert.equal(JSON.parse(m.data[P + 'basics'])['a2.1'].best, 2); // a broken copy does not lose the other
+
 // daily: the larger count per day
 m = mergeSides({ data: { [P + 'daily']: j({ d1: 5, d2: 2 }) }, stamps: {} }, { data: { [P + 'daily']: j({ d2: 4, d3: 1 }) }, stamps: {} });
 assert.deepEqual(JSON.parse(m.data[P + 'daily']), { d1: 5, d2: 4, d3: 1 });

@@ -1867,3 +1867,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .screen.basics aside > .panel-info > .status { position: sticky; top: 0; z-index: 1; }
   .basics-title { font-size: 15px; }
 }
+.basics-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; border-color: var(--accent); }
+.basics-continue-label { font-size: 13px; color: var(--accent); font-weight: 700; }
+.basics-continue strong { font-size: 17px; }
+.basics-track { display: flex; flex-direction: column; gap: 6px; }
+.basics-track h3 { margin: 8px 0 0; font-size: 16px; display: inline; }
+.basics-track > p { margin: 0 0 4px; }
+.basics-track summary { cursor: pointer; padding: 6px 0; }
+.basics-lesson.soon { opacity: 0.55; border: 1px dashed var(--border); border-radius: var(--r-md); padding: 8px 14px; align-items: center; }
+.basics-lesson.soon .basics-lesson-stars { grid-row: 1; font-size: 13px; }
+.basics-lesson-number { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-end: 6px; border-radius: 50%; background: var(--surface-2); font-size: 13px; }
