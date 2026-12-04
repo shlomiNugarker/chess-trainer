@@ -1104,6 +1104,12 @@ const es: Record<string, string> = {
   "Right: en passant is now or never.": "Correcto: la captura al paso es ahora o nunca.",
   "The black pawn just jumped from f7 to f5. Capture it en passant.": "El peón negro acaba de saltar de f7 a f5. Captúralo al paso.",
   "En passant again, on the other side.": "Otra captura al paso, por el otro lado.",
+  "Already know this? Show it in 3 exercises": "¿Ya lo sabes? Demuéstralo en 3 ejercicios",
+  "Quick check: {0}": "Comprobación rápida: {0}",
+  "All three right, without a hint, and the lesson is done.": "Las tres bien, sin pistas, y la lección está hecha.",
+  "You already know this one: three right answers in a row.": "Esto ya lo sabes: tres respuestas correctas seguidas.",
+  "From a lesson in Basics": "De una lección de Fundamentos",
+  "In the lesson you first tried {0}.": "En la lección probaste primero {0}.",
 };
 
 export default es;

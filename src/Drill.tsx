@@ -9,6 +9,7 @@ import { formatDate, msg, tr } from './i18n';
 import { isLocalGame } from './chesscom';
 import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
+import { meetsRule } from './basics/rules';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
@@ -39,6 +40,12 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
   /** Is `san` as good as the stored answer? Only engine-found mistakes accept alternatives. */
   const acceptable = async (m: Mistake, san: string, after: string) => {
     if (san === m.correct) return { ok: true, text: () => tr('Correct!') };
+    // a Basics exercise answered by a rule: any move that meets it (another mate, another way out of check)
+    if (m.source === 'basics' && m.rule) {
+      const g = new Chess(m.fen);
+      const mv = g.move(san);
+      return meetsRule(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
+    }
     if (m.source !== 'engine') return { ok: false, text: () => '' };
     engine.current ??= new Engine();
     const pre = await engine.current.analyze(m.fen, 'movetime 300');
@@ -241,7 +248,9 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
         </div>
 
         <div className="muted drill-meta">
-          {current.source === 'puzzle'
+          {current.source === 'basics'
+            ? tr('From a lesson in Basics')
+            : current.source === 'puzzle'
             ? tr('From a puzzle')
             : rep
               ? tr(msg`From training: ${repName(rep)}`)
@@ -265,7 +274,9 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
           {' · '}{current.box === 0 ? tr('New position') : tr(msg`Step ${current.box} of ${MAX_BOX}`)}
         </div>
         <div className="muted">
-          {current.source === 'puzzle'
+          {current.source === 'basics'
+            ? tr(msg`In the lesson you first tried ${current.played}.`)
+            : current.source === 'puzzle'
             ? tr(msg`In the puzzle you tried ${current.played}.`)
             : tr(msg`Last time here you played ${current.played}.`)}
         </div>

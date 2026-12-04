@@ -1,5 +1,6 @@
 // Mistakes are saved locally and drilled later with spaced repetition (Leitner boxes).
 
+import type { Rule } from './basics/lessons';
 import { useEffect, useState } from 'react';
 import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps';
 import { dueToday } from './days';
@@ -8,7 +9,8 @@ export type Mistake = {
   fen: string; // position before the mistake (user to move)
   played: string; // SAN
   correct: string; // SAN
-  source: 'book' | 'engine' | 'puzzle';
+  source: 'book' | 'engine' | 'puzzle' | 'basics';
+  rule?: Rule; // a Basics exercise answered by a rule (any mate, any way out of check): any move that meets it is right
   repertoire: string; // repertoire id, 'chesscom' for mistakes found in the user's own games, 'puzzle' for puzzles
   puzzleId?: string; // Lichess puzzle id (source 'puzzle')
   drop?: number; // win% lost (engine mistakes)

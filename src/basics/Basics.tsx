@@ -28,6 +28,8 @@ export default function Basics({ head }: { head: ReactNode }) {
         next={next ? () => setLessonId(next.id) : undefined}
         onBack={() => setLessonId(null)}
         onExercise={recordExercise}
+        // passed the quick check: every exercise counts as done (two stars; the three answered keep theirs)
+        onSkip={() => lesson.exercises.forEach((e) => recordExercise(e.id, 2))}
       />
     );
   }

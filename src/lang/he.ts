@@ -1120,6 +1120,12 @@ const he: Record<string, string> = {
   "Right: en passant is now or never.": "נכון: הכאה דרך הילוכו היא עכשיו או אף פעם.",
   "The black pawn just jumped from f7 to f5. Capture it en passant.": "הרגלי השחור קפץ עכשיו מ-f7 ל-f5. הכו אותו דרך הילוכו.",
   "En passant again, on the other side.": "שוב הכאה דרך הילוכו, בצד השני.",
+  "Already know this? Show it in 3 exercises": "כבר יודעים את זה? הראו את זה ב-3 תרגילים",
+  "Quick check: {0}": "בדיקה מהירה: {0}",
+  "All three right, without a hint, and the lesson is done.": "שלושה נכונים, בלי רמז, והשיעור גמור.",
+  "You already know this one: three right answers in a row.": "את זה אתם כבר יודעים: שלוש תשובות נכונות ברצף.",
+  "From a lesson in Basics": "משיעור ביסודות",
+  "In the lesson you first tried {0}.": "בשיעור ניסיתם קודם {0}.",
 };
 
 export default he;

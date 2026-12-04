@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,layout,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,layout,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -38,6 +38,14 @@ def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None):
     return ctx, pg
 
 
+def open_lesson(pg, title):
+    """Opens a lesson from the map by its title exactly ("11 Checkmate": a word of a title can be in another lesson's text)."""
+    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
+    pg.wait_for_selector('.basics-map')
+    pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(title) + r'\s*$'))).first.click()
+    pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+
+
 def tap(pg, sq, wait=0.3):
     pg.locator(f'#basics-board [data-square={sq}]').click(); time.sleep(wait)
 
@@ -71,11 +79,7 @@ def lessons(b, phone=False):
     tag = 'phone' if phone else 'desktop'
     ctx, pg = open_basics(b, tag, *((375, 740, True) if phone else (1280, 850)))
     for lesson in LESSONS:
-        if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
-        pg.wait_for_selector('.basics-map')
-        # by its title exactly ("11 Checkmate"): a word of a title can be in another lesson's text
-        pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(lesson['title']) + r'\s*$'))).first.click()
-        pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+        open_lesson(pg, lesson['title'])
         for n, ex in enumerate(lesson['exercises']):
             before = exercise(pg)
             for s in ex['steps']:
@@ -104,7 +108,7 @@ def phone(b):
 @section('keyboard')
 def keyboard(b):
     ctx, pg = open_basics(b, 'keyboard')
-    pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board [data-square=e2]'); time.sleep(0.4)
+    open_lesson(pg, 'The rook')
     live = lambda: pg.evaluate("document.querySelector('.basics .board .sr-only[aria-live]').textContent")
     r.check('Move the rook' in live(), 'keyboard: a new exercise says its goal', live())
     pg.locator('.basics-back').focus()
@@ -130,14 +134,59 @@ def keyboard(b):
 def progress(b):
     ctx, pg = open_basics(b, 'progress')
     r.check('Start here' in pg.locator('.basics-continue').inner_text(), 'progress: a first visit is told where to start')
-    pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board [data-square=e2]'); time.sleep(0.4)
-    move(pg, 'e2e7'); time.sleep(1.6); move(pg, 'd4h4'); time.sleep(0.5)
+    r.check('The goal and the board' in pg.locator('.basics-continue').inner_text(), 'progress: and it is the first lesson')
+    pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4)
+    tap(pg, 'e4'); time.sleep(1.6); tap(pg, 'd5'); time.sleep(0.5)
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.5)
     if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
     r.check('Continue' in pg.locator('.basics-continue').inner_text(), 'progress: after a reload, "continue" the lesson started')
-    card = pg.locator('.basics-lesson').filter(has_text='The rook').first.inner_text()
-    r.check('2/10' in card, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
-    r.check(pg.locator('.basics-lesson.soon').count() == 26, 'progress: the lessons to come are on the map, as "soon"')
+    card = pg.locator('button.basics-lesson').first.inner_text()
+    r.check('2/8' in card, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
+    soon = 28 - len(LESSONS)
+    r.check(pg.locator('.basics-lesson.soon').count() == soon, f'progress: the lessons to come are on the map, as "soon" ({soon})')
+    ctx.close()
+
+
+@section('skip')
+def skip(b):
+    """"Already know this?": the last three exercises right at once, and the lesson is done."""
+    ctx, pg = open_basics(b, 'skip')
+    lesson = next(l for l in LESSONS if l['id'] == 'a3')
+    open_lesson(pg, lesson['title'])
+    pg.locator('.basics-skip').click(); time.sleep(0.4)
+    tests = [e for e in lesson['exercises'] if not e['game']][-3:]
+    for ex in tests:
+        r.check(exercise(pg) == ex['id'], f"skip: the quick check asks {ex['id']}", exercise(pg))
+        before = exercise(pg)
+        for st in ex['steps']:
+            if st.startswith('tap:'): tap(pg, st[4:])
+            else: move(pg, st)
+        if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3)
+    r.check(wait_until(lambda: 'already know' in info(pg), 3), 'skip: the lesson is done', info(pg))
+    stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
+    r.check(all(e['id'] in stored for e in lesson['exercises']), 'skip: every exercise of the lesson counts as done', str(len(stored)))
+    ctx.close()
+
+
+@section('mistakes')
+def mistakes(b):
+    """An exercise found only after two mistakes comes back in My mistakes, and is answered there by its rule."""
+    ctx, pg = open_basics(b, 'mistakes')
+    open_lesson(pg, 'Checkmate')
+    for _ in range(2):  # to the first "find" exercise (a11.3: mate in one on the back rank)
+        pg.locator('.basics .panel-buttons button').nth(0 if exercise(pg) == 'a11.1' else 1).click(); time.sleep(1.6)
+    r.check(exercise(pg) == 'a11.3', 'mistakes: at the mate in one', exercise(pg))
+    for _ in range(2):
+        move(pg, 'g1h1', 0.4)  # not mate
+        pg.locator('.basics .panel-buttons button.primary').click(); time.sleep(0.3)
+    move(pg, 'a1a8', 0.5)
+    saved = pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).filter(m => m.source === 'basics')")
+    r.check(len(saved) == 1 and saved[0]['rule'] == 'mate' and saved[0]['played'] == 'Kh1', 'mistakes: the exercise is saved for practice, with its rule', str(saved))
+    pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8)
+    pg.locator('.segmented button').nth(1).click(); time.sleep(0.8)
+    r.check('From a lesson in Basics' in pg.locator('.drill-meta').inner_text(), 'mistakes: My mistakes shows it, from a lesson')
+    pg.locator('[data-square=a1]').first.click(); pg.locator('[data-square=a8]').first.click(); time.sleep(0.8)
+    r.check('Solved' in pg.locator('.status-text').first.inner_text(), 'mistakes: the mate is right there too')
     ctx.close()
 
 
@@ -145,7 +194,7 @@ def progress(b):
 def layout(b):
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
         ctx, pg = open_basics(b, f'layout-{tag}', w, h, mobile)
-        pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board [data-square=e2]'); time.sleep(0.4)
+        open_lesson(pg, 'The rook')
         top = lambda: round(pg.evaluate("document.querySelector('.basics .panel-buttons').getBoundingClientRect().top"))
         board = lambda: round(pg.evaluate("document.querySelector('#basics-board').getBoundingClientRect().top"))
         ys, bs = [top()], [board()]
@@ -162,11 +211,11 @@ def layout(b):
 def offline(b):
     ctx, pg = open_basics(b, 'offline')
     pg.evaluate('navigator.serviceWorker ? navigator.serviceWorker.ready.then(() => true) : false')
-    pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board'); time.sleep(1)
+    open_lesson(pg, 'The rook'); time.sleep(0.6)
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(2)  # the lesson's code is kept by the service worker
     ctx.set_offline(True)
     pg.reload()
-    r.check(pg.wait_for_selector('#basics-board [data-square=e2]', timeout=15000) is not None, 'offline: the lesson loads')
+    r.check(pg.wait_for_selector('#basics-board [data-square=e2] [data-piece]', timeout=15000) is not None, 'offline: the lesson loads')
     move(pg, 'e2e7', 0.5)
     r.check(phase_solved(pg), 'offline: an exercise is solved')
     ctx.close()
@@ -174,6 +223,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); layout(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); layout(b); offline(b)
     b.close()
 r.done()

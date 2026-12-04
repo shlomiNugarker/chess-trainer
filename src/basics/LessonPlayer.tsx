@@ -10,6 +10,7 @@ import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import type { Exercise, Lesson } from './lessons';
 import { Stars } from './Stars';
+import { saveMistake } from '../mistakes';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import { kingReply, meetsRule, pawnWarReply, ruleWhy, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
@@ -60,12 +61,13 @@ function takenText(piece: string, square: string, guarded: boolean): string {
  * A lesson: its exercises one after the other, on one board. `onExercise` is told the stars of each one solved (the
  * progress keeps the best); `next` opens the next lesson (none: the next ones are not built yet).
  */
-export default function LessonPlayer({ lesson, head, next, onBack, onExercise }: {
+export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip }: {
   lesson: Lesson;
   head: ReactNode;
   next?: () => void;
   onBack: () => void;
   onExercise: (id: string, stars: number) => void;
+  onSkip: () => void; // "already know this": the lesson counts as done
 }) {
   const [idx, setIdx] = useState(0);
   const ex: Exercise | undefined = lesson.exercises[idx];
@@ -81,6 +83,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
   const [dots, setDots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [stars, setStars] = useState<number[]>([]);
+  const [firstWrong, setFirstWrong] = useState<string | null>(null); // the first wrong move of this exercise (SAN), for My mistakes
+  // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
+  const [test, setTest] = useState<number[] | null>(null);
+  const [skipped, setSkipped] = useState(false);
+  const testable = lesson.exercises.map((e, i) => (e.kind !== 'game' ? i : -1)).filter((i) => i >= 0).slice(-3);
   const [starNote, setStarNote] = useState<string | null>(null); // why fewer than three stars
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
   const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
@@ -111,6 +118,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     setIdx(i);
     if (!e) return;
     clearBoard();
+    setFirstWrong(null);
     setFen(e.fen);
     setLeft(e.stars ?? []);
     setFails(0);
@@ -154,12 +162,27 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     setFeedback({ tone: 'ok', text });
     if (ex.showAfter) setShown(null);
     onExercise(ex.id, s);
+    if (test) {
+      // the test: a clean answer goes on to the next one; the last one done, the lesson is
+      const at = test.indexOf(idx);
+      if (s < 3) setTest(null); // not at once: the lesson goes on from here, as usual
+      else if (at === test.length - 1) {
+        setTest(null);
+        setSkipped(true);
+        onSkip();
+        return;
+      } else {
+        later(1300, () => begin(test[at + 1]));
+        return;
+      }
+    }
     if (idx === lesson.exercises.length - 1) return;
     // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after)
     if (s === 3 && ex.kind !== 'game' && !ex.showAfter) later(1300, () => begin(idx + 1));
   };
 
   const wrong = (text: () => string, arrow: Line | null = null) => {
+    setTest(null); // a mistake ends the test: the lesson goes on from here
     setFails((f) => f + 1);
     setFeedback({ tone: 'error', text });
     setShown(arrow);
@@ -252,9 +275,15 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
       const rule = typeof ex.answers === 'string' ? ex.answers : null;
       const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meetsRule(fen, from, to, rule) : !!ex.answers?.includes(uci);
       if (good) {
+        // found only after two mistakes or the full hint: it comes back in My mistakes (positions with both kings:
+        // the practice screen plays them as they are)
+        const kings = game(ex.fen).findPiece({ type: 'k', color: 'w' }).length && game(ex.fen).findPiece({ type: 'k', color: 'b' }).length;
+        if (kings && ex.kind === 'find' && (fails >= 2 || hint >= 2))
+          saveMistake({ fen: ex.fen, played: firstWrong ?? after.move.san, correct: after.move.san, source: 'basics', repertoire: 'basics', ...(rule ? { rule } : {}) });
         solved(1);
         return true;
       }
+      setFirstWrong((w) => w ?? after.move.san);
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'] ?? (rule ? { why: ruleWhy(fen, from, to, rule) } : undefined);
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
       wait(() => tr('Black is moving…'));
@@ -386,7 +415,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
     g: () => (ex ? tr(ex.goal) : ''),
   };
   const sayPieces = () => setFeedback({ tone: 'info', text: () => describePieces(fen) });
-  const finished = !ex || (idx === lesson.exercises.length - 1 && phase === 'solved');
+  const finished = skipped || !ex || (idx === lesson.exercises.length - 1 && phase === 'solved' && !test);
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
   const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
@@ -464,10 +493,21 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
               <span className="status-text" tabIndex={-1}>{status}</span>
               {pill && <span className="pill">{pill}</span>}
             </div>
-            {idx === 0 && moves === 0 && phase === 'play' && !feedback && (
+            {idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
+                {testable.length === 3 && (
+                  <button className="link basics-skip" onClick={() => { setTest(testable); begin(testable[0]); }}>
+                    {tr('Already know this? Show it in 3 exercises')}
+                  </button>
+                )}
+              </div>
+            )}
+            {test && phase === 'play' && moves === 0 && !feedback && (
+              <div className="card notice basics-intro">
+                <strong>{tr(msg`Quick check: ${`${test.indexOf(idx) + 1}/3`}`)}</strong>
+                {tr('All three right, without a hint, and the lesson is done.')}
               </div>
             )}
             {ex?.kind === 'game' && moves === 0 && phase === 'play' && !feedback && (
@@ -483,8 +523,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
             )}
             {finished && (
               <div className="card notice tone-ok basics-done">
-                <strong>{tr('Lesson complete')} <Stars n={average(stars)} /></strong>
-                {ending && <span>{tr(ending)}</span>}
+                <strong>{tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}</strong>
+                {skipped && <span>{tr('You already know this one: three right answers in a row.')}</span>}
+                {ending && !skipped && <span>{tr(ending)}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && <span className="muted">{tr('More lessons are coming soon.')}</span>}
               </div>
@@ -495,7 +536,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
               {finished ? (
                 <>
                   {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
-                  <button className={next ? '' : 'primary'} onClick={() => { setStars([]); begin(0); }}>{tr('Again')}</button>
+                  <button className={next ? '' : 'primary'} onClick={() => { setStars([]); setSkipped(false); begin(0); }}>{tr('Again')}</button>
                   <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
                 </>
               ) : phase === 'solved' ? (
