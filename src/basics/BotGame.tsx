@@ -18,6 +18,10 @@ import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import type { Exercise, Lesson } from './lessons';
 import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
+import { useStored } from '../storage';
+import { LESSONS } from './lessons';
+import { lessonState, useProgress } from './progress';
+import { OPENING_MOVES, developed, openingChecklist, openingNote } from './opening';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LAST: CSSProperties = { background: LAST_MOVE };
@@ -69,6 +73,17 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
   const turn = useRef(0); // a new game or an undo makes the bot's search in progress void
   const gameId = useRef(`${Date.now()}`);
   const asked = useRef(false); // the safety question came up in this game
+  // the opening game (lesson b3): ten moves of yours, a word on each, and the principles kept at the end
+  const opening = ex.win === 'opening';
+  const movedTo = useRef<string[]>([]);
+  const castled = useRef(false);
+  const queenEarly = useRef(false);
+  const [checklist, setChecklist] = useState<ReturnType<typeof openingChecklist> | null>(null);
+  // "how to think about a move", in every game after the lesson b4 (Checks, captures, threats); it can be hidden
+  const progress = useProgress();
+  const [thinkHidden, setThinkHidden] = useStored('basics-think-hidden', false);
+  const b4 = LESSONS.find((l) => l.id === 'b4');
+  const think = !thinkHidden && !!b4 && lessonState(b4, progress).stars !== null;
   const mem = useRef<BotMemory>({ ply: 0, lastMistake: -99, seen: [] });
   const behind = useRef(0); // the bot's turns in a row far behind (it may resign from 800 on)
   const botEngine = useRef<Engine | null>(null);
@@ -89,13 +104,16 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     turn.current++;
     setPhase('over');
     setArrows([]);
-    const change = recordGame(end.result, asked.current);
+    // the opening game is not a game for the bot's level, nor for the counts of games
+    const change = opening ? 0 : recordGame(end.result, asked.current);
     setResult({ ...end, change });
-    // the counts (each a "+1 today", nothing else), and a day of Basics for the streak
-    count('bot_game_done');
-    count('basics_first_game');
-    if (end.result === 'win') count('basics_first_win');
-    recordActiveDay();
+    if (!opening) {
+      // the counts (each a "+1 today", nothing else), and a day of Basics for the streak
+      count('bot_game_done');
+      count('basics_first_game');
+      if (end.result === 'win') count('basics_first_win');
+      recordActiveDay();
+    }
     onFinish(end.result === 'win' ? 3 : end.result === 'draw' ? 2 : 1);
     playSound(end.result === 'loss' ? 'error' : 'success', 0.1);
   };
@@ -150,6 +168,24 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     });
     const end = ending(p.fen, hist);
     if (end) return finish(end);
+    if (opening) {
+      const n = before.length / 2 + 1; // your move number
+      const note = openingNote(fen, from, to, n, movedTo.current);
+      if (p.move.piece === 'q' && !p.move.captured && n <= 5 && developed(fen) < 4) queenEarly.current = true;
+      if (p.move.isKingsideCastle() || p.move.isQueensideCastle()) castled.current = true;
+      movedTo.current.push(to);
+      if (note) setFeedback({ tone: note.tone, text: () => tr(note.text) });
+      if (n >= OPENING_MOVES) {
+        // ten moves: what was kept of the principles (three stars for all four)
+        turn.current++;
+        const c = openingChecklist(p.fen, castled.current, queenEarly.current);
+        setChecklist(c);
+        setPhase('over');
+        onFinish(c.kept === 4 ? 3 : c.kept === 3 ? 2 : 1);
+        playSound('success', 0.1);
+        return;
+      }
+    }
     setPhase('bot');
     void botTurn(p.fen, hist);
   };
@@ -203,6 +239,10 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     setMoments([]);
     setHinted(0);
     setUndos(level >= 600 ? 1 : Infinity);
+    movedTo.current = [];
+    castled.current = false;
+    queenEarly.current = false;
+    setChecklist(null);
   };
 
   /** Back to before the learner's last move (and the bot's answer to it, if it came). */
@@ -257,7 +297,9 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
   const marks = useMemo(() => ({}), []);
 
   const status =
-    phase === 'over' && result
+    phase === 'over' && checklist
+      ? tr(msg`Ten moves: ${`${checklist.kept}/4`} principles kept`)
+      : phase === 'over' && result
       ? result.result === 'win'
         ? tr('You won!')
         : result.result === 'draw'
@@ -315,7 +357,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
             <div className={phase === 'bot' ? 'status status-checking' : phase === 'confirm' ? 'status status-paused' : 'status status-user'}>
               <span className="status-dot" aria-hidden />
               <span className="status-text">{status}</span>
-              <span className="pill">{tr(msg`Move ${moveNo}`)}</span>
+              <span className="pill">{opening ? tr(msg`Move ${`${Math.min(moveNo, OPENING_MOVES)}/${OPENING_MOVES}`}`) : tr(msg`Move ${moveNo}`)}</span>
             </div>
             {before.length === 0 && phase === 'play' && !feedback && (
               <div className="card notice basics-intro">
@@ -327,6 +369,16 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
             {feedback && phase !== 'over' && (
               <div className={`card ${feedback.tone === 'error' ? 'feedback tone-error' : 'notice'}`}>
                 <span>{feedback.text()}</span>
+              </div>
+            )}
+            {phase === 'over' && checklist && (
+              <div className="card notice basics-done tone-ok">
+                <ul className="basics-checklist">
+                  <li className={checklist.center ? 'placement-ok' : 'placement-miss'}><span aria-hidden>{checklist.center ? '✓' : '✗'}</span> {tr('A pawn in the center')}</li>
+                  <li className={checklist.pieces >= 3 ? 'placement-ok' : 'placement-miss'}><span aria-hidden>{checklist.pieces >= 3 ? '✓' : '✗'}</span> {tr(msg`Knights and bishops out: ${`${checklist.pieces}/4`}`)}</li>
+                  <li className={checklist.castled ? 'placement-ok' : 'placement-miss'}><span aria-hidden>{checklist.castled ? '✓' : '✗'}</span> {tr('Castled')}</li>
+                  <li className={checklist.queenHome ? 'placement-ok' : 'placement-miss'}><span aria-hidden>{checklist.queenHome ? '✓' : '✗'}</span> {tr('The queen did not come out early')}</li>
+                </ul>
               </div>
             )}
             {phase === 'over' && result && (
@@ -373,6 +425,12 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
               )}
             </div>
             <button className="link basics-on-board" onClick={() => setFeedback({ tone: 'info', text: () => describePieces(fen) })}>👁 {tr('On the board')}</button>
+            {think && phase !== 'over' && (
+              <p className="basics-think muted">
+                {tr('Before you move: what does the bot threaten? Any checks, captures, threats for you? Is your move safe?')}
+                <button className="link" onClick={() => setThinkHidden(true)} aria-label={tr('Hide')} title={tr('Hide')}>✕</button>
+              </p>
+            )}
           </div>
         </aside>
       </main>

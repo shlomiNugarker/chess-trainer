@@ -230,6 +230,8 @@ export function meetsRule(fen: string, from: string, to: string, rule: Rule): bo
       return game(fen).inCheck() && !!m.captured; // the king may take the checker too, when nothing protects it
     case 'escape:block':
       return game(fen).inCheck() && m.piece !== 'k' && !m.captured;
+    default:
+      return false; // 'safe' needs the facts: judge.ts
   }
 }
 

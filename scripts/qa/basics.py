@@ -84,12 +84,13 @@ def lessons(b, phone=False):
         open_lesson(pg, lesson['title'])
         for n, ex in enumerate(lesson['exercises']):
             before = exercise(pg)
+            if ex.get('pre'): time.sleep(1.0)  # a puzzle: the opponent's first move is played first
             for s in ex['steps']:
                 if s == 'resign': pg.locator('.basics-resign').click(); time.sleep(0.5)
                 elif s.startswith('tap:'): tap(pg, s[4:])
                 elif s.startswith('choose:'):
                     pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
-                else: move(pg, s, 1.1 if ex['game'] else 0.45)
+                else: move(pg, s, 1.1 if ex['game'] or ex['kind'] == 'line' else 0.45)
             solved = wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
             r.check(solved, f"{tag} {ex['id']}: solved", info(pg))
             if not solved:
@@ -164,7 +165,7 @@ def skip(b):
         for st in ex['steps']:
             if st.startswith('tap:'): tap(pg, st[4:])
             else: move(pg, st)
-        if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3)
+        if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3); time.sleep(0.4)  # the board settles
     r.check(wait_until(lambda: 'already know' in info(pg), 3), 'skip: the lesson is done', info(pg))
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     r.check(all(e['id'] in stored for e in lesson['exercises']), 'skip: every exercise of the lesson counts as done', str(len(stored)))

@@ -10,10 +10,12 @@ import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import type { Exercise, Lesson } from './lessons';
 import { Stars } from './Stars';
+import BotGame from './BotGame';
 import { saveMistake } from '../mistakes';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
-import { kingReply, meetsRule, pawnWarReply, ruleWhy, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { danger, meets, replyFor, whyNot } from './judge';
+import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -95,6 +97,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
   const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
   const [answers, setAnswers] = useState<boolean[]>([]); // the placement test: right or wrong, position by position
+  const [step, setStep] = useState(0); // a line: the index of your next move in it
+  const [stepFen, setStepFen] = useState(lesson.exercises[0].fen); // a line: the position of your next move (a retry starts there)
   const timers = useRef<number[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -126,12 +130,36 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     setLeft(e.stars ?? []);
     setFails(0);
     setHint(0);
+    setStep(0);
+    setStepFen(e.fen);
+    if (e.kind === 'line' && e.pre) {
+      // a puzzle starts with the opponent's move, played on the board: you see what happened
+      const pre = e.pre;
+      setPhase('wait');
+      setWaiting(() => () => tr('Black is moving…'));
+      later(700, () => {
+        const res = play(e.fen, pre.slice(0, 2), pre.slice(2, 4))!;
+        setFen(res.fen);
+        setStepFen(res.fen);
+        setLast([pre.slice(0, 2), pre.slice(2, 4)]);
+        setPhase('play');
+      });
+    }
   };
+  // a lesson (or a review) that opens with a puzzle: its first move is played as for any other
+  useEffect(() => {
+    if (lesson.exercises[0].kind === 'line') begin(0);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The same exercise again, from its start (what was learned from the mistake — fails, hints — stays). */
   const retry = () => {
     if (!ex) return;
     clearBoard();
+    if (ex.kind === 'line') {
+      // a line goes on from your move that missed, not from its start
+      setFen(stepFen);
+      return;
+    }
     setFen(ex.fen);
     setLeft(ex.stars ?? []);
   };
@@ -303,7 +331,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     if (ex.kind === 'find' || ex.kind === 'avoid') {
       setFen(after.fen);
       const rule = typeof ex.answers === 'string' ? ex.answers : null;
-      const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meetsRule(fen, from, to, rule) : !!ex.answers?.includes(uci);
+      const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meets(fen, from, to, rule) : !!ex.answers?.includes(uci);
       if (good) {
         // found only after two mistakes or the full hint: it comes back in My mistakes (positions with both kings:
         // the practice screen plays them as they are)
@@ -314,21 +342,72 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
         return true;
       }
       setFirstWrong((w) => w ?? after.move.san);
-      const r = ex.refutes?.[uci] ?? ex.refutes?.['*'] ?? (rule ? { why: ruleWhy(fen, from, to, rule) } : undefined);
+      const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
+      const before = fen;
+      const why = r ? () => tr(r.why) : rule ? () => whyNot(before, from, to, rule) : () => tr('Not this one. Try again.');
       if (exam) {
-        wrong(r ? () => tr(r.why) : () => tr('Not this one.'));
+        wrong(why);
         return true;
       }
+      // the opponent's answer: written in the exercise, or (a safe move asked) the one that takes what was left
+      const reply: Line | null = r?.reply ? [r.reply.slice(0, 2), r.reply.slice(2, 4)] : !r && rule === 'safe' ? replyFor(after.fen, danger(before, from, to)) : null;
       wait(() => tr('Black is moving…'));
       // the opponent answers on the board first: the mistake has a result, then a sentence says why
-      later(r?.reply ? 650 : 0, () => {
-        const reply = r?.reply ? ([r.reply.slice(0, 2), r.reply.slice(2, 4)] as Line) : null;
+      later(reply ? 650 : 0, () => {
         if (reply) {
           setFen(play(after.fen, reply[0], reply[1])!.fen);
           setLast(reply);
         }
-        wrong(r ? () => tr(r.why) + (second && r.fix ? ` ${tr(r.fix)}` : '') : () => tr('Not this one. Try again.'), reply);
+        wrong(r ? () => tr(r.why) + (second && r.fix ? ` ${tr(r.fix)}` : '') : why, reply);
+      });
+      return true;
+    }
+
+    if (ex.kind === 'line') {
+      const line = ex.line ?? [];
+      setFen(after.fen);
+      // the move of the line, or any mate (a puzzle that mates may mate another way)
+      if (uci === line[step]?.slice(0, 4) || game(after.fen).isCheckmate()) {
+        const n = step + 1;
+        if (n >= line.length || game(after.fen).isCheckmate()) {
+          if (fails >= 2 || hint >= 2) {
+            // missed twice: it comes back in My mistakes, from the line's first move
+            const first = game(ex.pre ? play(ex.fen, ex.pre.slice(0, 2), ex.pre.slice(2, 4))!.fen : ex.fen);
+            const start = first.fen();
+            const san = first.move({ from: line[0].slice(0, 2), to: line[0].slice(2, 4), promotion: 'q' }).san;
+            saveMistake({ fen: start, played: firstWrong ?? san, correct: san, source: 'basics', repertoire: 'basics' });
+          }
+          solved(1);
+          return true;
+        }
+        wait(() => tr('Black is moving…'));
+        later(600, () => {
+          const m = line[n];
+          const res = play(after.fen, m.slice(0, 2), m.slice(2, 4))!;
+          setFen(res.fen);
+          setStepFen(res.fen);
+          setLast([m.slice(0, 2), m.slice(2, 4)]);
+          setStep(n + 1);
+          setPhase('play');
+        });
+        return true;
+      }
+      setFirstWrong((w) => w ?? after.move.san);
+      const f = danger(fen, from, to);
+      const why = f ? () => whyNot(fen, from, to, 'safe') : () => tr('Not this one. Try again.') + (fails >= 1 && ex.hint ? ` ${tr(ex.hint)}` : '');
+      if (exam) {
+        wrong(why);
+        return true;
+      }
+      const reply = replyFor(after.fen, f);
+      wait(() => tr('Black is moving…'));
+      later(reply ? 650 : 0, () => {
+        if (reply) {
+          setFen(play(after.fen, reply[0], reply[1])!.fen);
+          setLast(reply);
+        }
+        wrong(why, reply);
       });
       return true;
     }
@@ -405,16 +484,17 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll, ex.only)?.first ?? null;
     if (ex.kind === 'find' && typeof ex.answers === 'string') {
       const rule = ex.answers;
-      const m = game(fen).moves({ verbose: true }).find((x) => meetsRule(fen, x.from, x.to, rule));
+      const m = game(fen).moves({ verbose: true }).find((x) => meets(fen, x.from, x.to, rule));
       return m ? [m.from, m.to] : null;
     }
     if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
+    if (ex.kind === 'line' && ex.line?.[step]) return [ex.line[step].slice(0, 2), ex.line[step].slice(2, 4)];
     if (ex.kind === 'avoid') {
       const safe = game(fen).moves({ verbose: true }).find((m) => !ex.refutes?.[m.from + m.to]);
       return safe ? [safe.from, safe.to] : null;
     }
     return null;
-  }, [ex, hintShown, fen, left]);
+  }, [ex, hintShown, fen, left, step]);
   const askHint = () => {
     if (!ex) return;
     const level = Math.min(hintShown + 1, 2);
@@ -474,6 +554,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     : ex
       ? tr(msg`Exercise ${`${idx + 1}/${total}`}`)
       : '';
+
+  // a game against the bot inside a lesson (the opening game of b3): the bot's own screen
+  if (ex?.opponent === 'bot') return <BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} onFinish={(s) => onExercise(ex.id, s)} />;
 
   return (
     <div className="basics screen" data-exercise={ex?.id}>

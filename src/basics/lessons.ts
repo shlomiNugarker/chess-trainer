@@ -5,6 +5,7 @@
 // answer is played on the board, then one sentence "what happened — why — what to do", then the same position again.
 
 import { trKey } from '../i18n.ts';
+import { PUZZLES } from './puzzles.ts';
 
 export type Exercise = {
   id: string;
@@ -17,7 +18,7 @@ export type Exercise = {
    * choice: a question answered with a button (`options`, `answer`), the board shows the position;
    * game: a mini-game against a small opponent, won as `win` says (every black piece captured, checkmate, promotion).
    */
-  kind: 'stars' | 'find' | 'avoid' | 'pick' | 'choice' | 'game';
+  kind: 'stars' | 'find' | 'avoid' | 'pick' | 'choice' | 'game' | 'line';
   fen: string;
   goal: string;
   hint?: string;
@@ -31,6 +32,7 @@ export type Exercise = {
   picks?: string[];
   pickSquares?: true; // the picks are squares (empty ones too); a wrong one is named
   pickOne?: true; // any one of the picks answers
+  pickBy?: 'unprotected' | 'checkers' | 'captures' | 'undeveloped' | 'hanging'; // the picks are exactly these pieces (check-basics); all but captures: White's own (hanging: attacked, unprotected)
   pickWrong?: string; // said for a wrong pick that has no pickWhy
   pickWhy?: Record<string, string>;
   pickGuard?: Record<string, string>; // a wrong pick -> the square of the piece that guards it (drawn as an arrow)
@@ -38,15 +40,19 @@ export type Exercise = {
   answer?: string; // choice: the right option
   verify?: string; // choice, for check-basics: 'legal:e2e4' (yes / no) or 'state' (mate / stalemate / check / none)
   opponent?: 'pawns' | 'battle' | 'pawnWar' | 'king' | 'bot'; // bot: the beginner bot (bot.ts), a whole game
-  win?: 'captureAll' | 'mate' | 'promote' | 'finish'; // game: how it is won (captureAll by default; finish: any end)
+  win?: 'captureAll' | 'mate' | 'promote' | 'finish' | 'opening'; // game: how it is won (captureAll by default; finish: any end)
   solution?: string[]; // game: a winning line against the opponent (checked by check-basics, played by the QA)
   rules?: string; // a mini-game's rules, on its first card
   showAfter?: [string, string][]; // arrows shown once it is solved (the other way)
   praise?: string; // said when solved
+  line?: string[]; // line: the moves, yours and the opponent's in turn (yours first); a mate ends it any way
+  pre?: string; // line: the opponent's move played on the board first (a puzzle starts with it)
+  puzzle?: string; // line: the puzzle it comes from (Lichess id, public/puzzles: CC0)
+  motif?: string; // line: its motif (puzzles.ts), for the mixed review
 };
 
 /** A rule for the right answers of a `find`: chess.js decides if a move meets it. */
-export type Rule = 'check' | 'mate' | 'escape' | 'escape:move' | 'escape:block' | 'escape:capture' | 'castle' | 'enPassant';
+export type Rule = 'check' | 'mate' | 'escape' | 'escape:move' | 'escape:block' | 'escape:capture' | 'castle' | 'enPassant' | 'safe'; // safe: nothing left to be taken, no mate allowed (judge.ts)
 
 export type Lesson = {
   id: string; // stable: the progress is kept by the ids of the exercises (scripts/basics-ids.json)
@@ -83,6 +89,42 @@ const STATES = [
   { id: 'none', label: trKey('Neither'), why: trKey('Look again: can the king move? Is it in check?') },
 ];
 
+
+/** What a puzzle of each motif asks, and its first hint (track B). */
+const MOTIF: Record<string, { goal: string; hint: string; praise: string }> = {
+  hanging: { goal: trKey('Black left a piece to be taken. Win it.'), hint: trKey('Which black piece does nobody protect?'), praise: trKey('Won: nobody protected it.') },
+  mate1: { goal: trKey('Give checkmate in one move.'), hint: trKey('Look at every check you have.'), praise: trKey('Checkmate!') },
+  mate2: { goal: trKey('Checkmate in two moves.'), hint: trKey('Start with a check that leaves the king fewer squares.'), praise: trKey('Mate in two!') },
+  backRank: { goal: trKey('Mate on the back row.'), hint: trKey('The king is shut in by its own pawns.'), praise: trKey('Back-rank mate!') },
+  defense: { goal: trKey('Black threatens something. Find the move that saves you.'), hint: trKey('What does Black’s last move threaten?'), praise: trKey('Saved: you saw the threat in time.') },
+  fork: { goal: trKey('Find a move that attacks two things at once.'), hint: trKey('Look for a check that also attacks a piece.'), praise: trKey('A double attack: Black cannot save both.') },
+  knightFork: { goal: trKey('Find a knight fork.'), hint: trKey('Where can your knight attack two pieces at once?'), praise: trKey('A knight fork!') },
+  pin: { goal: trKey('Use the pin.'), hint: trKey('Which black piece cannot move without exposing a bigger one?'), praise: trKey('The pin wins.') },
+  skewer: { goal: trKey('Find the skewer.'), hint: trKey('Attack the big piece: when it moves, take the one behind it.'), praise: trKey('A skewer!') },
+  discovered: { goal: trKey('Find the discovered attack.'), hint: trKey('Move one piece out of the way, and another one attacks.'), praise: trKey('A discovered attack!') },
+  deflection: { goal: trKey('Remove the defender.'), hint: trKey('Which black piece protects everything? Take it away or lure it.'), praise: trKey('The defender is gone.') },
+};
+
+/**
+ * Puzzles of a motif as exercises (scripts/pick-basics-puzzles.ts): `count` of them from `from` in its list. The id
+ * keeps the puzzle's own (the choice is stable), so the progress stays with it.
+ */
+const puzzles = (lesson: string, motif: string, from: number, count: number): Exercise[] =>
+  PUZZLES[motif].slice(from, from + count).map(([id, fen, pre, line]) => ({
+    id: `${lesson}:${id}`, kind: 'line', fen, pre, line: line.split(' '), puzzle: id, motif,
+    goal: MOTIF[motif].goal, hint: MOTIF[motif].hint, praise: MOTIF[motif].praise,
+  }));
+
+/** How many puzzles of each motif the lessons use (the rest are for the mixed review). */
+export const LESSON_PUZZLES: Record<string, number> = { hanging: 10, mate1: 4, backRank: 3, mate2: 3, defense: 5 };
+
+/** Yes / No with a why for the wrong one. */
+const WHICH = (a: string, b: string, c: string, why: Record<string, string>) =>
+  [
+    { id: 'a', label: a, why: why.a },
+    { id: 'b', label: b, why: why.b },
+    { id: 'c', label: c, why: why.c },
+  ];
 
 export const LESSONS: Lesson[] = [
   {
@@ -489,12 +531,149 @@ export const LESSONS: Lesson[] = [
       },
     ],
   },
-  soon('b1', 1, trKey('Is it safe?'), trKey('Before every move: can the piece be taken where it goes?')),
-  soon('b2', 2, trKey('Piece values and trades'), trKey('Pawn 1, knight and bishop 3, rook 5, queen 9: is the trade worth it?')),
-  soon('b3', 3, trKey('Opening principles'), trKey('The center, developing your pieces, and castling: a good start without memorizing.')),
-  soon('b4', 4, trKey('Checks, captures, threats'), trKey('Look for these three first: yours and your opponent’s.')),
-  soon('b5', 5, trKey('Back-rank mate and mate in two'), trKey('A king stuck behind its own pawns, and mates that take two moves.')),
-  soon('b6', 6, trKey('Defending against threats'), trKey('What does the opponent want to do? Stop it in time.')),
+  {
+    id: 'b1',
+    track: 'b',
+    order: 1,
+    title: trKey('Is it safe?'),
+    intro: trKey('Before every move, ask: can the piece be taken where it goes? Count who attacks it and who protects it.'),
+    learned: trKey('A piece is safe when it has as many protectors as attackers, and no cheaper piece attacks it. Look before every move.'),
+    exercises: [
+      {
+        id: 'b1.1', kind: 'pick', fen: '6k1/8/8/8/5B2/2N5/1P3PP1/R5K1 w - - 0 1', goal: trKey('Tap your pieces that nobody protects.'), picks: ['a1', 'b2', 'f4'], pickBy: 'unprotected',
+        pickWrong: trKey('That one is protected: look for a piece of yours that guards it.'), hint: trKey('For each piece, ask: if it were taken, could I take back?'), praise: trKey('Right: those three have no protector.'),
+      },
+      {
+        id: 'b1.2', kind: 'choice', fen: '3r2k1/8/1b6/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('The rook and the bishop attack your knight, and one pawn protects it. Is the knight safe?'), answer: 'no',
+        options: yesNo(trKey('No: two attackers, one protector. Black takes, you take back, Black takes again: the knight is lost.'), undefined), praise: trKey('Right: two attackers, one protector. It is not safe.'),
+      },
+      {
+        id: 'b1.3', kind: 'choice', fen: '3r2k1/8/8/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('Now only the rook attacks your knight, and the pawn protects it. Can Black win it?'), answer: 'no',
+        options: yesNo(trKey('No: if the rook takes, your pawn takes back. A rook for a knight is a bad trade for Black.'), undefined), praise: trKey('Right: the rook (5) would be lost for a knight (3).'),
+      },
+      { id: 'b1.4', kind: 'find', fen: '6k1/1b6/5n2/3p4/4Q3/8/5PPP/6K1 w - - 0 1', goal: trKey('The pawn and the knight attack your queen. Move it to a safe square.'), answers: 'safe', only: 'q', hint: trKey('A square that no black piece attacks.'), praise: trKey('The queen is safe.') },
+      { id: 'b1.5', kind: 'find', fen: '2r3k1/5ppp/8/8/8/2B5/5PPP/R5K1 w - - 0 1', goal: trKey('The rook attacks your bishop. Save it: move it away, or protect it.'), answers: 'safe', hint: trKey('Your rook can protect it too.'), praise: trKey('Saved.') },
+      ...puzzles('b1', 'hanging', 0, 5),
+    ],
+  },
+  {
+    id: 'b2',
+    track: 'b',
+    order: 2,
+    title: trKey('Piece values and trades'),
+    intro: trKey('Pawn 1, knight 3, bishop 3, rook 5, queen 9. Take when you win more than you give.'),
+    learned: trKey('Pawn 1, knight 3, bishop 3, rook 5, queen 9. Before taking, ask what you give back.'),
+    exercises: [
+      {
+        id: 'b2.1', kind: 'choice', fen: '8/8/8/3n4/8/8/3R4/8 w - - 0 1', goal: trKey('Which is worth more: your rook or the black knight?'), answer: 'a',
+        options: WHICH(trKey('The rook'), trKey('The knight'), trKey('The same'), { b: trKey('The rook is worth 5, the knight 3.'), c: trKey('The rook is worth 5, the knight 3.') }), praise: trKey('Right: rook 5, knight 3.'),
+      },
+      {
+        id: 'b2.2', kind: 'choice', fen: '8/8/8/3n4/8/8/3B4/8 w - - 0 1', goal: trKey('Your bishop or the black knight: which is worth more?'), answer: 'c',
+        options: WHICH(trKey('The bishop'), trKey('The knight'), trKey('The same'), { a: trKey('They are worth about the same: 3 each.'), b: trKey('They are worth about the same: 3 each.') }), praise: trKey('Right: 3 each.'),
+      },
+      {
+        id: 'b2.3', kind: 'choice', fen: '6k1/8/2p5/3p4/8/8/8/3R2K1 w - - 0 1', goal: trKey('Your rook can take the pawn on d5, but a pawn protects it. Take it?'), answer: 'no',
+        options: yesNo(trKey('No: the pawn takes your rook back. A rook (5) for a pawn (1).'), undefined), praise: trKey('Right: not for a pawn.'),
+      },
+      {
+        id: 'b2.4', kind: 'find', fen: '4k3/2p5/3n4/8/8/8/K7/3R3b w - - 0 1', goal: trKey('Your rook can take two pieces. Take the one that wins material.'), answers: ['d1h1'],
+        refutes: { d1d6: { reply: 'c7d6', why: trKey('The pawn takes back: your rook (5) for a knight (3).'), fix: trKey('The bishop on h1 has no protector.') } },
+        hint: trKey('Which of the two has no protector?'), praise: trKey('A free bishop.'),
+      },
+      { id: 'b2.5', kind: 'find', fen: '6k1/5p2/4r3/8/8/1B6/8/6K1 w - - 0 1', goal: trKey('A pawn protects the black rook. Is taking it with the bishop worth it? If it is, take it.'), answers: ['b3e6'], hint: trKey('Count: what do you give, what do you get?'), praise: trKey('A bishop (3) for a rook (5): a good trade.') },
+      ...puzzles('b2', 'hanging', 5, 5),
+    ],
+  },
+  {
+    id: 'b3',
+    track: 'b',
+    order: 3,
+    title: trKey('Opening principles'),
+    intro: trKey('A good start without memorizing: pawns to the center, knights and bishops out, castle, and the queen stays home a little.'),
+    learned: trKey('In the opening: the center, your knights and bishops out, castling, and each piece once before any piece twice.'),
+    exercises: [
+      {
+        id: 'b3.1', kind: 'choice', fen: START, goal: trKey('The first move of the game. Which is best?'), answer: 'a',
+        options: WHICH('e2–e4', 'a2–a4', trKey('Knight g1–h3'), { b: trKey('A pawn on the side does little: a center pawn opens the way for the queen and the bishop.'), c: trKey('A knight on the edge reaches fewer squares.') }),
+        praise: trKey('A pawn in the center: it opens the way for the bishop and the queen.'),
+      },
+      {
+        id: 'b3.2', kind: 'choice', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', goal: trKey('Which piece should come out now?'), answer: 'a',
+        options: WHICH(trKey('Knight g1–f3'), trKey('Queen d1–h5'), 'h2–h4', { b: trKey('The queen comes out early and gets chased by the pieces Black brings out.'), c: trKey('A pawn on the side does little: bring out a piece.') }),
+        praise: trKey('A knight out, and it attacks the pawn on e5.'),
+      },
+      {
+        id: 'b3.3', kind: 'choice', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', goal: trKey('What now?'), answer: 'a',
+        options: WHICH(trKey('Castle'), trKey('Knight f3–g5'), 'a2–a3', { b: trKey('The same piece twice: first bring out the others, and castle.'), c: trKey('A pawn on the side: castling keeps your king safe first.') }),
+        praise: trKey('Castled: the king is safe, and the rook comes to the middle.'),
+      },
+      {
+        id: 'b3.4', kind: 'pick', fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 3 3', goal: trKey('Tap White’s knights and bishops that are still at home.'), picks: ['b1', 'c1'], pickBy: 'undeveloped',
+        pickWrong: trKey('That piece is already out (or it is not a knight or a bishop).'), praise: trKey('Those two come out next.'),
+      },
+      {
+        id: 'b3.5', kind: 'choice', fen: '4k3/8/8/8/8/8/8/4K1N1 w - - 0 1', goal: trKey('Where does the knight do more: on f3 or on h3?'), answer: 'a',
+        options: WHICH('f3', 'h3', trKey('The same'), { b: trKey('On the edge it reaches 4 squares; on f3, 8.'), c: trKey('On the edge it reaches 4 squares; on f3, 8.') }),
+        praise: trKey('“A knight on the rim is dim”: in the middle it reaches more.'),
+      },
+      {
+        id: 'b3.6', kind: 'game', fen: START, goal: trKey('Play the first 10 moves against the bot, by the principles.'), opponent: 'bot', win: 'opening',
+        rules: trKey('Ten moves against the bot. After each move, a word on the principles: the center, knights and bishops out, castling.'),
+      },
+    ],
+  },
+  {
+    id: 'b4',
+    track: 'b',
+    order: 4,
+    title: trKey('Checks, captures, threats'),
+    intro: trKey('Before every move, look for these three first: checks, captures and threats, yours and your opponent’s.'),
+    learned: trKey('Checks, captures, threats: look for them before every move, for both sides.'),
+    exercises: [
+      {
+        id: 'b4.1', kind: 'pick', fen: '4k3/8/8/8/4N3/8/5PPP/R1B3K1 w - - 0 1', goal: trKey('Tap every piece of yours that can give check.'), picks: ['a1', 'e4'], pickBy: 'checkers',
+        pickWrong: trKey('That piece cannot reach a square that attacks the king.'), hint: trKey('Look at the lines and the jumps that lead to the king.'), praise: trKey('Right: the rook and the knight can check.'),
+      },
+      {
+        id: 'b4.2', kind: 'pick', fen: '6k1/1p3ppp/r7/3nb3/2B5/5N2/5PPP/3R2K1 w - - 0 1', goal: trKey('Tap every black piece you can capture.'), picks: ['a6', 'd5', 'e5'], pickBy: 'captures',
+        pickWrong: trKey('None of your pieces reaches that one.'), hint: trKey('Go over your pieces one by one: what does each attack?'), praise: trKey('Three captures. Now you can choose the best one.'),
+      },
+      {
+        id: 'b4.3', kind: 'pick', fen: '6k1/5ppp/8/8/1b6/8/5PPP/4R1K1 w - - 0 1', goal: trKey('Black just moved the bishop to b4. What does it threaten? Tap your piece in danger.'), picks: ['e1'], pickBy: 'hanging',
+        pickWrong: trKey('The bishop does not reach it. Follow the bishop’s diagonals.'), praise: trKey('Right: the rook on e1, and nothing protects it.'),
+      },
+      { id: 'b4.4', kind: 'find', fen: '3b3k/6pp/8/8/8/8/6PP/3R2K1 w - - 0 1', goal: trKey('Find the capture that is also a check.'), answers: ['d1d8'], hint: trKey('Which black piece stands on the king’s row?'), praise: trKey('A capture with check, and even checkmate!') },
+      ...puzzles('b4', 'mate1', 0, 4),
+    ],
+  },
+  {
+    id: 'b5',
+    track: 'b',
+    order: 5,
+    title: trKey('Back-rank mate and mate in two'),
+    intro: trKey('A king behind its own pawns can be mated on its back row. Give your own king a window.'),
+    learned: trKey('A king shut in by its own pawns can be mated on its back row: give yours a window (a pawn moved in front of it).'),
+    exercises: [
+      { id: 'b5.1', kind: 'find', fen: '6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1', goal: trKey('Give checkmate on the back row.'), answers: 'mate', arrow: ['e1', 'e8'], hint: trKey('Follow the green arrow.'), praise: trKey('The pawns shut their own king in.') },
+      { id: 'b5.2', kind: 'find', fen: 'r5k1/5ppp/8/7N/8/8/5PPP/6K1 w - - 0 1', goal: trKey('Black threatens mate on your back row. Stop it.'), answers: 'safe', hint: trKey('Give your king a window: move a pawn in front of it.'), praise: trKey('Your king has a way out now.') },
+      ...puzzles('b5', 'backRank', 0, 3),
+      ...puzzles('b5', 'mate2', 0, 3),
+    ],
+  },
+  {
+    id: 'b6',
+    track: 'b',
+    order: 6,
+    title: trKey('Defending against threats'),
+    intro: trKey('First ask: what does my opponent want? Then stop it: move away, protect, or block.'),
+    learned: trKey('After every move of your opponent, ask what it threatens. Then move away, protect, or block.'),
+    exercises: [
+      { id: 'b6.1', kind: 'find', fen: '6k1/5ppp/8/3p4/4N3/8/5PPP/6K1 w - - 0 1', goal: trKey('The pawn attacks your knight. Save it.'), answers: 'safe', hint: trKey('A square that no black piece attacks.'), praise: trKey('Saved.') },
+      { id: 'b6.2', kind: 'find', fen: '6k1/1b3ppp/8/6q1/8/8/5PPP/3R2K1 w - - 0 1', goal: trKey('Black threatens mate. Stop it.'), answers: 'safe', hint: trKey('The queen and the bishop both aim at g2.'), praise: trKey('Mate stopped.') },
+      ...puzzles('b6', 'defense', 0, 5),
+    ],
+  },
   soon('b7', 7, trKey('Double attack'), trKey('One move that attacks two things at once.')),
   soon('b8', 8, trKey('The knight fork'), trKey('The knight’s favorite trick: attacking two pieces in one jump.')),
   soon('b9', 9, trKey('Pins and skewers'), trKey('A piece that cannot move without losing something behind it.')),

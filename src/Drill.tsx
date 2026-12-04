@@ -9,7 +9,6 @@ import { formatDate, msg, tr } from './i18n';
 import { isLocalGame } from './chesscom';
 import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
-import { meetsRule } from './basics/rules';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
@@ -44,7 +43,8 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
     if (m.source === 'basics' && m.rule) {
       const g = new Chess(m.fen);
       const mv = g.move(san);
-      return meetsRule(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
+      const { meets } = await import('./basics/judge'); // the facts behind "safe" load only here
+      return meets(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
     }
     if (m.source !== 'engine') return { ok: false, text: () => '' };
     engine.current ??= new Engine();

@@ -9,7 +9,9 @@
 
 import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart, type Exercise } from '../src/basics/lessons.ts';
 import { factsOf } from '../src/basics/facts.ts';
-import { battleReply, boardState, game, isProtected, kingReply, legalMove, meetsRule, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { meets } from '../src/basics/judge.ts';
+import { openingChecklist, openingNote } from '../src/basics/opening.ts';
+import { battleReply, boardState, game, isProtected, kingReply, legalMove, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -30,7 +32,7 @@ for (const lesson of [...LESSONS, PLACEMENT])
       fail(ex, 'the position does not load');
       continue;
     }
-    if (ex.fen.split(' ')[1] !== 'w' && ex.kind !== 'choice') fail(ex, 'White must be to move');
+    if (ex.fen.split(' ')[1] !== 'w' && ex.kind !== 'choice' && !(ex.kind === 'line' && ex.pre)) fail(ex, 'White must be to move');
     if (ex.fen.split(' ')[1] === 'b' && boardState(withTurn(ex.fen, 'w')) === 'check') fail(ex, 'the side not to move is in check');
 
     if (ex.kind === 'stars') {
@@ -48,10 +50,10 @@ for (const lesson of [...LESSONS, PLACEMENT])
       if (ex.kind === 'find' && !rule && !list.length) fail(ex, 'no answer');
       if (rule) {
         // a rule: some legal move meets it, and (to be a lesson) not every one does
-        const meets = game(ex.fen).moves({ verbose: true }).filter((x) => meetsRule(ex.fen, x.from, x.to, rule));
-        if (!meets.length) fail(ex, `no move meets the rule ${rule}`);
+        const meeting = game(ex.fen).moves({ verbose: true }).filter((x) => meets(ex.fen, x.from, x.to, rule));
+        if (!meeting.length) fail(ex, `no move meets the rule ${rule}`);
         // (out of check, any way: every legal move does, and that is the lesson)
-        if (rule !== 'escape' && meets.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
+        if (rule !== 'escape' && meeting.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
       }
       for (const [m, r] of Object.entries(ex.refutes ?? {})) {
         if (m !== '*' && !move(ex.fen, m)) fail(ex, `the refuted move ${m} is not legal`);
@@ -86,12 +88,41 @@ for (const lesson of [...LESSONS, PLACEMENT])
       }
     }
 
+    if (ex.kind === 'line') {
+      // a line: every move legal in turn (after the opponent's first move), and it ends as it should (a mate, or
+      // material won, or for a defense nothing lost)
+      const g = game(ex.fen);
+      try {
+        if (ex.pre) g.move({ from: ex.pre.slice(0, 2), to: ex.pre.slice(2, 4), promotion: 'q' });
+        if (g.turn() !== 'w') fail(ex, 'White must move first in the line');
+        for (const m of ex.line ?? []) g.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] ?? 'q' });
+      } catch {
+        fail(ex, 'a move of the line is not legal');
+      }
+      if (!ex.line?.length || ex.line.length % 2 === 0) fail(ex, 'a line ends with your move');
+    }
+
     if (ex.kind === 'pick' && ex.pickSquares) {
       for (const s of [...(ex.picks ?? []), ...Object.keys(ex.pickWhy ?? {})]) if (!/^[a-h][1-8]$/.test(s)) fail(ex, `${s} is not a square`);
       if (!ex.picks?.length) fail(ex, 'nothing to pick');
     } else if (ex.kind === 'pick') {
       const black = game(ex.fen).board().flat().filter((p) => p && p.color === 'b').map((p) => p!.square as string);
-      for (const s of ex.picks ?? []) if (!black.includes(s)) fail(ex, `the pick ${s} is not a black piece`);
+      const own = game(ex.fen).board().flat().filter((p) => p && p.color === 'w').map((p) => p!.square as string);
+      for (const s of ex.picks ?? []) if (!black.includes(s) && !(ex.pickBy && own.includes(s))) fail(ex, `the pick ${s} is not a black piece`);
+      // picks by a rule: exactly the pieces that meet it
+      if (ex.pickBy) {
+        const g = game(ex.fen);
+        const moves = g.moves({ verbose: true });
+        const want = new Set(
+          ex.pickBy === 'unprotected' ? own.filter((s) => g.get(s as Square)!.type !== 'k' && !isProtected(ex.fen, s))
+          : ex.pickBy === 'checkers' ? moves.filter((m) => /[+#]/.test(m.san)).map((m) => m.from)
+          : ex.pickBy === 'captures' ? moves.filter((m) => m.captured).map((m) => m.to)
+          : ex.pickBy === 'hanging' ? own.filter((s) => g.get(s as Square)!.type !== 'k' && g.isAttacked(s as Square, 'b') && !isProtected(ex.fen, s))
+          : own.filter((s) => { const p = g.get(s as Square)!; return (p.type === 'n' && ['b1', 'g1'].includes(s)) || (p.type === 'b' && ['c1', 'f1'].includes(s)); }),
+        );
+        const picks = new Set(ex.picks);
+        if (want.size !== picks.size || [...want].some((s) => !picks.has(s))) fail(ex, `the picks by ${ex.pickBy} are ${[...want].join(' ')}`);
+      }
       for (const s of Object.keys(ex.pickWhy ?? {})) if (!black.includes(s) || ex.picks?.includes(s)) fail(ex, `the explanation for ${s} is not of a wrong pick`);
       // the arrow of a wrong pick comes from a piece that really guards it
       for (const [s, guard] of Object.entries(ex.pickGuard ?? {})) {
@@ -178,7 +209,7 @@ for (const l of LESSONS) {
   if (l.id[0] !== l.track) problems.push(`${l.id}: not in track ${l.track}`);
   if (l.soon ? l.exercises.length : !l.exercises.length) problems.push(`${l.id}: ${l.soon ? 'soon, but has exercises' : 'has no exercises'}`);
   if (!l.soon && !l.learned) problems.push(`${l.id}: no "learned" sentence`);
-  for (const ex of l.exercises) if (!ex.id.startsWith(`${l.id}.`)) problems.push(`${ex.id}: not an exercise of ${l.id}`);
+  for (const ex of l.exercises) if (!ex.id.startsWith(`${l.id}.`) && !ex.id.startsWith(`${l.id}:`)) problems.push(`${ex.id}: not an exercise of ${l.id}`);
 }
 
 // the placement test: every position names a lesson that exists (or track b), and the lessons it names come in order
@@ -194,6 +225,21 @@ expect(startOf([]), { lesson: 'a16', openings: true }, 'all right');
 expect(startOf(['p6']), { lesson: 'a16', openings: false }, 'only the fork missed');
 expect(startOf(['p3', 'p1']), { lesson: 'a8', openings: false }, 'p1 and p3 missed');
 expect(startOf(['p4', 'p3']), { lesson: 'a10', openings: false }, 'p3 and p4 missed');
+// the opening notes (lesson b3): one word per move, on the principle it keeps or breaks
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const E4E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
+const note = (fen: string, uci: string, n: number, moved: string[] = []) => openingNote(fen, uci.slice(0, 2), uci.slice(2, 4), n, moved)?.text ?? '';
+const expectNote = (got: string, want: RegExp, what: string) => !want.test(got) && problems.push(`opening, ${what}: "${got}"`);
+expectNote(note(START_FEN, 'e2e4', 1), /center/, 'e4 first');
+expectNote(note(START_FEN, 'g1h3', 1), /edge/, 'a knight on the edge');
+expectNote(note(START_FEN, 'a2a4', 1), /side/, 'a pawn on the side');
+expectNote(note(E4E5, 'd1h5', 2), /queen came out early/, 'an early queen');
+expectNote(note(E4E5, 'g1f3', 2), /piece out/, 'a knight out');
+expectNote(note('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'f3g5', 3, ['e4', 'f3']), /same piece twice/, 'the same piece twice');
+expectNote(note('r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'e1g1', 4), /Castled/, 'castling');
+const c = openingChecklist('r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w kq - 0 6', true, false);
+if (c.kept !== 4 || c.pieces !== 3) problems.push(`opening checklist: ${JSON.stringify(c)}`);
+
 // the ids the progress is saved by
 const ID_FILE = 'scripts/basics-ids.json';
 const all = LESSONS.flatMap((l) => l.exercises.map((e) => e.id));
