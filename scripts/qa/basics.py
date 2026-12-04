@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,mix,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -16,7 +16,8 @@ r = Report('basics')
 # every exercise of the lessons that are built, with what solves it (from the lessons themselves: dump-basics.ts)
 ALL = json.loads(subprocess.run(['node', '--experimental-strip-types', str(ROOT / 'scripts/qa/dump-basics.ts')],
                                 cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
-LESSONS = [l for l in ALL if l['id'] != 'p']
+LESSONS = [l for l in ALL if l['id'] not in ('p', 'pool')]
+POOL = {e['id']: e for e in next(l for l in ALL if l['id'] == 'pool')['exercises']}  # the mixed practice's puzzles
 PLACEMENT = next(l for l in ALL if l['id'] == 'p')  # the placement test (the welcome screen's "I know the rules")
 
 
@@ -315,7 +316,53 @@ def placement(b):
     ctx.close()
     ctx, pg = placement_run(b, ['p6'], 'placement-fork')
     res = pg.locator('.basics-placement').inner_text()
-    r.check('5/6' in res and 'full game' in res and pg.locator('.basics-placement button', has_text='openings').count() == 0, 'placement: only the fork missed, a game against the bot', res[-160:])
+    r.check('5/6' in res and 'The knight fork' in res and pg.locator('.basics-placement button', has_text='openings').count() == 0, 'placement: only the fork missed, the lesson on the knight fork', res[-160:])
+    ctx.close()
+
+
+def solve(pg, ex, tag):
+    """Plays an exercise of the dump (lessons.py's own loop, for one)."""
+    if ex.get('pre'): time.sleep(1.0)
+    for st in ex['steps']:
+        if st.startswith('tap:'): tap(pg, st[4:])
+        elif st.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(st[7:])).click(); time.sleep(0.3)
+        else: move(pg, st, 1.1 if ex['kind'] == 'line' else 0.45)
+    return wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
+
+
+@section('mix')
+def mix(b):
+    """The mixed practice: after a lesson of track B, six puzzles of its motifs; and the card "ready for the openings"."""
+    b1 = next(l for l in LESSONS if l['id'] == 'b1')
+    done = {e['id']: {'best': 3, 'at': 1, 'tries': 1} for e in b1['exercises']}
+    done[b1['exercises'][-1]['id']]['best'] = 1  # one puzzle missed: it comes back first
+    ctx, pg = open_basics(b, 'mix')
+    pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", done)
+    pg.reload(); pg.wait_for_selector('.basics-map, .basics'); time.sleep(0.4)
+    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
+    row = pg.locator('.basics-today-row', has_text='Mixed practice')
+    r.check(row.count() == 1, 'mix: after a lesson of track B, the today card offers the mixed practice')
+    row.click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.3)
+    ids = []
+    for n in range(6):
+        ex_id = exercise(pg); ids.append(ex_id)
+        ex = POOL.get(ex_id) or next((e for l in LESSONS for e in l['exercises'] if e['id'] == ex_id), None)
+        ok = ex is not None and solve(pg, ex, 'mix')
+        r.check(ok, f'mix: puzzle {n + 1} ({ex_id}) solved', info(pg))
+        if not ok: break
+        if n < 5: next_exercise(pg, ex_id)
+    r.check(b1['exercises'][-1]['id'] in ids, 'mix: the puzzle missed in the lesson comes back', str(ids))
+    r.check(len(set(ids)) == 6 and sum(i.startswith('mix:') for i in ids) >= 4, 'mix: six different puzzles, most of them new', str(ids))
+    days = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:active-days') || '[]')")
+    r.check(wait_until(lambda: pg.locator('.basics-done').count() > 0, 3) and len(days) == 1, 'mix: done, and a day of Basics for the streak', str(days))
+    # every lesson of track B done: on to the openings
+    all_b = {e['id']: {'best': 2, 'at': 1, 'tries': 1} for l in LESSONS if l['id'].startswith('b') for e in l['exercises']}
+    pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", all_b)
+    pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.4)
+    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
+    r.check(pg.locator('.basics-ready').count() == 1, 'mix: track B done, the card "ready for the openings"')
+    pg.locator('.basics-ready button').click(); time.sleep(0.6)
+    r.check(pg.locator('.learn').count() == 1 and pg.locator('.basics-map').count() == 0, 'mix: it opens the openings')
     ctx.close()
 
 
@@ -335,6 +382,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); mix(b); offline(b)
     b.close()
 r.done()

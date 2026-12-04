@@ -11,6 +11,7 @@ import { useSidePanel } from '../useSidePanel';
 import type { Exercise, Lesson } from './lessons';
 import { Stars } from './Stars';
 import BotGame from './BotGame';
+import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
@@ -466,7 +467,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       if (exam) return wrong(why ? () => tr(why) : () => tr('Not this one.'));
       setFails((f) => f + 1);
       playSound('error');
-      const guard = ex.pickGuard?.[sq];
+      // who guards it, drawn: written in the exercise, or (your own pieces, "which are unprotected?") found
+      const guard = ex.pickGuard?.[sq] ?? (ex.pickBy === 'unprotected' ? defendersOf(fen, sq)[0]?.square : undefined);
       setShown(guard ? [guard, sq] : null); // who guards it, drawn
       setFeedback({ tone: 'error', text: why ? () => tr(why) : ex.pickSquares ? () => tr(msg`That is ${sq}.`) : () => tr('Not this one.') });
     }
@@ -521,6 +523,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
 
   const arrows: Arrow[] = [];
   if (ex?.arrow && moves === 0 && phase === 'play') arrows.push({ startSquare: ex.arrow[0], endSquare: ex.arrow[1], color: GREEN_ARROW });
+  // a counting question: who attacks (red) and who protects (green), drawn while it is asked
+  if (ex && phase !== 'solved') {
+    for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: WRONG_MOVE });
+    for (const [a, b] of ex.guards ?? []) arrows.push({ startSquare: a, endSquare: b, color: GREEN_ARROW });
+  }
   if (hintMove && phase === 'play') arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
   if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : WRONG_MOVE });
   if (ex?.showAfter && phase === 'solved') for (const [a, b] of ex.showAfter) arrows.push({ startSquare: a, endSquare: b, color: BLUE_ARROW });
@@ -621,7 +628,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {tr('One answer each, no hints.')}
               </div>
             )}
-            {!exam && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
+            {!exam && lesson.id !== 'mix' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
@@ -658,7 +665,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {skipped && <span>{tr('You already know this one: three right answers in a row.')}</span>}
                 {ending && !skipped && <span>{tr(ending)}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
-                {!next && <span className="muted">{tr('More lessons are coming soon.')}</span>}
+                {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
               </div>
             )}
           </div>

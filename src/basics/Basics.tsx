@@ -8,6 +8,7 @@ import { LESSONS, type Lesson } from './lessons';
 import LessonPlayer from './LessonPlayer';
 import BotGame from './BotGame';
 import Placement from './Placement';
+import { mixedReview } from './mix';
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, recordExercise, useProgress, type Progress } from './progress';
 
@@ -56,6 +57,25 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   const due = useMistakeCount(basicsDue);
   const streak = useMemo(() => dayStreak(), [progress]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the mixed practice: chosen when it opens (a new set each time)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const mix = useMemo(() => (lessonId === 'mix' ? mixedReview(readStored<Progress>('basics', {})) : null), [lessonId]);
+  const canMix = useMemo(() => !!mixedReview(progress), [progress]);
+  if (mix?.exercises.length) {
+    const lastId = mix.exercises[mix.exercises.length - 1].id;
+    return (
+      <LessonPlayer
+        key="mix"
+        lesson={mix}
+        head={head}
+        onBack={() => setLessonId(null)}
+        // the practice done: a day of Basics for the streak
+        onExercise={(id, stars) => { recordExercise(id, stars); if (id === lastId) recordActiveDay(); }}
+        onSkip={() => {}}
+      />
+    );
+  }
+
   if (lessonId === 'placement')
     return <Placement head={head} onBack={() => setLessonId(null)} onLesson={setLessonId} onOpenings={() => { setLessonId(null); onOpenings(); }} />;
 
@@ -83,12 +103,21 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   const go = continueWith(progress);
   const fresh = !Object.keys(progress).length;
   const gameDone = !!progress['a16.1'];
+  // track B finished: on to the openings
+  const trackDone = LESSONS.filter((l) => l.track === 'b').every((l) => lessonState(l, progress).stars !== null);
   return (
     <>
       <header className="stage-head">{head}</header>
       <div className="card basics-map" role="main">
         <h2>{tr('Learn to play, step by step')}</h2>
         <p className="muted">{tr('Short exercises, a mini-game at the end of each lesson, and nothing to memorize.')}</p>
+        {trackDone && (
+          <div className="card notice tone-ok basics-ready">
+            <strong>{tr('You finished “Getting better”!')}</strong>
+            <span>{tr('You are ready for the openings: we suggest three to start with, and you learn them line by line.')}</span>
+            <button className="primary" onClick={onOpenings}>{tr('To the openings')}</button>
+          </div>
+        )}
         {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
         <section className="basics-today" aria-label={tr('Today')}>
           {go && (
@@ -100,6 +129,11 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
           {due > 0 && (
             <button className="basics-today-row" onClick={onDrill}>
               🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
+            </button>
+          )}
+          {canMix && (
+            <button className="basics-today-row" onClick={() => setLessonId('mix')}>
+              🧩 {tr('Mixed practice: 6 puzzles')}
             </button>
           )}
           {gameDone && (

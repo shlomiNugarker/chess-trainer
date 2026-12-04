@@ -1,11 +1,14 @@
 // For scripts/qa/basics.py: every exercise of the lessons that are built, with what solves it (three stars).
 // node --experimental-strip-types scripts/qa/dump-basics.ts
-import { LESSONS, PLACEMENT } from '../../src/basics/lessons.ts';
+import { LESSONS, PLACEMENT, puzzleExercise } from '../../src/basics/lessons.ts';
+import { PUZZLES } from '../../src/basics/puzzles.ts';
 import { game, solveStars } from '../../src/basics/rules.ts';
 import { meets } from '../../src/basics/judge.ts';
 
 // the lessons, then the placement test (id 'p')
-const out = [...LESSONS.filter((l) => !l.soon), PLACEMENT].map((l) => ({
+// the puzzles of the mixed practice (id 'pool': every puzzle as 'mix:<id>')
+const pool = { id: 'pool', title: '', exercises: Object.entries(PUZZLES).flatMap(([m, rows]) => rows.map((r) => puzzleExercise('mix', m, r))) };
+const out = [...LESSONS.filter((l) => !l.soon), PLACEMENT, pool].map((l) => ({
   id: l.id,
   title: l.title,
   exercises: l.exercises.map((ex) => {

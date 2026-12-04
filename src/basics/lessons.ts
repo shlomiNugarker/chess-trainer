@@ -26,13 +26,15 @@ export type Exercise = {
   captureAll?: boolean;
   budget?: number; // moves for three stars (stars, game)
   arrow?: [string, string]; // a worked example: the way, drawn
+  attacks?: [string, string][]; // drawn while it is asked: who attacks (red)
+  guards?: [string, string][]; // and who protects (green)
   only?: string; // the one kind of piece moved in this exercise ('r')
   answers?: string[] | Rule; // moves as 'a1h1', or a rule
   refutes?: Record<string, { reply?: string; why: string; fix?: string }>; // fix: said after a second mistake only
   picks?: string[];
   pickSquares?: true; // the picks are squares (empty ones too); a wrong one is named
   pickOne?: true; // any one of the picks answers
-  pickBy?: 'unprotected' | 'checkers' | 'captures' | 'undeveloped' | 'hanging'; // the picks are exactly these pieces (check-basics); all but captures: White's own (hanging: attacked, unprotected)
+  pickBy?: 'unprotected' | 'checkers' | 'captures' | 'undeveloped' | 'hanging' | 'pinned'; // the picks are exactly these pieces (check-basics); all but captures: White's own (hanging: attacked, unprotected)
   pickWrong?: string; // said for a wrong pick that has no pickWhy
   pickWhy?: Record<string, string>;
   pickGuard?: Record<string, string>; // a wrong pick -> the square of the piece that guards it (drawn as an arrow)
@@ -65,8 +67,6 @@ export type Lesson = {
   soon?: true; // on the map, not built yet
 };
 
-/** A lesson on the map that is not built yet. */
-const soon = (id: string, order: number, title: string, intro: string): Lesson => ({ id, track: id[0] as 'a' | 'b', order, title, intro, exercises: [], soon: true });
 
 const STAR_GOAL = trKey('Move the rook to the star.');
 
@@ -109,14 +109,15 @@ const MOTIF: Record<string, { goal: string; hint: string; praise: string }> = {
  * Puzzles of a motif as exercises (scripts/pick-basics-puzzles.ts): `count` of them from `from` in its list. The id
  * keeps the puzzle's own (the choice is stable), so the progress stays with it.
  */
+export const puzzleExercise = (prefix: string, motif: string, [id, fen, pre, line]: (typeof PUZZLES)[string][number]): Exercise => ({
+  id: `${prefix}:${id}`, kind: 'line', fen, pre, line: line.split(' '), puzzle: id, motif,
+  goal: MOTIF[motif].goal, hint: MOTIF[motif].hint, praise: MOTIF[motif].praise,
+});
 const puzzles = (lesson: string, motif: string, from: number, count: number): Exercise[] =>
-  PUZZLES[motif].slice(from, from + count).map(([id, fen, pre, line]) => ({
-    id: `${lesson}:${id}`, kind: 'line', fen, pre, line: line.split(' '), puzzle: id, motif,
-    goal: MOTIF[motif].goal, hint: MOTIF[motif].hint, praise: MOTIF[motif].praise,
-  }));
+  PUZZLES[motif].slice(from, from + count).map((row) => puzzleExercise(lesson, motif, row));
 
 /** How many puzzles of each motif the lessons use (the rest are for the mixed review). */
-export const LESSON_PUZZLES: Record<string, number> = { hanging: 10, mate1: 4, backRank: 3, mate2: 3, defense: 5 };
+export const LESSON_PUZZLES: Record<string, number> = { hanging: 10, mate1: 4, backRank: 3, mate2: 3, defense: 5, fork: 5, knightFork: 5, pin: 3, skewer: 3, discovered: 3, deflection: 3 };
 
 /** Yes / No with a why for the wrong one. */
 const WHICH = (a: string, b: string, c: string, why: Record<string, string>) =>
@@ -544,11 +545,11 @@ export const LESSONS: Lesson[] = [
         pickWrong: trKey('That one is protected: look for a piece of yours that guards it.'), hint: trKey('For each piece, ask: if it were taken, could I take back?'), praise: trKey('Right: those three have no protector.'),
       },
       {
-        id: 'b1.2', kind: 'choice', fen: '3r2k1/8/1b6/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('The rook and the bishop attack your knight, and one pawn protects it. Is the knight safe?'), answer: 'no',
+        id: 'b1.2', kind: 'choice', fen: '3r2k1/8/1b6/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('The rook and the bishop attack your knight, and one pawn protects it. Is the knight safe?'), answer: 'no', attacks: [['d8', 'd4'], ['b6', 'd4']], guards: [['c3', 'd4']],
         options: yesNo(trKey('No: two attackers, one protector. Black takes, you take back, Black takes again: the knight is lost.'), undefined), praise: trKey('Right: two attackers, one protector. It is not safe.'),
       },
       {
-        id: 'b1.3', kind: 'choice', fen: '3r2k1/8/8/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('Now only the rook attacks your knight, and the pawn protects it. Can Black win it?'), answer: 'no',
+        id: 'b1.3', kind: 'choice', fen: '3r2k1/8/8/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('Now only the rook attacks your knight, and the pawn protects it. Can Black win it?'), answer: 'no', attacks: [['d8', 'd4']], guards: [['c3', 'd4']],
         options: yesNo(trKey('No: if the rook takes, your pawn takes back. A rook for a knight is a bad trade for Black.'), undefined), praise: trKey('Right: the rook (5) would be lost for a knight (3).'),
       },
       { id: 'b1.4', kind: 'find', fen: '6k1/1b6/5n2/3p4/4Q3/8/5PPP/6K1 w - - 0 1', goal: trKey('The pawn and the knight attack your queen. Move it to a safe square.'), answers: 'safe', only: 'q', hint: trKey('A square that no black piece attacks.'), praise: trKey('The queen is safe.') },
@@ -674,12 +675,104 @@ export const LESSONS: Lesson[] = [
       ...puzzles('b6', 'defense', 0, 5),
     ],
   },
-  soon('b7', 7, trKey('Double attack'), trKey('One move that attacks two things at once.')),
-  soon('b8', 8, trKey('The knight fork'), trKey('The knight’s favorite trick: attacking two pieces in one jump.')),
-  soon('b9', 9, trKey('Pins and skewers'), trKey('A piece that cannot move without losing something behind it.')),
-  soon('b10', 10, trKey('Discovered attacks'), trKey('Move one piece out of the way, and another attacks.')),
-  soon('b11', 11, trKey('Saving a draw'), trKey('When you are losing: stalemate tricks and perpetual check.')),
-  soon('b12', 12, trKey('Rook mate and pawn endings'), trKey('Mate with one rook, the square of the pawn, and the opposition.')),
+  {
+    id: 'b7',
+    track: 'b',
+    order: 7,
+    title: trKey('Double attack'),
+    intro: trKey('One move that attacks two things at once: your opponent can save only one.'),
+    learned: trKey('A double attack: one move attacks two things, and only one can be saved. Look for checks that also attack.'),
+    exercises: [
+      { id: 'b7.1', kind: 'find', fen: '6k1/8/8/r7/8/8/8/3Q2K1 w - - 0 1', goal: trKey('Check the king and attack the rook, with one queen move.'), answers: ['d1d8'], hint: trKey('A check from the back row also looks along the diagonal.'), praise: trKey('Check, and the rook is attacked: the king moves, the rook falls.') },
+      { id: 'b7.2', kind: 'find', fen: '6k1/8/2n1r3/8/3P4/8/8/3Q2K1 w - - 0 1', goal: trKey('One pawn move attacks two black pieces. Find it.'), answers: ['d4d5'], hint: trKey('A pawn attacks the two squares diagonally in front of it.'), praise: trKey('A pawn fork: the knight or the rook is lost.') },
+      { id: 'b7.3', kind: 'find', fen: '6k1/8/1b4n1/8/8/8/8/3R3K w - - 0 1', goal: trKey('Put your rook where it attacks both black pieces.'), answers: ['d1d6'], hint: trKey('Both stand on the same row.'), praise: trKey('Both are attacked, and Black can save only one.') },
+      ...puzzles('b7', 'fork', 0, 5),
+    ],
+  },
+  {
+    id: 'b8',
+    track: 'b',
+    order: 8,
+    title: trKey('The knight fork'),
+    intro: trKey('The knight’s favorite trick: it jumps to a square that attacks two pieces, and nobody can block a knight.'),
+    learned: trKey('A knight fork: a jump that attacks two pieces at once. Look where the knight can attack the king and the queen.'),
+    exercises: [
+      { id: 'b8.1', kind: 'find', fen: '3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1', goal: trKey('Fork the king and the queen with your knight.'), answers: ['e5f7'], hint: trKey('Which square does the knight attack both from?'), praise: trKey('Check, and the queen is attacked: a royal fork.') },
+      { id: 'b8.2', kind: 'find', fen: 'k2r4/6b1/8/8/3N4/8/8/6K1 w - - 0 1', goal: trKey('Jump to a square that attacks the rook and the bishop.'), answers: ['d4e6'], hint: trKey('From there it attacks d8 and g7.'), praise: trKey('Both attacked: one of them is yours.') },
+      ...puzzles('b8', 'knightFork', 0, 5),
+    ],
+  },
+  {
+    id: 'b9',
+    track: 'b',
+    order: 9,
+    title: trKey('Pins and skewers'),
+    intro: trKey('A pin: a piece cannot move without exposing a bigger one behind it. A skewer: the big one is in front, and when it moves, the one behind is lost.'),
+    learned: trKey('A pin: the piece in front cannot move. A skewer: the big piece moves away, and the one behind it is lost.'),
+    exercises: [
+      {
+        id: 'b9.1', kind: 'pick', fen: 'r3k2r/p7/2n5/1B6/8/8/8/6K1 w - - 0 1', goal: trKey('Which black piece is pinned? Tap it.'), picks: ['c6'], pickBy: 'pinned',
+        pickWrong: trKey('That one can move. Look along the bishop’s diagonal to the king.'), praise: trKey('The knight cannot move: its king is behind it.'),
+      },
+      { id: 'b9.2', kind: 'find', fen: '8/8/8/8/q3k3/8/8/6KR w - - 0 1', goal: trKey('Skewer the king and the queen with your rook.'), answers: ['h1h4'], hint: trKey('The king and the queen stand on the same row.'), praise: trKey('Check: the king moves away, and the queen behind it is lost.') },
+      ...puzzles('b9', 'pin', 0, 3),
+      ...puzzles('b9', 'skewer', 0, 3),
+    ],
+  },
+  {
+    id: 'b10',
+    track: 'b',
+    order: 10,
+    title: trKey('Discovered attacks'),
+    intro: trKey('Move one piece out of the way, and the piece behind it attacks. Two threats in one move.'),
+    learned: trKey('A discovered attack: one piece moves away, the one behind it attacks, and the piece that moved attacks too.'),
+    exercises: [
+      { id: 'b10.1', kind: 'find', fen: 'q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', goal: trKey('Move the bishop: the rook gives check, and the bishop wins the queen.'), answers: ['e4a8', 'e4b7'], hint: trKey('Any bishop move gives check. Which one also attacks the queen?'), praise: trKey('A discovered check: Black must answer the check, and the queen is lost.') },
+      ...puzzles('b10', 'discovered', 0, 3),
+      ...puzzles('b10', 'deflection', 0, 3),
+    ],
+  },
+  {
+    id: 'b11',
+    track: 'b',
+    order: 11,
+    title: trKey('Saving a draw'),
+    intro: trKey('Losing is not lost yet: a check that never ends, or a stalemate, saves a draw.'),
+    learned: trKey('Losing? Look for a check that never ends, or a stalemate. Winning? Leave the king a square.'),
+    exercises: [
+      {
+        id: 'b11.1', kind: 'choice', fen: '7k/8/8/8/8/7p/5q1P/7K w - - 0 1', goal: trKey('White to move. White is far behind. What is it?'), answer: 'stalemate', verify: 'state', options: STATES,
+        praise: trKey('Stalemate: White has no move and is not in check. Black threw the win away.'),
+      },
+      {
+        id: 'b11.2', kind: 'line', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('Black is ahead. Save a draw: check, and check again.'), line: ['e1e8', 'g8h7', 'e8e4', 'h7g8', 'e4e8'],
+        hint: trKey('Check from e8, then from e4: the king has nowhere to hide.'), praise: trKey('Check forever: a draw.'),
+      },
+      {
+        id: 'b11.3', kind: 'choice', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('You give check again and again, and Black cannot escape it. What is the game?'), answer: 'b',
+        options: WHICH(trKey('A win for Black'), trKey('A draw'), trKey('A win for White'), { a: trKey('Black is ahead, but cannot escape the checks: a draw.'), c: trKey('White does not mate: the checks only save a draw.') }),
+        praise: trKey('A draw by perpetual check.'),
+      },
+    ],
+  },
+  {
+    id: 'b12',
+    track: 'b',
+    order: 12,
+    title: trKey('Rook mate and pawn endings'),
+    intro: trKey('The last steps: mate with one rook, and two pawn-ending ideas, the square of the pawn and the opposition.'),
+    learned: trKey('A rook mates on the edge, with your king in front of the other. A king catches a pawn inside its square. Kings face to face: the one not to move has the opposition.'),
+    exercises: [
+      { id: 'b12.1', kind: 'find', fen: '6k1/8/6K1/8/8/8/8/R7 w - - 0 1', goal: trKey('Checkmate with the rook.'), answers: 'mate', hint: trKey('Your king covers the row in front of the black king.'), praise: trKey('Mate with one rook: the king on the edge, yours in front of it.') },
+      { id: 'b12.2', kind: 'find', fen: '3k4/8/3K4/8/8/8/8/7R w - - 0 1', goal: trKey('Checkmate with the rook.'), answers: 'mate', praise: trKey('The same picture: mate.') },
+      {
+        id: 'b12.3', kind: 'choice', fen: '8/8/8/1P3k2/8/8/8/6K1 w - - 0 1', goal: trKey('White to move. Can the black king catch the pawn on b5?'), answer: 'no',
+        options: yesNo(trKey('No: draw a square from the pawn to its last row (b5 to e8). The king is outside it, so it is too late.'), undefined),
+        praise: trKey('Right: the king is outside the square of the pawn.'),
+      },
+      { id: 'b12.4', kind: 'find', fen: '8/8/8/4k3/8/3K4/4P3/8 w - - 0 1', goal: trKey('Take the opposition: put your king opposite the black king, one square between.'), answers: ['d3e3'], hint: trKey('The same column as the black king.'), praise: trKey('Opposition: now Black must give way.') },
+    ],
+  },
 ];
 
 /**
@@ -708,15 +801,15 @@ export const PLACEMENT: Lesson = {
   ],
 };
 
-/** The lesson each placement position is about (b: track B, not built yet). */
-export const PLACEMENT_LESSON: Record<string, string> = { p1: 'a8', p2: 'a11', p3: 'a10', p4: 'a12', p5: 'a13', p6: 'b' };
+/** The lesson each placement position is about. */
+export const PLACEMENT_LESSON: Record<string, string> = { p1: 'a8', p2: 'a11', p3: 'a10', p4: 'a12', p5: 'a13', p6: 'b8' };
 
 /**
- * Where to start, from the placement test's answers: the first lesson of track A whose position was missed; none missed,
- * the first full game (and the openings, when the knight's double attack was found too).
+ * Where to start, from the placement test's answers: the first lesson whose position was missed (track A first); none
+ * missed, the openings (or the first full game).
  */
 export function placementStart(right: boolean[]): { lesson: string; openings: boolean } {
   const missed = PLACEMENT.exercises.filter((_, i) => !right[i]).map((e) => PLACEMENT_LESSON[e.id]);
-  const first = LESSONS.filter((l) => l.track === 'a' && missed.includes(l.id)).sort((a, b) => a.order - b.order)[0];
+  const first = LESSONS.filter((l) => missed.includes(l.id)).sort((a, b) => a.track.localeCompare(b.track) || a.order - b.order)[0];
   return { lesson: first?.id ?? 'a16', openings: !missed.length };
 }

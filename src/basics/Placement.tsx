@@ -9,7 +9,9 @@ import type { Progress } from './progress';
 
 /** The lessons before the start, marked done (one star each: known, not practiced here), so the map shows where you are. */
 function markKnown(start: string) {
-  const at = LESSONS.find((l) => l.id === start)!.order;
+  // a start in track B: all of track A is known (but its full game)
+  const l = LESSONS.find((x) => x.id === start)!;
+  const at = l.track === 'a' ? l.order : 16;
   const p = readStored<Progress>('basics', {});
   for (const l of LESSONS.filter((x) => x.track === 'a' && x.order < at && !x.soon))
     for (const e of l.exercises) if (!p[e.id]) recordExercise(e.id, 1, true);
@@ -18,7 +20,7 @@ function markKnown(start: string) {
 /** Where a placement position is taught: its lesson, or track B (coming). */
 function lessonName(id: string): string {
   const l = LESSONS.find((x) => x.id === PLACEMENT_LESSON[id]);
-  return l ? tr(l.title) : `${tr('Getting better')} (${tr('Soon')})`;
+  return l ? tr(l.title) : '';
 }
 
 /** "I know the rules": six positions, then where to start (a lesson, or the openings). */
@@ -77,8 +79,8 @@ export default function Placement({ head, onBack, onLesson, onOpenings }: {
         ) : (
           <>
             <p>
-              {start.lesson === 'a16'
-                ? tr('You know the rules. Play a full game against the bot: lessons on tactics are coming soon.')
+              {lesson.track === 'b'
+                ? tr(msg`You know the rules. Start with the lesson “${tr(lesson.title)}”, in “Getting better”. The lessons of “From zero” are marked as known.`)
                 : tr(msg`Start with the lesson “${tr(lesson.title)}”. The lessons before it are marked as known.`)}
             </p>
             <div className="buttons">

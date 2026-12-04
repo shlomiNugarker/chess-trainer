@@ -117,6 +117,7 @@ for (const lesson of [...LESSONS, PLACEMENT])
           ex.pickBy === 'unprotected' ? own.filter((s) => g.get(s as Square)!.type !== 'k' && !isProtected(ex.fen, s))
           : ex.pickBy === 'checkers' ? moves.filter((m) => /[+#]/.test(m.san)).map((m) => m.from)
           : ex.pickBy === 'captures' ? moves.filter((m) => m.captured).map((m) => m.to)
+          : ex.pickBy === 'pinned' ? black.filter((sq) => g.get(sq as Square)!.type !== 'k' && !game(withTurn(ex.fen, 'b')).moves({ square: sq as Square }).length)
           : ex.pickBy === 'hanging' ? own.filter((s) => g.get(s as Square)!.type !== 'k' && g.isAttacked(s as Square, 'b') && !isProtected(ex.fen, s))
           : own.filter((s) => { const p = g.get(s as Square)!; return (p.type === 'n' && ['b1', 'g1'].includes(s)) || (p.type === 'b' && ['c1', 'f1'].includes(s)); }),
         );
@@ -215,14 +216,14 @@ for (const l of LESSONS) {
 // the placement test: every position names a lesson that exists (or track b), and the lessons it names come in order
 for (const ex of PLACEMENT.exercises) {
   const l = PLACEMENT_LESSON[ex.id];
-  if (!l || (l !== 'b' && !LESSONS.some((x) => x.id === l && !x.soon))) fail(ex, `the lesson ${l} of the placement test is not built`);
+  if (!l || !LESSONS.some((x) => x.id === l && !x.soon)) fail(ex, `the lesson ${l} of the placement test is not built`);
   if (ex.kind === 'game' || ex.kind === 'stars') fail(ex, 'a placement position has one answer');
 }
 // where the placement test sends: the first lesson missed (in the order of the track), else the game, else the openings
 const startOf = (wrong: string[]) => placementStart(PLACEMENT.exercises.map((e) => !wrong.includes(e.id)));
 const expect = (got: unknown, want: unknown, what: string) => JSON.stringify(got) !== JSON.stringify(want) && problems.push(`placement, ${what}: ${JSON.stringify(got)}`);
 expect(startOf([]), { lesson: 'a16', openings: true }, 'all right');
-expect(startOf(['p6']), { lesson: 'a16', openings: false }, 'only the fork missed');
+expect(startOf(['p6']), { lesson: 'b8', openings: false }, 'only the fork missed');
 expect(startOf(['p3', 'p1']), { lesson: 'a8', openings: false }, 'p1 and p3 missed');
 expect(startOf(['p4', 'p3']), { lesson: 'a10', openings: false }, 'p3 and p4 missed');
 // the opening notes (lesson b3): one word per move, on the principle it keeps or breaks

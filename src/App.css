@@ -1874,6 +1874,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-checklist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .basics-think { margin: 6px 0 0; font-size: 13px; display: flex; gap: 6px; align-items: flex-start; }
 .basics-think button { padding: 0 4px; min-height: 0; }
+.basics-ready { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .basics-known { color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .basics-today { display: flex; flex-direction: column; gap: 8px; }
 .basics-today-row { text-align: start; padding: 10px 16px; }
