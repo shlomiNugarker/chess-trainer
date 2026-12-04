@@ -892,6 +892,17 @@ const es: Record<string, string> = {
   "The king may not step where it can be taken.": "El rey no puede ir a una casilla donde lo capturen.",
   "Your king is in check: first get it out of check (move it, block, or capture).": "Tu rey está en jaque: primero sal del jaque (mueve el rey, tapa o captura).",
   "That piece is pinned to your king: if it moves, your king can be taken.": "Esa pieza está clavada contra tu rey: si se mueve, tu rey quedaría expuesto.",
+  "A black pawn reached the last row first. Stop the pawns that run, or run faster.": "Un peón negro llegó primero a la última fila. Detén los peones que corren, o corre más rápido.",
+  "Stalemate! The king has no move and is not in check: a draw. Leave it a square.": "¡Ahogado! El rey no tiene jugadas y no está en jaque: tablas. Déjale una casilla.",
+  "That is {0}.": "Esa es {0}.",
+  "That is not check: none of your pieces attacks the king now.": "Eso no es jaque: ninguna de tus piezas ataca ahora al rey.",
+  "Check, but not checkmate: the king can still get out of it.": "Jaque, pero no mate: el rey todavía puede salir.",
+  "That is not even check. Look for a check the king cannot escape.": "Eso ni siquiera es jaque. Busca un jaque del que el rey no pueda escapar.",
+  "To castle, move the king two squares toward the rook.": "Para enrocar, mueve el rey dos casillas hacia la torre.",
+  "Capture the pawn that just jumped: your pawn goes to the square behind it.": "Captura el peón que acaba de saltar: tu peón va a la casilla de detrás.",
+  "That gets out of check too, but this time move the king.": "Así también sales del jaque, pero esta vez mueve el rey.",
+  "That gets out of check too, but this time capture the piece that gives check.": "Así también sales del jaque, pero esta vez captura la pieza que da jaque.",
+  "That gets out of check too, but this time block: put a piece between.": "Así también sales del jaque, pero esta vez tapa: pon una pieza en medio.",
 };
 
 export default es;

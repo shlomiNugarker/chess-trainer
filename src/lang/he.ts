@@ -908,6 +908,17 @@ const he: Record<string, string> = {
   "The king may not step where it can be taken.": "אסור למלך לזוז למשבצת שבה אפשר להכות אותו.",
   "Your king is in check: first get it out of check (move it, block, or capture).": "המלך שלכם בשח: קודם צריך לצאת מהשח (להזיז אותו, לחסום, או להכות).",
   "That piece is pinned to your king: if it moves, your king can be taken.": "הכלי הזה מרותק למלך שלכם: אם הוא יזוז, אפשר יהיה להכות את המלך.",
+  "A black pawn reached the last row first. Stop the pawns that run, or run faster.": "רגלי שחור הגיע ראשון לשורה האחרונה. עצרו את הרגלים שרצים, או רוצו מהר יותר.",
+  "Stalemate! The king has no move and is not in check: a draw. Leave it a square.": "פט! למלך אין מהלך והוא לא בשח: תיקו. השאירו לו משבצת.",
+  "That is {0}.": "זו {0}.",
+  "That is not check: none of your pieces attacks the king now.": "זה לא שח: אף כלי שלכם לא תוקף עכשיו את המלך.",
+  "Check, but not checkmate: the king can still get out of it.": "שח, אבל לא מט: המלך עדיין יכול לצאת ממנו.",
+  "That is not even check. Look for a check the king cannot escape.": "זה אפילו לא שח. חפשו שח שהמלך לא יכול לברוח ממנו.",
+  "To castle, move the king two squares toward the rook.": "כדי להצריח, הזיזו את המלך שתי משבצות לכיוון הצריח.",
+  "Capture the pawn that just jumped: your pawn goes to the square behind it.": "הכו את הרגלי שקפץ עכשיו: הרגלי שלכם עובר למשבצת שמאחוריו.",
+  "That gets out of check too, but this time move the king.": "גם זה יוצא מהשח, אבל הפעם הזיזו את המלך.",
+  "That gets out of check too, but this time capture the piece that gives check.": "גם זה יוצא מהשח, אבל הפעם הכו את הכלי שנותן שח.",
+  "That gets out of check too, but this time block: put a piece between.": "גם זה יוצא מהשח, אבל הפעם חסמו: שימו כלי באמצע.",
 };
 
 export default he;
