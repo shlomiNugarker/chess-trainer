@@ -10,7 +10,7 @@ import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import { readSession, writeSession } from '../storage';
 import { LESSONS, type Exercise, type Lesson } from './lessons';
-import { battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { PIECE_NAMES, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 /** The stars of each exercise of a lesson, by lesson id (this visit only: the preview keeps no progress). */
 type Results = Record<string, number[]>;
@@ -118,13 +118,15 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   const [left, setLeft] = useState<string[]>(lesson.exercises[0].stars ?? []);
   const [moves, setMoves] = useState(0);
   const [fails, setFails] = useState(0);
-  const [hint, setHint] = useState(0);
+  const [hint, setHint] = useState(0); // the most help asked for in this exercise (it costs stars)
+  const [hintShown, setHintShown] = useState(0); // the help on the board now: gone after the next move
   const [phase, setPhase] = useState<Phase>('play');
   const [waiting, setWaiting] = useState<() => string>(() => () => '');
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dots, setDots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
   const [stars, setStars] = useState<number[]>([]);
+  const [starNote, setStarNote] = useState<string | null>(null); // why fewer than three stars
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
   const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
   const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
@@ -146,6 +148,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     setLast(null);
     setShown(null);
     setFlash(false);
+    setHintShown(0);
   };
 
   const begin = (i: number) => {
@@ -180,6 +183,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     const nearBudget = ex.kind !== 'stars' || movesUsed <= (ex.budget ?? movesUsed) + 2;
     const s = clean && inBudget ? 3 : fails <= 1 && hint <= 1 && nearBudget ? 2 : 1;
     const all = [...stars, s];
+    setStarNote(s === 3 ? null : hint > 0 ? trKey('with a hint') : fails > 0 ? trKey('after a mistake') : trKey('more moves than needed'));
     setStars(all);
     setPhase('solved');
     playSound('success', 0.1);
@@ -211,7 +215,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     setPhase('wait');
   };
 
-  const opponentMoves = (f: string, plies: number) => {
+  const opponentMoves = (f: string, plies: number, took: { square: string; mine: string; theirs: string } | null = null) => {
     if (!ex) return;
     const reply = ex.opponent === 'pawns' ? pawnsReply(f) : battleReply(f);
     if (!reply) {
@@ -229,6 +233,9 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     if (plies >= MAX_PLIES) return wrong(() => tr('A draw: it went on too long. Try again, and go after the black pieces.'));
     if (move.captured) {
       const captured = move.captured;
+      const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
+      if (took && move.to === took.square && !isProtected(f, move.to) && VALUE[took.mine] > VALUE[took.theirs])
+        return wrong(() => tr(msg`The piece you took on ${took.square} was protected, and Black took back: you gave a ${tr(PIECE_NAMES[took.mine])} for a ${tr(PIECE_NAMES[took.theirs])}.`), reply);
       // a piece lost for nothing ends the game: playing on, a piece down, teaches nothing; take it again with why
       if (!isProtected(f, move.to)) return wrong(() => takenText(captured, move.to, false), reply);
       setFeedback({ tone: 'info', text: () => takenText(captured, move.to, true) });
@@ -252,6 +259,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
     }
     setDots([]);
     setShown(null);
+    setHintShown(0); // a hint is for one move: the next one is the learner's
     const after = play(fen, from, to)!;
     const uci = from + to;
     const n = moves + 1;
@@ -306,7 +314,9 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       return true;
     }
     wait(() => tr('Black is moving…'));
-    later(600, () => opponentMoves(after.fen, n * 2));
+    // took a protected piece: if Black takes back on that square, the trade is said (a rook for a pawn)
+    const took = after.move.captured && isProtected(fen, to) ? { square: to, mine: after.move.piece, theirs: after.move.captured } : null;
+    later(600, () => opponentMoves(after.fen, n * 2, took));
     return true;
   };
 
@@ -349,7 +359,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
 
   // what the hint shows: first a sentence, then the piece and where it goes
   const hintMove = useMemo((): Line | null => {
-    if (!ex || hint < 2) return null;
+    if (!ex || hintShown < 2) return null;
     if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll)?.first ?? null;
     if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
     if (ex.kind === 'avoid') {
@@ -357,11 +367,12 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       return safe ? [safe.from, safe.to] : null;
     }
     return null;
-  }, [ex, hint, fen, left]);
+  }, [ex, hintShown, fen, left]);
   const askHint = () => {
     if (!ex) return;
-    const level = Math.min(hint + 1, 2);
-    setHint(level);
+    const level = Math.min(hintShown + 1, 2);
+    setHintShown(level);
+    setHint((h) => Math.max(h, level));
     if (level === 1 || ex.kind === 'game') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
     else if (ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
@@ -374,7 +385,7 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
   for (const [s, st] of Object.entries(clickStyles)) squareStyles[s] = { ...squareStyles[s], ...st };
   for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
   for (const p of picked) squareStyles[p] = { ...squareStyles[p], ...PICKED };
-  if (ex?.kind === 'pick' && hint >= 2) {
+  if (ex?.kind === 'pick' && hintShown >= 2) {
     const nextPick = ex.picks?.find((p) => !picked.includes(p));
     if (nextPick) squareStyles[nextPick] = { ...squareStyles[nextPick], ...HINT_SQUARE };
   }
@@ -398,7 +409,10 @@ function LessonPlayer({ lesson, head, next, onBack, onDone }: { lesson: Lesson; 
       : phase === 'wrong'
         ? tr('Not quite')
         : phase === 'solved'
-          ? <Stars n={lastStars} />
+          ? <>
+              <Stars n={lastStars} />
+              {starNote && <span className="star-note">{tr(starNote)}</span>}
+            </>
           : tr(ex.goal);
   const pill = ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
     ? tr(msg`Moves ${`${moves}/${ex.budget}`}`)

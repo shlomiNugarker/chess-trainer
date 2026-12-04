@@ -46,15 +46,15 @@ export const LESSONS: Lesson[] = [
     intro: trKey('The rook moves in straight lines: forward, back and to the side, as many squares as it likes.'),
     learned: trKey('The rook moves in straight lines, and does not jump over pieces.'),
     exercises: [
-      { id: 'a2.1', kind: 'stars', fen: '8/8/8/8/8/8/4R3/8 w - - 0 1', goal: STAR_GOAL, stars: ['e7'], budget: 1, arrow: ['e2', 'e7'], hint: trKey('Follow the green arrow.') },
-      { id: 'a2.2', kind: 'stars', fen: '8/8/8/8/3R4/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['h4'], budget: 1, hint: trKey('The rook moves to the side too.') },
-      { id: 'a2.3', kind: 'stars', fen: '8/2R5/8/8/8/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['c2'], budget: 1, hint: trKey('The rook moves back too.') },
+      { id: 'a2.1', kind: 'stars', fen: '8/8/8/8/8/8/4R3/8 w - - 0 1', goal: STAR_GOAL, stars: ['e7'], budget: 1, arrow: ['e2', 'e7'], hint: trKey('Follow the green arrow.'), praise: trKey('Straight up the column, in one move.') },
+      { id: 'a2.2', kind: 'stars', fen: '8/8/8/8/3R4/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['h4'], budget: 1, hint: trKey('The rook moves to the side too.'), praise: trKey('Sideways works too.') },
+      { id: 'a2.3', kind: 'stars', fen: '8/2R5/8/8/8/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['c2'], budget: 1, hint: trKey('The rook moves back too.'), praise: trKey('And backwards, all the way.') },
       { id: 'a2.4', kind: 'stars', fen: '8/8/8/8/8/8/8/R7 w - - 0 1', goal: trKey('Collect all the stars.'), stars: ['a5', 'd5', 'd8'], budget: 3, hint: trKey('A star counts when the rook stops on it.') },
-      { id: 'a2.5', kind: 'stars', fen: '8/8/8/8/2P5/8/8/2R5 w - - 0 1', goal: trKey('Get to the star. Your pawn is in the way.'), stars: ['c7'], budget: 3, only: 'r', hint: trKey('The rook cannot jump over the pawn. Go around it.') },
+      { id: 'a2.5', kind: 'stars', fen: '8/8/8/8/2P5/8/8/2R5 w - - 0 1', goal: trKey('Get to the star. Your pawn is in the way.'), stars: ['c7'], budget: 3, only: 'r', hint: trKey('The rook cannot jump over the pawn. Go around it.'), praise: trKey('You went around the pawn.') },
       { id: 'a2.6', kind: 'stars', fen: '8/8/8/8/8/8/8/R7 w - - 0 1', goal: trKey('Get to the star in two moves.'), stars: ['h8'], budget: 2, praise: trKey('There are two ways: through a8, or through h1.'), showAfter: [['a1', 'a8'], ['a8', 'h8'], ['a1', 'h1'], ['h1', 'h8']] },
       { id: 'a2.7', kind: 'stars', fen: '8/8/8/8/8/8/8/7R w - - 0 1', goal: trKey('Collect all the stars.'), stars: ['h5', 'c5', 'c8', 'a8'], budget: 4, hint: trKey('Plan the way first: which star is closest?') },
       { id: 'a2.8', kind: 'stars', fen: '8/8/n7/8/8/8/8/R7 w - - 0 1', goal: trKey('Capture the black knight.'), stars: [], captureAll: true, budget: 1, hint: trKey('Move the rook onto the knight’s square.'), praise: trKey('The rook captures a piece in its way, and stops there.') },
-      { id: 'a2.9', kind: 'stars', fen: '4p3/8/8/p3p3/8/8/8/R7 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Start with the pawn on the rook’s line.') },
+      { id: 'a2.9', kind: 'stars', fen: '4p3/8/8/p3p3/8/8/8/R7 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Start with the pawn on the rook’s line.'), praise: trKey('Three captures in a row.') },
       { id: 'a2.10', kind: 'game', fen: '8/ppp5/8/8/8/8/8/7R w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
         rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'), hint: trKey('Pawns capture diagonally. Stay away from the squares in front of them, to the side.'), praise: trKey('You won the first mini-game!') },
     ],
@@ -66,7 +66,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('Before you capture, check: is that piece protected? And before you move: can your piece be taken there?'),
     exercises: [
       {
-        id: 'a8.1', kind: 'find', fen: '8/8/3n4/8/8/8/8/3R4 w - - 0 1', goal: trKey('Capture the black knight.'), answers: ['d1d6'],
+        id: 'a8.1', kind: 'find', fen: '8/8/3n4/8/8/8/8/3R4 w - - 0 1', goal: trKey('Capture the black knight.'), answers: ['d1d6'], praise: trKey('Captured: the knight is off the board.'),
         refutes: { '*': { why: trKey('The knight on d6 is on the rook’s line. Capture it: move the rook onto its square.') } },
       },
       {

@@ -790,6 +790,16 @@ const es: Record<string, string> = {
   "A rook on e1 or on a4 would guard it.": "Una torre en e1 o en a4 lo protegería.",
   "Capture all the black pieces.": "Captura todas las piezas negras.",
   "Both sides move in turn. A piece nobody protects can be taken for free: keep yours protected.": "Los dos bandos juegan por turnos. Una pieza que nadie protege se puede capturar gratis: mantén las tuyas protegidas.",
+  "with a hint": "con pista",
+  "after a mistake": "tras un error",
+  "more moves than needed": "más jugadas de las necesarias",
+  "The piece you took on {0} was protected, and Black took back: you gave a {1} for a {2}.": "La pieza que capturaste en {0} estaba protegida y las negras recapturaron: diste {1} a cambio de {2}.",
+  "Straight up the column, in one move.": "Recto hacia arriba por la columna, en una jugada.",
+  "Sideways works too.": "Hacia el lado también funciona.",
+  "And backwards, all the way.": "Y hacia atrás, hasta el final.",
+  "You went around the pawn.": "Rodeaste el peón.",
+  "Three captures in a row.": "Tres capturas seguidas.",
+  "Captured: the knight is off the board.": "Capturado: el caballo está fuera del tablero.",
 };
 
 export default es;

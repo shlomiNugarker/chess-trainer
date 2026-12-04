@@ -812,6 +812,16 @@ const he: Record<string, string> = {
   "A rook on e1 or on a4 would guard it.": "צריח ב-e1 או ב-a4 היה שומר עליו.",
   "Capture all the black pieces.": "הכו את כל הכלים השחורים.",
   "Both sides move in turn. A piece nobody protects can be taken for free: keep yours protected.": "שני הצדדים משחקים לפי התור. כלי שאף אחד לא שומר עליו אפשר להכות בחינם: שמרו שהכלים שלכם מוגנים.",
+  "with a hint": "עם רמז",
+  "after a mistake": "אחרי טעות",
+  "more moves than needed": "יותר מהלכים מהנדרש",
+  "The piece you took on {0} was protected, and Black took back: you gave a {1} for a {2}.": "הכלי שהכיתם ב-{0} היה מוגן, והשחור הכה בחזרה: נתתם {1} תמורת {2}.",
+  "Straight up the column, in one move.": "ישר למעלה בטור, במהלך אחד.",
+  "Sideways works too.": "גם הצידה זה עובד.",
+  "And backwards, all the way.": "וגם אחורה, עד הסוף.",
+  "You went around the pawn.": "עקפתם את הרגלי.",
+  "Three captures in a row.": "שלוש הכאות ברצף.",
+  "Captured: the knight is off the board.": "הוכה: הפרש ירד מהלוח.",
 };
 
 export default he;
