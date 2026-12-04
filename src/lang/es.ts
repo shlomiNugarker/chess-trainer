@@ -859,6 +859,13 @@ const es: Record<string, string> = {
   "When you are losing: stalemate tricks and perpetual check.": "Cuando vas perdiendo: trucos de ahogado y jaque perpetuo.",
   "Rook mate and pawn endings": "Mate de torre y finales de peones",
   "Mate with one rook, the square of the pawn, and the opposition.": "Mate con una torre, el cuadrado del peón y la oposición.",
+  "Stars left: {0}": "Quedan estrellas: {0}",
+  "No stars left.": "No quedan estrellas.",
+  "The pieces on the board, in words (on the board: P)": "Las piezas del tablero, en palabras (en el tablero: P)",
+  "On the board": "En el tablero",
+  "no pieces": "ninguna pieza",
+  "Row {0}": "Fila {0}",
+  "Column {0}": "Columna {0}",
 };
 
 export default es;

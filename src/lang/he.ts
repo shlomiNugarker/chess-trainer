@@ -881,6 +881,13 @@ const he: Record<string, string> = {
   "When you are losing: stalemate tricks and perpetual check.": "כשמפסידים: מלכודות פט ושח נצחי.",
   "Rook mate and pawn endings": "מט בצריח וסיומי רגלים",
   "Mate with one rook, the square of the pawn, and the opposition.": "מט בצריח אחד, \"הריבוע\" של הרגלי, והאופוזיציה.",
+  "Stars left: {0}": "נשארו כוכבים: {0}",
+  "No stars left.": "לא נשארו כוכבים.",
+  "The pieces on the board, in words (on the board: P)": "הכלים על הלוח, במילים (על הלוח: P)",
+  "On the board": "מה על הלוח",
+  "no pieces": "אין כלים",
+  "Row {0}": "שורה {0}",
+  "Column {0}": "טור {0}",
 };
 
 export default he;

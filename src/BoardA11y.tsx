@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { msg, tr, trKey, useLang } from './i18n';
 
 const PIECES: Record<string, string> = {
@@ -15,6 +15,35 @@ const PIECES: Record<string, string> = {
   bN: trKey('black knight'),
   bP: trKey('black pawn'),
 };
+
+const TYPE_NAMES: Record<string, string> = {
+  K: trKey('king'),
+  Q: trKey('queen'),
+  R: trKey('rook'),
+  B: trKey('bishop'),
+  N: trKey('knight'),
+  P: trKey('pawn'),
+};
+const TYPE_ORDER = 'KQRBNP';
+
+/** The pieces of a position in words, by color and kind in a fixed order: "White: rook a1. Black: knight a6, pawn b7." */
+export function describePieces(fen: string): string {
+  const pieces = [...placement(fen)];
+  const side = (c: 'w' | 'b') => {
+    const mine = pieces.filter(([, p]) => p[0] === c).sort((x, y) => TYPE_ORDER.indexOf(x[1][1]) - TYPE_ORDER.indexOf(y[1][1]) || x[0].localeCompare(y[0]));
+    return `${c === 'w' ? tr('White') : tr('Black')}: ${mine.length ? mine.map(([sq, p]) => `${tr(TYPE_NAMES[p[1]])} ${sq}`).join(', ') : tr('no pieces')}.`;
+  };
+  return `${side('w')} ${side('b')}`;
+}
+
+/** One row or column of the board in words: only what stands on it ("Row 4: d4, white rook."). */
+function describeLine(fen: string, line: string): string {
+  const pieces = placement(fen);
+  const squares = /\d/.test(line) ? [...'abcdefgh'].map((f) => f + line) : [1, 2, 3, 4, 5, 6, 7, 8].map((r) => line + r);
+  const filled = squares.filter((sq) => pieces.has(sq)).map((sq) => `${sq}, ${tr(PIECES[pieces.get(sq)!])}`);
+  const name = /\d/.test(line) ? tr(msg`Row ${line}`) : tr(msg`Column ${line}`);
+  return `${name}: ${filled.length ? filled.join('; ') : tr('empty')}.`;
+}
 
 /** Placement of a FEN as square -> piece code ("e4" -> "wN"). */
 function placement(fen: string): Map<string, string> {
@@ -43,7 +72,7 @@ function placement(fen: string): Map<string, string> {
  * The pieces' own drag handles leave the Tab order. The last move is announced, and a hint (the board shows it as an
  * arrow or a marked square, which a screen reader does not see).
  */
-export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, marks }: {
+export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, marks, reading, keys }: {
   id: string;
   fen: string;
   lastMove?: string;
@@ -52,7 +81,15 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, 
   onCancel?: () => void; // puts it down (Escape)
   hint?: string; // a hint shown on the board (an arrow, a marked square), said in words
   marks?: Record<string, string>; // what else a square shows, in words ("star"), said after its piece
+  reading?: boolean; // keys that read the board aloud: P the pieces, Shift+1-8 a row, Shift+A-H a column (Basics)
+  keys?: Record<string, () => string>; // more keys of the screen, said the same way ('s': the stars left)
 }) {
+  const screenKeys = useRef(keys);
+  useEffect(() => {
+    screenKeys.current = keys;
+  });
+  // what a reading key said: shown in the live region until the position or the hint changes
+  const [spoken, setSpoken] = useState<{ text: string; fen: string; hint?: string } | null>(null);
   const cancel = useRef(onCancel);
   useEffect(() => {
     cancel.current = onCancel;
@@ -95,6 +132,25 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, 
 
     const onKey = (e: KeyboardEvent) => {
       const sq = (e.target as HTMLElement).closest<HTMLElement>('[data-square]');
+      if (sq && reading && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        const text = e.shiftKey && /^Digit[1-8]$/.test(e.code)
+          ? describeLine(fen, e.code.slice(5))
+          : e.shiftKey && /^Key[A-H]$/.test(e.code)
+            ? describeLine(fen, e.code.slice(3).toLowerCase())
+            : !e.shiftKey && k === 'p'
+              ? describePieces(fen)
+              : !e.shiftKey && screenKeys.current?.[k]
+                ? screenKeys.current[k]()
+                : null;
+        if (text) {
+          e.preventDefault();
+          e.stopPropagation();
+          // the same words twice are still said again (a live region speaks only when its text changes)
+          setSpoken((s) => ({ text: s?.text === text ? `${text}\u200b` : text, fen, hint }));
+          return;
+        }
+      }
       // a square focused by a click or a tap: the keys stay the screen's (the arrows step through the moves). Known
       // from the pointer when the focus came: a key pressed on a clicked square makes it :focus-visible at once
       if (!sq || !byKeyboard.current) return;
@@ -136,11 +192,11 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, 
       board.removeEventListener('focusin', onFocus);
       board.removeEventListener('pointerdown', onPointer, true);
     };
-  }, [id, fen, label, lang, selected, marks]);
+  }, [id, fen, label, lang, selected, marks, reading, hint]);
 
   return (
     <div className="sr-only" aria-live="polite">
-      {hint || (lastMove ? tr(msg`Last move: ${lastMove}`) : '')}
+      {spoken && spoken.fen === fen && spoken.hint === hint ? spoken.text : hint || (lastMove ? tr(msg`Last move: ${lastMove}`) : '')}
     </div>
   );
 }

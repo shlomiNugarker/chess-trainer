@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
-import { BoardA11y } from '../BoardA11y';
+import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
 import { useClickToMove } from '../useClickToMove';
@@ -24,6 +24,8 @@ const HINT_SQUARE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(106, 167, 
 const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
 const LAST: CSSProperties = { background: LAST_MOVE };
 const MAX_PLIES = 60; // a battle that goes on and on ends as a draw
+// pieces jump to their squares for people who asked for less motion
+const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** "Only the rook moves here", said as soon as another piece is tapped. */
 const ONLY: Record<string, string> = {
@@ -349,6 +351,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
   if (ex?.showAfter && phase === 'solved') for (const [a, b] of ex.showAfter) arrows.push({ startSquare: a, endSquare: b, color: BLUE_ARROW });
 
   const marks = useMemo(() => Object.fromEntries(left.map((s) => [s, tr('star')])), [left]);
+  // keys that read the exercise aloud, on the board (with P and Shift+row/column of BoardA11y): S the stars, G the goal
+  const readKeys = {
+    s: () => (left.length ? `${tr(msg`Stars left: ${left.length}`)}: ${left.join(', ')}.` : tr('No stars left.')),
+    g: () => (ex ? tr(ex.goal) : ''),
+  };
+  const sayPieces = () => setFeedback({ tone: 'info', text: () => describePieces(fen) });
   const finished = !ex || (idx === lesson.exercises.length - 1 && phase === 'solved');
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
@@ -402,11 +410,22 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
                 ),
                 arrows,
                 ...BOARD_THEME,
+                ...(STILL ? { animationDurationInMs: 0 } : {}),
                 allowDrawingArrows: false,
                 canDragPiece: ({ piece }) => !!ex && phase === 'play' && ex.kind !== 'pick' && piece.pieceType[0] === 'w' && (!ex.only || piece.pieceType[1].toLowerCase() === ex.only),
               }}
             />
-            <BoardA11y id="basics" fen={fen} selected={selected} onCancel={clearSelection} marks={marks} hint={feedback?.text()} />
+            {/* a new exercise says its goal; then what happens (a mistake, a hint, a star) */}
+            <BoardA11y
+              id="basics"
+              fen={fen}
+              selected={selected}
+              onCancel={clearSelection}
+              marks={marks}
+              hint={feedback?.text() ?? (ex && moves === 0 && phase === 'play' ? tr(ex.goal) : undefined)}
+              reading
+              keys={readKeys}
+            />
           </div>
         </div>
         <aside ref={panelRef}>
@@ -461,6 +480,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
                 <>
                   <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>
                   <button className="ghost" onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  <button className="ghost" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
                 </>
               )}
             </div>
