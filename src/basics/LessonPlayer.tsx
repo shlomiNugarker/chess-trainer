@@ -381,6 +381,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
           solved(1);
           return true;
         }
+        // right, and the line goes on: said, so that the answer that comes is not taken for a punishment
+        setFeedback({ tone: 'ok', text: () => tr('Right! Black answers; go on.') });
         wait(() => tr('Black is moving…'));
         later(600, () => {
           const m = line[n];

@@ -1336,6 +1336,7 @@ const he: Record<string, string> = {
   "A pawn on the side does little now: the center and your pieces first.": "רגלי בצד עושה מעט עכשיו: קודם המרכז והכלים.",
   "A pawn in the center: good.": "רגלי במרכז: טוב.",
   "A piece out: good.": "כלי בחוץ: טוב.",
+  "Right! Black answers; go on.": "נכון! השחור עונה, והמשיכו.",
 };
 
 export default he;

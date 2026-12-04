@@ -1320,6 +1320,7 @@ const es: Record<string, string> = {
   "A pawn on the side does little now: the center and your pieces first.": "Un peón del lado hace poco ahora: primero el centro y tus piezas.",
   "A pawn in the center: good.": "Un peón en el centro: bien.",
   "A piece out: good.": "Una pieza fuera: bien.",
+  "Right! Black answers; go on.": "¡Correcto! Las negras responden; sigue.",
 };
 
 export default es;

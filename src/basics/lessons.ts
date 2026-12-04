@@ -594,18 +594,18 @@ export const LESSONS: Lesson[] = [
     learned: trKey('In the opening: the center, your knights and bishops out, castling, and each piece once before any piece twice.'),
     exercises: [
       {
-        id: 'b3.1', kind: 'choice', fen: START, goal: trKey('The first move of the game. Which is best?'), answer: 'a',
-        options: WHICH('e2–e4', 'a2–a4', trKey('Knight g1–h3'), { b: trKey('A pawn on the side does little: a center pawn opens the way for the queen and the bishop.'), c: trKey('A knight on the edge reaches fewer squares.') }),
+        id: 'b3.1', kind: 'choice', fen: START, goal: trKey('The first move of the game. Which is best?'), answer: 'b',
+        options: WHICH('a2–a4', 'e2–e4', trKey('Knight g1–h3'), { a: trKey('A pawn on the side does little: a center pawn opens the way for the queen and the bishop.'), c: trKey('A knight on the edge reaches fewer squares.') }),
         praise: trKey('A pawn in the center: it opens the way for the bishop and the queen.'),
       },
       {
-        id: 'b3.2', kind: 'choice', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', goal: trKey('Which piece should come out now?'), answer: 'a',
-        options: WHICH(trKey('Knight g1–f3'), trKey('Queen d1–h5'), 'h2–h4', { b: trKey('The queen comes out early and gets chased by the pieces Black brings out.'), c: trKey('A pawn on the side does little: bring out a piece.') }),
+        id: 'b3.2', kind: 'choice', fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', goal: trKey('Which piece should come out now?'), answer: 'c',
+        options: WHICH(trKey('Queen d1–h5'), 'h2–h4', trKey('Knight g1–f3'), { a: trKey('The queen comes out early and gets chased by the pieces Black brings out.'), b: trKey('A pawn on the side does little: bring out a piece.') }),
         praise: trKey('A knight out, and it attacks the pawn on e5.'),
       },
       {
-        id: 'b3.3', kind: 'choice', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', goal: trKey('What now?'), answer: 'a',
-        options: WHICH(trKey('Castle'), trKey('Knight f3–g5'), 'a2–a3', { b: trKey('The same piece twice: first bring out the others, and castle.'), c: trKey('A pawn on the side: castling keeps your king safe first.') }),
+        id: 'b3.3', kind: 'choice', fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', goal: trKey('What now?'), answer: 'b',
+        options: WHICH(trKey('Knight f3–g5'), trKey('Castle'), 'a2–a3', { a: trKey('The same piece twice: first bring out the others, and castle.'), c: trKey('A pawn on the side: castling keeps your king safe first.') }),
         praise: trKey('Castled: the king is safe, and the rook comes to the middle.'),
       },
       {
@@ -613,8 +613,8 @@ export const LESSONS: Lesson[] = [
         pickWrong: trKey('That piece is already out (or it is not a knight or a bishop).'), praise: trKey('Those two come out next.'),
       },
       {
-        id: 'b3.5', kind: 'choice', fen: '4k3/8/8/8/8/8/8/4K1N1 w - - 0 1', goal: trKey('Where does the knight do more: on f3 or on h3?'), answer: 'a',
-        options: WHICH('f3', 'h3', trKey('The same'), { b: trKey('On the edge it reaches 4 squares; on f3, 8.'), c: trKey('On the edge it reaches 4 squares; on f3, 8.') }),
+        id: 'b3.5', kind: 'choice', fen: '4k3/8/8/8/8/8/8/4K1N1 w - - 0 1', goal: trKey('Where does the knight do more: on f3 or on h3?'), answer: 'b',
+        options: WHICH('h3', 'f3', trKey('The same'), { a: trKey('On the edge it reaches 4 squares; on f3, 8.'), c: trKey('On the edge it reaches 4 squares; on f3, 8.') }),
         praise: trKey('“A knight on the rim is dim”: in the middle it reaches more.'),
       },
       {

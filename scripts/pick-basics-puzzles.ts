@@ -73,10 +73,12 @@ for (const [id, rawFen, rawMoves, rating, themes] of sorted) {
     const start = material(g, 'w');
     let ok = true;
     let first = '';
+    const gains: number[] = []; // after each move of the line, your material against the start
     for (const [i, x] of moves.slice(1).entries()) {
       try {
         const mv = g.move({ from: x.slice(0, 2), to: x.slice(2, 4), promotion: x[4] });
         if (i === 0) first = mv.piece;
+        gains.push(material(g, 'w') - start);
       } catch {
         ok = false;
         break;
@@ -88,7 +90,14 @@ for (const [id, rawFen, rawMoves, rating, themes] of sorted) {
     const end = material(g, 'w');
     const good = m.mate ? g.isCheckmate() : m.defense ? end >= start : end - start >= 2 || g.isCheckmate();
     if (!good) continue;
-    out[m.id].push([id, fen, moves[0], moves.slice(1).join(' '), rating]);
+    // a line that wins material stops at your move that won it (2 points or more, and still so after the answer):
+    // what follows (a pawn race, a mop-up) is another lesson than the motif
+    let line = moves.slice(1);
+    if (!m.mate && !m.defense && !g.isCheckmate()) {
+      const at = gains.findIndex((x, i) => i % 2 === 0 && x >= 2 && (i + 1 >= gains.length || gains[i + 1] >= 2));
+      if (at >= 0) line = line.slice(0, at + 1);
+    }
+    out[m.id].push([id, fen, moves[0], line.join(' '), rating]);
     taken.add(id);
   }
 }
