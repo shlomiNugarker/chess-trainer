@@ -1823,3 +1823,22 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .screen-error { margin: 16px 0; }
 .screen-error .buttons { flex-wrap: wrap; align-items: center; }
 .screen-error .buttons .link { white-space: nowrap; }
+
+/* Basics (preview): the lessons and the stars on the board */
+.basics-map { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+.basics-map h2 { margin: 0; }
+.basics-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.basics-lesson { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: start; padding: 14px; }
+.basics-lesson .muted { grid-column: 1; font-weight: 400; font-size: 14px; }
+.basics-lesson-title { font-weight: 700; font-size: 16px; }
+.basics-lesson-stars { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--warn); font-size: 18px; letter-spacing: 2px; }
+.basics-title { font-weight: 700; white-space: nowrap; }
+.basics-back { flex: none; }
+.basics-star { color: #f4c430; font-size: clamp(18px, 5.5vmin, 40px); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); line-height: 1; }
+.basics-intro { display: flex; flex-direction: column; gap: 4px; }
+.basics-done { display: flex; flex-direction: column; gap: 6px; }
+.basics .status-text { min-width: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .basics-star { animation: star-in 0.35s ease-out; }
+  @keyframes star-in { from { transform: scale(0.4); opacity: 0; } }
+}

@@ -43,7 +43,7 @@ function placement(fen: string): Map<string, string> {
  * The pieces' own drag handles leave the Tab order. The last move is announced, and a hint (the board shows it as an
  * arrow or a marked square, which a screen reader does not see).
  */
-export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }: {
+export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint, marks }: {
   id: string;
   fen: string;
   lastMove?: string;
@@ -51,6 +51,7 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }
   selected?: string | null; // the square picked by a tap or Enter (useClickToMove)
   onCancel?: () => void; // puts it down (Escape)
   hint?: string; // a hint shown on the board (an arrow, a marked square), said in words
+  marks?: Record<string, string>; // what else a square shows, in words ("star"), said after its piece
 }) {
   const cancel = useRef(onCancel);
   useEffect(() => {
@@ -76,7 +77,7 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }
         const piece = pieces.get(sq.dataset.square!);
         set(sq, 'role', 'button');
         set(sq, 'tabindex', sq === stop ? '0' : '-1');
-        set(sq, 'aria-label', `${sq.dataset.square}, ${piece ? tr(PIECES[piece]) : tr('empty')}${sq.dataset.square === selected ? `, ${tr('selected')}` : ''}`);
+        set(sq, 'aria-label', `${sq.dataset.square}, ${piece ? tr(PIECES[piece]) : tr('empty')}${marks?.[sq.dataset.square!] ? `, ${marks[sq.dataset.square!]}` : ''}${sq.dataset.square === selected ? `, ${tr('selected')}` : ''}`);
         // the drag handle of the piece: not a control inside the square's button (no role, no Tab stop), and not read
         for (const h of sq.querySelectorAll('[aria-roledescription]')) {
           if (h.hasAttribute('role')) h.removeAttribute('role');
@@ -135,7 +136,7 @@ export function BoardA11y({ id, fen, lastMove, label, selected, onCancel, hint }
       board.removeEventListener('focusin', onFocus);
       board.removeEventListener('pointerdown', onPointer, true);
     };
-  }, [id, fen, label, lang, selected]);
+  }, [id, fen, label, lang, selected, marks]);
 
   return (
     <div className="sr-only" aria-live="polite">

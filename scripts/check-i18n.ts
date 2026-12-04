@@ -14,7 +14,14 @@ const keys = new Map<string, string>(); // English text (and context) -> where
 const hebrew = /[\u0590-\u05ff]/;
 const isText = (n: Node) => n?.type === 'Literal' && typeof n.value === 'string';
 
-for (const file of readdirSync('src').filter((f) => /\.tsx?$/.test(f) && f !== 'i18n.ts')) {
+// the code of src/ and its folders (src/basics/…), not the dictionaries themselves
+const sources = (dir: string): string[] =>
+  readdirSync(`src/${dir}`).flatMap((f) => {
+    const rel = dir ? `${dir}/${f}` : f;
+    if (statSync(`src/${rel}`).isDirectory()) return rel === 'lang' ? [] : sources(rel);
+    return /\.tsx?$/.test(f) && rel !== 'i18n.ts' ? [rel] : [];
+  });
+for (const file of sources('')) {
   const code = readFileSync(`src/${file}`, 'utf8');
   const { program, errors } = parseSync(file, code) as { program: Node; errors: unknown[] };
   if (errors.length) problems.push(`${file}: cannot be parsed`);

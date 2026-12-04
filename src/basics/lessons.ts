@@ -1,0 +1,116 @@
+// The lessons of Basics (preview, stage y0 of the plan: two sample lessons to settle the style). Data only: every text is an English
+// text of the dictionary (trKey), shown with tr(). Positions are FEN, White to move, often without kings.
+//
+// Style (notes: the stage plan): one sentence per screen; one new term per lesson; after a mistake the opponent's
+// answer is played on the board, then one sentence "what happened — why — what to do", then the same position again.
+
+import { trKey } from '../i18n.ts';
+
+export type Exercise = {
+  id: string;
+  /**
+   * stars: land on every star (and capture every black piece with captureAll), only White moves;
+   * find: one of `answers` is right, anything else is answered by `refutes` (by move, or '*');
+   * avoid: any move is right except those in `refutes`;
+   * pick: tap the squares in `picks` (no move);
+   * game: a mini-game against a small opponent, won by capturing every black piece.
+   */
+  kind: 'stars' | 'find' | 'avoid' | 'pick' | 'game';
+  fen: string;
+  goal: string;
+  hint?: string;
+  stars?: string[];
+  captureAll?: boolean;
+  budget?: number; // moves for three stars (stars)
+  arrow?: [string, string]; // a worked example: the way, drawn
+  only?: string; // the one kind of piece moved in this exercise ('r')
+  answers?: string[]; // moves as 'a1h1'
+  refutes?: Record<string, { reply?: string; why: string }>;
+  picks?: string[];
+  pickWhy?: Record<string, string>;
+  opponent?: 'pawns' | 'battle';
+  praise?: string; // said when solved
+};
+
+export type Lesson = { id: string; title: string; intro: string; learned: string; exercises: Exercise[] };
+
+const STAR_GOAL = trKey('Move the rook to the star.');
+
+export const LESSONS: Lesson[] = [
+  {
+    id: 'a2',
+    title: trKey('The rook'),
+    intro: trKey('The rook moves in straight lines: forward, back and to the side, as many squares as it likes.'),
+    learned: trKey('The rook moves in straight lines, and does not jump over pieces.'),
+    exercises: [
+      { id: 'a2.1', kind: 'stars', fen: '8/8/8/8/8/8/4R3/8 w - - 0 1', goal: STAR_GOAL, stars: ['e7'], budget: 1, arrow: ['e2', 'e7'], hint: trKey('Follow the green arrow.') },
+      { id: 'a2.2', kind: 'stars', fen: '8/8/8/8/3R4/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['h4'], budget: 1, hint: trKey('The rook moves to the side too.') },
+      { id: 'a2.3', kind: 'stars', fen: '8/2R5/8/8/8/8/8/8 w - - 0 1', goal: STAR_GOAL, stars: ['c2'], budget: 1, hint: trKey('The rook moves back too.') },
+      { id: 'a2.4', kind: 'stars', fen: '8/8/8/8/8/8/8/R7 w - - 0 1', goal: trKey('Collect all the stars.'), stars: ['a5', 'd5', 'd8'], budget: 3, hint: trKey('A star counts when the rook stops on it.') },
+      { id: 'a2.5', kind: 'stars', fen: '8/8/8/8/2P5/8/8/2R5 w - - 0 1', goal: trKey('Get to the star. Your pawn is in the way.'), stars: ['c7'], budget: 3, only: 'r', hint: trKey('The rook cannot jump over the pawn. Go around it.') },
+      { id: 'a2.6', kind: 'stars', fen: '8/8/8/8/8/8/8/R7 w - - 0 1', goal: trKey('Get to the star in two moves.'), stars: ['h8'], budget: 2, praise: trKey('There are two ways: through a8, or through h1.') },
+      { id: 'a2.7', kind: 'stars', fen: '8/8/8/8/8/8/8/7R w - - 0 1', goal: trKey('Collect all the stars.'), stars: ['h5', 'c5', 'c8', 'a8'], budget: 4, hint: trKey('Plan the way first: which star is closest?') },
+      { id: 'a2.8', kind: 'stars', fen: '8/8/n7/8/8/8/8/R7 w - - 0 1', goal: trKey('Capture the black knight.'), stars: [], captureAll: true, budget: 1, hint: trKey('Move the rook onto the knight’s square.'), praise: trKey('The rook captures a piece in its way, and stops there.') },
+      { id: 'a2.9', kind: 'stars', fen: '4p3/8/8/p3p3/8/8/8/R7 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Start with the pawn on the rook’s line.') },
+      { id: 'a2.10', kind: 'game', fen: '8/ppp5/8/8/8/8/8/7R w - - 0 1', goal: trKey('Mini-game: capture all the pawns before one of them reaches the last row.'), opponent: 'pawns', hint: trKey('Pawns capture diagonally. Stay away from the squares in front of them, to the side.'), praise: trKey('You won the first mini-game!') },
+    ],
+  },
+  {
+    id: 'a8',
+    title: trKey('Capturing and protecting'),
+    intro: trKey('You capture a piece by moving onto its square. A piece nobody protects is a gift for the opponent.'),
+    learned: trKey('Before you capture, check: is that piece protected? And before you move: can your piece be taken there?'),
+    exercises: [
+      {
+        id: 'a8.1', kind: 'find', fen: '8/8/3n4/8/8/8/8/3R4 w - - 0 1', goal: trKey('Capture the black knight.'), answers: ['d1d6'],
+        refutes: { '*': { why: trKey('The knight on d6 is on the rook’s line. Capture it: move the rook onto its square.') } },
+      },
+      {
+        id: 'a8.2', kind: 'find', fen: '8/1p6/n7/8/8/8/8/R6b w - - 0 1', goal: trKey('Capture a black piece without losing your rook.'), answers: ['a1h1'],
+        hint: trKey('Two pieces can be captured. Which one does nobody protect?'),
+        refutes: {
+          a1a6: { reply: 'b7a6', why: trKey('Your rook was taken: the pawn on b7 protected the knight on a6. Look for a piece nobody protects.') },
+          '*': { why: trKey('Two black pieces can be captured. Which one does nobody protect?') },
+        },
+        praise: trKey('Right: the bishop on h1 had no protection.'),
+      },
+      {
+        id: 'a8.3', kind: 'avoid', fen: '8/8/8/4b3/8/1p4n1/8/R7 w - - 0 1', goal: trKey('The bishop attacks your rook. Move it to a safe square.'),
+        hint: trKey('For each black piece, look at the squares it attacks.'),
+        refutes: {
+          a1a2: { reply: 'b3a2', why: trKey('Your rook was taken on a2: the pawn on b3 attacks that square. Pick a square no black piece attacks.') },
+          a1f1: { reply: 'g3f1', why: trKey('Your rook was taken on f1: the knight on g3 attacks that square. Pick a square no black piece attacks.') },
+          a1h1: { reply: 'g3h1', why: trKey('Your rook was taken on h1: the knight on g3 attacks that square. Pick a square no black piece attacks.') },
+        },
+        praise: trKey('Safe: no black piece attacks that square.'),
+      },
+      {
+        id: 'a8.4', kind: 'find', fen: '4r3/8/8/8/4N3/8/8/R7 w - - 0 1', goal: trKey('The black rook attacks your knight. Protect the knight without moving it.'), only: 'r',
+        answers: ['a1e1', 'a1a4'], hint: trKey('Put your rook where it guards the knight’s square.'),
+        refutes: { '*': { reply: 'e8e4', why: trKey('Your knight was taken: nothing protected it. A rook on e1 or on a4 would guard it.') } },
+        praise: trKey('Now if the black rook takes the knight, your rook takes back.'),
+      },
+      {
+        id: 'a8.5', kind: 'pick', fen: '3r4/1p6/2n5/8/6b1/8/8/8 w - - 0 1', goal: trKey('Tap the black pieces that nobody protects.'), picks: ['b7', 'g4'],
+        hint: trKey('A piece is protected when another piece of its color could take back on its square.'),
+        pickWhy: {
+          c6: trKey('The knight on c6 is protected: the pawn on b7 guards it.'),
+          d8: trKey('The rook on d8 is protected: the knight on c6 guards it.'),
+        },
+        praise: trKey('The pawn on b7 and the bishop on g4: nobody protects them.'),
+      },
+      {
+        id: 'a8.6', kind: 'pick', fen: 'b7/8/7r/5n2/3Q4/8/8/8 w - - 0 1', goal: trKey('Which black piece attacks your queen? Tap it.'), picks: ['f5'],
+        pickWhy: {
+          a8: trKey('The bishop on a8 does not reach d4: its diagonal passes next to it.'),
+          h6: trKey('The rook on h6 does not reach d4: it is not on its row or its column.'),
+        },
+        praise: trKey('Right: the knight jumps from f5 to d4.'),
+      },
+      {
+        id: 'a8.7', kind: 'game', fen: '7r/2p2p2/8/8/8/8/2P2P2/R7 w - - 0 1', goal: trKey('Mini-game: capture all the black pieces. Keep yours protected.'), opponent: 'battle',
+        hint: trKey('Before each move: can the piece be taken where it goes?'), praise: trKey('You won the battle!'),
+      },
+    ],
+  },
+];

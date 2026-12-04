@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
@@ -35,12 +35,12 @@ type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mist
  * Study a repertoire line move by move on a board, with the idea of the line and a note on key moves.
  * "Test me" replays the line: the user plays their side, the app plays the other.
  */
-type Props = { onTrain: (repertoireId: string) => void; onDrill: () => void };
+type Props = { onTrain: (repertoireId: string) => void; onDrill: () => void; switcher?: ReactNode };
 
 const dueCount = () => todaysMistakes().length;
 const shortNameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
-export default function Learn({ onTrain, onDrill }: Props) {
+export default function Learn({ onTrain, onDrill, switcher }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
@@ -276,6 +276,7 @@ export default function Learn({ onTrain, onDrill }: Props) {
 
       {/* what you study: the opening and its line, each one tap away (a list opens below) */}
       <header className="learn-header stage-head">
+        {switcher}
         <button className="picker-btn opening-btn" aria-haspopup="dialog" onClick={() => setSheet('opening')}>
           <span className="picker-btn-label">{tr('Opening')}</span>
           {/* on a phone the two buttons share a row: the name without "(White)" (the board shows the side) */}

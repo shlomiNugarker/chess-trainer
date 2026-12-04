@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Trainer, { type TrainRequest } from './Trainer';
 import Review from './Review';
 import Practice, { type PracticeView } from './Practice';
 import Learn from './Learn';
+import { basicsPreview, LearnSwitch, type LearnView } from './basics/switch';
+import { readSession, writeSession } from './storage';
+
+// Basics (learning chess from zero) is a preview for now: its code loads only when it is opened
+const Basics = lazy(() => import('./basics/Basics'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeStored } from './storage';
 import { dir, msg, tr, useLang } from './i18n';
@@ -42,6 +47,10 @@ export default function App() {
     goTo('drill');
   };
   const due = useMistakeCount(dueCount);
+  const [preview] = useState(basicsPreview);
+  const [learnView, setLearnView] = useState<LearnView>(() => (preview ? readSession<LearnView>('learn-view', 'basics') : 'openings'));
+  useEffect(() => writeSession('learn-view', preview ? learnView : null), [preview, learnView]);
+  const learnSwitch = preview ? <LearnSwitch view={learnView} onView={setLearnView} /> : undefined;
   useLang(); // re-renders the whole app when the language changes
   // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
   useEffect(() => startStats(), []);
@@ -151,9 +160,17 @@ export default function App() {
           </ErrorBoundary>
         </div>
       )}
-      {screen === 'learn' && (
+      {screen === 'learn' && learnView === 'basics' && (
+        <ErrorBoundary where="basics">
+          <Suspense fallback={null}>
+            <Basics head={learnSwitch} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
+      {screen === 'learn' && learnView === 'openings' && (
         <ErrorBoundary where="learn">
         <Learn
+          switcher={learnSwitch}
           onTrain={(repertoireId) => {
             setTrainRequest({ repertoireId, nonce: Date.now() });
             goTo('play');
