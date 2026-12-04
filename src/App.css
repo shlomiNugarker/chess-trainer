@@ -1863,7 +1863,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .screen.basics > .stage-head > .basics-title { flex: 1 1 0; min-width: 0; }
 @media (max-width: 600px) {
   /* the text slot has one height: a card that comes or goes does not move the buttons under it (it scrolls inside) */
-  .screen.basics aside > .panel-info { height: 168px; overflow-y: auto; overscroll-behavior: contain; }
+  .screen.basics aside > .panel-info { height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   .screen.basics aside > .panel-info > .status { position: sticky; top: 0; z-index: 1; }
   .basics-title { font-size: 15px; }
 }
