@@ -53,8 +53,26 @@ async function list(collection: string): Promise<Map<string, Counts>> {
 const pct = (a: number, b: number) => (b ? `${Math.round((100 * a) / b)}%` : '—');
 const sum = (rows: Counts[], k: string) => rows.reduce((n, r) => n + (r[k] ?? 0), 0);
 
-const days = await list('stats');
-const cohorts = await list('cohorts');
+/** The counts of a collection: the old documents (all counters in one) plus the counters' own documents. */
+async function counts(collection: string): Promise<Map<string, Counts>> {
+  const out = await list(collection);
+  // the parents of the counters' documents are not documents themselves: listed with showMissing
+  const auth = { Authorization: `Bearer ${token()}` };
+  const res = await fetch(`${base}/${collection}?pageSize=1000&showMissing=true&mask.fieldPaths=n`, { headers: auth });
+  if (!res.ok) throw new Error(`${collection}: ${res.status} ${await res.text()}`);
+  const ids = ((await res.json()) as { documents?: { name: string }[] }).documents?.map((d) => d.name.split('/').pop()!) ?? [];
+  for (const id of ids) {
+    const n = await list(`${collection}/${id}/n`);
+    if (!n.size) continue;
+    const c = out.get(id) ?? {};
+    for (const [counter, fields] of n) c[counter] = (c[counter] ?? 0) + (fields.n ?? 0);
+    out.set(id, c);
+  }
+  return out;
+}
+
+const days = await counts('stats');
+const cohorts = await counts('cohorts');
 if (!days.size) {
   console.log('No counts yet.');
   process.exit(0);

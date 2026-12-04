@@ -7,7 +7,7 @@
 // The ids of the exercises are kept in scripts/basics-ids.json: the progress is saved by them, so one that disappears
 // (renamed, removed) fails the check; `--write` updates the list on purpose.
 
-import { LESSONS, type Exercise } from '../src/basics/lessons.ts';
+import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart, type Exercise } from '../src/basics/lessons.ts';
 import { factsOf } from '../src/basics/facts.ts';
 import { battleReply, boardState, game, isProtected, kingReply, legalMove, meetsRule, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
@@ -18,7 +18,8 @@ const ids = new Set<string>();
 const fail = (ex: Exercise, what: string) => problems.push(`${ex.id}: ${what}`);
 const move = (fen: string, uci: string) => legalMove(fen, uci.slice(0, 2), uci.slice(2, 4));
 
-for (const lesson of LESSONS)
+// the lessons, and the placement test (its positions are checked the same way)
+for (const lesson of [...LESSONS, PLACEMENT])
   for (const ex of lesson.exercises) {
     if (ids.has(ex.id)) fail(ex, 'the id is used twice');
     ids.add(ex.id);
@@ -180,6 +181,19 @@ for (const l of LESSONS) {
   for (const ex of l.exercises) if (!ex.id.startsWith(`${l.id}.`)) problems.push(`${ex.id}: not an exercise of ${l.id}`);
 }
 
+// the placement test: every position names a lesson that exists (or track b), and the lessons it names come in order
+for (const ex of PLACEMENT.exercises) {
+  const l = PLACEMENT_LESSON[ex.id];
+  if (!l || (l !== 'b' && !LESSONS.some((x) => x.id === l && !x.soon))) fail(ex, `the lesson ${l} of the placement test is not built`);
+  if (ex.kind === 'game' || ex.kind === 'stars') fail(ex, 'a placement position has one answer');
+}
+// where the placement test sends: the first lesson missed (in the order of the track), else the game, else the openings
+const startOf = (wrong: string[]) => placementStart(PLACEMENT.exercises.map((e) => !wrong.includes(e.id)));
+const expect = (got: unknown, want: unknown, what: string) => JSON.stringify(got) !== JSON.stringify(want) && problems.push(`placement, ${what}: ${JSON.stringify(got)}`);
+expect(startOf([]), { lesson: 'a16', openings: true }, 'all right');
+expect(startOf(['p6']), { lesson: 'a16', openings: false }, 'only the fork missed');
+expect(startOf(['p3', 'p1']), { lesson: 'a8', openings: false }, 'p1 and p3 missed');
+expect(startOf(['p4', 'p3']), { lesson: 'a10', openings: false }, 'p3 and p4 missed');
 // the ids the progress is saved by
 const ID_FILE = 'scripts/basics-ids.json';
 const all = LESSONS.flatMap((l) => l.exercises.map((e) => e.id));

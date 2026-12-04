@@ -44,6 +44,9 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>{tr('You can turn it off in the settings (“Count my use anonymously”). When your browser asks sites not to track you (Global Privacy Control or Do Not Track), nothing is counted.')}</p>
           <p>{tr('Everything else the app needs (the font, the chess engine, the puzzles) comes from this site.')}</p>
 
+          <h3>{tr('Children')}</h3>
+          <p>{tr('Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.')}</p>
+
           <h3>{tr('Deleting your data')}</h3>
           <p>
             {tr(msg`On a device: sign out, then clear this site’s data in the browser settings. In the cloud: in the account panel, “${tr('Delete my cloud data')}” deletes your progress in the cloud and your sign-in to this app.`)}

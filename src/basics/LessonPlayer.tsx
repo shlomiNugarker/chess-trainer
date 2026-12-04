@@ -61,13 +61,15 @@ function takenText(piece: string, square: string, guarded: boolean): string {
  * A lesson: its exercises one after the other, on one board. `onExercise` is told the stars of each one solved (the
  * progress keeps the best); `next` opens the next lesson (none: the next ones are not built yet).
  */
-export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip }: {
+export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip, exam }: {
   lesson: Lesson;
   head: ReactNode;
   next?: () => void;
   onBack: () => void;
   onExercise: (id: string, stars: number) => void;
   onSkip: () => void; // "already know this": the lesson counts as done
+  /** The placement test: one answer per position (right or wrong, the next one comes), no hint; told the answers at the end. */
+  exam?: (right: boolean[]) => void;
 }) {
   const [idx, setIdx] = useState(0);
   const ex: Exercise | undefined = lesson.exercises[idx];
@@ -92,6 +94,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
   const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
   const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
+  const [answers, setAnswers] = useState<boolean[]>([]); // the placement test: right or wrong, position by position
   const timers = useRef<number[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -139,8 +142,23 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     begin(idx);
   };
 
+  /** The placement test: an answer given, the next position comes (or the end, with all the answers). */
+  const examAnswer = (right: boolean) => {
+    const all = [...answers, right];
+    setAnswers(all);
+    setPhase('wait');
+    setWaiting(() => () => (right ? tr('Right.') : tr('Not quite')));
+    if (right) playSound('success', 0.1);
+    else playSound('error');
+    later(right ? 900 : 1800, () => (idx === lesson.exercises.length - 1 ? exam?.(all) : begin(idx + 1)));
+  };
+
   const solved = (movesUsed: number) => {
     if (!ex) return;
+    if (exam) {
+      setFeedback(null);
+      return examAnswer(true);
+    }
     const clean = fails === 0 && hint === 0;
     const counted = ex.kind === 'stars' || ex.kind === 'game'; // the moves count where there is a budget
     const inBudget = !counted || movesUsed <= (ex.budget ?? movesUsed);
@@ -182,6 +200,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   };
 
   const wrong = (text: () => string, arrow: Line | null = null) => {
+    if (exam) {
+      setFeedback({ tone: 'error', text });
+      setShown(arrow);
+      return examAnswer(false);
+    }
     setTest(null); // a mistake ends the test: the lesson goes on from here
     setFails((f) => f + 1);
     setFeedback({ tone: 'error', text });
@@ -235,6 +258,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
       return false;
     }
+    // the placement test: a move that is not allowed while in check is the wrong answer (what the position asks)
+    if (!m && exam && game(fen).inCheck()) {
+      wrong(() => tr(illegalReason(fen, from, to)));
+      return false;
+    }
     if (!m) {
       setFeedback({ tone: 'info', text: () => tr(illegalReason(fen, from, to)) });
       setDots(game(fen).moves({ square: from as Square, verbose: true }).map((x) => x.to));
@@ -286,6 +314,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       setFirstWrong((w) => w ?? after.move.san);
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'] ?? (rule ? { why: ruleWhy(fen, from, to, rule) } : undefined);
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
+      if (exam) {
+        wrong(r ? () => tr(r.why) : () => tr('Not this one.'));
+        return true;
+      }
       wait(() => tr('Black is moving…'));
       // the opponent answers on the board first: the mistake has a result, then a sentence says why
       later(r?.reply ? 650 : 0, () => {
@@ -347,9 +379,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       if (all.length === ex.picks.length || ex.pickOne) solved(1);
       else setFeedback({ tone: 'ok', text: () => tr(msg`Right. ${ex.picks!.length - all.length} more.`) });
     } else {
+      const why = ex.pickWhy?.[sq] ?? ex.pickWrong;
+      if (exam) return wrong(why ? () => tr(why) : () => tr('Not this one.'));
       setFails((f) => f + 1);
       playSound('error');
-      const why = ex.pickWhy?.[sq] ?? ex.pickWrong;
       const guard = ex.pickGuard?.[sq];
       setShown(guard ? [guard, sq] : null); // who guards it, drawn
       setFeedback({ tone: 'error', text: why ? () => tr(why) : ex.pickSquares ? () => tr(msg`That is ${sq}.`) : () => tr('Not this one.') });
@@ -493,7 +526,13 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               <span className="status-text" tabIndex={-1}>{status}</span>
               {pill && <span className="pill">{pill}</span>}
             </div>
-            {idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
+            {exam && phase === 'play' && moves === 0 && !feedback && (
+              <div className="card notice basics-intro">
+                <strong>{tr(msg`Placement test: ${`${idx + 1}/${total}`}`)}</strong>
+                {tr('One answer each, no hints.')}
+              </div>
+            )}
+            {!exam && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
@@ -550,6 +589,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 </>
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
+              ) : exam && ex?.kind !== 'choice' ? (
+                <button className="ghost" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
               ) : ex?.kind === 'choice' ? (
                 // a question: its answers are the buttons
                 ex.options?.map((o) => (

@@ -8,7 +8,7 @@ import { basicsLinked, LearnSwitch, type LearnView } from './basics/switch';
 // Basics (learning chess from zero): its code loads only when it is opened
 const Basics = lazy(() => import('./basics/Basics'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
-import { useStored, writeStored } from './storage';
+import { useStored, writeSession, writeStored } from './storage';
 import { dir, msg, tr, useLang } from './i18n';
 import { DAILY_GOAL, usePuzzlesToday } from './daily';
 import Account from './Account';
@@ -164,7 +164,7 @@ export default function App() {
       {screen === 'learn' && learnView === 'basics' && (
         <ErrorBoundary where="basics">
           <Suspense fallback={null}>
-            <Basics head={learnSwitch} />
+            <Basics head={learnSwitch} onDrill={() => openPractice('mistakes')} onOpenings={() => setLearnView('openings')} />
           </Suspense>
         </ErrorBoundary>
       )}
@@ -172,6 +172,11 @@ export default function App() {
         <ErrorBoundary where="learn">
         <Learn
           switcher={learnSwitch}
+          onBasics={(answer) => {
+            // Basics opens on the first lesson, or on the placement test (Basics.tsx reads where, once)
+            writeSession('basics-lesson', answer === 'beginner' ? 'a1' : 'placement');
+            setLearnView('basics');
+          }}
           onTrain={(repertoireId) => {
             setTrainRequest({ repertoireId, nonce: Date.now() });
             goTo('play');

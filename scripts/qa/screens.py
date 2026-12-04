@@ -717,10 +717,13 @@ def touch(b):
         .map(([c, r]) => `${c}:${Math.round(r.top)}-${Math.round(r.bottom)}`); }"""
     # the opening and line buttons: their name is cut with an ellipsis only when it does not fit
     PICKER = """() => [...document.querySelectorAll('.picker-btn-value')].map(e => [e.scrollWidth, e.clientWidth])"""
+    def past_welcome(pg):
+        """The first visit asks first whether you play (Welcome.tsx): "I already play" leads to the opening picker."""
+        pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_selector('.opening-picker')
     # the very first visit: which openings do you play? Only those are shown; "Show all" keeps every one
     for locale, pick in (('en-US', True), ('he-IL', False)):
         ctx = b.new_context(locale=locale, viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True, first_visit=True)
-        pg = ctx.new_page(); r.watch(pg, f'picker-{locale}'); pg.goto(a.url); pg.wait_for_selector('.opening-picker')
+        pg = ctx.new_page(); r.watch(pg, f'picker-{locale}'); pg.goto(a.url); past_welcome(pg)
         all_chips = pg.locator('.opening-picker .chip').count()
         r.check(all_chips == len(data) and pg.locator('.opening-picker button.primary').is_disabled() and hscroll(pg) <= 0 and not pg.evaluate(SMALL_JS),
                 f'first visit, {locale}: the opening picker, grouped, every opening once', f'{all_chips} of {len(data)}')
@@ -746,7 +749,7 @@ def touch(b):
     for locale in ('en-US', 'he-IL', 'es-ES'):
         for w, h in ((375, 812), (1280, 860)):
             ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
-            pg = ctx.new_page(); r.watch(pg, f'recommend-{locale}-{w}'); pg.goto(a.url); pg.wait_for_selector('.opening-picker')
+            pg = ctx.new_page(); r.watch(pg, f'recommend-{locale}-{w}'); pg.goto(a.url); past_welcome(pg)
             rec = pg.locator('.recommend-btn')
             r.check(rec.is_visible() and rec.bounding_box()['y'] < h * 0.5 and not pg.evaluate(CHIPS_JS) and hscroll(pg) <= 0,
                     f'first visit, {locale}, {w}px: "recommend for me" near the top, every chip readable', str(pg.evaluate(CHIPS_JS)))
@@ -1448,10 +1451,14 @@ def stats(b):
     ctx, pg, sent = open_ctx()
     r.check(wait(pg, lambda: len(sent) >= 1, 12), 'stats: one request a few seconds after the app is up', str(len(sent)))
     body = _json.loads(sent[0]) if sent else {'writes': []}
-    fields = {t['fieldPath']: int(t['increment']['integerValue']) for w in body['writes'] for t in w['transform']['fieldTransforms'] if w['transform']['document'].split('/documents/')[1].startswith('stats/')}
+    # a small document per counter (stats/{day}/n/{counter}, statsCore.ts): the counter is the document's name
+    def counted(b, prefix='stats/'):
+        return {w['transform']['document'].split('/')[-1]: int(w['transform']['fieldTransforms'][0]['increment']['integerValue'])
+                for w in b['writes'] if w['transform']['document'].split('/documents/')[1].startswith(prefix)}
+    fields = counted(body)
     docs = [w['transform']['document'].split('/documents/')[1] for w in body['writes']]
     r.check(fields.get('visit') == 1 and fields.get('new') == 1 and fields.get('lang_en') == 1 and fields.get('desktop') == 1, 'stats: the first visit: visit, new, its language and device', str(fields))
-    r.check(all(re.fullmatch(r'stats/\d{4}-\d{2}-\d{2}|cohorts/\d{4}-W\d{2}', d) for d in docs) and set(fields) <= set(allowed_day), 'stats: only the counters of the day and of the week', str(docs))
+    r.check(all(re.fullmatch(r'(stats/\d{4}-\d{2}-\d{2}|cohorts/\d{4}-W\d{2})/n/[a-z0-9_]+', d) for d in docs) and set(fields) <= set(allowed_day), 'stats: only the counters of the day and of the week', str(docs))
     raw = sent[0] if sent else ''
     r.check(not re.search(r'(uid|user|email|fen|url|chess\.com|lichess\.org|[a-h][1-8][a-h][1-8])', raw.replace('fieldTransforms', '').replace('fieldPath', '')), 'stats: nothing about the user in the request', raw[:200])
     # a first step, sent on the next start; the visit is not counted twice the same day
@@ -1459,8 +1466,8 @@ def stats(b):
     n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header')
     r.check(wait(pg, lambda: len(sent) > n, 12), 'stats: what was done is sent on the next start')
     later = _json.loads(sent[-1]) if len(sent) > n else {'writes': []}
-    f2 = {t['fieldPath']: t['increment']['integerValue'] for w in later['writes'] for t in w['transform']['fieldTransforms']}
-    r.check(f2.get('line_viewed') == '1' and 'visit' not in f2, 'stats: the first line looked at, and no second visit that day', str(f2))
+    f2 = counted(later, '')
+    r.check(f2.get('line_viewed') == 1 and 'visit' not in f2, 'stats: the first line looked at, and no second visit that day', str(f2))
     # the switch in the settings: off, and nothing more is sent
     pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]')
     r.check(sw.count() == 1 and sw.is_checked(), 'stats: the switch in the settings, on')

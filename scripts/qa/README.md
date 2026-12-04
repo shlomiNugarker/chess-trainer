@@ -20,7 +20,7 @@ python scripts/qa/learn_lines.py      # "Test me" on every line of every reperto
 python scripts/qa/play.py             # Play: training in every repertoire, leaving the line, a regular game, hints and games that must not leak (~4 min)
 python scripts/qa/screens.py          # Learn extras, puzzles (solved to the end), my mistakes, review, account, layout, phone, offline (~6 min)
 python scripts/qa/nav.py              # the Back button, reload, promotion and every way a game ends (by you and by the computer), daily goal, keyboard in dialogs, a slow or missing engine (~3 min)
-python scripts/qa/basics.py            # Basics (learning from zero): every lesson solved on a computer and a phone, the keyboard and the reading keys, progress, "already know this?", My mistakes, the beginner bot (levels in order, speed on a slow phone), buttons that stay put, offline (~12 min)
+python scripts/qa/basics.py            # Basics (learning from zero): every lesson solved on a computer and a phone, the keyboard and the reading keys, progress, "already know this?", My mistakes, the beginner bot (levels in order, speed on a slow phone), buttons that stay put, the first visit's question (the first star in under 30 s), the placement test on three paths, offline (~12 min)
 python scripts/qa/perf.py             # no freezes: the page’s long tasks after switching tabs, opening a game and back to the games (needs CHESSCOM_USER; ~4 min)
 python scripts/qa/engine_lines.py     # the content: every move of every line against Stockfish (~30 min the first time, seconds after; see below)
 ```

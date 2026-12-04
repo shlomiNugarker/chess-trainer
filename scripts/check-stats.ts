@@ -68,17 +68,20 @@ let d = record({}, queue, null, at('2026-12-02'), ['lang_en', 'desktop']);
 for (let i = 0; i < 150; i++) d = record(d, queue, 'puzzle_solved', at('2026-12-02'));
 const body = commitBody('demo-chess', queue);
 const json = JSON.stringify(body);
+// one small document per counter (stats/{day}/n/{counter}): a write adds to its one field, n
 for (const w of body.writes) {
   const path = w.transform.document.split('/documents/')[1];
-  assert.match(path, /^(stats\/\d{4}-\d{2}-\d{2}|cohorts\/\d{4}-W\d{2})$/);
+  const m = path.match(/^(stats\/\d{4}-\d{2}-\d{2}|cohorts\/\d{4}-W\d{2})\/n\/([a-z0-9_]+)$/);
+  assert.ok(m, path);
   const allowed: readonly string[] = path.startsWith('stats/') ? DAY_COUNTERS : COHORT_COUNTERS;
-  for (const t of w.transform.fieldTransforms) {
-    assert.ok(allowed.includes(t.fieldPath), t.fieldPath);
-    const n = Number(t.increment.integerValue);
-    assert.ok(Number.isInteger(n) && n >= 1 && n <= MAX_STEP, `${t.fieldPath}: ${n}`);
-  }
+  assert.ok(allowed.includes(m![2]), m![2]);
+  assert.equal(w.transform.fieldTransforms.length, 1);
+  assert.equal(w.transform.fieldTransforms[0].fieldPath, 'n');
+  const n = Number(w.transform.fieldTransforms[0].increment.integerValue);
+  assert.ok(Number.isInteger(n) && n >= 1 && n <= MAX_STEP, `${path}: ${n}`);
 }
-assert.equal(body.writes[0].transform.fieldTransforms.find((t) => t.fieldPath === 'puzzle_solved')!.increment.integerValue, String(MAX_STEP));
+const solved = body.writes.find((w) => w.transform.document.endsWith('/stats/2026-12-02/n/puzzle_solved'))!;
+assert.equal(solved.transform.fieldTransforms[0].increment.integerValue, String(MAX_STEP));
 assert.ok(!/uid|user|id"|name|url|fen/i.test(json.replace(/"(transform|document|fieldTransforms|fieldPath|increment|integerValue|writes)"/g, '')), json);
 
 // firestore.rules lists exactly these counters (scripts/stats-rules.ts --write makes them so)

@@ -16,12 +16,13 @@ import { useSwipeStep } from './useSwipeStep';
 import { revealAboveTabs } from './revealAboveTabs';
 import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
-import { readSession, useStored, writeSession } from './storage';
+import { readSession, readStored, useStored, writeSession } from './storage';
 import { hasAnyMastery, hasMastered, isMastered, linesToRefresh, loadMastery, needsRefresh, recordRun, refreshDays } from './mastery';
 import { count } from './stats';
 import { InstallCard } from './InstallCard';
 import { setHidden, useHiddenRepertoires } from './hiddenReps';
 import { OpeningPicker } from './OpeningPicker';
+import Welcome, { type WelcomeAnswer } from './basics/Welcome';
 import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
 import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
@@ -35,12 +36,18 @@ type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mist
  * Study a repertoire line move by move on a board, with the idea of the line and a note on key moves.
  * "Test me" replays the line: the user plays their side, the app plays the other.
  */
-type Props = { onTrain: (repertoireId: string) => void; onDrill: () => void; switcher?: ReactNode };
+type Props = {
+  onTrain: (repertoireId: string) => void;
+  onDrill: () => void;
+  switcher?: ReactNode;
+  /** The first visit's answer, to Basics: the first lesson (a beginner) or the placement test (knows the rules). */
+  onBasics?: (answer: Exclude<WelcomeAnswer, 'player'>) => void;
+};
 
 const dueCount = () => todaysMistakes().length;
 const shortNameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
-export default function Learn({ onTrain, onDrill, switcher }: Props) {
+export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
@@ -78,6 +85,9 @@ export default function Learn({ onTrain, onDrill, switcher }: Props) {
   const [openingsChosen, setOpeningsChosen] = useStored('openings-chosen', false);
   const showPicker = !openingsChosen && !anyMastery && hidden.length === 0 && !openedFromLink;
   const showGuide = !guideDismissed && !anyMastery && !showPicker;
+  // before the picker, "do you already play?" (Welcome.tsx): not after anything was done in Basics
+  const [playerSaid, setPlayerSaid] = useState(false);
+  const showWelcome = showPicker && !playerSaid && !!onBasics && !Object.keys(readStored<object>('basics', {})).length;
   // not before the app was of use: a line passed without a mistake, or puzzles on two days
   const offerInstall = useMemo(() => hasMastered() || daysPlayed() >= 2, [masteryVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // "today": the streak and the positions to review, when there are any (the daily puzzles are on the Practice tab)
@@ -254,6 +264,14 @@ export default function Learn({ onTrain, onDrill, switcher }: Props) {
 
   const lastPly = ply - 1;
   const whose = (i: number) => (i % 2 === 0 ? 'w' : 'b') === rep.userColor;
+
+  // the first visit: do you already play? A beginner goes to Basics, a player to the openings
+  if (showWelcome)
+    return (
+      <div className="learn">
+        <Welcome onAnswer={(a) => (a === 'player' ? setPlayerSaid(true) : onBasics!(a))} />
+      </div>
+    );
 
   // the first visit: which openings do you play — the whole screen, before the board
   if (showPicker)

@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -14,8 +14,10 @@ a = args('Basics QA')
 r = Report('basics')
 
 # every exercise of the lessons that are built, with what solves it (from the lessons themselves: dump-basics.ts)
-LESSONS = json.loads(subprocess.run(['node', '--experimental-strip-types', str(ROOT / 'scripts/qa/dump-basics.ts')],
-                                    cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
+ALL = json.loads(subprocess.run(['node', '--experimental-strip-types', str(ROOT / 'scripts/qa/dump-basics.ts')],
+                                cwd=ROOT, capture_output=True, text=True, encoding='utf-8', check=True).stdout)
+LESSONS = [l for l in ALL if l['id'] != 'p']
+PLACEMENT = next(l for l in ALL if l['id'] == 'p')  # the placement test (the welcome screen's "I know the rules")
 
 
 def section(name):
@@ -235,6 +237,85 @@ def layout(b):
         ctx.close()
 
 
+def first_visit(b, tag, w=1280, h=850, mobile=False):
+    """A first visit to the app (nothing kept): the welcome screen asks whether you play."""
+    ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, first_visit=True)
+    pg = ctx.new_page(); r.watch(pg, tag)
+    pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.welcome', timeout=60000)
+    return ctx, pg
+
+
+@section('welcome')
+def welcome(b):
+    # a beginner: from the first screen to the first star in 30 seconds (here: the first exercise, by tapping)
+    ctx, pg = first_visit(b, 'welcome-beginner', 375, 740, True)
+    r.check(pg.locator('.welcome-answer').count() == 3 and pg.locator('.opening-picker').count() == 0, 'welcome: three answers, before the opening picker')
+    r.shot(pg, 'basics-welcome')
+    t0 = time.time()
+    pg.locator('.welcome-answer').nth(0).click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.3)
+    r.check(exercise(pg) == 'a1.1', 'welcome: "just starting" opens the first lesson at once', str(exercise(pg)))
+    tap(pg, 'e4')
+    r.check(wait_until(lambda: phase_solved(pg), 3) and time.time() - t0 < 30, f'welcome: the first star in {time.time() - t0:.1f}s (under 30)')
+    pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.4)
+    r.check(pg.locator('.welcome').count() == 0, 'welcome: not asked again once Basics was started')
+    ctx.close()
+    # a player: the opening picker, as before
+    ctx, pg = first_visit(b, 'welcome-player')
+    pg.locator('.welcome-answer').nth(2).click()
+    r.check(pg.wait_for_selector('.opening-picker', timeout=5000) is not None, 'welcome: "I already play" leads to the opening picker')
+    ctx.close()
+    # someone who chose openings before (another device, synced) is not asked
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850})
+    pg = ctx.new_page(); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.learn'); time.sleep(0.4)
+    r.check(pg.locator('.welcome').count() == 0, 'welcome: not shown to someone who chose openings')
+    ctx.close()
+
+
+def placement_run(b, wrong, tag):
+    """The placement test from the welcome screen, with the positions in `wrong` answered wrong; returns the page."""
+    ctx, pg = first_visit(b, tag)
+    pg.locator('.welcome-answer').nth(1).click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+    WRONG = {'p1': 'tap:f7', 'p2': 'd1d2', 'p3': 'e1d2', 'p4': 'choose:mate', 'p5': 'choose:yes', 'p6': 'b5d6'}
+    for ex in PLACEMENT['exercises']:
+        r.check(exercise(pg) == ex['id'], f"{tag}: position {ex['id']}", str(exercise(pg)))
+        before = exercise(pg)
+        r.check(pg.locator('.basics .panel-buttons button', has_text='Hint').count() == 0, f"{tag} {ex['id']}: no hint") if ex['id'] == 'p2' else None
+        for s in ([WRONG[ex['id']]] if ex['id'] in wrong else ex['steps']):
+            if s.startswith('tap:'): tap(pg, s[4:])
+            elif s.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
+            else: move(pg, s)
+        if ex is not PLACEMENT['exercises'][-1]: wait_until(lambda: exercise(pg) != before, 4); time.sleep(0.4)
+    r.check(wait_until(lambda: pg.locator('.basics-placement').count() > 0, 4), f'{tag}: the result', info(pg) if pg.locator('.basics .panel-info').count() else '')
+    return ctx, pg
+
+
+@section('placement')
+def placement(b):
+    ctx, pg = placement_run(b, [], 'placement-all')
+    res = pg.locator('.basics-placement').inner_text()
+    r.check('6/6' in res and pg.locator('.basics-placement button.primary', has_text='openings').count() == 1, 'placement: all right, the openings are suggested', res[:120])
+    r.shot(pg, 'basics-placement-all')
+    stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
+    r.check('a15.1' in stored and 'a16.1' not in stored, 'placement: the lessons before the game are marked as known', str(len(stored)))
+    pg.locator('.basics-placement button.primary').click(); time.sleep(0.6)
+    r.check(pg.locator('.opening-picker').count() == 1, 'placement: "To the openings" opens the opening picker')
+    ctx.close()
+    ctx, pg = placement_run(b, ['p3', 'p5'], 'placement-check')
+    res = pg.locator('.basics-placement').inner_text()
+    r.check('4/6' in res and 'out of check' in res, 'placement: two missed, start with the first of their lessons (out of check)', res[-160:])
+    stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
+    r.check('a9.1' in stored and 'a10.1' not in stored, 'placement: the lessons before it are marked, not the one to learn')
+    pg.locator('.basics-placement button.primary').click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+    r.check(exercise(pg) == 'a10.1', 'placement: the button opens that lesson', str(exercise(pg)))
+    pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
+    r.check('out of check' in pg.locator('.basics-continue').inner_text(), 'placement: the map goes on from there')
+    ctx.close()
+    ctx, pg = placement_run(b, ['p6'], 'placement-fork')
+    res = pg.locator('.basics-placement').inner_text()
+    r.check('5/6' in res and 'full game' in res and pg.locator('.basics-placement button', has_text='openings').count() == 0, 'placement: only the fork missed, a game against the bot', res[-160:])
+    ctx.close()
+
+
 @section('offline')
 def offline(b):
     ctx, pg = open_basics(b, 'offline')
@@ -251,6 +332,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); offline(b)
     b.close()
 r.done()

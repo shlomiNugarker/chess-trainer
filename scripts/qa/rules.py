@@ -16,6 +16,11 @@ def get(path):
     try:
         with urllib.request.urlopen(BASE + '/' + path) as r: return r.status
     except urllib.error.HTTPError as e: return e.code
+def counters(day, counts, coll='stats'):
+    """The layout the app sends since 4 Dec 2026 (statsCore.ts): a small document per counter, stats/{day}/n/{counter}."""
+    body = {'writes': [{'transform': {'document': f'projects/demo-chess/databases/(default)/documents/{coll}/{day}/n/{c}',
+        'fieldTransforms': [{'fieldPath': 'n', 'increment': {'integerValue': str(n)}}]}} for c, n in counts.items()]}
+    return commit(None, None, body)
 res = {}
 res['create +1'] = commit('stats/2026-12-02', {'visit': 1, 'new': 1})
 res['update +1'] = commit('stats/2026-12-02', {'visit': 1, 'puzzle_solved': 100})
@@ -30,11 +35,25 @@ res['set (not increment)'] = commit(None, None, {'writes': [{'update': {'name': 
 res['set string'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-04', 'fields': {'visit': {'stringValue': 'x'}}}}]})
 res['remove a counter (mask)'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-02', 'fields': {}}, 'updateMask': {'fieldPaths': ['visit']}}]})
 res['empty the day (set)'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-02', 'fields': {}}}]})
+# the worst case for Firestore's limit of 1000 expressions a request: every counter of the day at once, twice (the
+# second time every one is checked against what is there); the counters are read from the rules themselves
+import re, pathlib
+every = re.search(r"match /stats/\{day\}.*?hasOnly\(\[([^\]]*)\]", pathlib.Path(__file__).resolve().parents[2].joinpath('firestore.rules').read_text(), re.S).group(1)
+every = [x.strip().strip("'") for x in every.split(',')]
+res['every counter at once'] = counters('2026-12-05', {f: 1 for f in every})
+res['every counter again'] = counters('2026-12-05', {f: 1 for f in every})
+res['counter: too big'] = counters('2026-12-05', {'visit': 101})
+res['counter: down'] = counters('2026-12-05', {'visit': -1})
+res['counter: unknown'] = counters('2026-12-05', {'uid': 1})
+res['counter: cohort'] = counters('2026-W49', {'new': 1, 'returned': 1}, 'cohorts')
+res['counter: other field'] = commit(None, None, {'writes': [{'transform': {'document': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-05/n/visit', 'fieldTransforms': [{'fieldPath': 'x', 'increment': {'integerValue': '1'}}]}}]})
+res['counter: read'] = get('stats/2026-12-05/n/visit')
 res['read'] = get('stats/2026-12-02')
 res['users still closed'] = get('users/abc')
 for k, v in res.items(): print(f'{k}: {v}')
 expect = {'create +1': 200, 'update +1': 200, 'decrement': 403, 'too big': 403, 'unknown field': 403, 'bad day': 403, 'cohort +1': 200,
-          'cohort unknown': 403, 'cohort bad week': 403, 'set (not increment)': 403, 'set string': 403, 'remove a counter (mask)': 403, 'empty the day (set)': 403, 'read': 403, 'users still closed': 403}
+          'cohort unknown': 403, 'cohort bad week': 403, 'set (not increment)': 403, 'set string': 403, 'remove a counter (mask)': 403, 'empty the day (set)': 403, 'read': 403, 'users still closed': 403, 'every counter at once': 200, 'every counter again': 200,
+          'counter: too big': 403, 'counter: down': 403, 'counter: unknown': 403, 'counter: cohort': 200, 'counter: other field': 403, 'counter: read': 403}
 bad = {k: (res[k], v) for k, v in expect.items() if res[k] != v}
 print('rules: all good' if not bad else f'rules: FAILED {bad}')
 sys.exit(1 if bad else 0)

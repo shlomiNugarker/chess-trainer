@@ -1705,7 +1705,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .stage-head > * { flex-shrink: 0; }
   .screen > .learn-header > .picker-btn { flex: 1 1 0; min-width: 0; padding: 8px 10px; }
   /* the opening's name gets more of the row than the line's (a line's name is long and cut anyway); no ▾ on a phone */
-  .screen > .learn-header > .opening-btn { flex-grow: 1.3; }
+  .screen > .learn-header > .opening-btn { flex-grow: 1.6; }
+  .screen > .learn-header .progress-pill { padding-inline: 6px; }
   .screen > .learn-header .picker-btn-arrow { display: none; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
   .screen > .learn-header .name-full { display: none; }
@@ -1870,6 +1871,17 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; border-color: var(--accent); }
 .basics-continue-label { font-size: 13px; color: var(--accent); font-weight: 700; }
 .basics-continue strong { font-size: 17px; }
+.basics-today { display: flex; flex-direction: column; gap: 8px; }
+.basics-today-row { text-align: start; padding: 10px 16px; }
+.basics-streak { font-size: 14px; }
+.basics-placement-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.placement-ok > span:first-child { color: var(--accent); font-weight: 700; }
+.placement-miss > span:first-child { color: var(--error); font-weight: 700; }
+.welcome { display: flex; flex-direction: column; gap: 12px; max-width: 560px; margin: 0 auto; }
+.welcome h2 { margin: 0; }
+.welcome-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; }
+.welcome-answer strong { font-size: 17px; }
+.welcome-answer span { font-size: 14px; }
 .basics-track { display: flex; flex-direction: column; gap: 6px; }
 .basics-track h3 { margin: 8px 0 0; font-size: 16px; display: inline; }
 .basics-track > p { margin: 0 0 4px; }
@@ -1882,7 +1894,10 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-moments { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 @media (max-width: 600px) {
-  /* the opening and line buttons need the row: the switch keeps only its icons (the names are read out) */
+  /* the opening and line buttons need the row: in Openings the switch keeps one icon, the way to Basics (its name is
+     read out); the view you are in is said by the buttons beside it */
   .learn-header .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .learn-header .learn-switch button { padding-inline: 10px; }
+  .learn-header .learn-switch button.active { display: none; }
+  .learn-header .learn-switch { padding: 2px; }
 }

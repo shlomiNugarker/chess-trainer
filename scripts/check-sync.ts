@@ -64,6 +64,9 @@ assert.equal(JSON.parse(m.data[P + 'basics'])['a2.1'].best, 2); // a broken copy
 // daily: the larger count per day
 m = mergeSides({ data: { [P + 'daily']: j({ d1: 5, d2: 2 }) }, stamps: {} }, { data: { [P + 'daily']: j({ d2: 4, d3: 1 }) }, stamps: {} });
 assert.deepEqual(JSON.parse(m.data[P + 'daily']), { d1: 5, d2: 4, d3: 1 });
+// active-days (a day of Basics): the days of both devices
+m = mergeSides({ data: { [P + 'active-days']: j(['2026-12-01', '2026-12-03']) }, stamps: {} }, { data: { [P + 'active-days']: j(['2026-12-02', '2026-12-03']) }, stamps: {} });
+assert.deepEqual(JSON.parse(m.data[P + 'active-days']), ['2026-12-01', '2026-12-02', '2026-12-03']);
 
 // puzzles: stats of the device that played more, seen = union
 m = mergeSides(

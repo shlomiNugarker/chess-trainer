@@ -67,6 +67,8 @@ const MERGERS: Record<string, (a: string, b: string) => string> = {
     for (const [d, n] of Object.entries(parse<Record<string, number>>(b, {}))) x[d] = Math.max(x[d] ?? 0, n);
     return JSON.stringify(x);
   },
+  // the days of Basics (daily.ts): every day from both devices
+  'active-days': (a, b) => JSON.stringify([...new Set([...parse<string[]>(a, []), ...parse<string[]>(b, [])])].sort().slice(-400)),
   // puzzle rating: the device that played more, plus every puzzle seen anywhere
   puzzles: (a, b) => {
     const x = parse<Stats>(a, { played: 0, seen: [] });

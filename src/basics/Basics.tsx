@@ -1,9 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { msg, tr, trKey } from '../i18n';
-import { readSession, writeSession } from '../storage';
+import { readSession, readStored, writeSession } from '../storage';
+import { count } from '../stats';
+import { dayStreak, daysLabel, recordActiveDay } from '../daily';
+import { todaysMistakes, useMistakeCount } from '../mistakes';
 import { LESSONS, type Lesson } from './lessons';
 import LessonPlayer from './LessonPlayer';
 import BotGame from './BotGame';
+import Placement from './Placement';
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, recordExercise, useProgress, type Progress } from './progress';
 
@@ -17,17 +21,48 @@ const TRACKS = [
 if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('botlab'))
   void import('./botLab').then((m) => m.openLab());
 
-/** "Basics": learning chess from zero. The map of the lessons, and the lesson that is open. */
-export default function Basics({ head }: { head: ReactNode }) {
+/** The lessons whose first completion is counted on their own: where learners stop on the way (the funnel). */
+const FUNNEL = new Set(['a2', 'a6', 'a10', 'a14']);
+
+/**
+ * An exercise solved: kept (the best stars), and counted (each a "+1 today", nothing else): the first exercise ever,
+ * and a lesson finished for the first time, which is also a day of Basics for the streak.
+ */
+function solvedExercise(id: string, stars: number) {
+  const before = readStored<Progress>('basics', {});
+  if (!Object.keys(before).length) count('basics_started');
+  recordExercise(id, stars);
+  const lesson = LESSONS.find((l) => l.exercises.some((e) => e.id === id));
+  if (!lesson) return;
+  if (lessonState(lesson, before).stars === null && lessonState(lesson, readStored<Progress>('basics', {})).stars !== null) {
+    count('basics_lesson_done');
+    if (FUNNEL.has(lesson.id)) count(`basics_done_${lesson.id}` as 'basics_done_a2');
+    recordActiveDay();
+  }
+}
+
+/** The positions of Basics to review today (in My mistakes, with the others). */
+const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics').length;
+
+/**
+ * "Basics": learning chess from zero. The map of the lessons, and the lesson that is open (or the placement test).
+ * `onDrill` opens My mistakes; `onOpenings` the openings (after a placement test that found them the right place).
+ */
+export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: () => void; onOpenings: () => void }) {
   const [lessonId, setLessonId] = useState<string | null>(() => readSession<string | null>('basics-lesson', null));
   useEffect(() => writeSession('basics-lesson', lessonId), [lessonId]);
   const progress = useProgress();
   const lesson = LESSONS.find((l) => l.id === lessonId && !l.soon);
+  const due = useMistakeCount(basicsDue);
+  const streak = useMemo(() => dayStreak(), [progress]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (lessonId === 'placement')
+    return <Placement head={head} onBack={() => setLessonId(null)} onLesson={setLessonId} onOpenings={() => { setLessonId(null); onOpenings(); }} />;
 
   if (lesson?.exercises[0]?.opponent === 'bot') {
     // a whole game against the bot: a screen of its own
     const ex = lesson.exercises[0];
-    return <BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => recordExercise(ex.id, stars)} />;
+    return <BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} />;
   }
   if (lesson) {
     const next = nextLesson(lesson);
@@ -38,26 +73,47 @@ export default function Basics({ head }: { head: ReactNode }) {
         head={head}
         next={next ? () => setLessonId(next.id) : undefined}
         onBack={() => setLessonId(null)}
-        onExercise={recordExercise}
+        onExercise={solvedExercise}
         // passed the quick check: every exercise counts as done (two stars; the three answered keep theirs)
-        onSkip={() => lesson.exercises.forEach((e) => recordExercise(e.id, 2))}
+        onSkip={() => lesson.exercises.forEach((e) => solvedExercise(e.id, 2))}
       />
     );
   }
 
   const go = continueWith(progress);
+  const fresh = !Object.keys(progress).length;
+  const gameDone = !!progress['a16.1'];
   return (
     <>
       <header className="stage-head">{head}</header>
       <div className="card basics-map" role="main">
         <h2>{tr('Learn to play, step by step')}</h2>
         <p className="muted">{tr('Short exercises, a mini-game at the end of each lesson, and nothing to memorize.')}</p>
-        {go && (
-          <button className="basics-continue" onClick={() => setLessonId(go.lesson.id)}>
-            <span className="basics-continue-label">{go.started ? tr('Continue') : tr('Start here')}</span>
-            <strong>{tr(go.lesson.title)}</strong>
-          </button>
-        )}
+        {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
+        <section className="basics-today" aria-label={tr('Today')}>
+          {go && (
+            <button className="basics-continue" onClick={() => setLessonId(go.lesson.id)}>
+              <span className="basics-continue-label">{go.started ? tr('Continue') : tr('Start here')}</span>
+              <strong>{tr(go.lesson.title)}</strong>
+            </button>
+          )}
+          {due > 0 && (
+            <button className="basics-today-row" onClick={onDrill}>
+              🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
+            </button>
+          )}
+          {gameDone && (
+            <button className="basics-today-row" onClick={() => setLessonId('a16')}>
+              ♟ {tr('Play a game against the bot')}
+            </button>
+          )}
+          {streak > 0 && <span className="muted basics-streak">🔥 {daysLabel(streak)}</span>}
+          {fresh && (
+            <button className="link basics-skip" onClick={() => setLessonId('placement')}>
+              {tr('Know the rules already? A short test shows where to start')}
+            </button>
+          )}
+        </section>
         {TRACKS.map((t) => {
           const lessons = LESSONS.filter((l) => l.track === t.id);
           const list = (

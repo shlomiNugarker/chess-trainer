@@ -50,7 +50,7 @@ export type Rule = 'check' | 'mate' | 'escape' | 'escape:move' | 'escape:block' 
 
 export type Lesson = {
   id: string; // stable: the progress is kept by the ids of the exercises (scripts/basics-ids.json)
-  track: 'a' | 'b'; // a: from zero to the first game; b: getting better (400-1000)
+  track: 'a' | 'b' | 'p'; // a: from zero to the first game; b: getting better (400-1000); p: the placement test
   order: number; // its number in the track
   title: string;
   intro: string;
@@ -502,3 +502,42 @@ export const LESSONS: Lesson[] = [
   soon('b11', 11, trKey('Saving a draw'), trKey('When you are losing: stalemate tricks and perpetual check.')),
   soon('b12', 12, trKey('Rook mate and pawn endings'), trKey('Mate with one rook, the square of the pawn, and the opposition.')),
 ];
+
+/**
+ * The placement test ("I know the rules", the welcome screen): six positions, one answer each, no hint. Each one is
+ * the skill of a lesson (`lessonOf`); the first lesson missed is where to start (Placement.tsx).
+ */
+export const PLACEMENT: Lesson = {
+  id: 'p',
+  track: 'p',
+  order: 0,
+  title: trKey('Placement test'),
+  intro: trKey('Six positions, one answer each, no hints. Then we suggest where to start.'),
+  exercises: [
+    {
+      id: 'p1', kind: 'pick', fen: '6k1/5ppp/8/8/6b1/8/8/4K3 w - - 0 1', goal: trKey('Tap the black piece that nobody protects.'), picks: ['g4'], pickOne: true,
+      pickWrong: trKey('The black king protects it.'),
+    },
+    { id: 'p2', kind: 'find', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', goal: trKey('Give checkmate in one move.'), answers: 'mate' },
+    { id: 'p3', kind: 'find', fen: '4k3/8/8/8/8/5n2/8/R3K2R w KQ - 0 1', goal: trKey('Your king is in check. Get out of it.'), answers: 'escape' },
+    { id: 'p4', kind: 'choice', fen: '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1', goal: trKey('Black to move. What is it?'), answer: 'stalemate', verify: 'state', options: STATES },
+    {
+      id: 'p5', kind: 'choice', fen: '4k3/8/8/8/2b5/8/8/4K2R w K - 0 1', goal: trKey('Can White castle now?'), answer: 'no', verify: 'legal:e1g1',
+      options: yesNo(trKey('No: the king would pass f1, and the bishop on c4 attacks it.'), undefined),
+    },
+    { id: 'p6', kind: 'find', fen: 'r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1', goal: trKey('Win the black rook.'), answers: ['b5c7'] },
+  ],
+};
+
+/** The lesson each placement position is about (b: track B, not built yet). */
+export const PLACEMENT_LESSON: Record<string, string> = { p1: 'a8', p2: 'a11', p3: 'a10', p4: 'a12', p5: 'a13', p6: 'b' };
+
+/**
+ * Where to start, from the placement test's answers: the first lesson of track A whose position was missed; none missed,
+ * the first full game (and the openings, when the knight's double attack was found too).
+ */
+export function placementStart(right: boolean[]): { lesson: string; openings: boolean } {
+  const missed = PLACEMENT.exercises.filter((_, i) => !right[i]).map((e) => PLACEMENT_LESSON[e.id]);
+  const first = LESSONS.filter((l) => l.track === 'a' && missed.includes(l.id)).sort((a, b) => a.order - b.order)[0];
+  return { lesson: first?.id ?? 'a16', openings: !missed.length };
+}

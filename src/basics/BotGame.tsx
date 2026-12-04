@@ -11,6 +11,8 @@ import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import { LEVELS, decide, rng, seedOf, thinkTime, type BotMemory, type Level } from './bot';
 import { chooseLevel, recordGame, safetyOn, useBotRecord } from './botLevel';
+import { count } from '../stats';
+import { recordActiveDay } from '../daily';
 import { engineFactsOf, threatOf } from './engineFacts';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
@@ -89,6 +91,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     setArrows([]);
     const change = recordGame(end.result, asked.current);
     setResult({ ...end, change });
+    // the counts (each a "+1 today", nothing else), and a day of Basics for the streak
+    count('bot_game_done');
+    count('basics_first_game');
+    if (end.result === 'win') count('basics_first_win');
+    recordActiveDay();
     onFinish(end.result === 'win' ? 3 : end.result === 'draw' ? 2 : 1);
     playSound(end.result === 'loss' ? 'error' : 'success', 0.1);
   };
@@ -161,6 +168,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
       const danger = factsOf(fen, from, to).find((f) => f.kind === 'mateAllowed' || f.kind === 'hangsMoved' || f.kind === 'leftHanging' || f.kind === 'badTrade');
       if (danger) {
         asked.current = true;
+        count('safety_nudge');
         setPending({ from, to, fact: danger });
         setPhase('confirm');
         setFeedback({ tone: 'info', text: () => explain(danger) }); // "Sure?" is the status line above it

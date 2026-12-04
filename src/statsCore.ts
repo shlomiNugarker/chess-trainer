@@ -10,6 +10,9 @@ export const DAY_COUNTERS = [
   'games_chesscom', 'games_lichess', 'game_reviewed',
   'book_left_by_opponent', 'branch_added_in_play',
   'puzzle_theme', 'rush_done',
+  // Basics: the first exercise, lessons done, the funnel (lessons 2, 6, 10, 14 done), the bot, the placement test
+  'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14',
+  'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
 ] as const;
 /** The counters of the week of a first visit (cohorts/{YYYY-Www}). */
@@ -19,9 +22,9 @@ export type Counter = (typeof DAY_COUNTERS)[number];
 export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w1' | `lang_${string}` | 'phone' | 'desktop' | 'installed'>;
 
 /** What counts as coming back to learn (the main measure: back in the first week, and learning). */
-const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done']);
+const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done', 'basics_lesson_done', 'bot_game_done']);
 /** Counted once per device ever: the first steps of a new user. */
-const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed']);
+const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'placement_done']);
 
 export type Device = { first?: string; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
 export type Queue = { day: Record<string, Record<string, number>>; cohort: Record<string, Record<string, number>> };
@@ -96,18 +99,26 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
 /** The most one request adds to a counter (firestore.rules allows no more): a very busy day is counted up to it. */
 export const MAX_STEP = 100;
 
-/** The request that sends a queue: one increment per counter, per document (stats/{day}, cohorts/{week}). */
+/**
+ * The request that sends a queue: one increment per counter, each counter a small document of its own
+ * (stats/{day}/n/{counter}, cohorts/{week}/n/{counter}) with one field, n. One document per counter keeps what the
+ * rules check per write small: with all the counters of a day in one document, the rules had to check every counter
+ * already there at each write, and past about ten of them Firestore's limit (1000 expressions a request) refused the
+ * write (found 4 Dec 2026, scripts/qa/rules.py "every counter").
+ */
 export function commitBody(projectId: string, q: Queue) {
   const doc = (path: string) => `projects/${projectId}/databases/(default)/documents/${path}`;
   const writes = [
     ...Object.entries(q.day).map(([k, v]) => ['stats/' + k, v] as const),
     ...Object.entries(q.cohort).map(([k, v]) => ['cohorts/' + k, v] as const),
-  ].map(([path, counts]) => ({
-    transform: {
-      document: doc(path),
-      fieldTransforms: Object.entries(counts).map(([fieldPath, n]) => ({ fieldPath, increment: { integerValue: String(Math.min(n, MAX_STEP)) } })),
-    },
-  }));
+  ].flatMap(([path, counts]) =>
+    Object.entries(counts).map(([counter, n]) => ({
+      transform: {
+        document: doc(`${path}/n/${counter}`),
+        fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: String(Math.min(n, MAX_STEP)) } }],
+      },
+    })),
+  );
   return { writes };
 }
 

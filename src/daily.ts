@@ -58,13 +58,33 @@ export function todayCount(now = new Date()): number {
 /** On how many days puzzles were solved. */
 export const daysPlayed = () => Object.keys(load()).length;
 
-/** Days in a row the goal was met, up to today (today counts once met; until then the streak is still alive from yesterday). */
+/**
+ * A day of Basics: a lesson finished or a game against the bot played. It keeps the streak like the day's puzzles do
+ * (one streak for the whole app). Kept as a list of dates, synced as the union of the devices' lists.
+ */
+export function recordActiveDay(now = new Date()) {
+  const days = readStored<string[]>('active-days', []);
+  const k = dayKey(now);
+  if (days.includes(k)) return;
+  try {
+    localStorage.setItem('chess-trainer:active-days', JSON.stringify([...days, k].sort().slice(-KEEP_DAYS)));
+  } catch {
+    /* storage unavailable — ignore */
+  }
+}
+
+/**
+ * Days in a row the goal was met (the day's puzzles, or a day of Basics), up to today (today counts once met; until
+ * then the streak is still alive from yesterday).
+ */
 export function dayStreak(now = new Date()): number {
   const days = load();
+  const active = new Set(readStored<string[]>('active-days', []));
+  const met = (d: Date) => (days[dayKey(d)] ?? 0) >= DAILY_GOAL || active.has(dayKey(d));
   const d = new Date(now);
-  if ((days[dayKey(d)] ?? 0) < DAILY_GOAL) d.setDate(d.getDate() - 1);
+  if (!met(d)) d.setDate(d.getDate() - 1);
   let n = 0;
-  while ((days[dayKey(d)] ?? 0) >= DAILY_GOAL) {
+  while (met(d)) {
     n++;
     d.setDate(d.getDate() - 1);
   }
