@@ -1170,6 +1170,7 @@ const he: Record<string, string> = {
   "You played a whole game. Every game teaches something: look at its moments, and play again.": "שיחקתם משחק שלם. כל משחק מלמד משהו: הסתכלו על הרגעים שלו, ושחקו שוב.",
   "Play a whole game against the bot.": "שחקו משחק שלם נגד הבוט.",
   "A whole game against a friendly bot. Stuck? Ask for a hint, see what the bot threatens, or take back a move.": "משחק שלם נגד בוט ידידותי. נתקעתם? בקשו רמז, בדקו במה הבוט מאיים, או בטלו מהלך.",
+  "The bot took your {0} on {1}.": "הבוט הכה את ה{0} שלכם ב-{1}.",
 };
 
 export default he;

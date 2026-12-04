@@ -119,6 +119,9 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     setLast([d.uci.slice(0, 2), d.uci.slice(2, 4)]);
     const end = ending(p.fen, nextBefore);
     if (end) return finish(end);
+    // a piece of the learner's taken: said, not only seen
+    const taken = p.move.captured;
+    if (taken) setFeedback({ tone: 'info', text: () => tr(msg`The bot took your ${tr(PIECE_NAMES[taken])} on ${p.move.to}.`, taken) });
     setPhase('play');
   };
 
@@ -160,7 +163,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
         asked.current = true;
         setPending({ from, to, fact: danger });
         setPhase('confirm');
-        setFeedback({ tone: 'info', text: () => `${tr('Sure?')} ${explain(danger)}` });
+        setFeedback({ tone: 'info', text: () => explain(danger) }); // "Sure?" is the status line above it
+        // who would take it, drawn (the move itself as a dotted target)
+        const by = 'by' in danger && danger.by && 'square' in danger.by ? danger.by.square : null;
+        const at = 'square' in danger ? danger.square : 'on' in danger ? danger.on : null;
+        setArrows(by && at ? [{ startSquare: by, endSquare: at, color: WRONG_MOVE }] : []);
         return false;
       }
     }
@@ -343,7 +350,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
                 </>
               ) : phase === 'confirm' && pending ? (
                 <>
-                  <button className="primary" onClick={() => { setPhase('play'); setPending(null); setFeedback(null); }}>{tr('Think again')}</button>
+                  <button className="primary" onClick={() => { setPhase('play'); setPending(null); setFeedback(null); setArrows([]); }}>{tr('Think again')}</button>
                   <button onClick={() => apply(pending.from, pending.to)}>{tr('Play it anyway')}</button>
                 </>
               ) : (

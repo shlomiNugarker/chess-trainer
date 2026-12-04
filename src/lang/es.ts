@@ -1154,6 +1154,7 @@ const es: Record<string, string> = {
   "You played a whole game. Every game teaches something: look at its moments, and play again.": "Jugaste una partida entera. Cada partida enseña algo: mira sus momentos y vuelve a jugar.",
   "Play a whole game against the bot.": "Juega una partida entera contra el bot.",
   "A whole game against a friendly bot. Stuck? Ask for a hint, see what the bot threatens, or take back a move.": "Una partida entera contra un bot amable. ¿Atascado? Pide una pista, mira qué amenaza el bot o deshaz una jugada.",
+  "The bot took your {0} on {1}.": "El bot capturó tu {0} en {1}.",
 };
 
 export default es;
