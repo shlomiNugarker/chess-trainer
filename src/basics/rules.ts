@@ -211,7 +211,7 @@ export function meetsRule(fen: string, from: string, to: string, rule: Rule): bo
     case 'escape:move':
       return game(fen).inCheck() && m.piece === 'k';
     case 'escape:capture':
-      return game(fen).inCheck() && !!m.captured && m.piece !== 'k';
+      return game(fen).inCheck() && !!m.captured; // the king may take the checker too, when nothing protects it
     case 'escape:block':
       return game(fen).inCheck() && m.piece !== 'k' && !m.captured;
   }

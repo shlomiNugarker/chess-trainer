@@ -49,7 +49,8 @@ for (const lesson of LESSONS)
         // a rule: some legal move meets it, and (to be a lesson) not every one does
         const meets = game(ex.fen).moves({ verbose: true }).filter((x) => meetsRule(ex.fen, x.from, x.to, rule));
         if (!meets.length) fail(ex, `no move meets the rule ${rule}`);
-        if (meets.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
+        // (out of check, any way: every legal move does, and that is the lesson)
+        if (rule !== 'escape' && meets.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
       }
       for (const [m, r] of Object.entries(ex.refutes ?? {})) {
         if (m !== '*' && !move(ex.fen, m)) fail(ex, `the refuted move ${m} is not legal`);

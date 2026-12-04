@@ -278,7 +278,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise }:
       solved(n);
       return true;
     }
-    if (game(after.fen).isStalemate()) {
+    // stalemate needs a king: in a game without kings, Black having no move only passes the turn
+    if (game(after.fen).findPiece({ type: 'k', color: 'b' }).length && game(after.fen).isStalemate()) {
       wrong(() => tr('Stalemate! The king has no move and is not in check: a draw. Leave it a square.'));
       return true;
     }

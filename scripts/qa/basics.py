@@ -6,7 +6,7 @@ Solves every lesson that is built to the end by tapping (on a computer and on a 
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
 map, that the buttons under the board never move, and that a lesson loads and is solved offline.
 """
-import json, subprocess, time
+import json, re, subprocess, time
 from playwright.sync_api import sync_playwright
 from common import ROOT, SHOTS, Report, args, wait_until
 
@@ -73,7 +73,8 @@ def lessons(b, phone=False):
     for lesson in LESSONS:
         if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
         pg.wait_for_selector('.basics-map')
-        pg.locator('button.basics-lesson').filter(has_text=lesson['title']).first.click()
+        # by its title exactly ("11 Checkmate"): a word of a title can be in another lesson's text
+        pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(lesson['title']) + r'\s*$'))).first.click()
         pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
         for n, ex in enumerate(lesson['exercises']):
             before = exercise(pg)
