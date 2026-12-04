@@ -12,7 +12,7 @@ const id = process.argv[2];
 const tries = Number(process.argv[3] ?? 300);
 const ex = LESSONS.flatMap((l) => l.exercises).find((e) => e.id === id);
 if (!ex || ex.kind !== 'game') throw new Error(`no mini-game ${id}`);
-const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent ?? 'battle'];
+const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[(ex.opponent ?? 'battle') as 'battle'];
 const win = ex.win ?? 'captureAll';
 const V: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const material = (fen: string, c: 'w' | 'b') => [...piecesOf(fen, c).values()].reduce((s, t) => s + V[t], 0);

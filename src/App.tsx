@@ -3,10 +3,9 @@ import Trainer, { type TrainRequest } from './Trainer';
 import Review from './Review';
 import Practice, { type PracticeView } from './Practice';
 import Learn from './Learn';
-import { basicsPreview, LearnSwitch, type LearnView } from './basics/switch';
-import { readSession, writeSession } from './storage';
+import { basicsLinked, LearnSwitch, type LearnView } from './basics/switch';
 
-// Basics (learning chess from zero) is a preview for now: its code loads only when it is opened
+// Basics (learning chess from zero): its code loads only when it is opened
 const Basics = lazy(() => import('./basics/Basics'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeStored } from './storage';
@@ -47,10 +46,12 @@ export default function App() {
     goTo('drill');
   };
   const due = useMistakeCount(dueCount);
-  const [preview] = useState(basicsPreview);
-  const [learnView, setLearnView] = useState<LearnView>(() => (preview ? readSession<LearnView>('learn-view', 'basics') : 'openings'));
-  useEffect(() => writeSession('learn-view', preview ? learnView : null), [preview, learnView]);
-  const learnSwitch = preview ? <LearnSwitch view={learnView} onView={setLearnView} /> : undefined;
+  // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
+  const [learnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
+  useEffect(() => {
+    if (basicsLinked()) setLearnView('basics');
+  }, [setLearnView]);
+  const learnSwitch = <LearnSwitch view={learnView} onView={setLearnView} />;
   useLang(); // re-renders the whole app when the language changes
   // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
   useEffect(() => startStats(), []);

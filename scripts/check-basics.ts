@@ -124,8 +124,11 @@ for (const lesson of LESSONS)
       }
     }
 
-    if (ex.kind === 'game') {
-      const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent ?? 'battle'];
+    if (ex.kind === 'game' && ex.opponent === 'bot') {
+      // a whole game against the beginner bot (checked by check-bot): it starts from a legal position with White to move
+      if (game(ex.fen).moves().length !== 20 && ex.fen.split(' ')[0] !== 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR') fail(ex, 'a bot game starts from the first position');
+    } else if (ex.kind === 'game') {
+      const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent as 'pawns'];
       if (!reply(ex.fen)) fail(ex, 'the opponent has no move');
       // the winning line, against the opponent as it plays (the QA plays it too): it is legal, and it wins
       if (!ex.solution) fail(ex, 'a mini-game needs a winning line (solution)');

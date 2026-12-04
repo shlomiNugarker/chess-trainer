@@ -10,6 +10,7 @@ const out = LESSONS.filter((l) => !l.soon).map((l) => ({
     // steps: 'e2e4' a move, 'tap:e4' a square, 'choose:<id>' an answer
     let steps: string[] = [];
     if (ex.kind === 'stars') steps = solveStars(ex.fen, ex.stars ?? [], ex.captureAll, ex.only)!.line;
+    else if (ex.kind === 'game' && ex.opponent === 'bot') steps = ['resign']; // a whole game: the QA ends it at once
     else if (ex.kind === 'game') steps = ex.solution ?? [];
     else if (ex.kind === 'pick') steps = (ex.pickOne ? ex.picks!.slice(0, 1) : ex.picks!).map((s) => `tap:${s}`);
     else if (ex.kind === 'choice') steps = [`choose:${ex.answer}`];

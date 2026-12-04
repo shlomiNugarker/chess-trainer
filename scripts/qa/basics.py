@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,layout,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -83,7 +83,8 @@ def lessons(b, phone=False):
         for n, ex in enumerate(lesson['exercises']):
             before = exercise(pg)
             for s in ex['steps']:
-                if s.startswith('tap:'): tap(pg, s[4:])
+                if s == 'resign': pg.locator('.basics-resign').click(); time.sleep(0.5)
+                elif s.startswith('tap:'): tap(pg, s[4:])
                 elif s.startswith('choose:'):
                     pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
                 else: move(pg, s, 1.1 if ex['game'] else 0.45)
@@ -190,6 +191,33 @@ def mistakes(b):
     ctx.close()
 
 
+@section('bot')
+def bot(b):
+    """The beginner bot, bot against bot (src/basics/botLab.ts, ?botlab=1): the levels in order of strength, and fast
+    enough on a phone (the search of each move, with the processor slowed four times)."""
+    pg = b.new_page()
+    r.watch(pg, 'bot')
+    pg.goto(a.url + '/?basics=1&botlab=1&lang=en'); pg.wait_for_function('() => window.botLab', timeout=60000)
+    def match(strong, weak, n):
+        won = 0
+        for i in range(n):
+            white, black = (strong, weak) if i % 2 == 0 else (weak, strong)
+            g = pg.evaluate(f"() => botLab.play({white}, {black}, 'qa-{strong}-{weak}-{i}')")
+            won += (g['result'] == 'w' and white == strong) or (g['result'] == 'b' and black == strong)
+        return won
+    w = match(600, 200, 6)
+    r.check(w >= 4, f'bot: 600 beats 200 ({w}/6)')
+    w = match(1000, 400, 6)
+    r.check(w >= 4, f'bot: 1000 beats 400 ({w}/6)')
+    cdp = pg.context.new_cdp_session(pg)
+    cdp.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+    g = pg.evaluate("() => botLab.play(200, 200, 'qa-speed')")
+    ms = sorted(g['searchMs'])
+    median = ms[len(ms) // 2] if ms else 0
+    r.check(median < 800, f'bot: the search of a move on a slow phone ({median:.0f} ms median, {ms[-1] if ms else 0:.0f} ms at most)')
+    pg.close()
+
+
 @section('layout')
 def layout(b):
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
@@ -223,6 +251,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); layout(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); offline(b)
     b.close()
 r.done()

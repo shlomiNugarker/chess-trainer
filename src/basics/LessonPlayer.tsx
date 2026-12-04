@@ -197,7 +197,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
 
   const opponentMoves = (f: string, plies: number, facts: Fact[] = []) => {
     if (!ex) return;
-    const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[ex.opponent ?? 'battle'](f);
+    const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[(ex.opponent ?? 'battle') as 'battle'](f); // (the bot plays in BotGame)
     if (!reply) {
       setFen(withTurn(f, 'w')); // Black cannot move: White goes on
       setPhase('play');

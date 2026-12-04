@@ -37,8 +37,8 @@ export type Exercise = {
   options?: { id: string; label: string; why?: string }[]; // choice: the buttons; why: said when that wrong one is picked
   answer?: string; // choice: the right option
   verify?: string; // choice, for check-basics: 'legal:e2e4' (yes / no) or 'state' (mate / stalemate / check / none)
-  opponent?: 'pawns' | 'battle' | 'pawnWar' | 'king';
-  win?: 'captureAll' | 'mate' | 'promote'; // game: how it is won (captureAll by default)
+  opponent?: 'pawns' | 'battle' | 'pawnWar' | 'king' | 'bot'; // bot: the beginner bot (bot.ts), a whole game
+  win?: 'captureAll' | 'mate' | 'promote' | 'finish'; // game: how it is won (captureAll by default; finish: any end)
   solution?: string[]; // game: a winning line against the opponent (checked by check-basics, played by the QA)
   rules?: string; // a mini-game's rules, on its first card
   showAfter?: [string, string][]; // arrows shown once it is solved (the other way)
@@ -475,7 +475,20 @@ export const LESSONS: Lesson[] = [
       { id: 'a15.3', kind: 'find', fen: '4k3/8/8/4Pp2/8/8/8/4K3 w - f6 0 1', goal: trKey('The black pawn just jumped from f7 to f5. Capture it en passant.'), answers: 'enPassant', praise: trKey('En passant again, on the other side.') },
     ],
   },
-  soon('a16', 16, trKey('Your first full game'), trKey('A real game against a friendly opponent: hints and take-backs allowed.')),
+  {
+    id: 'a16',
+    track: 'a',
+    order: 16,
+    title: trKey('Your first full game'),
+    intro: trKey('A real game against a friendly opponent: hints and take-backs allowed.'),
+    learned: trKey('You played a whole game. Every game teaches something: look at its moments, and play again.'),
+    exercises: [
+      {
+        id: 'a16.1', kind: 'game', fen: START, goal: trKey('Play a whole game against the bot.'), opponent: 'bot', win: 'finish',
+        rules: trKey('A whole game against a friendly bot. Stuck? Ask for a hint, see what the bot threatens, or take back a move.'),
+      },
+    ],
+  },
   soon('b1', 1, trKey('Is it safe?'), trKey('Before every move: can the piece be taken where it goes?')),
   soon('b2', 2, trKey('Piece values and trades'), trKey('Pawn 1, knight and bishop 3, rook 5, queen 9: is the trade worth it?')),
   soon('b3', 3, trKey('Opening principles'), trKey('The center, developing your pieces, and castling: a good start without memorizing.')),

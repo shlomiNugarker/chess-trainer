@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PREFIX } from './syncMerge';
+import { PREFIX } from './syncMerge.ts';
 
 // Small settings that should survive a reload (level, threshold, username...).
 

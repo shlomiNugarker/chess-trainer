@@ -1,0 +1,366 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Chessboard, type Arrow } from 'react-chessboard';
+import type { Square } from 'chess.js';
+import { BoardA11y, describePieces } from '../BoardA11y';
+import { msg, tr, trKey } from '../i18n';
+import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
+import { Engine } from '../engine';
+import { useClickToMove } from '../useClickToMove';
+import { playSound, useMoveSound } from '../sound';
+import { useFitBoard } from '../useFitBoard';
+import { useSidePanel } from '../useSidePanel';
+import { LEVELS, decide, rng, seedOf, thinkTime, type BotMemory, type Level } from './bot';
+import { chooseLevel, recordGame, safetyOn, useBotRecord } from './botLevel';
+import { engineFactsOf, threatOf } from './engineFacts';
+import { explain } from './explain';
+import { factsOf, type Fact } from './facts';
+import type { Exercise, Lesson } from './lessons';
+import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+const LAST: CSSProperties = { background: LAST_MOVE };
+const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
+const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LEVEL_NAMES: Record<Level, string> = {
+  200: trKey('Bot 200 (beginner)'),
+  400: trKey('Bot 400'),
+  600: trKey('Bot 600'),
+  800: trKey('Bot 800'),
+  1000: trKey('Bot 1000'),
+};
+const key = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+type Result = { result: 'win' | 'loss' | 'draw'; reason: () => string };
+type Feedback = { tone: 'ok' | 'error' | 'info'; text: () => string } | null;
+type Phase = 'play' | 'bot' | 'confirm' | 'over';
+
+/** How the game ended, if it did (the side to move in `fen` is the one stuck). */
+function ending(fen: string, before: string[]): Result | null {
+  const g = game(fen);
+  const white = fen.split(' ')[1] === 'w';
+  if (g.isCheckmate()) return white ? { result: 'loss', reason: () => tr('Checkmate: the bot won this one.') } : { result: 'win', reason: () => tr('Checkmate! You won.') };
+  if (g.isStalemate()) return { result: 'draw', reason: () => tr('Stalemate: a draw.') };
+  if (g.isInsufficientMaterial()) return { result: 'draw', reason: () => tr('A draw: nobody has enough pieces left to checkmate.') };
+  if (Number(fen.split(' ')[4]) >= 100) return { result: 'draw', reason: () => tr('A draw: fifty moves without a capture or a pawn move.') };
+  if ([...before, fen].filter((f) => key(f) === key(fen)).length >= 3) return { result: 'draw', reason: () => tr('A draw: the same position three times.') };
+  return null;
+}
+
+/** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
+export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson: Lesson; ex: Exercise; head: ReactNode; onBack: () => void; onFinish: (stars: number) => void }) {
+  const record = useBotRecord();
+  const level = record.level;
+  const safety = safetyOn(record);
+  const [fen, setFen] = useState(ex.fen || START);
+  const [before, setBefore] = useState<string[]>([]); // the position before each move of the game
+  const [phase, setPhase] = useState<Phase>('play');
+  const [result, setResult] = useState<(Result & { change: -1 | 0 | 1 }) | null>(null);
+  const [feedback, setFeedback] = useState<Feedback>(null);
+  const [last, setLast] = useState<[string, string] | null>(null);
+  const [arrows, setArrows] = useState<Arrow[]>([]);
+  const [dots, setDots] = useState<string[]>([]);
+  const [pending, setPending] = useState<{ from: string; to: string; fact: Fact } | null>(null);
+  const [undos, setUndos] = useState(level >= 600 ? 1 : Infinity);
+  const [hinted, setHinted] = useState(0);
+  const [moments, setMoments] = useState<{ move: string; text: () => string }[]>([]);
+  const turn = useRef(0); // a new game or an undo makes the bot's search in progress void
+  const gameId = useRef(`${Date.now()}`);
+  const asked = useRef(false); // the safety question came up in this game
+  const mem = useRef<BotMemory>({ ply: 0, lastMistake: -99, seen: [] });
+  const behind = useRef(0); // the bot's turns in a row far behind (it may resign from 800 on)
+  const botEngine = useRef<Engine | null>(null);
+  const coach = useRef<Engine | null>(null);
+  const coachEngine = () => (coach.current ??= new Engine());
+  useEffect(
+    () => () => {
+      botEngine.current?.terminate();
+      coach.current?.terminate();
+    },
+    [],
+  );
+  const boardRef = useFitBoard<HTMLDivElement>();
+  const panelRef = useSidePanel<HTMLElement>();
+  useMoveSound(fen);
+
+  const finish = (end: Result) => {
+    turn.current++;
+    setPhase('over');
+    setArrows([]);
+    const change = recordGame(end.result, asked.current);
+    setResult({ ...end, change });
+    onFinish(end.result === 'win' ? 3 : end.result === 'draw' ? 2 : 1);
+    playSound(end.result === 'loss' ? 'error' : 'success', 0.1);
+  };
+
+  const botTurn = async (f: string, hist: string[]) => {
+    const my = ++turn.current;
+    const started = performance.now();
+    const engine = (botEngine.current ??= new Engine());
+    const a = await engine.analyze(f, 'depth 8', 8);
+    if (my !== turn.current) return;
+    const lines = a.lines ?? [];
+    mem.current.ply = hist.length;
+    const r = rng(seedOf(gameId.current, hist.length));
+    // far behind for long, from 800 on: the bot resigns (the low levels play on, so mating can be practised)
+    const cp = a.mate !== null ? (a.mate > 0 ? 1500 : -1500) : a.cp ?? 0;
+    behind.current = cp <= -1500 ? behind.current + 1 : 0;
+    if (level >= 800 && behind.current >= 3 && hist.length >= 80) return finish({ result: 'win', reason: () => tr('The bot resigned. You won!') });
+    const d = decide(f, lines, level as Level, r, mem.current);
+    if (!d) return;
+    await sleep(Math.max(0, thinkTime(r, lines, game(f).moves().length) - (performance.now() - started)));
+    if (my !== turn.current) return;
+    const p = play(f, d.uci.slice(0, 2), d.uci.slice(2, 4))!;
+    if (d.why === 'mistake') mem.current.lastMistake = hist.length;
+    mem.current.seen.push(key(p.fen));
+    const nextBefore = [...hist, f];
+    setBefore(nextBefore);
+    setFen(p.fen);
+    setLast([d.uci.slice(0, 2), d.uci.slice(2, 4)]);
+    const end = ending(p.fen, nextBefore);
+    if (end) return finish(end);
+    setPhase('play');
+  };
+
+  const apply = (from: string, to: string) => {
+    const p = play(fen, from, to)!;
+    const hist = [...before, fen];
+    setBefore(hist);
+    setFen(p.fen);
+    setLast([from, to]);
+    setArrows([]);
+    setDots([]);
+    setFeedback(null);
+    setPending(null);
+    // the move's lesson, found in the background while the bot thinks: kept for the end of the game (up to three)
+    const at = fen;
+    void engineFactsOf(coachEngine(), at, from, to).then((facts) => {
+      const f = facts[0];
+      if (f) setMoments((m) => (m.length < 3 ? [...m, { move: p.move.san, text: () => explain(f) }] : m));
+    });
+    const end = ending(p.fen, hist);
+    if (end) return finish(end);
+    setPhase('bot');
+    void botTurn(p.fen, hist);
+  };
+
+  const onMove = (from: string, to: string): boolean => {
+    if (phase !== 'play') return false;
+    if (!legalMove(fen, from, to)) {
+      setFeedback({ tone: 'info', text: () => tr(illegalReason(fen, from, to)) });
+      setDots(game(fen).moves({ square: from as Square, verbose: true }).map((x) => x.to));
+      setTimeout(() => setDots([]), 1800);
+      playSound('error');
+      return false;
+    }
+    // the safety question: a move that leaves a piece to be won (or allows mate) is asked about first
+    if (safety) {
+      const danger = factsOf(fen, from, to).find((f) => f.kind === 'mateAllowed' || f.kind === 'hangsMoved' || f.kind === 'leftHanging' || f.kind === 'badTrade');
+      if (danger) {
+        asked.current = true;
+        setPending({ from, to, fact: danger });
+        setPhase('confirm');
+        setFeedback({ tone: 'info', text: () => `${tr('Sure?')} ${explain(danger)}` });
+        return false;
+      }
+    }
+    apply(from, to);
+    return true;
+  };
+
+  const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(fen, (c) => c === 'w' && phase === 'play', onMove);
+
+  const newGame = () => {
+    turn.current++;
+    botEngine.current?.cancel();
+    gameId.current = `${Date.now()}`;
+    mem.current = { ply: 0, lastMistake: -99, seen: [] };
+    behind.current = 0;
+    asked.current = false;
+    setFen(ex.fen || START);
+    setBefore([]);
+    setPhase('play');
+    setResult(null);
+    setFeedback(null);
+    setLast(null);
+    setArrows([]);
+    setPending(null);
+    setMoments([]);
+    setHinted(0);
+    setUndos(level >= 600 ? 1 : Infinity);
+  };
+
+  /** Back to before the learner's last move (and the bot's answer to it, if it came). */
+  const undo = () => {
+    if (undos <= 0 || !before.length) return;
+    const back = phase === 'bot' ? 1 : 2;
+    if (before.length < back) return;
+    turn.current++;
+    botEngine.current?.cancel();
+    setFen(before[before.length - back]);
+    setBefore(before.slice(0, before.length - back));
+    setLast(null);
+    setArrows([]);
+    setFeedback(null);
+    setPhase('play');
+    setUndos((u) => u - 1);
+  };
+
+  const showThreat = async () => {
+    setFeedback({ tone: 'info', text: () => tr('Looking…') });
+    const t = await threatOf(coachEngine(), fen);
+    if (!t) return setFeedback({ tone: 'info', text: () => tr('You are in check: get out of it first.') });
+    if (!t.uci) {
+      setArrows([]);
+      return setFeedback({ tone: 'info', text: () => tr('No big threat right now. Look for your best move.') });
+    }
+    setArrows([{ startSquare: t.uci.slice(0, 2), endSquare: t.uci.slice(2, 4), color: WRONG_MOVE }]);
+    const sq = t.uci.slice(2, 4);
+    setFeedback({
+      tone: 'info',
+      text: t.mates
+        ? () => tr(msg`The bot threatens checkmate: ${t.san}.`)
+        : () => tr(msg`The bot threatens ${t.san}: your ${tr(PIECE_NAMES[t.takes!])} on ${sq} is in danger.`, t.takes!),
+    });
+  };
+
+  const hint = async () => {
+    const level2 = hinted >= 1;
+    setHinted((h) => h + 1);
+    if (!level2) return setFeedback({ tone: 'info', text: () => tr('Look first for checks, captures and threats: yours and the bot’s.') });
+    const a = await coachEngine().analyze(fen, 'depth 10');
+    if (!a.bestMove) return;
+    setArrows([{ startSquare: a.bestMove.slice(0, 2), endSquare: a.bestMove.slice(2, 4), color: BLUE_ARROW }]);
+    setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
+  };
+
+  const squareStyles: Record<string, CSSProperties> = {};
+  if (last) for (const s of last) squareStyles[s] = LAST;
+  for (const [s, st] of Object.entries(clickStyles)) squareStyles[s] = { ...squareStyles[s], ...st };
+  for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
+  const moveNo = Math.floor(before.length / 2) + 1;
+  const marks = useMemo(() => ({}), []);
+
+  const status =
+    phase === 'over' && result
+      ? result.result === 'win'
+        ? tr('You won!')
+        : result.result === 'draw'
+          ? tr('A draw')
+          : tr('The bot won')
+      : phase === 'bot'
+        ? tr('The bot is thinking…')
+        : phase === 'confirm'
+          ? tr('Sure?')
+          : tr('Your move');
+
+  return (
+    <div className="basics screen" data-exercise={ex.id}>
+      <header className="stage-head">
+        {head}
+        <button className="ghost basics-back" onClick={onBack} aria-label={tr('Lessons')} title={tr('Lessons')}>
+          ‹<span className="basics-back-label"> {tr('Lessons')}</span>
+        </button>
+        <span className="basics-title">{tr(lesson.title)}</span>
+        <select
+          className="basics-level"
+          aria-label={tr('The bot’s level')}
+          value={level}
+          disabled={before.length > 0 && phase !== 'over'}
+          onChange={(e) => chooseLevel(Number(e.target.value) as Level)}
+        >
+          {LEVELS.map((l) => (
+            <option key={l} value={l}>{tr(LEVEL_NAMES[l])}</option>
+          ))}
+        </select>
+      </header>
+      <main>
+        <div className="board-wrap" dir="ltr" ref={boardRef}>
+          <div className="board">
+            <Chessboard
+              options={{
+                id: 'basics',
+                position: fen,
+                boardOrientation: 'white',
+                onPieceDrop: ({ sourceSquare, targetSquare }) => onDrop(sourceSquare, targetSquare),
+                onSquareClick,
+                squareStyles,
+                arrows,
+                ...BOARD_THEME,
+                ...(STILL ? { animationDurationInMs: 0 } : {}),
+                allowDrawingArrows: false,
+                canDragPiece: ({ piece }) => phase === 'play' && piece.pieceType[0] === 'w',
+              }}
+            />
+            <BoardA11y id="basics" fen={fen} selected={selected} onCancel={clearSelection} marks={marks} hint={feedback?.text()} lastMove={last?.join('-')} reading />
+          </div>
+        </div>
+        <aside ref={panelRef}>
+          <div className="panel-info">
+            <div className={phase === 'bot' ? 'status status-checking' : phase === 'confirm' ? 'status status-paused' : 'status status-user'}>
+              <span className="status-dot" aria-hidden />
+              <span className="status-text">{status}</span>
+              <span className="pill">{tr(msg`Move ${moveNo}`)}</span>
+            </div>
+            {before.length === 0 && phase === 'play' && !feedback && (
+              <div className="card notice basics-intro">
+                <strong>{tr(lesson.title)}</strong>
+                <span>{tr(ex.rules ?? lesson.intro)}</span>
+                <span className="muted">{tr(msg`You play White against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>
+              </div>
+            )}
+            {feedback && phase !== 'over' && (
+              <div className={`card ${feedback.tone === 'error' ? 'feedback tone-error' : 'notice'}`}>
+                <span>{feedback.text()}</span>
+              </div>
+            )}
+            {phase === 'over' && result && (
+              <div className={`card notice basics-done ${result.result === 'loss' ? '' : 'tone-ok'}`}>
+                <strong>{result.reason()}</strong>
+                {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
+                {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
+                {moments.length > 0 && (
+                  <>
+                    <span className="muted">{tr('Moments to look at:')}</span>
+                    <ul className="basics-moments">
+                      {moments.map((m, i) => (
+                        <li key={i}>
+                          <bdi dir="ltr">{m.move}</bdi>: {m.text()}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="panel-buttons">
+            <div className="buttons">
+              {phase === 'over' ? (
+                <>
+                  <button className="primary" onClick={newGame}>{tr('Play again')}</button>
+                  <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
+                </>
+              ) : phase === 'confirm' && pending ? (
+                <>
+                  <button className="primary" onClick={() => { setPhase('play'); setPending(null); setFeedback(null); }}>{tr('Think again')}</button>
+                  <button onClick={() => apply(pending.from, pending.to)}>{tr('Play it anyway')}</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={hint} disabled={phase !== 'play'} title={tr('Hint')}>💡 {tr('Hint')}</button>
+                  <button onClick={showThreat} disabled={phase !== 'play'} title={tr('What does the bot threaten?')}>⚠ {tr('Threat?')}</button>
+                  <button className="ghost" onClick={undo} disabled={undos <= 0 || before.length < 2 || phase === 'confirm'} title={undos === Infinity ? tr('Take back your move') : tr('Take back your move (once a game)')}>↶ {tr('Undo')}</button>
+                  <button className="ghost basics-resign" onClick={() => finish({ result: 'loss', reason: () => tr('You resigned. Next time, play on: the bot makes mistakes too.') })}>
+                    🏳 {tr('Resign')}
+                  </button>
+                </>
+              )}
+            </div>
+            <button className="link basics-on-board" onClick={() => setFeedback({ tone: 'info', text: () => describePieces(fen) })}>👁 {tr('On the board')}</button>
+          </div>
+        </aside>
+      </main>
+    </div>
+  );
+}

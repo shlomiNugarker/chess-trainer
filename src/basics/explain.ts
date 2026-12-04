@@ -3,13 +3,13 @@
 // with it (Hebrew: the queen is feminine; Spanish: the rook and the queen); the others use the text without one.
 
 import { msg, tr } from '../i18n.ts';
-import type { Fact } from './facts.ts';
+import type { EngineFact } from './engineFacts.ts';
 import { PIECE_NAMES } from './rules.ts';
 
 const name = (piece: string) => tr(PIECE_NAMES[piece]);
 
 /** The sentence of a fact. `fix`: add what to do instead (said after a second mistake, not the first). */
-export function explain(f: Fact, { fix = false } = {}): string {
+export function explain(f: EngineFact, { fix = false } = {}): string {
   switch (f.kind) {
     case 'mateAllowed':
       return tr(msg`After this move, ${f.move} is checkmate. Look at your opponent's checks before you move.`);
@@ -35,5 +35,13 @@ export function explain(f: Fact, { fix = false } = {}): string {
       return tr(msg`Now ${f.move} pins your ${name(f.pinned.piece)} to your king: it cannot move away, and it can be taken.`, f.pinned.piece);
     case 'freeMissed':
       return tr(msg`You could have taken the ${name(f.piece)} on ${f.square} for free.`);
+    case 'threatIgnored':
+      return tr(msg`There was a threat, and now it happens: ${f.move}. Before you move, ask what your opponent wants.`);
+    case 'mateSoon':
+      return tr(msg`Now your opponent has checkmate in ${f.moves} moves. Look at their checks before you move.`);
+    case 'losesMaterial':
+      return f.pawns === 1
+        ? tr(msg`This move loses about a pawn. Better was ${f.better}.`)
+        : tr(msg`This move loses about ${f.pawns} pawns. Better was ${f.better}.`);
   }
 }
