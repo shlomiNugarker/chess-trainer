@@ -80,6 +80,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const [failed, setFailed] = useState(false); // a mistake or "show solution" — rated as not solved
   const [wrong, setWrong] = useState<string | null>(null); // the right move's UCI after a second wrong try
   const [missed, setMissed] = useState(0); // wrong tries at this move: the first one gets another chance
+  const [rightSoFar, setRightSoFar] = useState(false); // a right move in the middle: said, so the answer is not taken for a mistake
   const [hint, setHint] = useState(0); // 1: the piece to move is marked; 2: and where it goes
   const [usedHint, setUsedHint] = useState(false); // solved after a hint: rated half, like a draw
   const [delta, setDelta] = useState<number | null>(null);
@@ -102,6 +103,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     setPuzzle(p ?? null);
     setWrong(null);
     setMissed(0);
+    setRightSoFar(false);
     setHint(0);
     setUsedHint(false);
     setFailed(false);
@@ -222,13 +224,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       return true;
     }
     setStatus('opponent');
+    setRightSoFar(true);
     later(() => {
       const reply = applyUci(after, puzzle.moves[next]);
       setFen(reply.fen);
       setLastMove({ uci: puzzle.moves[next], san: reply.san });
       setPly(next + 1);
       setStatus('solving');
-    }, 450);
+    }, rush ? 450 : 700); // long enough to read "Right!" before the answer (the rush keeps its pace)
     return true;
   };
 
@@ -513,6 +516,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
                     ? wrong
                       ? tr(msg`Not that move — the right one: ${applyUci(fen, wrong).san}`)
                       : tr('Not that move — try another one')
+                    : status === 'opponent' && rightSoFar
+                    ? tr('Right! The opponent answers…')
+                    : status === 'solving' && rightSoFar
+                    ? tr(msg`Right! Now the next move for ${side}`)
                     : status === 'solving'
                     ? mateIn
                       ? tr(msg`Find mate in ${mateIn} for ${side}`)

@@ -1479,6 +1479,8 @@ const es: Record<string, string> = {
   "An explanation unclear? Tell us": "¿Una explicación no está clara? Cuéntanos",
   "When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.": "Cuando envías un comentario («Cuéntanos»), guardamos lo que escribiste, tu 👍 o 👎 y dónde de la app lo escribiste, con el idioma, el tipo de dispositivo, la versión de la app y la fecha. Sin nombre, sin identificador y sin tu cuenta aunque hayas iniciado sesión. Se guarda en el proyecto de Google Firebase de esta app, donde solo nosotros podemos leerlo, y se borra al cabo de un año. Los últimos errores del dispositivo se añaden solo si lo marcas. Por favor, no escribas tu nombre, teléfono ni correo. Solo se envía cuando pulsas «Enviar».",
   "Feedback is never asked by itself: it is a small link, and it is kept without any id.": "Los comentarios nunca se piden por sí solos: es un enlace pequeño, y se guardan sin ningún identificador.",
+  "Right! The opponent answers…": "¡Bien! El rival responde…",
+  "Right! Now the next move for {0}": "¡Bien! Ahora la siguiente jugada para {0}",
 };
 
 export default es;

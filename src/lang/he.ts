@@ -1494,6 +1494,8 @@ const he: Record<string, string> = {
   "An explanation unclear? Tell us": "הסבר לא ברור? ספרו לנו",
   "When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.": "כששולחים משוב („ספרו לנו”), אנחנו שומרים את מה שכתבתם, את ה-👍 או ה-👎, ואת המקום באפליקציה שבו כתבתם, יחד עם השפה, סוג המכשיר, גרסת האפליקציה והתאריך. בלי שם, בלי מזהה, ובלי החשבון שלכם גם כשאתם מחוברים. המשוב נשמר בפרויקט Google Firebase של האפליקציה, שרק אנחנו יכולים לקרוא בו, ונמחק אחרי שנה. השגיאות האחרונות מהמכשיר מצורפות רק אם מסמנים את זה. בבקשה אל תכתבו בו שם, טלפון או מייל. המשוב נשלח רק כשלוחצים „שליחה”.",
   "Feedback is never asked by itself: it is a small link, and it is kept without any id.": "משוב אף פעם לא קופץ לבד: הוא קישור קטן, ונשמר בלי שום מזהה.",
+  "Right! The opponent answers…": "נכון! היריב עונה…",
+  "Right! Now the next move for {0}": "נכון! עכשיו המהלך הבא ל{0}",
 };
 
 export default he;

@@ -162,7 +162,7 @@ def learn(pg):
 
 def solving(s):
     """The puzzle waits for the user's move ("Mates" says how many moves the mate takes)."""
-    return 'Find the best move' in s or 'Find mate in' in s
+    return 'Find the best move' in s or 'Find mate in' in s or 'Right! Now the next move' in s
 
 
 def puzzle_mode(pg, m):
@@ -310,6 +310,8 @@ def solve_puzzle(pg, how='clean'):
             wait_until(lambda: board() != before, 5, 0.1)
             mine = board()
             wait_until(lambda: board() != mine and solving(status(pg)), 10)
+            if i == 0 and how == 'clean':  # a right move in the middle is said, so the answer is not taken for a mistake
+                r.check('Right! Now the next move' in status(pg), '  a right move in the middle of a puzzle says so', status(pg))
     wait_until(lambda: 'Solved' in status(pg), 10)
     return status(pg)
 
