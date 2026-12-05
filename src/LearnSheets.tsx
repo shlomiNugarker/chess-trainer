@@ -8,6 +8,52 @@ import { msg, tr } from './i18n';
 import { useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
 import { GROUPS, pickerOrder, shortName } from './openingGroups';
+import { joinPgn, repertoirePgn } from './pgnExport';
+import { count } from './stats';
+
+/** An opening as PGN, in the current language: its lines (with the user's branches), names, ideas and notes. */
+function pgnOf(r: Repertoire): string {
+  const full = withCustom(r);
+  return repertoirePgn(
+    repName(r),
+    r.userColor,
+    full.lines.map((l) => {
+      const t = lineText(full, l);
+      return { moves: l.moves.split(/\s+/), name: t.name, idea: t.idea, notes: t.notes };
+    }),
+  );
+}
+
+/** Takes the PGN away: a file downloaded, and the text copied (where the clipboard is allowed). What happened, said. */
+async function exportPgn(text: string, file: string): Promise<string> {
+  count('pgn_exported');
+  let downloaded = false;
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/x-chess-pgn' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: file });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloaded = true;
+  } catch {
+    /* no download here: the copy is enough */
+  }
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    /* no clipboard (permission, an old browser): the file is enough */
+  }
+  return downloaded && copied
+    ? tr('The file was downloaded, and the text copied. In Lichess: Study → Import PGN, and paste.')
+    : downloaded
+      ? tr('The file was downloaded.')
+      : copied
+        ? tr('The text was copied. In Lichess: Study → Import PGN, and paste.')
+        : tr('The export did not work on this device.');
+}
 
 /** A panel over the page: a sheet from the bottom on a phone, a centered box on a computer. */
 export function Sheet({ title, onClose, children, className = '', page }: { title: string; onClose: () => void; children: ReactNode; className?: string; page?: string }) {
@@ -56,6 +102,8 @@ export function OpeningSheet(props: {
 }) {
   const { current, hidden, visible, onPick, onToggle, onImport, onClose } = props;
   const [managing, setManaging] = useState(false);
+  const [exported, setExported] = useState<string | null>(null);
+  const currentRep = REPERTOIRES.find((r) => r.id === current);
   const progress = useMemo(() => Object.fromEntries(REPERTOIRES.map((r) => [r.id, progressOf(r)])), []);
 
   if (managing)
@@ -90,6 +138,15 @@ export function OpeningSheet(props: {
           ⚙ {tr('Choose which openings to show')}{hidden.length ? ` (${hidden.length === 1 ? tr('1 hidden') : tr(msg`${hidden.length} hidden`)})` : ''}
         </button>
         <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your opening (PGN)')}</button>
+        {currentRep && (
+          <button className="ghost import-link export-pgn" onClick={async () => setExported(await exportPgn(pgnOf(currentRep), `${currentRep.id}.pgn`))}>
+            ⬇ {tr('Export this opening (PGN)')}
+          </button>
+        )}
+        <button className="ghost import-link export-all" onClick={async () => setExported(await exportPgn(joinPgn(visible.map(pgnOf)), 'my-openings.pgn'))}>
+          ⬇ {tr('Export all my openings')}
+        </button>
+        {exported && <p className="muted export-note" role="status">{exported}</p>}
       </div>
       {GROUPS.map((g) => {
         const reps = pickerOrder(visible.filter(g.of));

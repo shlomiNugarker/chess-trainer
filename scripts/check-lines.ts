@@ -1,9 +1,11 @@
-// Every repertoire line is legal, its notes point at its own moves, and every translation of the lines is complete:
+// Every repertoire line is legal, its notes point at its own moves, every translation of the lines is complete, and
+// every opening exported as PGN (src/pgnExport.ts) reads back with all of its lines:
 // node --experimental-strip-types scripts/check-lines.ts
 import { readdirSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { REPERTOIRES, buildBook, moveLabel } from '../src/repertoire.ts';
 import type { RepertoireText } from '../src/i18n.ts';
+import { repertoirePgn } from '../src/pgnExport.ts';
 
 let ok = true;
 const fail = (text: string) => {
@@ -56,4 +58,57 @@ for (const f of readdirSync('src/lang').filter((x) => x.startsWith('repertoire.'
     }
   }
 }
+// the PGN export: read back (tags, comments, variations in brackets), every line of the opening is a path of the tree
+/** The lines of a PGN game with variations: every path from the start to a leaf, each move checked as legal. */
+function pgnLines(pgn: string): string[][] {
+  const body = pgn.replace(/^\[.*\]$/gm, '').replace(/\{[^}]*\}/g, ' ');
+  const tokens = body.replace(/\(/g, ' ( ').replace(/\)/g, ' ) ').split(/\s+/).filter((t) => t && t !== '*' && !/^\d+\.+$/.test(t));
+  const paths: string[][] = [];
+  // a stack of [moves so far, moves before the last one]: a variation replaces the last move played
+  const stack: { line: string[]; before: string[] }[] = [];
+  let line: string[] = [];
+  let before: string[] = [];
+  const leaf = () => paths.push([...line]);
+  for (const raw of tokens) {
+    const t = raw.replace(/^\d+\.+/, '');
+    if (t === '(') {
+      stack.push({ line, before });
+      line = [...before];
+    } else if (t === ')') {
+      leaf();
+      ({ line, before } = stack.pop()!);
+    } else {
+      const c = new Chess();
+      for (const m of line) c.move(m);
+      try {
+        c.move(t);
+      } catch {
+        throw new Error(`not legal after ${line.join(' ')}: ${t}`);
+      }
+      before = [...line];
+      line = [...line, t];
+    }
+  }
+  leaf();
+  return paths;
+}
+for (const r of REPERTOIRES) {
+  const lines = r.lines.map((l) => ({ moves: l.moves.split(/\s+/), name: l.name, idea: l.idea, notes: l.notes ?? {} }));
+  const pgn = repertoirePgn(r.name, r.userColor, lines);
+  if (pgn.split('\n').some((row) => row.length > 79 && !row.startsWith('['))) fail(`PGN ${r.id}: a row over 79 characters`);
+  let paths: string[][] = [];
+  try {
+    paths = pgnLines(pgn);
+  } catch (e) {
+    fail(`PGN ${r.id}: ${(e as Error).message}`);
+    continue;
+  }
+  for (const l of lines) {
+    if (!paths.some((p) => l.moves.every((m, i) => p[i] === m))) fail(`PGN ${r.id}: the line ${l.name} is not in the export`);
+  }
+  // the first line is the main line
+  if (paths[paths.length - 1].join(' ') !== lines[0].moves.join(' ') && !paths.some((p) => p.join(' ').startsWith(lines[0].moves.join(' '))))
+    fail(`PGN ${r.id}: the first line is not the main line`);
+}
+
 process.exit(ok ? 0 : 1);

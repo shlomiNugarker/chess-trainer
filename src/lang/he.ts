@@ -1465,6 +1465,13 @@ const he: Record<string, string> = {
   "f": "אֶף",
   "g": "ג'י",
   "h": "אֵייץ'",
+  // PGN export (the openings sheet)
+  "Export this opening (PGN)": "ייצוא הפתיחה הזו (PGN)",
+  "Export all my openings": "ייצוא כל הפתיחות שלי",
+  "The file was downloaded, and the text copied. In Lichess: Study → Import PGN, and paste.": "הקובץ ירד, והטקסט הועתק. ב-Lichess: לימוד (Study) ← ייבוא PGN, והדביקו.",
+  "The file was downloaded.": "הקובץ ירד.",
+  "The text was copied. In Lichess: Study → Import PGN, and paste.": "הטקסט הועתק. ב-Lichess: לימוד (Study) ← ייבוא PGN, והדביקו.",
+  "The export did not work on this device.": "הייצוא לא עבד במכשיר הזה.",
 };
 
 export default he;

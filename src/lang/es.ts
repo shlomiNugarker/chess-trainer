@@ -1450,6 +1450,13 @@ const es: Record<string, string> = {
   "f": "efe",
   "g": "ge",
   "h": "hache",
+  // PGN export (the openings sheet)
+  "Export this opening (PGN)": "Exportar esta apertura (PGN)",
+  "Export all my openings": "Exportar todas mis aperturas",
+  "The file was downloaded, and the text copied. In Lichess: Study → Import PGN, and paste.": "El archivo se descargó y el texto se copió. En Lichess: Estudio → Importar PGN, y pega.",
+  "The file was downloaded.": "El archivo se descargó.",
+  "The text was copied. In Lichess: Study → Import PGN, and paste.": "El texto se copió. En Lichess: Estudio → Importar PGN, y pega.",
+  "The export did not work on this device.": "La exportación no funcionó en este dispositivo.",
 };
 
 export default es;

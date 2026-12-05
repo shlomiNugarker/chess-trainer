@@ -131,6 +131,22 @@ def learn(pg):
     names = line_names(pg)
     star = [i for i, o in enumerate(names) if '★' in o]
     r.check(len(names) == n_lines + 1 and star, 'PGN import adds a ★ branch', text(pg, '.import-results'))
+    # PGN export (the opening list): the London with the new branch, as one tree; read back by the import
+    pg.click('.import-card button.ghost')
+    pg.click('.opening-btn')
+    with pg.expect_download() as dl: pg.click('.pick-sheet .export-pgn')
+    path = dl.value.path(); exported = open(path, encoding='utf-8').read()
+    r.check(dl.value.suggested_filename == 'london.pgn' and '[Event "London System' in exported and '(2...a6' in exported and exported.count('(') >= n_lines - 1,
+            'PGN export: the opening as one tree, with the ★ branch as a variation', exported[:120])
+    r.check('downloaded' in text(pg, '.export-note'), 'PGN export: says the file was downloaded', text(pg, '.export-note'))
+    with pg.expect_download() as dl2: pg.click('.pick-sheet .export-all')
+    every = open(dl2.value.path(), encoding='utf-8').read()
+    r.check(every.count('[Event ') >= 10, 'PGN export: all the shown openings, a game each', str(every.count('[Event ')))
+    pg.click('.pick-sheet .import-link')
+    pg.fill('.import-card textarea', exported)
+    pg.click('.import-card button.primary'); time.sleep(0.5)
+    back = text(pg, '.import-results')
+    r.check('legal' not in back and 'Could not read' not in back, 'PGN export: the import reads it back', back)
     pg.fill('.import-card textarea', '1. d4 d5 2. c4')
     pg.click('.import-card button.primary'); time.sleep(0.5)
     r.check('2.Bf4' in text(pg, '.import-results'), 'an import that contradicts the repertoire is refused', text(pg, '.import-results'))
