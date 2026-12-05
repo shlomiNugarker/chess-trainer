@@ -4,7 +4,7 @@ import type { Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
 import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
-import { Engine } from '../engine';
+import { Engine, winPercent } from '../engine';
 import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
@@ -27,6 +27,10 @@ import { useStored } from '../storage';
 import { LESSONS } from './lessons';
 import { lessonState, useProgress } from './progress';
 import { OPENING_MOVES, developed, openingChecklist, openingNote } from './opening';
+
+/** What the safety question asks about: a move that leaves a piece to be won, or allows mate. */
+const dangerOf = (fen: string, from: string, to: string) =>
+  factsOf(fen, from, to).find((f) => f.kind === 'mateAllowed' || f.kind === 'hangsMoved' || f.kind === 'leftHanging' || f.kind === 'badTrade');
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LAST: CSSProperties = { background: LAST_MOVE };
@@ -229,7 +233,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     }
     // the safety question: a move that leaves a piece to be won (or allows mate) is asked about first
     if (safety) {
-      const danger = factsOf(fen, from, to).find((f) => f.kind === 'mateAllowed' || f.kind === 'hangsMoved' || f.kind === 'leftHanging' || f.kind === 'badTrade');
+      const danger = dangerOf(fen, from, to);
       if (danger) {
         asked.current = true;
         count('safety_nudge');
@@ -315,9 +319,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     const level2 = hinted >= 1;
     setHinted((h) => h + 1);
     if (!level2) return setFeedback({ tone: 'info', text: () => tr('Look first for checks, captures and threats: yours and the bot’s.') });
-    const a = await coachEngine().analyze(fen, 'depth 10');
+    // the best move the safety question would not ask about (a hint that is then called unsafe confuses): among the
+    // engine's best lines, the first one that is safe and close to the best; else the best
+    const a = await coachEngine().analyze(fen, 'depth 10', 5);
     if (!a.bestMove) return;
-    setArrows([{ startSquare: a.bestMove.slice(0, 2), endSquare: a.bestMove.slice(2, 4), color: BLUE_ARROW }]);
+    const lines = a.lines?.length ? a.lines : [];
+    const top = lines.length ? winPercent(lines[0]) : 0;
+    const safe = lines.find((l) => l.uci && top - winPercent(l) <= 10 && !dangerOf(fen, l.uci.slice(0, 2), l.uci.slice(2, 4)));
+    const uci = safe?.uci ?? a.bestMove;
+    setArrows([{ startSquare: uci.slice(0, 2), endSquare: uci.slice(2, 4), color: BLUE_ARROW }]);
     setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
   };
 

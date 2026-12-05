@@ -32,6 +32,8 @@ for (const lesson of [...LESSONS, PLACEMENT])
       fail(ex, 'the position does not load');
       continue;
     }
+    // a beginner learns from what the board shows: no pawn on the first or last row (it cannot stand there)
+    { const rows = ex.fen.split(' ')[0].split('/'); if (/p/i.test(rows[0]) || /p/i.test(rows[7])) fail(ex, 'a pawn on the first or last row'); }
     if (ex.fen.split(' ')[1] !== 'w' && ex.kind !== 'choice' && !(ex.kind === 'line' && ex.pre)) fail(ex, 'White must be to move');
     if (ex.fen.split(' ')[1] === 'b' && boardState(withTurn(ex.fen, 'w')) === 'check') fail(ex, 'the side not to move is in check');
 
