@@ -1878,6 +1878,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   /* the text slot has one height: a card that comes or goes does not move the buttons under it (it scrolls inside) */
   .screen.basics aside > .panel-info { height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   .screen.basics aside > .panel-info > .status { position: sticky; top: 0; z-index: 1; }
+  /* a question's answers (up to three) in one row, a long one on two lines: a second row would go under the tab bar */
+  .screen.basics .buttons.basics-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .screen.basics .buttons.basics-choices > button { white-space: normal; line-height: 1.2; padding-inline: 6px; }
   .basics-title { font-size: 15px; }
 }
 .basics-continue { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; border-color: var(--accent); }
