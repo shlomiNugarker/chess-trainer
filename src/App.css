@@ -1185,7 +1185,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .rv-row { display: contents; }
 .rv-player { display: flex; flex-direction: column; align-items: center; min-width: 0; font-size: 13px; text-align: center; }
 /* a long name ("The computer (level 3)", a long username) takes two lines, then an ellipsis */
-.rv-player .rv-name { max-width: 84px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; font-weight: 700; }
+.rv-player .rv-name { max-width: 84px; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; text-wrap: balance; line-height: 1.25; font-weight: 700; }
 .rv-player.me .rv-name { color: var(--accent); }
 .rv-piece { font-size: 22px; line-height: 1; }
 .rv-label { color: var(--text-2); font-size: 14px; }

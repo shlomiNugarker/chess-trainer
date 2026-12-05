@@ -382,7 +382,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
               />
               <Tile label={tr('Score')} value={pct(overview.total.score)} />
               {overview.accuracy && (
-                <Tile wide label={tr(msg`Average accuracy (${overview.accuracy.games} reviewed games)`)} value={pct(overview.accuracy.avg)} />
+                <Tile wide label={tr(msg`Average accuracy (${overview.accuracy.games.toLocaleString(locale())} reviewed games)`)} value={pct(overview.accuracy.avg)} />
               )}
             </section>
 
@@ -551,7 +551,7 @@ function Bar({ label, value, text }: { label: string; value: number; text: strin
 function ScoreRow({ name, s }: { name: string; s: Score }) {
   return (
     <div title={tr(msg`${s.wins} wins, ${s.draws} draws, ${s.losses} losses`)}>
-      <Bar label={name} value={s.score / 100} text={`${pct(s.score)} · ${s.games}`} />
+      <Bar label={name} value={s.score / 100} text={`${pct(s.score)} · ${s.games.toLocaleString(locale())}`} />
     </div>
   );
 }
@@ -573,7 +573,7 @@ function Strengths({ overview }: { overview: ReturnType<typeof buildOverview> })
           <li key={c}>
             <strong>{label}:</strong>{' '}
             {best
-              ? tr(msg`${best.name} — ${pct(best.score)} in ${best.games} games (your average ${label.toLowerCase()}: ${pct(avg)}).`)
+              ? tr(msg`${best.name} — ${pct(best.score)} in ${best.games.toLocaleString(locale())} games (your average ${label.toLowerCase()}: ${pct(avg)}).`)
               : tr(msg`No opening stands out above your average yet (${pct(avg)}; it takes at least ${MIN_STRONG_GAMES} games in an opening).`)}
           </li>
         ))}
@@ -594,7 +594,7 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
       {!shown.length && <p className="muted">{tr('No games.')}</p>}
       {shown.map((r) => (
         <div key={r.name} className={mark(r.name)}>
-          <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games}`} />
+          <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games.toLocaleString(locale())}`} />
           {r.repertoireId && (
             <button className="small" onClick={() => onTrain(r.repertoireId!, r.focus)}>{tr('Train')}</button>
           )}
