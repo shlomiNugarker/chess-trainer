@@ -636,7 +636,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               {(['w', 'b'] as const).map((c) => (
                 <span key={c} className={`rv-player${c === me ? ' me' : ''}`}>
                   <span className={`rv-piece rv-piece-${c}`} aria-hidden>{c === 'w' ? '♔' : '♚'}</span>
-                  <span className="rv-name" dir={c === me ? undefined : 'ltr'} title={names[c]}>{c === me ? tr('You') : names[c]}</span>
+                  <span className="rv-name" dir={c === me ? undefined : 'auto'} title={names[c]}>{c === me ? tr('You') : names[c]}</span>
                   {!local && <span className="muted">{ratings[c]}</span>}
                 </span>
               ))}

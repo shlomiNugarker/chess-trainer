@@ -227,7 +227,7 @@ const he: Record<string, string> = {
     'פתיחה מוסתרת לא מופיעה כאן, בבחירת הפתיחה באימון וב"הטעויות שלי". שום דבר לא נמחק — אפשר להחזיר אותה בכל רגע.',
   'Import a line into {0}': 'ייבוא קו ל{0}',
   'Paste a PGN (several games are fine) or moves like 1.e4 c6 2.d4 d5. Only the main line is used; each line is checked against your repertoire and added as a ★ branch.':
-    'הדביקו PGN (אפשר כמה משחקים) או מהלכים כמו 1.e4 c6 2.d4 d5. נכנס רק הקו הראשי; כל קו נבדק שהוא לא סותר את הרפרטואר, ונוסף כענף ★.',
+    'הדביקו PGN (אפשר כמה משחקים) או מהלכים כמו ⁦1.e4 c6 2.d4 d5⁩. נכנס רק הקו הראשי; כל קו נבדק שהוא לא סותר את הרפרטואר, ונוסף כענף ★.',
   'Import': 'ייבא',
   'Not tested yet': 'עוד לא נבחנתם',
   '{0} · {1} of {2} clean': '{0} · {1} מתוך {2} בלי טעויות',
