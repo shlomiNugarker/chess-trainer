@@ -187,7 +187,18 @@ export default function App() {
       )}
       {screen === 'drill' && (
         <ErrorBoundary where="practice">
-          <Practice view={practiceView} onView={setPracticeView} due={due} first={drillFirst} />
+          <Practice
+            view={practiceView}
+            onView={setPracticeView}
+            due={due}
+            first={drillFirst}
+            onLesson={(id) => {
+              // a lesson of Basics (the link of a moment from a game against the bot): Basics reads it when it opens
+              writeSession('basics-lesson', id);
+              setLearnView('basics');
+              goTo('learn');
+            }}
+          />
         </ErrorBoundary>
       )}
       {accountOpen && !privacyOpen && (

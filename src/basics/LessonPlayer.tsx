@@ -8,7 +8,7 @@ import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
-import type { Exercise, Lesson } from './lessons';
+import { LESSONS, type Exercise, type Lesson } from './lessons';
 import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
@@ -64,11 +64,13 @@ function takenText(piece: string, square: string, guarded: boolean): string {
  * A lesson: its exercises one after the other, on one board. `onExercise` is told the stars of each one solved (the
  * progress keeps the best); `next` opens the next lesson (none: the next ones are not built yet).
  */
-export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip, exam }: {
+export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip, exam, backLabel = trKey('Lessons'), onLesson }: {
   lesson: Lesson;
   head: ReactNode;
   next?: () => void;
   onBack: () => void;
+  backLabel?: string; // where Back goes ("Lessons"; the moments of a game: "The game")
+  onLesson?: (id: string) => void; // opens another lesson (the link of a moment of a game)
   onExercise: (id: string, stars: number) => void;
   onSkip: () => void; // "already know this": the lesson counts as done
   /** The placement test: one answer per position (right or wrong, the next one comes), no hint; told the answers at the end. */
@@ -203,7 +205,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     const over = counted && ex.budget && movesUsed > ex.budget ? ex.budget : 0;
     const text = over
       ? () => tr(msg`Done in ${movesUsed} moves. It can be done in ${over}.`)
-      : ex.praise
+      : ex.say?.praise
+        ? ex.say.praise
+        : ex.praise
         ? () => tr(ex.praise!)
         : ex.kind === 'stars' && ex.budget && ex.budget > 1
           ? () => tr(msg`Done, in ${movesUsed} moves.`)
@@ -227,7 +231,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     }
     if (idx === lesson.exercises.length - 1) return;
     // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after)
-    if (s === 3 && ex.kind !== 'game' && !ex.showAfter) later(1300, () => begin(idx + 1));
+    if (s === 3 && ex.kind !== 'game' && !ex.showAfter && !ex.say) later(1300, () => begin(idx + 1)); // a moment: its why is read first
   };
 
   const wrong = (text: () => string, arrow: Line | null = null) => {
@@ -337,7 +341,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
         // found only after two mistakes or the full hint: it comes back in My mistakes (positions with both kings:
         // the practice screen plays them as they are)
         const kings = game(ex.fen).findPiece({ type: 'k', color: 'w' }).length && game(ex.fen).findPiece({ type: 'k', color: 'b' }).length;
-        if (kings && ex.kind === 'find' && (fails >= 2 || hint >= 2))
+        if (kings && ex.kind === 'find' && lesson.id !== 'game' && (fails >= 2 || hint >= 2)) // a moment of a game is saved already
           saveMistake({ fen: ex.fen, played: firstWrong ?? after.move.san, correct: after.move.san, source: 'basics', repertoire: 'basics', ...(rule ? { rule } : {}) });
         solved(1);
         return true;
@@ -360,7 +364,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
           setFen(play(after.fen, reply[0], reply[1])!.fen);
           setLast(reply);
         }
-        wrong(r ? () => tr(r.why) + (second && r.fix ? ` ${tr(r.fix)}` : '') : why, reply);
+        const said = ex.say?.why; // a moment of a game: why the move played was not good
+        wrong(r ? () => (said ? said() : tr(r.why)) + (second && r.fix ? ` ${tr(r.fix)}` : '') : why, reply);
       });
       return true;
     }
@@ -501,10 +506,15 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   }, [ex, hintShown, fen, left, step]);
   const askHint = () => {
     if (!ex) return;
-    const level = Math.min(hintShown + 1, 2);
+    const level = Math.min(hintShown + 1, ex.hintPiece ? 3 : 2);
     setHintShown(level);
-    setHint((h) => Math.max(h, level));
+    setHint((h) => Math.max(h, Math.min(level, 2)));
     if (level === 1 || ex.kind === 'game' || ex.kind === 'choice') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
+    else if (ex.hintPiece && level === 2) {
+      // the piece to move first, the arrow after
+      const from = ex.kind === 'find' && Array.isArray(ex.answers) ? ex.answers[0]?.slice(0, 2) : undefined;
+      if (from) setFeedback({ tone: 'info', text: () => tr(msg`Look at the piece on ${from}.`) });
+    }
     else if (ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
       if (nextPick) setFeedback({ tone: 'info', text: () => tr(msg`Look at the piece on ${nextPick}.`) });
@@ -528,7 +538,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: WRONG_MOVE });
     for (const [a, b] of ex.guards ?? []) arrows.push({ startSquare: a, endSquare: b, color: GREEN_ARROW });
   }
-  if (hintMove && phase === 'play') arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
+  const arrowHint = hintShown >= (ex?.hintPiece ? 3 : 2);
+  if (hintMove && phase === 'play' && arrowHint) arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
+  if (hintMove && phase === 'play' && !arrowHint) squareStyles[hintMove[0]] = { ...squareStyles[hintMove[0]], ...HINT_SQUARE };
   if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : WRONG_MOVE });
   if (ex?.showAfter && phase === 'solved') for (const [a, b] of ex.showAfter) arrows.push({ startSquare: a, endSquare: b, color: BLUE_ARROW });
 
@@ -560,9 +572,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     ? '' // the placement test's card says which position this is
     : ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
     ? tr(msg`Moves ${`${moves}/${ex.budget}`}`)
-    : ex
-      ? tr(msg`Exercise ${`${idx + 1}/${total}`}`)
-      : '';
+    : ex && lesson.id === 'game'
+      ? tr(msg`Moment ${`${idx + 1}/${total}`}`)
+      : ex
+        ? tr(msg`Exercise ${`${idx + 1}/${total}`}`)
+        : '';
 
   // a game against the bot inside a lesson (the opening game of b3): the bot's own screen
   if (ex?.opponent === 'bot') return <BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} onFinish={(s) => onExercise(ex.id, s)} />;
@@ -571,8 +585,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     <div className="basics screen" data-exercise={ex?.id}>
       <header className="stage-head">
         {head}
-        <button className="ghost basics-back" onClick={onBack} aria-label={tr('Lessons')} title={tr('Lessons')}>
-          ‹<span className="basics-back-label"> {tr('Lessons')}</span>
+        <button className="ghost basics-back" onClick={onBack} aria-label={tr(backLabel)} title={tr(backLabel)}>
+          ‹<span className="basics-back-label"> {tr(backLabel)}</span>
         </button>
         <span className="basics-title">{tr(lesson.title)}</span>
       </header>
@@ -628,7 +642,14 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {tr('One answer each, no hints.')}
               </div>
             )}
-            {!exam && lesson.id !== 'mix' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
+            {ex?.say?.played && moves === 0 && phase === 'play' && !feedback && (
+              // a moment of a game: the move played there (the board shows the position before it)
+              <div className="card notice basics-intro">
+                {idx === 0 && <strong>{tr(lesson.title)}</strong>}
+                <span>{tr(msg`In the game you played ${ex.say.played}. Find a better move.`)}</span>
+              </div>
+            )}
+            {!exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
@@ -661,12 +682,18 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
             )}
             {finished && (
               <div className="card notice tone-ok basics-done">
-                <strong>{tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}</strong>
+                <strong>{lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}</strong>
                 {skipped && <span>{tr('You already know this one: three right answers in a row.')}</span>}
                 {ending && !skipped && <span>{tr(ending)}</span>}
+                {ex?.say && feedback && <span>{feedback.text()}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
               </div>
+            )}
+            {ex?.lesson && onLesson && phase === 'solved' && (
+              <button className="link basics-lesson-link" onClick={() => onLesson(ex.lesson!)}>
+                {tr(msg`To the lesson: ${tr(LESSONS.find((l) => l.id === ex.lesson)?.title ?? '')}`)} ›
+              </button>
             )}
           </div>
           <div className="panel-buttons">
@@ -675,7 +702,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <>
                   {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
                   <button className={next ? '' : 'primary'} onClick={() => { setStars([]); setSkipped(false); begin(0); }}>{tr('Again')}</button>
-                  <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
+                  <button className="ghost" onClick={onBack}>{tr(backLabel)}</button>
                 </>
               ) : phase === 'solved' ? (
                 <>

@@ -14,6 +14,7 @@ import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { revealAboveTabs } from './revealAboveTabs';
 import { count } from './stats';
+import { LINKED_TITLES } from './basics/titles';
 
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
@@ -21,7 +22,7 @@ const ALT_TOLERANCE = 10;
 type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
 /** `first`: the game whose positions come first (opened from its review); `head`: Practice's switch, in the header row. */
-export default function Drill({ first, head }: { first?: string; head?: ReactNode }) {
+export default function Drill({ first, head, onLesson }: { first?: string; head?: ReactNode; onLesson?: (id: string) => void }) {
   const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);
   const [fen, setFen] = useState(queue[0]?.fen ?? new Chess().fen());
@@ -250,6 +251,8 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
         <div className="muted drill-meta">
           {current.source === 'basics'
             ? tr('From a lesson in Basics')
+            : current.repertoire === 'basics'
+            ? tr('From a game against the bot')
             : current.source === 'puzzle'
             ? tr('From a puzzle')
             : rep
@@ -278,6 +281,8 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
             ? tr(msg`In the lesson you first tried ${current.played}.`)
             : current.source === 'puzzle'
             ? tr(msg`In the puzzle you tried ${current.played}.`)
+            : current.repertoire === 'basics'
+            ? tr(msg`In the game you played ${current.played}.`)
             : tr(msg`Last time here you played ${current.played}.`)}
         </div>
 
@@ -285,6 +290,11 @@ export default function Drill({ first, head }: { first?: string; head?: ReactNod
           <div className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
             <strong>{answer.text()}</strong>
             {!answer.ok && <p className="muted">{tr('The green arrow shows the move. This position comes back at the end of the round.')}</p>}
+            {current.lesson && onLesson && LINKED_TITLES[current.lesson] && (
+              <button className="link drill-lesson" onClick={() => onLesson(current.lesson!)}>
+                {tr(msg`To the lesson: ${tr(LINKED_TITLES[current.lesson])}`)} ›
+              </button>
+            )}
           </div>
         )}
 

@@ -6,6 +6,7 @@
 
 import { trKey } from '../i18n.ts';
 import { PUZZLES } from './puzzles.ts';
+import { LINKED_TITLES } from './titles.ts';
 
 export type Exercise = {
   id: string;
@@ -51,6 +52,10 @@ export type Exercise = {
   pre?: string; // line: the opponent's move played on the board first (a puzzle starts with it)
   puzzle?: string; // line: the puzzle it comes from (Lichess id, public/puzzles: CC0)
   motif?: string; // line: its motif (puzzles.ts), for the mixed review
+  hintPiece?: true; // find: the hint in three steps (a sentence, the piece to move, the arrow)
+  lesson?: string; // the lesson that teaches it: a link once it is solved (the moments of a game)
+  /** Texts made for this exercise (the moments of a game), said as they are: the move played, why it was not good, the praise. */
+  say?: { played?: string; why?: () => string; praise?: () => string };
 };
 
 /** A rule for the right answers of a `find`: chess.js decides if a move meets it. */
@@ -536,7 +541,7 @@ export const LESSONS: Lesson[] = [
     id: 'b1',
     track: 'b',
     order: 1,
-    title: trKey('Is it safe?'),
+    title: LINKED_TITLES.b1,
     intro: trKey('Before every move, ask: can the piece be taken where it goes? Count who attacks it and who protects it.'),
     learned: trKey('A piece is safe when it has as many protectors as attackers, and no cheaper piece attacks it. Look before every move.'),
     exercises: [
@@ -561,7 +566,7 @@ export const LESSONS: Lesson[] = [
     id: 'b2',
     track: 'b',
     order: 2,
-    title: trKey('Piece values and trades'),
+    title: LINKED_TITLES.b2,
     intro: trKey('Pawn 1, knight 3, bishop 3, rook 5, queen 9. Take when you win more than you give.'),
     learned: trKey('Pawn 1, knight 3, bishop 3, rook 5, queen 9. Before taking, ask what you give back.'),
     exercises: [
@@ -628,7 +633,7 @@ export const LESSONS: Lesson[] = [
     id: 'b4',
     track: 'b',
     order: 4,
-    title: trKey('Checks, captures, threats'),
+    title: LINKED_TITLES.b4,
     intro: trKey('Before every move, look for these three first: checks, captures and threats, yours and your opponent’s.'),
     learned: trKey('Checks, captures, threats: look for them before every move, for both sides.'),
     exercises: [
@@ -652,7 +657,7 @@ export const LESSONS: Lesson[] = [
     id: 'b5',
     track: 'b',
     order: 5,
-    title: trKey('Back-rank mate and mate in two'),
+    title: LINKED_TITLES.b5,
     intro: trKey('A king behind its own pawns can be mated on its back row. Give your own king a window.'),
     learned: trKey('A king shut in by its own pawns can be mated on its back row: give yours a window (a pawn moved in front of it).'),
     exercises: [
@@ -666,7 +671,7 @@ export const LESSONS: Lesson[] = [
     id: 'b6',
     track: 'b',
     order: 6,
-    title: trKey('Defending against threats'),
+    title: LINKED_TITLES.b6,
     intro: trKey('First ask: what does my opponent want? Then stop it: move away, protect, or block.'),
     learned: trKey('After every move of your opponent, ask what it threatens. Then move away, protect, or block.'),
     exercises: [
@@ -679,7 +684,7 @@ export const LESSONS: Lesson[] = [
     id: 'b7',
     track: 'b',
     order: 7,
-    title: trKey('Double attack'),
+    title: LINKED_TITLES.b7,
     intro: trKey('One move that attacks two things at once: your opponent can save only one.'),
     learned: trKey('A double attack: one move attacks two things, and only one can be saved. Look for checks that also attack.'),
     exercises: [
@@ -693,7 +698,7 @@ export const LESSONS: Lesson[] = [
     id: 'b8',
     track: 'b',
     order: 8,
-    title: trKey('The knight fork'),
+    title: LINKED_TITLES.b8,
     intro: trKey('The knight’s favorite trick: it jumps to a square that attacks two pieces, and nobody can block a knight.'),
     learned: trKey('A knight fork: a jump that attacks two pieces at once. Look where the knight can attack the king and the queen.'),
     exercises: [
@@ -706,7 +711,7 @@ export const LESSONS: Lesson[] = [
     id: 'b9',
     track: 'b',
     order: 9,
-    title: trKey('Pins and skewers'),
+    title: LINKED_TITLES.b9,
     intro: trKey('A pin: a piece cannot move without exposing a bigger one behind it. A skewer: the big one is in front, and when it moves, the one behind is lost.'),
     learned: trKey('A pin: the piece in front cannot move. A skewer: the big piece moves away, and the one behind it is lost.'),
     exercises: [

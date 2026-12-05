@@ -13,7 +13,11 @@ import { LEVELS, decide, rng, seedOf, thinkTime, type BotMemory, type Level } fr
 import { chooseLevel, recordGame, safetyOn, useBotRecord } from './botLevel';
 import { count } from '../stats';
 import { recordActiveDay } from '../daily';
-import { engineFactsOf, threatOf } from './engineFacts';
+import { moveCost, threatOf } from './engineFacts';
+import { chooseMoments, momentMistakes, momentsLesson, type GameMove, type Moment } from './moments';
+import { saveMistake } from '../mistakes';
+import { praiseOfGame, type Praise } from './praise';
+import LessonPlayer from './LessonPlayer';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import type { Exercise, Lesson } from './lessons';
@@ -54,7 +58,14 @@ function ending(fen: string, before: string[]): Result | null {
 }
 
 /** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
-export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson: Lesson; ex: Exercise; head: ReactNode; onBack: () => void; onFinish: (stars: number) => void }) {
+export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }: {
+  lesson: Lesson;
+  ex: Exercise;
+  head: ReactNode;
+  onBack: () => void;
+  onFinish: (stars: number) => void;
+  onLesson?: (id: string) => void; // opens a lesson of Basics (the link of a moment)
+}) {
   const record = useBotRecord();
   const level = record.level;
   const safety = safetyOn(record);
@@ -69,7 +80,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
   const [pending, setPending] = useState<{ from: string; to: string; fact: Fact } | null>(null);
   const [undos, setUndos] = useState(level >= 600 ? 1 : Infinity);
   const [hinted, setHinted] = useState(0);
-  const [moments, setMoments] = useState<{ move: string; text: () => string }[]>([]);
+  // the game's moves of the learner, each with its cost (found in the background); after the game, its moments
+  const moves = useRef<GameMove[]>([]);
+  const costs = useRef<Promise<unknown>[]>([]);
+  const [review, setReview] = useState<{ moments: Moment[]; praise: Praise | null; id: string } | 'looking' | null>(null);
+  const [reviewing, setReviewing] = useState(false); // "find it yourself": the moments as a lesson
   const turn = useRef(0); // a new game or an undo makes the bot's search in progress void
   const gameId = useRef(`${Date.now()}`);
   const asked = useRef(false); // the safety question came up in this game
@@ -113,9 +128,22 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
       count('basics_first_game');
       if (end.result === 'win') count('basics_first_win');
       recordActiveDay();
+      void lookBack();
     }
     onFinish(end.result === 'win' ? 3 : end.result === 'draw' ? 2 : 1);
     playSound(end.result === 'loss' ? 'error' : 'success', 0.1);
+  };
+
+  /** After the game: its moments (each kept in My mistakes) and one move to praise. */
+  const lookBack = async () => {
+    const id = gameId.current;
+    setReview('looking');
+    await Promise.all(costs.current);
+    const played = moves.current;
+    const moments = await chooseMoments(coachEngine(), played);
+    if (id !== gameId.current) return; // a new game started meanwhile
+    momentMistakes(moments).forEach(saveMistake); // each moment comes back in My mistakes
+    setReview({ moments, praise: praiseOfGame(played, moments), id });
   };
 
   const botTurn = async (f: string, hist: string[]) => {
@@ -160,12 +188,10 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     setDots([]);
     setFeedback(null);
     setPending(null);
-    // the move's lesson, found in the background while the bot thinks: kept for the end of the game (up to three)
-    const at = fen;
-    void engineFactsOf(coachEngine(), at, from, to).then((facts) => {
-      const f = facts[0];
-      if (f) setMoments((m) => (m.length < 3 ? [...m, { move: p.move.san, text: () => explain(f) }] : m));
-    });
+    // what the move cost, found in the background while the bot thinks: for the moments after the game
+    const m: GameMove = { ply: before.length, fen, from, to, san: p.move.san, cost: null };
+    moves.current = [...moves.current.filter((x) => x.ply < m.ply), m];
+    if (!opening) costs.current.push(moveCost(coachEngine(), fen, from, to).then((c) => { m.cost = c; }));
     const end = ending(p.fen, hist);
     if (end) return finish(end);
     if (opening) {
@@ -236,7 +262,10 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     setLast(null);
     setArrows([]);
     setPending(null);
-    setMoments([]);
+    moves.current = [];
+    costs.current = [];
+    setReview(null);
+    setReviewing(false);
     setHinted(0);
     setUndos(level >= 600 ? 1 : Infinity);
     movedTo.current = [];
@@ -254,6 +283,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
     botEngine.current?.cancel();
     setFen(before[before.length - back]);
     setBefore(before.slice(0, before.length - back));
+    moves.current = moves.current.filter((x) => x.ply < before.length - back);
     setLast(null);
     setArrows([]);
     setFeedback(null);
@@ -295,6 +325,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
   for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
   const moveNo = Math.floor(before.length / 2) + 1;
   const marks = useMemo(() => ({}), []);
+  const momentLesson = useMemo(() => (review && review !== 'looking' ? momentsLesson(review.moments, review.id) : null), [review]);
 
   const status =
     phase === 'over' && checklist
@@ -310,6 +341,21 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
         : phase === 'confirm'
           ? tr('Sure?')
           : tr('Your move');
+
+  // "find it yourself": the moments of the game, one after the other (back: to the end of the game)
+  if (reviewing && momentLesson)
+    return (
+      <LessonPlayer
+        key={momentLesson.exercises[0].id}
+        lesson={momentLesson}
+        head={head}
+        backLabel={trKey('The game')}
+        onBack={() => setReviewing(false)}
+        onExercise={() => {}}
+        onSkip={() => {}}
+        onLesson={onLesson}
+      />
+    );
 
   return (
     <div className="basics screen" data-exercise={ex.id}>
@@ -386,17 +432,16 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
                 <strong>{result.reason()}</strong>
                 {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
-                {moments.length > 0 && (
-                  <>
-                    <span className="muted">{tr('Moments to look at:')}</span>
-                    <ul className="basics-moments">
-                      {moments.map((m, i) => (
-                        <li key={i}>
-                          <bdi dir="ltr">{m.move}</bdi>: {m.text()}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
+                {review && review !== 'looking' && review.praise && <span className="basics-praise">👍 {review.praise.text()}</span>}
+                {review && review !== 'looking' && (
+                  <span className="muted">
+                    {review.moments.length === 0
+                      ? tr('No big mistakes in this game.')
+                      : review.moments.length === 1
+                        ? tr('1 moment to look at again: find a better move.')
+                        : tr(msg`${review.moments.length} moments to look at again: find a better move.`)}
+                  </span>
                 )}
               </div>
             )}
@@ -405,7 +450,14 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish }: { lesson
             <div className="buttons">
               {phase === 'over' ? (
                 <>
-                  <button className="primary" onClick={newGame}>{tr('Play again')}</button>
+                  {review && review !== 'looking' && review.moments.length > 0 ? (
+                    <>
+                      <button className="primary basics-moments-go" onClick={() => setReviewing(true)}>{tr('Find it yourself')}</button>
+                      <button onClick={newGame}>{tr('Play again')}</button>
+                    </>
+                  ) : (
+                    <button className="primary" onClick={newGame}>{tr('Play again')}</button>
+                  )}
                   <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
                 </>
               ) : phase === 'confirm' && pending ? (

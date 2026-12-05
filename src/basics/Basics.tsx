@@ -82,7 +82,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   if (lesson?.exercises[0]?.opponent === 'bot') {
     // a whole game against the bot: a screen of its own
     const ex = lesson.exercises[0];
-    return <BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} />;
+    return <BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={setLessonId} />;
   }
   if (lesson) {
     const next = nextLesson(lesson);

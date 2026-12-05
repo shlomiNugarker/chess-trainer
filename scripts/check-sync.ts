@@ -2,6 +2,7 @@
 // node --experimental-strip-types scripts/check-sync.ts
 import assert from 'node:assert/strict';
 import { asNewDevice, isSynced, mergeSides } from '../src/syncMerge.ts';
+import { streakOf } from '../src/streak.ts';
 
 const P = 'chess-trainer:';
 const j = JSON.stringify;
@@ -144,5 +145,22 @@ assert.deepEqual(JSON.parse(m.data[P + 'daily']), { d1: 4, d2: 1 });
 assert.equal(isSynced(P + 'aside:some-uid'), false);
 assert.equal(isSynced(P + 'cloud-owner'), false);
 assert.equal(isSynced(P + 'mistakes'), true);
+
+// the streak: days in a row, one missed day a week passed over (a pattern from today back: 1 met, 0 missed)
+const streak = (pattern: string) => {
+  const now = new Date(2026, 11, 20, 12);
+  const met = (d: Date) => pattern[Math.round((now.getTime() - d.getTime()) / 86_400_000)] === '1';
+  return streakOf(met, now);
+};
+assert.equal(streak('111'), 3);
+assert.equal(streak('0111'), 3); // today not yet: alive from yesterday
+assert.equal(streak('11011'), 4); // one missed day: passed over
+assert.equal(streak('1100111'), 2); // two in a row: broken
+assert.equal(streak('1101111110111'), 11); // one a week: both passed over (7 days apart)
+assert.equal(streak('110111110111'), 7); // 6 days apart: the second breaks it
+assert.equal(streak('11010111'), 3); // two in one week: the second breaks it
+assert.equal(streak('00111'), 3); // today not yet, yesterday missed: passed over
+assert.equal(streak('1101'), 3);
+assert.equal(streak('110'), 2); // missed, and nothing before: not a freeze
 
 console.log('check-sync: all good');

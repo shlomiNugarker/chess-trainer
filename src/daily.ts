@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { readStored } from './storage';
 import { msg, tr } from './i18n';
+import { streakOf } from './streak';
 
 export const DAILY_GOAL = 5;
 /** Sent when a puzzle is counted for today: the tab bar's dot (puzzles left today) follows it. */
@@ -74,21 +75,13 @@ export function recordActiveDay(now = new Date()) {
 }
 
 /**
- * Days in a row the goal was met (the day's puzzles, or a day of Basics), up to today (today counts once met; until
- * then the streak is still alive from yesterday).
+ * Days in a row the goal was met (the day's puzzles, or a day of Basics), up to today; one missed day a week is
+ * passed over (streak.ts).
  */
 export function dayStreak(now = new Date()): number {
   const days = load();
   const active = new Set(readStored<string[]>('active-days', []));
-  const met = (d: Date) => (days[dayKey(d)] ?? 0) >= DAILY_GOAL || active.has(dayKey(d));
-  const d = new Date(now);
-  if (!met(d)) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (met(d)) {
-    n++;
-    d.setDate(d.getDate() - 1);
-  }
-  return n;
+  return streakOf((d) => (days[dayKey(d)] ?? 0) >= DAILY_GOAL || active.has(dayKey(d)), now);
 }
 
 /** "1 day", "3 days". */

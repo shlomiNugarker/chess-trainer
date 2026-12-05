@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,mix,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,mix,moments,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -366,6 +366,69 @@ def mix(b):
     ctx.close()
 
 
+@section('moments')
+def moments(b):
+    """After a game against the bot (Fool's mate given away): the moment is found, solved as "find it yourself" (the move
+    played refuted on the board, the hint in three steps), linked to its lesson, and saved in My mistakes with the link."""
+    ctx, pg = open_basics(b, 'moments')
+    open_lesson(pg, 'Your first full game')
+    status = lambda: pg.locator('.basics .status-text').inner_text()
+    # Fool's mate: f3, and after e5 (or e6) g4 allows Qh4#; the bot does not always answer e5, so a game is started
+    # again until it does
+    for _ in range(25):
+        move(pg, 'f2f3', 0.3)
+        wait_until(lambda: status() == 'Your move' and pg.locator('.basics .status .pill').inner_text() == 'Move 2', 15)
+        time.sleep(0.8)  # the bot's piece is on its square once it has moved there
+        if pg.locator('#basics-board [data-square=e5] [data-piece=bP], #basics-board [data-square=e6] [data-piece=bP]').count(): break
+        pg.locator('.basics-resign').click(); time.sleep(0.3)
+        pg.locator('.basics .panel-buttons button', has_text='Play again').click(); time.sleep(0.6)
+    r.check(pg.locator('#basics-board [data-square=f3] [data-piece=wP]').count() == 1, 'moments: a game with f3 and e5 (or e6)')
+    move(pg, 'g2g4', 0.5)
+    if status() == 'Sure?':  # the safety question at the low levels: the mate is allowed anyway
+        pg.locator('.basics .panel-buttons button', has_text='Play it anyway').click(); time.sleep(0.3)
+    wait_until(lambda: status() != 'The bot is thinking…', 15)
+    if not pg.locator('.basics .panel-buttons button.primary', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
+        pg.locator('.basics-resign').click()
+    r.check(wait_until(lambda: pg.locator('.basics-moments-go').count() > 0, 60), 'moments: "Find it yourself" after the game', info(pg))
+    r.check('1 moment to look at again' in info(pg), 'moments: one moment, counted on the end card', info(pg))
+    pg.locator('.basics-moments-go').click(); time.sleep(0.5)
+    r.check('In the game you played g4' in info(pg), 'moments: the position before the move, and the move played', info(pg))
+    r.check('Moment 1/1' in info(pg), 'moments: its number')
+    move(pg, 'g2g4', 1.4)  # the move played: the bot's answer on the board, then why
+    r.check('checkmate' in info(pg).lower() and pg.locator('#basics-board [data-square=h4] [data-piece=bQ]').count() == 1, 'moments: the move played is answered by the mate, and said why', info(pg))
+    pg.locator('.basics .panel-buttons button.primary').click(); time.sleep(0.3)
+    hint = lambda: pg.locator('.basics .panel-buttons button', has_text='Hint').click()
+    hint(); time.sleep(0.3)
+    r.check('Defend first' in info(pg), 'moments: hint 1, a sentence', info(pg))
+    hint(); time.sleep(0.3)
+    m = re.search(r'Look at the piece on ([a-h][1-8])', info(pg))
+    r.check(bool(m), 'moments: hint 2, the piece', info(pg))
+    saved = pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).filter(m => m.repertoire === 'basics' && m.source === 'engine')")
+    r.check(len(saved) == 1 and saved[0]['played'] == 'g4' and saved[0].get('lesson') == 'b6', 'moments: saved in My mistakes, with its lesson', str(saved))
+    hint(); time.sleep(0.3)
+    r.check(pg.locator('#basics-board svg line, #basics-board svg path').count() > 0 or 'arrow' in info(pg), 'moments: hint 3, the arrow')
+    if m and saved:
+        to = re.findall(r'[a-h][1-8]', saved[0]['correct'])[-1] if re.findall(r'[a-h][1-8]', saved[0]['correct']) else None
+        if to: move(pg, m.group(1) + to, 0.6)
+    r.check(phase_solved(pg) and 'In the game you played g4. After this move' in info(pg), 'moments: found, then why the move played was not good', info(pg))
+    link = pg.locator('.basics-lesson-link')
+    r.check(link.count() == 1 and 'Defending against threats' in link.inner_text(), 'moments: the link to its lesson')
+    r.check(pg.locator('.basics .panel-buttons button', has_text='The game').count() == 1, 'moments: back to the game')
+    link.click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+    r.check(pg.locator('.basics-title').inner_text() == 'Defending against threats', 'moments: the link opens the lesson', pg.locator('.basics-title').inner_text())
+    # My mistakes: from a game against the bot, the move played, and the link after the answer
+    pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8)
+    pg.locator('.segmented button').nth(1).click(); time.sleep(0.8)
+    r.check('From a game against the bot' in pg.locator('.drill-meta').inner_text(), 'moments: My mistakes says where it is from')
+    r.check('In the game you played g4' in pg.locator('.panel-info').first.inner_text(), 'moments: and the move played')
+    pg.locator('.panel-buttons button', has_text='Show answer').click(); time.sleep(0.5)
+    dl = pg.locator('.drill-lesson')
+    r.check(dl.count() == 1 and 'Defending against threats' in dl.inner_text(), 'moments: the link to the lesson in My mistakes')
+    dl.click(); time.sleep(1)
+    r.check(pg.locator('.basics-title').count() == 1 and pg.locator('.basics-title').inner_text() == 'Defending against threats', 'moments: it opens the lesson in Learn')
+    ctx.close()
+
+
 @section('offline')
 def offline(b):
     ctx, pg = open_basics(b, 'offline')
@@ -382,6 +445,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); mix(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

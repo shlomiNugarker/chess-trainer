@@ -10,6 +10,7 @@ export type Mistake = {
   played: string; // SAN
   correct: string; // SAN
   source: 'book' | 'engine' | 'puzzle' | 'basics';
+  lesson?: string; // the lesson of Basics that teaches it (a moment of a game against the bot): a link after the answer
   rule?: Rule; // a Basics exercise answered by a rule (any mate, any way out of check): any move that meets it is right
   repertoire: string; // repertoire id, 'chesscom' for mistakes found in the user's own games, 'puzzle' for puzzles
   puzzleId?: string; // Lichess puzzle id (source 'puzzle')

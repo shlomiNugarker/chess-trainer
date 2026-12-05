@@ -5,7 +5,7 @@ import { msg, tr } from './i18n';
 export type PracticeView = 'puzzles' | 'mistakes';
 
 /** The "Practice" tab: puzzles, and the spaced-repetition review of your own mistakes. */
-export default function Practice({ view, onView, due, first }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: string }) {
+export default function Practice({ view, onView, due, first, onLesson }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: string; onLesson?: (id: string) => void }) {
   // the switch sits in the screen's own header row (one row of the same height on every tab: the board does not move)
   const head = (
     <div className="segmented" role="tablist">
@@ -23,5 +23,5 @@ export default function Practice({ view, onView, due, first }: { view: PracticeV
       </button>
     </div>
   );
-  return <div className="practice screen">{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} />}</div>;
+  return <div className="practice screen">{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} onLesson={onLesson} />}</div>;
 }

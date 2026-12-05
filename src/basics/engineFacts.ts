@@ -2,11 +2,11 @@
 // let happen, a mate in two allowed; and the gate: a fact found by code is said only when the engine agrees that it
 // explains what the move lost - otherwise a plain sentence ("this loses about a pawn; better was Nf3").
 
-import type { Engine } from '../engine';
-import { winPercent } from '../engine';
-import { factsOf, type Fact } from './facts';
-import { game, play, withTurn } from './rules';
-import { VALUE } from './see';
+import type { Engine } from '../engine.ts';
+import { winPercent } from '../engine.ts';
+import { factsOf, type Fact } from './facts.ts';
+import { game, play, withTurn } from './rules.ts';
+import { VALUE, gainOn } from './see.ts';
 
 export type EngineFact =
   | Fact
@@ -36,36 +36,47 @@ function claimed(f: Fact): number | null {
   }
 }
 
-/**
- * The facts of the move from-to in `fen` (the side to move plays it), checked with the engine; the most important
- * first. Empty when the move was fine (it lost under a pawn) or the position was already decided.
- */
-export async function engineFactsOf(engine: Engine, fen: string, from: string, to: string): Promise<EngineFact[]> {
+/** What a move cost, by the engine: its drop (centipawns and win%), the better move, the answer to it, and its facts. */
+export type MoveCost = {
+  drop: number; // centipawns the move lost (0 or more)
+  winDrop: number; // win% the move lost
+  best: string; // the engine's move in the position before (UCI)
+  reply: string; // the engine's answer to the move played (UCI)
+  decided: boolean; // the position was already won or lost by far: one move more or less is not the lesson
+  facts: EngineFact[]; // the most important first; empty when the move was fine or the position decided
+};
+
+/** The cost of the move from-to in `fen` (the side to move plays it), with its facts checked by the engine. */
+export async function moveCost(engine: Engine, fen: string, from: string, to: string): Promise<MoveCost | null> {
   const played = play(fen, from, to);
-  if (!played) return [];
+  if (!played) return null;
   const before = await engine.analyze(fen, DEPTH);
   const after = await engine.analyze(played.fen, DEPTH); // the opponent's view
-  const wBefore = winPercent(before);
-  const wAfter = 100 - winPercent(after);
-  // a position already won or lost by far: one move more or less is not the lesson
-  if ((before.cp !== null && Math.abs(before.cp) > 600) || (before.mate !== null && before.mate < 0)) return [];
+  const winDrop = Math.max(0, winPercent(before) - (100 - winPercent(after)));
   const cpBefore = before.mate !== null ? (before.mate > 0 ? 1500 : -1500) : before.cp ?? 0;
   const cpAfter = after.mate !== null ? (after.mate > 0 ? -1500 : 1500) : -(after.cp ?? 0);
-  const drop = cpBefore - cpAfter; // centipawns the move lost
-  if (drop < 100 && wBefore - wAfter < 10) return [];
+  const drop = Math.max(0, cpBefore - cpAfter);
+  const decided = (before.cp !== null && Math.abs(before.cp) > 600) || (before.mate !== null && before.mate < 0);
+  const cost = { drop, winDrop, best: before.bestMove, reply: after.bestMove, decided, facts: [] as EngineFact[] };
+  if (decided || (drop < 100 && winDrop < 10)) return cost;
 
-  const out: EngineFact[] = [];
+  const out = cost.facts;
   // a mate in two (or one) the move allows
   if (after.mate !== null && after.mate > 0 && after.mate <= 2) out.push(after.mate === 1 ? { kind: 'mateAllowed', move: sanOf(played.fen, after.bestMove) } : { kind: 'mateSoon', moves: after.mate });
 
   // the facts found by code, kept when the engine agrees: their loss explains the drop, or their move is its answer
   const answer = after.pv.slice(0, 4);
+  let missed: Fact | null = null;
   for (const f of factsOf(fen, from, to)) {
     if (f.kind === 'mateAllowed' || f.kind === 'mateMissed') {
       out.push(f);
       continue;
     }
-    if (f.kind === 'freeMissed') continue; // a missed chance, not what the move lost
+    if (f.kind === 'freeMissed') {
+      // a missed chance: said only when the engine's move was that capture, and nothing else explains the drop
+      if (before.bestMove.slice(2, 4) === f.square) missed = f;
+      continue;
+    }
     const loss = claimed(f);
     const square = 'square' in f ? f.square : f.kind === 'badTrade' ? f.on : null;
     const motif = 'move' in f ? answer.some((u) => sanOf(played.fen, u) === f.move) : square ? answer.some((u) => u.slice(2, 4) === square) : false;
@@ -76,12 +87,37 @@ export async function engineFactsOf(engine: Engine, fen: string, from: string, t
   if (!game(fen).inCheck() && !out.length) {
     const them = withTurn(fen, fen.split(' ')[1] === 'w' ? 'b' : 'w');
     const threat = await engine.analyze(them, DEPTH);
-    if (threat.bestMove && threat.bestMove === after.bestMove) out.push({ kind: 'threatIgnored', move: sanOf(played.fen, after.bestMove) });
+    // a real threat only: a mate soon, or a capture that wins something (not just the opponent's next good move)
+    const real = (threat.mate !== null && threat.mate > 0 && threat.mate <= 3) || gainOn(played.fen, after.bestMove.slice(2, 4), them.split(' ')[1] as 'w' | 'b') >= 1;
+    if (threat.bestMove && threat.bestMove === after.bestMove && real) out.push({ kind: 'threatIgnored', move: sanOf(played.fen, after.bestMove) });
   }
+  if (!out.length && missed) out.push(missed);
 
   // nothing found for sure: the plain sentence, when the move lost at least a pawn
   if (!out.length && drop >= 100) out.push({ kind: 'losesMaterial', pawns: Math.max(1, Math.round(Math.min(drop, 900) / 100)), better: sanOf(fen, before.bestMove) });
-  return out;
+  return cost;
+}
+
+/**
+ * The facts of the move from-to in `fen` (the side to move plays it), checked with the engine; the most important
+ * first. Empty when the move was fine (it lost under a pawn) or the position was already decided.
+ */
+export async function engineFactsOf(engine: Engine, fen: string, from: string, to: string): Promise<EngineFact[]> {
+  return (await moveCost(engine, fen, from, to))?.facts ?? [];
+}
+
+/**
+ * The moves as good as the best in `fen` (within `margin` win%), by a search of several lines: the answers of a
+ * moment of a game ("find a better move"), best first. `not`: the move played, never one of them.
+ */
+export async function goodMoves(engine: Engine, fen: string, not: string, margin = 10): Promise<string[]> {
+  const a = await engine.analyze(fen, DEPTH, 5);
+  const lines = a.lines ?? [];
+  if (!lines.length) return a.bestMove && a.bestMove !== not ? [a.bestMove] : [];
+  const top = winPercent(lines[0]);
+  const cpOf = (l: { cp: number | null; mate: number | null }) => (l.mate !== null ? (l.mate > 0 ? 1500 - l.mate : -1500) : l.cp ?? 0);
+  const best = cpOf(lines[0]);
+  return lines.filter((l) => l.uci && l.uci.slice(0, 4) !== not && top - winPercent(l) <= margin && best - cpOf(l) < 100).map((l) => l.uci.slice(0, 4));
 }
 
 /**

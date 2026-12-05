@@ -1896,7 +1896,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-lesson-number { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-end: 6px; border-radius: 50%; background: var(--surface-2); font-size: 13px; }
 .basics-skip { align-self: flex-start; margin-top: 4px; font-size: 14px; }
 .basics-level { flex: none; min-width: 0; max-width: 160px; }
-.basics-moments { margin: 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+/* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
+.basics-praise { font-weight: 500; }
+.basics-lesson-link, .drill-lesson { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 @media (max-width: 600px) {
   /* the opening and line buttons need the row: in Openings the switch keeps one icon, the way to Basics (its name is
