@@ -5,6 +5,8 @@
 //   node --experimental-strip-types scripts/feedback-report.ts <firebase-project-id> [--since YYYY-MM-DD] [--delete <id>]
 //
 // --delete removes one (a feedback someone asked to delete, or a test one).
+// Each run also deletes the feedback past its expireAt (a year after it was sent): the privacy page promises it, and a
+// TTL policy would need billing on the project (the free plan has none), so the report does it.
 
 import { execSync } from 'node:child_process';
 
@@ -39,19 +41,30 @@ if (del) {
   process.exit(res.ok ? 0 : 1);
 }
 
-type Row = { id: string; text: string; vote?: string; where: string; lang: string; device: string; version?: string; day: string; errors?: string };
+type Row = { id: string; expireAt?: string; text: string; vote?: string; where: string; lang: string; device: string; version?: string; day: string; errors?: string };
 const rows: Row[] = [];
 let page = '';
 do {
   const res = await fetch(`${base}/feedback?pageSize=300${page ? `&pageToken=${page}` : ''}`, { headers: auth });
   if (!res.ok) throw new Error(`feedback: ${res.status} ${await res.text()}`);
-  const body = (await res.json()) as { documents?: { name: string; fields?: Record<string, { stringValue?: string }> }[]; nextPageToken?: string };
+  const body = (await res.json()) as { documents?: { name: string; fields?: Record<string, { stringValue?: string; timestampValue?: string }> }[]; nextPageToken?: string };
   for (const d of body.documents ?? []) {
-    const f = Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, v]) => [k, v.stringValue ?? ''])) as Omit<Row, 'id'>;
+    const f = Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, v]) => [k, (v as { stringValue?: string; timestampValue?: string }).stringValue ?? (v as { timestampValue?: string }).timestampValue ?? ''])) as Omit<Row, 'id'>;
     rows.push({ id: d.name.split('/').pop()!, ...f });
   }
   page = body.nextPageToken ?? '';
 } while (page);
+
+// a year old: deleted (the privacy page says so)
+const now = new Date().toISOString();
+const expired = rows.filter((r) => r.expireAt && r.expireAt < now);
+for (const r of expired) {
+  const res = await fetch(`${base}/feedback/${r.id}`, { method: 'DELETE', headers: auth });
+  if (!res.ok) console.error(`could not delete the expired ${r.id}: ${res.status}`);
+}
+if (expired.length) console.log(`Deleted ${expired.length} feedback older than a year.
+`);
+rows.splice(0, rows.length, ...rows.filter((r) => !expired.includes(r)));
 
 const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
 const since = flag('--since') ?? weekAgo;

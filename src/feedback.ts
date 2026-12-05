@@ -1,8 +1,8 @@
 // Feedback from inside the app (the privacy page says exactly what): a vote and a short text, sent only when the user
 // presses "Send", with where it was written (a lesson, a line, the end of a game), the language, the kind of device and
 // the app's version. No id of any kind: not of the user (even when signed in), not of the device. Kept in the project's
-// Firestore (feedback/{a random id}), which nobody can read from outside (firestore.rules); deleted after a year (a
-// TTL on expireAt). Read with scripts/feedback-report.ts. Like the counts: one plain request, no Firebase SDK; what
+// Firestore (feedback/{a random id}), which nobody can read from outside (firestore.rules); deleted after a year (past
+// its expireAt, by scripts/feedback-report.ts, which reads it: a TTL policy would need billing on the project). Like the counts: one plain request, no Firebase SDK; what
 // could not be sent waits on the device and goes the next time the app is open.
 
 import { firebaseConfig } from './cloudConfig';
