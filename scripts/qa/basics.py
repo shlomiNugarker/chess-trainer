@@ -411,7 +411,7 @@ def moments(b):
         to = re.findall(r'[a-h][1-8]', saved[0]['correct'])[-1] if re.findall(r'[a-h][1-8]', saved[0]['correct']) else None
         if to: move(pg, m.group(1) + to, 0.6)
     r.check(phase_solved(pg) and 'In the game you played g4. After this move' in info(pg), 'moments: found, then why the move played was not good', info(pg))
-    link = pg.locator('.basics-lesson-link')
+    link = pg.locator('.basics .panel-buttons .basics-lesson-link')  # under the buttons: the text slot above may be full
     r.check(link.count() == 1 and 'Defending against threats' in link.inner_text(), 'moments: the link to its lesson')
     r.check(pg.locator('.basics .panel-buttons button', has_text='The game').count() == 1, 'moments: back to the game')
     link.click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)

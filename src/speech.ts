@@ -37,6 +37,7 @@ const PROMOTES = trKey('{0}, and it becomes a {1}');
 const CHECK = trKey('{0}, check');
 const CASTLE = trKey('castles');
 const CASTLE_LONG = trKey('castles long');
+const OF = trKey('{0} of {1}'); // "exercise 1/8" said as "1 of 8"
 // the letters of the board as they are said (a Hebrew voice reads "f" badly)
 const FILE_NAMES: Record<string, string> = {
   a: trKey('a'), b: trKey('b'), c: trKey('c'), d: trKey('d'),
@@ -58,6 +59,9 @@ export function spoken(text: string): string {
       if (mark === '+') out = tr({ key: CHECK, values: [out] }); // a mate: the sentence around it says so
       return out;
     })
+    .replace(/\b(\d+)\/(\d+)\b/g, (_all, n, of) => tr({ key: OF, values: [n, of] }))
+    // a column alone ("column e"), in Hebrew only (in English or Spanish "a" and "e" are words)
+    .replace(/(^|[^A-Za-z])([a-h])(?![A-Za-z0-9])/g, (all, before, f) => (getLang() === 'he' ? before + tr(FILE_NAMES[f]) : all))
     .replace(marks, ''); // and those the sentences above put back
 }
 

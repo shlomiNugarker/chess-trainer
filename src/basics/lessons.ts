@@ -544,7 +544,7 @@ export const LESSONS: Lesson[] = [
     order: 17,
     bonus: true,
     title: trKey('Mate with the queen'),
-    intro: trKey('A bonus: the mate that happens most in real games. The queen pushes the king to the edge, and your king helps.'),
+    intro: trKey('The mate that happens most in real games: the queen pushes the king to the edge, and your king helps.'),
     learned: trKey('The queen cuts the king off, a knight’s jump away; your king comes close; the queen mates next to the king, protected. Watch out for stalemate.'),
     exercises: [
       { id: 'a17.1', kind: 'find', fen: '7k/8/6K1/8/8/8/8/Q7 w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', hint: trKey('Check along the back row: your king covers the squares in front.'), praise: trKey('Mate on the edge: the queen gives check, your king covers the rest.') },

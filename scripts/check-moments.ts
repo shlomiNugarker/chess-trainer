@@ -123,6 +123,7 @@ assert.deepEqual((await chooseMoments(engine, plain)).map((m) => m.ply), [2]);
 
 // read aloud: moves and squares in words, the print marks gone (in English: the dictionary is not loaded here)
 assert.equal(spoken('You played ⁨Nf3⁩. After this move, Qh4# is checkmate.'), 'You played knight to f 3. After this move, queen to h 4 is checkmate.');
+assert.equal(spoken('Exercise 1/8: column e, a pawn.'), 'Exercise 1 of 8: column e, a pawn.'); // a lone letter: only in Hebrew
 assert.equal(spoken('exd5 e8=Q+ O-O O-O-O'), 'pawn takes on d 5 pawn to e 8, and it becomes a queen, check castles castles long');
 
 console.log('check-moments: all good');

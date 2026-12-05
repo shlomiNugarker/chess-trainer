@@ -705,11 +705,6 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
               </div>
             )}
-            {ex?.lesson && onLesson && phase === 'solved' && (
-              <button className="link basics-lesson-link" onClick={() => onLesson(ex.lesson!)}>
-                {tr(msg`To the lesson: ${tr(LESSONS.find((l) => l.id === ex.lesson)?.title ?? '')}`)} ›
-              </button>
-            )}
           </div>
           <div className="panel-buttons">
             <div className="buttons">
@@ -742,6 +737,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 </>
               )}
             </div>
+            {/* a moment of a game: the lesson that teaches it, under the buttons (the text slot above may be full) */}
+            {ex?.lesson && onLesson && phase === 'solved' && (
+              <button className="link basics-lesson-link" onClick={() => onLesson(ex.lesson!)}>
+                {tr(msg`To the lesson: ${tr(LESSONS.find((l) => l.id === ex.lesson)?.title ?? '')}`)} ›
+              </button>
+            )}
           </div>
         </aside>
       </main>
