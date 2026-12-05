@@ -3,7 +3,7 @@
 // the app. Closing something from the screen goes back to the entry before it when that is the same place, so
 // the history does not grow from opening and closing.
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { readStored } from './storage';
 
 export type Screen = 'play' | 'learn' | 'review' | 'drill';
@@ -14,22 +14,24 @@ export type Nav = {
   account: boolean; // the account panel
   privacy: boolean; // the privacy page (also at /privacy)
   sheet: boolean; // the settings sheet of Play (phones)
+  overlay: boolean; // a window on top (the opening and line lists, a theme, feedback…: <Sheet>), so Back closes it and stays
 };
 type Entry = { nav: Nav; prev: Nav | null };
 
 const SCREENS: Screen[] = ['play', 'learn', 'review', 'drill'];
 const isEntry = (x: unknown): x is Entry => SCREENS.includes((x as Entry | null)?.nav?.screen as Screen);
 const same = (a: Nav, b: Nav) =>
-  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy;
+  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay;
 
 const stored = readStored<Screen>('screen', 'learn'); // first visit starts at Learn; then the last tab
 // after a reload the browser gives back this tab's history entry: the same tab, game review or panel (and Back
 // still goes to the one before); the settings sheet starts closed
 const kept = isEntry(history.state) ? (history.state as Entry) : null;
 let shown: Nav = kept
-  ? { ...kept.nav, sheet: false }
-  : { screen: SCREENS.includes(stored) ? stored : 'learn', review: null, account: false, sheet: false, privacy: false };
+  ? { ...kept.nav, sheet: false, overlay: false }
+  : { screen: SCREENS.includes(stored) ? stored : 'learn', review: null, account: false, sheet: false, privacy: false, overlay: false };
 let entry: Entry = { nav: shown, prev: kept?.prev ?? null }; // the current history entry
+let sheets = 0; // windows open now (useBackCloses)
 let backing = false; // history.back() was called and has not arrived yet
 const listeners = new Set<() => void>();
 
@@ -57,6 +59,11 @@ window.addEventListener('popstate', (e) => {
     settle(); // something else may have been opened meanwhile
     return;
   }
+  // a window's entry whose window is gone (left through a button in it): nothing to close there, so on to the one before
+  if (entry.nav.overlay && !sheets) {
+    history.back();
+    return;
+  }
   shown = entry.nav;
   emit();
 });
@@ -69,7 +76,7 @@ export function go(to: Partial<Nav>) {
   settle();
 }
 
-export const goTo = (screen: Screen) => go({ screen, account: false, sheet: false, privacy: false });
+export const goTo = (screen: Screen) => go({ screen, account: false, sheet: false, privacy: false, overlay: false });
 
 if (atPrivacy) go({ privacy: true });
 
@@ -81,4 +88,31 @@ export function useNav(): Nav {
     },
     () => shown,
   );
+}
+
+/**
+ * A window on top (a <Sheet>) in the history: opening it adds an entry, so the Back button (or gesture) closes it and
+ * stays on the tab; closing it from the screen takes that entry away again.
+ */
+export function useBackCloses(onClose: () => void) {
+  const { overlay } = useNav();
+  const close = useRef(onClose);
+  close.current = onClose;
+  const opened = useRef(false);
+  useEffect(() => {
+    sheets++;
+    go({ overlay: true });
+    return () => {
+      sheets--;
+      opened.current = false;
+      if (!sheets) go({ overlay: false });
+    };
+  }, []);
+  useEffect(() => {
+    if (overlay) opened.current = true;
+    else if (opened.current) {
+      opened.current = false;
+      close.current(); // Back
+    }
+  }, [overlay]);
 }

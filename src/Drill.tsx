@@ -30,7 +30,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   const [checking, setChecking] = useState(false);
   const [solved, setSolved] = useState(0);
   // the position just removed, with where it was in the round, until the next step (for "Undo")
-  const [removed, setRemoved] = useState<{ m: Mistake; queue: Mistake[]; index: number } | null>(null);
+  // (with the answer shown then, and the board: "Undo" puts back the screen as it was, so the count stays right)
+  const [removed, setRemoved] = useState<{ m: Mistake; queue: Mistake[]; index: number; answer: Answer | null; fen: string } | null>(null);
   const engine = useRef<Engine | null>(null);
 
   useEffect(() => () => engine.current?.terminate(), []);
@@ -120,7 +121,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     const same = (x: Mistake) => x.fen === current.fen && x.repertoire === current.repertoire;
     deleteMistake(current);
     const rest = [...queue.slice(0, index), ...queue.slice(index).filter((x) => !same(x))];
-    setRemoved({ m: current, queue, index });
+    setRemoved({ m: current, queue, index, answer, fen });
     setQueue(rest);
     setAnswer(null);
     setFen(rest[index]?.fen ?? new Chess().fen());
@@ -131,8 +132,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     restoreMistake(removed.m);
     setQueue(removed.queue);
     setIndex(removed.index);
-    setAnswer(null);
-    setFen(removed.queue[removed.index].fen);
+    setAnswer(removed.answer);
+    setFen(removed.fen);
     setRemoved(null);
   };
 

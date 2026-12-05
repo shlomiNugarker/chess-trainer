@@ -7,6 +7,7 @@ import { lineStats } from './lineStats';
 import { msg, tr } from './i18n';
 import { useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
+import { useBackCloses } from './nav';
 import { GROUPS, pickerOrder, shortName } from './openingGroups';
 import { joinPgn, repertoirePgn } from './pgnExport';
 import { count } from './stats';
@@ -65,6 +66,7 @@ export function Sheet({ title, onClose, children, className = '', page }: { titl
   }, [page]);
   useDialog(panel, true, onClose);
   useSheetSwipe(panel, onClose);
+  useBackCloses(onClose);
   return (
     <>
       <div className="account-backdrop" onClick={onClose} />

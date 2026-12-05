@@ -586,7 +586,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       pgn: g.pgn(),
     };
     writeSession('review-game', game); // the review opens the game kept for this tab
-    go({ screen: 'review', review: game.url, account: false, sheet: false, privacy: false });
+    go({ screen: 'review', review: game.url, account: false, sheet: false, privacy: false, overlay: false });
   };
 
   // "New game" sits next to Hint and Take back: in a game under way, a first tap only asks (for 3 seconds)
