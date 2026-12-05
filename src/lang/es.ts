@@ -1457,6 +1457,28 @@ const es: Record<string, string> = {
   "The file was downloaded.": "El archivo se descargó.",
   "The text was copied. In Lichess: Study → Import PGN, and paste.": "El texto se copió. En Lichess: Estudio → Importar PGN, y pega.",
   "The export did not work on this device.": "La exportación no funcionó en este dispositivo.",
+  // feedback (FeedbackWindow.tsx, the privacy page)
+  "Feedback": "Comentarios",
+  "Tell us what you think": "Cuéntanos qué te parece",
+  "Something unclear? Tell us": "¿Algo no está claro? Cuéntanos",
+  "Tell us": "Cuéntanos",
+  "Thank you! We read every one.": "¡Gracias! Leemos cada comentario.",
+  "Thank you! It will be sent when you are online.": "¡Gracias! Se enviará cuando tengas conexión.",
+  "What was good, what was unclear, what is missing?": "¿Qué estuvo bien, qué no quedó claro, qué falta?",
+  "How was it?": "¿Qué tal?",
+  "Not good": "No está bien",
+  "Your feedback": "Tu comentario",
+  "Write here…": "Escribe aquí…",
+  "Please no name, phone or email: it is sent without them.": "Sin nombre, teléfono ni correo, por favor: se envía sin ellos.",
+  "Add the last errors of this device (for a bug)": "Añadir los últimos errores de este dispositivo (para un fallo)",
+  "One moment: you just sent one. Try again in a minute.": "Un momento: acabas de enviar uno. Inténtalo de nuevo en un minuto.",
+  "It could not be sent. Please try again later.": "No se pudo enviar. Inténtalo más tarde.",
+  "Sending…": "Enviando…",
+  "Send": "Enviar",
+  "Sent with: where you are in the app, the language, phone or computer, and the version.": "Se envía con: dónde estás en la app, el idioma, móvil u ordenador, y la versión.",
+  "An explanation unclear? Tell us": "¿Una explicación no está clara? Cuéntanos",
+  "When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.": "Cuando envías un comentario («Cuéntanos»), guardamos lo que escribiste, tu 👍 o 👎 y dónde de la app lo escribiste, con el idioma, el tipo de dispositivo, la versión de la app y la fecha. Sin nombre, sin identificador y sin tu cuenta aunque hayas iniciado sesión. Se guarda en el proyecto de Google Firebase de esta app, donde solo nosotros podemos leerlo, y se borra al cabo de un año. Los últimos errores del dispositivo se añaden solo si lo marcas. Por favor, no escribas tu nombre, teléfono ni correo. Solo se envía cuando pulsas «Enviar».",
+  "Feedback is never asked by itself: it is a small link, and it is kept without any id.": "Los comentarios nunca se piden por sí solos: es un enlace pequeño, y se guardan sin ningún identificador.",
 };
 
 export default es;

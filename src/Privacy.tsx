@@ -44,8 +44,12 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>{tr('You can turn it off in the settings (“Count my use anonymously”). When your browser asks sites not to track you (Global Privacy Control or Do Not Track), nothing is counted.')}</p>
           <p>{tr('Everything else the app needs (the font, the chess engine, the puzzles) comes from this site.')}</p>
 
+          <h3>{tr('Feedback')}</h3>
+          <p>{tr('When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.')}</p>
+
           <h3>{tr('Children')}</h3>
           <p>{tr('Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.')}</p>
+          <p>{tr('Feedback is never asked by itself: it is a small link, and it is kept without any id.')}</p>
 
           <h3>{tr('Deleting your data')}</h3>
           <p>

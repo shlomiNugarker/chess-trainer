@@ -12,6 +12,26 @@ service cloud.firestore {
         && request.resource.data.stamps is map
         && request.resource.data.updatedAt is number;
     }
+    // Feedback (src/feedback.ts): anyone may send one, with a short text and where it was written; nobody may read,
+    // change or delete it here (the owner reads them with scripts/feedback-report.ts and an admin token). No id of the
+    // sender is in it. expireAt: a TTL policy deletes it a year later.
+    match /feedback/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['text', 'vote', 'where', 'lang', 'device', 'version', 'day', 'errors', 'expireAt'])
+        && request.resource.data.keys().hasAll(['text', 'where', 'lang', 'device', 'day', 'expireAt'])
+        && request.resource.data.text is string && request.resource.data.text.size() <= 500
+        && (request.resource.data.text.size() > 0 || 'vote' in request.resource.data)
+        && (!('vote' in request.resource.data) || request.resource.data.vote in ['up', 'down'])
+        && request.resource.data.where is string && request.resource.data.where.size() <= 60
+        && request.resource.data.lang in ['he', 'en', 'es']
+        && request.resource.data.device in ['phone', 'desktop']
+        && (!('version' in request.resource.data) || (request.resource.data.version is string && request.resource.data.version.size() <= 12))
+        && request.resource.data.day is string && request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('errors' in request.resource.data) || (request.resource.data.errors is string && request.resource.data.errors.size() <= 2000))
+        && request.resource.data.expireAt is timestamp
+        && request.resource.data.expireAt > request.time
+        && request.resource.data.expireAt < request.time + duration.value(400, 'd');
+      allow read, update, delete: if false;
+    }
     // Anonymous counts (src/stats.ts, src/statsCore.ts): "add 1 to counter X on day Y". Anyone may add, a little at a time,
     // to known counters only; nobody may lower or remove one, add another field, or read them here (the owner reads them in the
     // Firebase console, or with scripts/stats-report.ts and an admin token, which the rules do not apply to).
@@ -24,7 +44,7 @@ service cloud.firestore {
     }
     match /stats/{day} {
       allow create, update: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.keys().hasOnly(['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done', 'game_train', 'game_play', 'game_finished', 'correction', 'puzzle_solved', 'puzzle_missed', 'mistake_reviewed', 'games_chesscom', 'games_lichess', 'game_reviewed', 'book_left_by_opponent', 'branch_added_in_play', 'puzzle_theme', 'rush_done', 'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback', 'pgn_exported', 'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed'])
+        && request.resource.data.keys().hasOnly(['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done', 'game_train', 'game_play', 'game_finished', 'correction', 'puzzle_solved', 'puzzle_missed', 'mistake_reviewed', 'games_chesscom', 'games_lichess', 'game_reviewed', 'book_left_by_opponent', 'branch_added_in_play', 'puzzle_theme', 'rush_done', 'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback', 'pgn_exported', 'feedback_sent', 'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed'])
         && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()))
         && grew('visit')
         && grew('new')
@@ -66,6 +86,7 @@ service cloud.firestore {
         && grew('basics_moments_opened')
         && grew('explain_fallback')
         && grew('pgn_exported')
+        && grew('feedback_sent')
         && grew('lang_he')
         && grew('lang_en')
         && grew('lang_es')
@@ -85,7 +106,7 @@ service cloud.firestore {
     }
     match /stats/{day}/n/{counter} {
       allow create, update: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && counter in ['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done', 'game_train', 'game_play', 'game_finished', 'correction', 'puzzle_solved', 'puzzle_missed', 'mistake_reviewed', 'games_chesscom', 'games_lichess', 'game_reviewed', 'book_left_by_opponent', 'branch_added_in_play', 'puzzle_theme', 'rush_done', 'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback', 'pgn_exported', 'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed']
+        && counter in ['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done', 'game_train', 'game_play', 'game_finished', 'correction', 'puzzle_solved', 'puzzle_missed', 'mistake_reviewed', 'games_chesscom', 'games_lichess', 'game_reviewed', 'book_left_by_opponent', 'branch_added_in_play', 'puzzle_theme', 'rush_done', 'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback', 'pgn_exported', 'feedback_sent', 'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed']
         && request.resource.data.keys().hasOnly(['n'])
         && request.resource.data.n is int
         && request.resource.data.n >= (resource == null ? 0 : resource.data.n)

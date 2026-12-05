@@ -5,6 +5,7 @@ import { deleteCloudData, preloadCloud, signIn, signOut, useCloud } from './clou
 import { go } from './nav';
 import { InstallRow } from './InstallCard';
 import { ERROR_LOG_CHANGED, clearErrorLog, errorReport, readErrorLog } from './errorLog';
+import { feedbackPossible, openFeedback } from './feedback';
 import { explanationsNote } from './repertoire';
 import { readStored } from './storage';
 import { setStatsOff, statsOffByBrowser, statsPossible } from './stats';
@@ -97,6 +98,13 @@ export default function Account({ onClose }: { onClose: () => void }) {
         <InstallRow />
         <StatsRow />
         <ErrorLogRow />
+        {feedbackPossible() && (
+          <div className="account-row feedback-row">
+            <span>{tr('Feedback')}</span>
+            {/* the settings close first: the feedback window is a panel of its own */}
+            <button className="chip" onClick={() => { onClose(); openFeedback('settings'); }}>💬 {tr('Tell us what you think')}</button>
+          </div>
+        )}
 
         {/* GPL: whoever gets the app (and the Stockfish engine in it) can get the source */}
         <p className="muted account-foot">

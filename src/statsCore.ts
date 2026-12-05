@@ -18,6 +18,8 @@ export const DAY_COUNTERS = [
   'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback',
   // My repertoire: an opening (or all of them) exported as PGN
   'pgn_exported',
+  // a feedback sent (its text is not here: feedback.ts)
+  'feedback_sent',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
 ] as const;
 /** The counters of the week of a first visit (cohorts/{YYYY-Www}). */

@@ -16,6 +16,7 @@ import { recordActiveDay } from '../daily';
 import { moveCost, threatOf } from './engineFacts';
 import { chooseMoments, momentMistakes, momentsLesson, type GameMove, type Moment } from './moments';
 import { saveMistake } from '../mistakes';
+import { FeedbackLink } from '../FeedbackLink';
 import { praiseOfGame, type Praise } from './praise';
 import LessonPlayer from './LessonPlayer';
 import { explain } from './explain';
@@ -434,6 +435,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
                 {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
+                <FeedbackLink where={`bot:${level}`} />
                 {review && review !== 'looking' && review.praise && <span className="basics-praise">👍 {review.praise.text()}</span>}
                 {review && review !== 'looking' && (
                   <span className="muted">

@@ -13,6 +13,7 @@ import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
+import { FeedbackLink } from '../FeedbackLink';
 import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
@@ -703,6 +704,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {ex?.say && feedback && <span>{feedback.text()}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
+                {!exam && <FeedbackLink where={`basics:${lesson.id}`} />}
               </div>
             )}
           </div>

@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,feedback,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -1531,6 +1531,71 @@ def offline(b):
     ctx.close()
 
 
+@section('feedback')
+def feedback(b):
+    """Feedback (src/feedback.ts): the link in the settings opens the window; nothing goes while it is empty; a send has the
+    text, the vote and where, with the language, device and date, and no id of any kind (even signed in it would not); one a
+    minute; offline it waits on the device and goes the next time; and with no project (a local build) there is no link."""
+    import json as _json
+    def open_ctx(qa=True, fail=False):
+        sent = []
+        ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+        ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')" + ("; localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')" if qa else ''))
+        def handle(route):
+            if '/documents/feedback' in route.request.url: sent.append(route.request.post_data or '')
+            if fail and '/documents/feedback' in route.request.url: return route.abort()
+            route.fulfill(status=200, body='{"name": "projects/demo-chess/databases/(default)/documents/feedback/x"}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+        ctx.route('https://firestore.googleapis.com/**', handle)
+        pg = ctx.new_page()
+        if not fail: r.watch(pg, 'feedback')  # offline on purpose: the browser logs the request that failed
+        pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000)
+        return ctx, pg, sent
+    def settings_feedback(pg):
+        pg.click('.tabs .account-tab'); pg.wait_for_selector('.account-panel')
+        pg.click('.feedback-row .chip'); pg.wait_for_selector('.feedback-sheet', timeout=10000)
+    ctx, pg, sent = open_ctx()
+    settings_feedback(pg)
+    r.check(pg.locator('.account-panel').count() == 0, 'feedback: the settings close, the window opens')
+    send = pg.locator('.feedback-sheet button.primary')
+    r.check(send.is_disabled(), 'feedback: nothing to send while it is empty')
+    pg.click('.feedback-vote button >> nth=1')
+    pg.fill('.feedback-sheet textarea', 'The rook lesson was unclear')
+    send.click()
+    r.check(wait_until(lambda: len(sent) == 1 and pg.locator('.feedback-thanks').count() == 1, 10), 'feedback: sent, and thanked', str(len(sent)))
+    body = _json.loads(sent[0]) if sent else {'fields': {}}
+    f = {k: list(v.values())[0] for k, v in body['fields'].items()}
+    r.check(f.get('text') == 'The rook lesson was unclear' and f.get('vote') == 'down' and f.get('where') == 'settings' and f.get('lang') == 'en'
+            and f.get('device') == 'desktop' and re.fullmatch(r'\d{4}-\d{2}-\d{2}', f.get('day', '')) and 'expireAt' in f, 'feedback: the text, the vote and where, with its context', str(f))
+    r.check(set(f) <= {'text', 'vote', 'where', 'lang', 'device', 'version', 'day', 'errors', 'expireAt'} and 'errors' not in f, 'feedback: no id, no other field, and no errors unless ticked', str(sorted(f)))
+    pg.click('.feedback-sheet button.primary')  # close
+    settings_feedback(pg)
+    pg.fill('.feedback-sheet textarea', 'again')
+    pg.click('.feedback-sheet button.primary'); time.sleep(0.5)
+    r.check(len(sent) == 1 and 'a minute' in text(pg, '.feedback-sheet'), 'feedback: one a minute from a device', str(len(sent)))
+    ctx.close()
+    # offline: it waits on the device, and goes the next time the app is up
+    ctx, pg, sent = open_ctx(fail=True)
+    settings_feedback(pg)
+    pg.fill('.feedback-sheet textarea', 'sent later')
+    pg.click('.feedback-sheet button.primary'); time.sleep(1)
+    queued = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:feedback-queue') || '[]').length")
+    r.check(queued == 1 and 'online' in text(pg, '.feedback-sheet'), 'feedback: offline, it waits on the device', str(queued))
+    ctx.unroute('https://firestore.googleapis.com/**')
+    later = []
+    ctx.route('https://firestore.googleapis.com/**', lambda route: (later.append(route.request.url), route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})))
+    pg.reload(); pg.wait_for_selector('.learn-header', timeout=60000)
+    for _ in range(60):
+        if any('/documents/feedback' in u for u in later): break
+        pg.wait_for_timeout(250)
+    r.check(any('/documents/feedback' in u for u in later) and pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:feedback-queue') || '[]').length") == 0, 'feedback: and goes once the app is up again')
+    ctx.close()
+    # a local build (no project): no link
+    ctx, pg, sent = open_ctx(qa=False)
+    pg.click('.tabs .account-tab'); pg.wait_for_selector('.account-panel')
+    r.check(pg.locator('.feedback-row').count() == 0, 'feedback: no link where it cannot be sent')
+    ctx.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     ctx, pg = open_page(b, 'desktop-en', 'en-US', 1280, 900)
@@ -1538,6 +1603,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); feedback(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

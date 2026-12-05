@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { explanationsNote, movesOf, REPERTOIRES, lineMoves, lineText, moveLabel, posKey, repName } from './repertoire';
+import { FeedbackLink } from './FeedbackLink';
 import { importPgn, removeCustomLine, useRepertoire, withCustom, type ImportResult } from './customLines';
 import { hasExplanations, msg, tr, useLang } from './i18n';
 import { saveMistake, todaysMistakes, useMistakeCount } from './mistakes';
@@ -431,6 +432,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                 <p className="muted">{tr(msg`It comes back for a short test in ${daysLabel(refreshDays(mastery[line.id]))}: each clean run makes the wait longer.`)}</p>
               )}
               <p className="learn-done-idea">{text.idea}</p>
+              <FeedbackLink where={`learn:${rep.id}/${line.id}`.slice(0, 60)} label={tr('An explanation unclear? Tell us')} />
               <div className="buttons">
                 <button className={quiz.mistakes ? 'primary' : 'ghost'} onClick={startQuiz}>↻ {tr('Again')}</button>
                 {!quiz.mistakes && refreshNext && (

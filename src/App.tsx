@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { FEEDBACK_OPEN, flushFeedback } from './feedback';
 import Trainer, { type TrainRequest } from './Trainer';
 import Review from './Review';
 import Practice, { type PracticeView } from './Practice';
@@ -7,6 +8,7 @@ import { basicsLinked, LearnSwitch, type LearnView } from './basics/switch';
 
 // Basics (learning chess from zero): its code loads only when it is opened
 const Basics = lazy(() => import('./basics/Basics'));
+const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeSession, writeStored } from './storage';
 import { dir, msg, tr, useLang } from './i18n';
@@ -55,6 +57,17 @@ export default function App() {
   useLang(); // re-renders the whole app when the language changes
   // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
   useEffect(() => startStats(), []);
+  // feedback: the window, opened from a link anywhere (feedback.ts); what waited offline goes once the app is up
+  const [feedbackAt, setFeedbackAt] = useState<string | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => setFeedbackAt((e as CustomEvent<string>).detail);
+    window.addEventListener(FEEDBACK_OPEN, open);
+    const later = setTimeout(() => void flushFeedback(), 8000);
+    return () => {
+      window.removeEventListener(FEEDBACK_OPEN, open);
+      clearTimeout(later);
+    };
+  }, []);
   const cloud = useCloud();
 
   const [engineFailed, setEngineFailed] = useState(false);
@@ -200,6 +213,13 @@ export default function App() {
               goTo('learn');
             }}
           />
+        </ErrorBoundary>
+      )}
+      {feedbackAt !== null && (
+        <ErrorBoundary where="feedback" onClose={() => setFeedbackAt(null)}>
+          <Suspense fallback={null}>
+            <FeedbackWindow where={feedbackAt} onClose={() => setFeedbackAt(null)} />
+          </Suspense>
         </ErrorBoundary>
       )}
       {accountOpen && !privacyOpen && (

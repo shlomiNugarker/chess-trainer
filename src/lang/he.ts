@@ -1472,6 +1472,28 @@ const he: Record<string, string> = {
   "The file was downloaded.": "הקובץ ירד.",
   "The text was copied. In Lichess: Study → Import PGN, and paste.": "הטקסט הועתק. ב-Lichess: לימוד (Study) ← ייבוא PGN, והדביקו.",
   "The export did not work on this device.": "הייצוא לא עבד במכשיר הזה.",
+  // feedback (FeedbackWindow.tsx, the privacy page)
+  "Feedback": "משוב",
+  "Tell us what you think": "ספרו לנו מה אתם חושבים",
+  "Something unclear? Tell us": "משהו לא ברור? ספרו לנו",
+  "Tell us": "ספרו לנו",
+  "Thank you! We read every one.": "תודה! אנחנו קוראים כל משוב.",
+  "Thank you! It will be sent when you are online.": "תודה! המשוב יישלח כשתהיו מחוברים לאינטרנט.",
+  "What was good, what was unclear, what is missing?": "מה היה טוב, מה לא היה ברור, ומה חסר?",
+  "How was it?": "איך היה?",
+  "Not good": "לא טוב",
+  "Your feedback": "המשוב שלכם",
+  "Write here…": "כתבו כאן…",
+  "Please no name, phone or email: it is sent without them.": "בלי שם, טלפון או מייל, בבקשה: המשוב נשלח בלעדיהם.",
+  "Add the last errors of this device (for a bug)": "צרפו את השגיאות האחרונות מהמכשיר (בשביל באג)",
+  "One moment: you just sent one. Try again in a minute.": "רגע: שלחתם משוב ממש עכשיו. נסו שוב בעוד דקה.",
+  "It could not be sent. Please try again later.": "לא הצלחנו לשלוח. נסו שוב מאוחר יותר.",
+  "Sending…": "שולחים…",
+  "Send": "שליחה",
+  "Sent with: where you are in the app, the language, phone or computer, and the version.": "נשלח יחד עם: איפה אתם באפליקציה, השפה, טלפון או מחשב, והגרסה.",
+  "An explanation unclear? Tell us": "הסבר לא ברור? ספרו לנו",
+  "When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.": "כששולחים משוב („ספרו לנו”), אנחנו שומרים את מה שכתבתם, את ה-👍 או ה-👎, ואת המקום באפליקציה שבו כתבתם, יחד עם השפה, סוג המכשיר, גרסת האפליקציה והתאריך. בלי שם, בלי מזהה, ובלי החשבון שלכם גם כשאתם מחוברים. המשוב נשמר בפרויקט Google Firebase של האפליקציה, שרק אנחנו יכולים לקרוא בו, ונמחק אחרי שנה. השגיאות האחרונות מהמכשיר מצורפות רק אם מסמנים את זה. בבקשה אל תכתבו בו שם, טלפון או מייל. המשוב נשלח רק כשלוחצים „שליחה”.",
+  "Feedback is never asked by itself: it is a small link, and it is kept without any id.": "משוב אף פעם לא קופץ לבד: הוא קישור קטן, ונשמר בלי שום מזהה.",
 };
 
 export default he;

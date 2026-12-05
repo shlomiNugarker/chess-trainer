@@ -91,7 +91,7 @@ Without configuration the app works fully, with progress kept in the browser. To
 2. Copy [`.env.example`](.env.example) to `.env.local` (and set the same variables in your host).
 3. In [`vercel.json`](vercel.json), point the `/__/auth` rewrite at **your** project (`<project-id>.firebaseapp.com`).
 
-The anonymous counters use the same Firestore project, and only on a Vercel build (`VITE_ON_VERCEL`); a local build sends nothing. `node --experimental-strip-types scripts/stats-report.ts` prints them for the owner (an admin token, see the script).
+The anonymous counters use the same Firestore project, and only on a Vercel build (`VITE_ON_VERCEL`); a local build sends nothing. `node --experimental-strip-types scripts/stats-report.ts` prints them for the owner (an admin token, see the script). Feedback sent from the app ("Tell us": a vote, a short text and where it was written, no id) goes there too, into `feedback/`, which nobody can read from outside; `scripts/feedback-report.ts` prints it the same way.
 
 ### Data files
 

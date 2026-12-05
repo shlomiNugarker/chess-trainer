@@ -1,5 +1,6 @@
 """firestore.rules against the Firestore emulator (never the real project): the anonymous counters accept a small step up
-and nothing else, and users/ stays closed to anyone who is not signed in.
+and nothing else, feedback can be sent (within its limits) and never read, and users/ stays closed to anyone who is not
+signed in.
     firebase emulators:exec --only firestore --project demo-chess "python scripts/qa/rules.py"
 """
 import sys
@@ -50,10 +51,54 @@ res['counter: other field'] = commit(None, None, {'writes': [{'transform': {'doc
 res['counter: read'] = get('stats/2026-12-05/n/visit')
 res['read'] = get('stats/2026-12-02')
 res['users still closed'] = get('users/abc')
+# feedback (src/feedback.ts): created with its context, never read, changed or deleted; no other fields; size limits
+import datetime as _dt
+def post(path, fields):
+    req = urllib.request.Request(BASE + '/' + path, data=json.dumps({'fields': fields}).encode(), headers={'content-type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req) as r: return r.status, json.loads(r.read())['name'].split('/')[-1]
+    except urllib.error.HTTPError as e: return e.code, None
+def send(name, **over):
+    exp = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=365)).strftime('%Y-%m-%dT%H:%M:%SZ')
+    f = {'text': {'stringValue': 'The rook lesson was unclear'}, 'vote': {'stringValue': 'down'}, 'where': {'stringValue': 'basics:a2'},
+         'lang': {'stringValue': 'he'}, 'device': {'stringValue': 'phone'}, 'version': {'stringValue': '77910fc'},
+         'day': {'stringValue': '2026-12-05'}, 'expireAt': {'timestampValue': exp}}
+    for k, v in over.items():
+        if v is None: f.pop(k, None)
+        else: f[k] = v
+    code, doc = post('feedback', f)
+    res[name] = code
+    return doc
+doc = send('feedback: sent')
+send('feedback: a vote only', text={'stringValue': ''})
+send('feedback: empty', text={'stringValue': ''}, vote=None)
+send('feedback: too long', text={'stringValue': 'x' * 501})
+send('feedback: an id in it', uid={'stringValue': 'abc'})
+send('feedback: a strange vote', vote={'stringValue': 'maybe'})
+send('feedback: no expiry', expireAt=None)
+send('feedback: kept for ever', expireAt={'timestampValue': '2099-01-01T00:00:00Z'})
+send('feedback: errors too long', errors={'stringValue': 'e' * 2001})
+res['feedback: read'] = get(f'feedback/{doc}') if doc else 0
+res['feedback: list'] = get('feedback')
+def patch(path):
+    req = urllib.request.Request(BASE + '/' + path, data=json.dumps({'fields': {'text': {'stringValue': 'changed'}}}).encode(), headers={'content-type': 'application/json'}, method='PATCH')
+    try:
+        with urllib.request.urlopen(req) as r: return r.status
+    except urllib.error.HTTPError as e: return e.code
+def delete(path):
+    req = urllib.request.Request(BASE + '/' + path, method='DELETE')
+    try:
+        with urllib.request.urlopen(req) as r: return r.status
+    except urllib.error.HTTPError as e: return e.code
+res['feedback: change'] = patch(f'feedback/{doc}') if doc else 0
+res['feedback: delete'] = delete(f'feedback/{doc}') if doc else 0
 for k, v in res.items(): print(f'{k}: {v}')
 expect = {'create +1': 200, 'update +1': 200, 'decrement': 403, 'too big': 403, 'unknown field': 403, 'bad day': 403, 'cohort +1': 200,
           'cohort unknown': 403, 'cohort bad week': 403, 'set (not increment)': 403, 'set string': 403, 'remove a counter (mask)': 403, 'empty the day (set)': 403, 'read': 403, 'users still closed': 403, 'every counter at once': 200, 'every counter again': 200,
-          'counter: too big': 403, 'counter: down': 403, 'counter: unknown': 403, 'counter: cohort': 200, 'counter: other field': 403, 'counter: read': 403}
+          'counter: too big': 403, 'counter: down': 403, 'counter: unknown': 403, 'counter: cohort': 200, 'counter: other field': 403, 'counter: read': 403,
+          'feedback: sent': 200, 'feedback: a vote only': 200, 'feedback: empty': 403, 'feedback: too long': 403, 'feedback: an id in it': 403,
+          'feedback: a strange vote': 403, 'feedback: no expiry': 403, 'feedback: kept for ever': 403, 'feedback: errors too long': 403,
+          'feedback: read': 403, 'feedback: list': 403, 'feedback: change': 403, 'feedback: delete': 403}
 bad = {k: (res[k], v) for k, v in expect.items() if res[k] != v}
 print('rules: all good' if not bad else f'rules: FAILED {bad}')
 sys.exit(1 if bad else 0)

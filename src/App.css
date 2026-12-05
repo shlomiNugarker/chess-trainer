@@ -1636,6 +1636,16 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 /* Learn: import a line from PGN */
 .import-link { font-size: 13px; }
 .export-note { margin: 4px 0 0; font-size: 13px; }
+/* feedback: the link where there is something to say, and its window */
+.feedback-link { align-self: flex-start; margin-top: 6px; font-size: 13px; text-align: start; }
+.feedback-vote { display: flex; gap: 8px; margin: 8px 0; }
+.feedback-vote button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.feedback-text textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; resize: vertical; }
+.feedback-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin: 4px 0 8px; }
+.feedback-errors { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-bottom: 8px; }
+.feedback-error { color: var(--error, #e06c5a); }
+.feedback-where { font-size: 12px; margin-top: 8px; }
+.feedback-thanks { font-size: 16px; margin: 8px 0 14px; }
 .import-card { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .import-card h3 { font-size: 15px; }
 .import-card textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-md, 10px); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: 14px/1.5 var(--mono); resize: vertical; }
