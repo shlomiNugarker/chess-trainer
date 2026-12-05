@@ -47,6 +47,7 @@ export function continueWith(p: Progress): { lesson: Lesson; started: boolean } 
   const states = OPEN_LESSONS.map((lesson) => ({ lesson, ...lessonState(lesson, p) }));
   const half = states.find((s) => s.done > 0 && s.done < s.total);
   if (half) return { lesson: half.lesson, started: true };
-  const fresh = states.find((s) => s.done === 0);
+  // a bonus lesson not started does not hold back the next ones (it is the next lesson after the one before it)
+  const fresh = states.find((s) => s.done === 0 && !s.lesson.bonus) ?? states.find((s) => s.done === 0);
   return fresh ? { lesson: fresh.lesson, started: false } : null;
 }

@@ -13,6 +13,7 @@ import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
+import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import { danger, meets, replyFor, whyNot } from './judge';
@@ -108,6 +109,15 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
   useMoveSound(fen);
+  // read aloud (a button, never by itself): what the text slot says now
+  const canSpeak = useCanSpeak();
+  const infoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => stopSpeaking, []);
+  const readAloud = () => {
+    if (isSpeaking()) return stopSpeaking();
+    const text = infoRef.current?.innerText.replace(/[★☆]|🔊/gu, ' ').replace(/\s*\n\s*/g, '. ').replace(/\.\s*\./g, '.') ?? '';
+    if (text.trim()) speak(text);
+  };
 
   const clearBoard = () => {
     timers.current.forEach(clearTimeout);
@@ -630,11 +640,16 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
           </div>
         </div>
         <aside ref={panelRef}>
-          <div className="panel-info">
+          <div className="panel-info" ref={infoRef}>
             <div className={phase === 'wrong' ? 'status status-paused' : phase === 'wait' ? 'status status-checking' : 'status status-user'}>
               <span className="status-dot" aria-hidden />
               <span className="status-text" tabIndex={-1}>{status}</span>
               {pill && <span className="pill">{pill}</span>}
+              {canSpeak && (
+                <button className="ghost basics-speak" onClick={readAloud} aria-label={tr('Read aloud')} title={tr('Read aloud')}>
+                  <span aria-hidden>🔊</span>
+                </button>
+              )}
             </div>
             {exam && phase === 'play' && moves === 0 && !feedback && (
               <div className="card notice basics-intro">

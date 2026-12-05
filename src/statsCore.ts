@@ -13,6 +13,9 @@ export const DAY_COUNTERS = [
   // Basics: the first exercise, lessons done, the funnel (lessons 2, 6, 10, 14 done), the bot, the placement test
   'basics_started', 'basics_lesson_done', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14',
   'basics_first_game', 'basics_first_win', 'bot_game_done', 'safety_nudge', 'placement_done',
+  // Basics, track B: the funnel (lessons b1, b6, b12 done); "find it yourself" opened after a game; the plain sentence
+  // said ("this loses about N pawns": no fact found for sure, a measure of the "why")
+  'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_moments_opened', 'explain_fallback',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
 ] as const;
 /** The counters of the week of a first visit (cohorts/{YYYY-Www}). */
@@ -24,7 +27,7 @@ export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w
 /** What counts as coming back to learn (the main measure: back in the first week, and learning). */
 const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done', 'basics_lesson_done', 'bot_game_done']);
 /** Counted once per device ever: the first steps of a new user. */
-const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_first_game', 'basics_first_win', 'placement_done']);
+const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
 
 export type Device = { first?: string; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
 export type Queue = { day: Record<string, Record<string, number>>; cohort: Record<string, Record<string, number>> };

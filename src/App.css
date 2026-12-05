@@ -1898,6 +1898,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-level { flex: none; min-width: 0; max-width: 160px; }
 /* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
 .basics-praise { font-weight: 500; }
+/* read aloud: a small button at the end of the status row */
+.basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; }
+.basics-bonus { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--accent-soft, rgba(95, 179, 107, 0.18)); }
 .basics-lesson-link, .drill-lesson { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 @media (max-width: 600px) {

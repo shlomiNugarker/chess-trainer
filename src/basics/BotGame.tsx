@@ -143,6 +143,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     const moments = await chooseMoments(coachEngine(), played);
     if (id !== gameId.current) return; // a new game started meanwhile
     momentMistakes(moments).forEach(saveMistake); // each moment comes back in My mistakes
+    for (const m of moments) if (m.fact.kind === 'losesMaterial') count('explain_fallback'); // no fact found for sure: the plain sentence
     setReview({ moments, praise: praiseOfGame(played, moments), id });
   };
 
@@ -340,7 +341,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
         ? tr('The bot is thinking…')
         : phase === 'confirm'
           ? tr('Sure?')
-          : tr('Your move');
+          : tr('Your move', 'basics');
 
   // "find it yourself": the moments of the game, one after the other (back: to the end of the game)
   if (reviewing && momentLesson)
@@ -452,7 +453,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
                 <>
                   {review && review !== 'looking' && review.moments.length > 0 ? (
                     <>
-                      <button className="primary basics-moments-go" onClick={() => setReviewing(true)}>{tr('Find it yourself')}</button>
+                      <button className="primary basics-moments-go" onClick={() => { count('basics_moments_opened'); setReviewing(true); }}>{tr('Find it yourself')}</button>
                       <button onClick={newGame}>{tr('Play again')}</button>
                     </>
                   ) : (

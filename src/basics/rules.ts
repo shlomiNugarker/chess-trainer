@@ -262,7 +262,8 @@ export function ruleWhy(fen: string, from: string, to: string, rule: Rule): stri
 
 /**
  * A lone king (Black) running from mate: it takes a piece left unprotected, else goes where it keeps the most room
- * (away from the edge, with the most moves after). Always the same answer to the same position.
+ * (away from the edge, with the most moves after); against a pawn, it goes in front of it instead, to stop it. Always
+ * the same answer to the same position.
  */
 export function kingReply(fen: string): [string, string] | null {
   const g = game(withTurn(fen, 'b'));
@@ -271,9 +272,16 @@ export function kingReply(fen: string): [string, string] | null {
   const take = moves.find((m) => m.captured);
   if (take) return [take.from, take.to];
   const room = (s: string) => Math.min(file(s), 7 - file(s), rank(s), 7 - rank(s));
+  // against a pawn: in front of it, the closer the better (the pawn is stopped there), not out in the open
+  const pawn = game(fen).findPiece({ type: 'p', color: 'w' }).sort((a, b) => rank(b) - rank(a))[0];
+  const dist = (a: string, b: string) => Math.max(Math.abs(file(a) - file(b)), Math.abs(rank(a) - rank(b)));
   const score = (m: (typeof moves)[number]) => {
     const after = game(play(withTurn(fen, 'b'), m.from, m.to)!.fen);
     const mobility = game(withTurn(after.fen(), 'b')).moves().length;
+    if (pawn) {
+      const front = `${pawn[0]}${Math.min(8, Number(pawn[1]) + 1)}`; // the square in front of the pawn
+      return -dist(m.to, front) * 10 - (file(m.to) === file(pawn) && rank(m.to) > rank(pawn) ? 0 : 3) + mobility * 0.01 - file(m.to) * 0.001;
+    }
     return room(m.to) * 10 + mobility - file(m.to) * 0.001;
   };
   const best = [...moves].sort((a, b) => score(b) - score(a))[0];

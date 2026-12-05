@@ -23,7 +23,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
   void import('./botLab').then((m) => m.openLab());
 
 /** The lessons whose first completion is counted on their own: where learners stop on the way (the funnel). */
-const FUNNEL = new Set(['a2', 'a6', 'a10', 'a14']);
+const FUNNEL = new Set(['a2', 'a6', 'a10', 'a14', 'b1', 'b6', 'b12']);
 
 /**
  * An exercise solved: kept (the best stars), and counted (each a "+1 today", nothing else): the first exercise ever,
@@ -185,6 +185,7 @@ function LessonCard({ lesson, progress, onOpen }: { lesson: Lesson; progress: Pr
   const title = (
     <span className="basics-lesson-title">
       <span className="basics-lesson-number">{lesson.order}</span> {tr(lesson.title)}
+      {lesson.bonus && <>{' '}<span className="basics-bonus">{tr('Bonus')}</span></>}
     </span>
   );
   if (lesson.soon)

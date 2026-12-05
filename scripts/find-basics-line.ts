@@ -1,6 +1,6 @@
 // Finds a winning line for a Basics mini-game against its opponent (for the exercise's `solution`, which
 // check-basics plays out and the QA plays in the browser):
-//   node --experimental-strip-types scripts/find-basics-line.ts <exercise id> [tries]
+//   node --experimental-strip-types scripts/find-basics-line.ts <exercise id> [tries] [fen: another start to try]
 // A greedy player with a little randomness, many times over: it never makes a move that loses at once (a piece
 // taken for nothing, a stalemate, a black promotion), and keeps the shortest win. Also tells how often the simple
 // player wins: a mini-game that it almost never wins is too hard for a first try, one it always wins too easy.
@@ -10,8 +10,9 @@ import { battleReply, game, isProtected, kingReply, pawnWarReply, pawnsReply, pi
 
 const id = process.argv[2];
 const tries = Number(process.argv[3] ?? 300);
-const ex = LESSONS.flatMap((l) => l.exercises).find((e) => e.id === id);
-if (!ex || ex.kind !== 'game') throw new Error(`no mini-game ${id}`);
+const found = LESSONS.flatMap((l) => l.exercises).find((e) => e.id === id);
+if (!found || found.kind !== 'game') throw new Error(`no mini-game ${id}`);
+const ex = process.argv[4] ? { ...found, fen: process.argv[4] } : found;
 const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[(ex.opponent ?? 'battle') as 'battle'];
 const win = ex.win ?? 'captureAll';
 const V: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };

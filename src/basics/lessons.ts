@@ -70,6 +70,7 @@ export type Lesson = {
   learned?: string; // said when it is done
   exercises: Exercise[];
   soon?: true; // on the map, not built yet
+  bonus?: true; // a bonus lesson: on the map, it does not hold back what comes after
 };
 
 
@@ -538,6 +539,35 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
+    id: 'a17',
+    track: 'a',
+    order: 17,
+    bonus: true,
+    title: trKey('Mate with the queen'),
+    intro: trKey('A bonus: the mate that happens most in real games. The queen pushes the king to the edge, and your king helps.'),
+    learned: trKey('The queen cuts the king off, a knight’s jump away; your king comes close; the queen mates next to the king, protected. Watch out for stalemate.'),
+    exercises: [
+      { id: 'a17.1', kind: 'find', fen: '7k/8/6K1/8/8/8/8/Q7 w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', hint: trKey('Check along the back row: your king covers the squares in front.'), praise: trKey('Mate on the edge: the queen gives check, your king covers the rest.') },
+      { id: 'a17.2', kind: 'find', fen: '4k3/8/4K3/8/8/8/8/7Q w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', praise: trKey('The same picture: the kings face to face, the queen on the edge.') },
+      {
+        id: 'a17.3', kind: 'find', fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', goal: trKey('Checkmate, and careful: one queen move here is stalemate.'), answers: 'mate',
+        refutes: { g1g6: { why: trKey('Stalemate! The king has no move and is not in check: a draw. Leave it a square.') } },
+        hint: trKey('Mate next to the king, where your king protects the queen.'), praise: trKey('Mate, not stalemate: the queen is protected by your king.'),
+      },
+      {
+        id: 'a17.4', kind: 'game', fen: '6k1/8/8/8/8/8/5K2/3Q4 w - - 0 1', goal: trKey('Checkmate the king with the queen.'), opponent: 'king', win: 'mate', budget: 8,
+        solution: ['d1d7', 'f2f3', 'f3g4', 'g4h5', 'h5g6', 'd7d8'],
+        rules: trKey('The king runs from you. Push it to the edge with the queen, bring your king, and mate. No stalemate!'),
+        hint: trKey('Keep the queen a knight’s jump from the king, and bring your king next to it.'), praise: trKey('Checkmate with the queen!'),
+      },
+      {
+        id: 'a17.5', kind: 'game', fen: '8/8/8/3k4/8/8/8/Q3K3 w - - 0 1', goal: trKey('From the middle of the board: checkmate with the queen.'), opponent: 'king', win: 'mate', budget: 9,
+        solution: ['a1f6', 'f6d6', 'd6d4', 'd4g4', 'e1f1', 'g4h5'],
+        hint: trKey('Keep the queen a knight’s jump from the king: its box gets smaller with every move.'), praise: trKey('From the middle to the edge, and mate.'),
+      },
+    ],
+  },
+  {
     id: 'b1',
     track: 'b',
     order: 1,
@@ -776,6 +806,18 @@ export const LESSONS: Lesson[] = [
         praise: trKey('Right: the king is outside the square of the pawn.'),
       },
       { id: 'b12.4', kind: 'find', fen: '8/8/8/4k3/8/3K4/4P3/8 w - - 0 1', goal: trKey('Take the opposition: put your king opposite the black king, one square between.'), answers: ['d3e3'], hint: trKey('The same column as the black king.'), praise: trKey('Opposition: now Black must give way.') },
+      {
+        id: 'b12.5', kind: 'game', fen: '8/3k4/8/8/3K4/8/8/7R w - - 0 1', goal: trKey('Checkmate with the rook.'), opponent: 'king', win: 'mate', budget: 7,
+        solution: ['h1h6', 'd4c5', 'h6h7', 'c5c6', 'h7h8'],
+        rules: trKey('The king runs from you. Cut it off with the rook, bring your king opposite it, and check on the edge.'),
+        hint: trKey('When the kings face each other, a rook check on the edge is mate.'), praise: trKey('Checkmate with one rook!'),
+      },
+      {
+        id: 'b12.6', kind: 'game', fen: '8/8/8/4k3/8/4K3/4P3/8 w - - 0 1', goal: trKey('Bring your pawn to the last row.'), opponent: 'king', win: 'promote', budget: 10,
+        solution: ['e3f3', 'f3f4', 'f4f5', 'e2e4', 'e4e5', 'e5e6', 'e6e7', 'e7e8'],
+        rules: trKey('Walk your king in front of the pawn, keep the pawn protected, and make it a queen.'),
+        hint: trKey('The king goes first, the pawn follows. An unprotected pawn is taken.'), praise: trKey('A new queen: the king led the way.'),
+      },
     ],
   },
 ];

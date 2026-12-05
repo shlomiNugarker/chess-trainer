@@ -1,5 +1,6 @@
 // Checks the moments of a game against the bot and its praise (stage y7): the lesson of each fact, the moves accepted
-// in a moment, the exercises made of them, the positions saved for My mistakes, and the move praised.
+// in a moment, the exercises made of them, the positions saved for My mistakes, and the move praised; and the text
+// read aloud (speech.ts: moves and squares in words).
 //   node --experimental-strip-types scripts/check-moments.ts
 import assert from 'node:assert/strict';
 import type { Engine } from '../src/engine.ts';
@@ -9,6 +10,7 @@ import { LINKED_TITLES } from '../src/basics/titles.ts';
 import { LESSONS } from '../src/basics/lessons.ts';
 import { play } from '../src/basics/rules.ts';
 import type { EngineFact, MoveCost } from '../src/basics/engineFacts.ts';
+import { spoken } from '../src/speech.ts';
 
 // every lesson a fact links to has its title, the lesson's own
 const P = { piece: 'n', square: 'e5' };
@@ -110,5 +112,17 @@ const many = moves(['a2a3', 'a7a6', 'b2b3', 'b7b6', 'c2c3', 'c7c6', 'd2d3', 'd7d
 });
 for (const m of many) lines[m.fen] = [{ uci: 'e2e4', cp: 0, mate: null, pv: ['e2e4'] }];
 assert.deepEqual((await chooseMoments(engine, many)).map((m) => m.ply), [0, 2, 4]);
+
+// only "loses about a pawn" (no fact for sure): a moment from 1.5 pawns, not under (1.g4 at the start)
+const plain = moves(['g2g4', 'e7e5', 'a2a3', 'a7a6'], {
+  0: { drop: 110, winDrop: 11, facts: [{ kind: 'losesMaterial', pawns: 1, better: 'e4' }] },
+  2: { drop: 120, winDrop: 12, facts: [{ kind: 'hangsMoved', piece: 'p', square: 'a3', by: P, guarded: false }] },
+});
+for (const m of plain) lines[m.fen] = [{ uci: 'e2e4', cp: 0, mate: null, pv: ['e2e4'] }];
+assert.deepEqual((await chooseMoments(engine, plain)).map((m) => m.ply), [2]);
+
+// read aloud: moves and squares in words, the print marks gone (in English: the dictionary is not loaded here)
+assert.equal(spoken('You played ⁨Nf3⁩. After this move, Qh4# is checkmate.'), 'You played knight to f 3. After this move, queen to h 4 is checkmate.');
+assert.equal(spoken('exd5 e8=Q+ O-O O-O-O'), 'pawn takes on d 5 pawn to e 8, and it becomes a queen, check castles castles long');
 
 console.log('check-moments: all good');

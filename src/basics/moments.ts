@@ -60,13 +60,17 @@ const HINT: Record<EngineFact['kind'], string> = {
 /** The most moments a game gives. */
 export const MAX_MOMENTS = 3;
 
+/** A moment said only as "this loses about N pawns" (no fact found for sure) needs this much (centipawns). */
+export const PLAIN_MOMENT = 150;
+
 /**
  * The costliest moves of a game (up to three, in the game's order), with the moves as good as the best in each: the
- * moves that cost at least a pawn or 10% (their facts say so), in a position not already decided.
+ * moves that cost at least a pawn or 10% (their facts say so), in a position not already decided; one that has only
+ * the plain sentence, at least PLAIN_MOMENT (1.g4 is not a mistake to look at again).
  */
 export async function chooseMoments(engine: Engine, moves: GameMove[]): Promise<Moment[]> {
   const costly = moves
-    .filter((m) => m.cost && !m.cost.decided && m.cost.facts.length)
+    .filter((m) => m.cost && !m.cost.decided && m.cost.facts.length && (m.cost.facts[0].kind !== 'losesMaterial' || m.cost.drop >= PLAIN_MOMENT))
     .sort((a, b) => b.cost!.winDrop - a.cost!.winDrop || b.cost!.drop - a.cost!.drop)
     .slice(0, MAX_MOMENTS)
     .sort((a, b) => a.ply - b.ply);

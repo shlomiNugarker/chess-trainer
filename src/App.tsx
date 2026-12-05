@@ -10,7 +10,7 @@ const Basics = lazy(() => import('./basics/Basics'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeSession, writeStored } from './storage';
 import { dir, msg, tr, useLang } from './i18n';
-import { DAILY_GOAL, usePuzzlesToday } from './daily';
+import { DAILY_GOAL, daysPlayed, usePuzzlesToday } from './daily';
 import Account from './Account';
 import Privacy from './Privacy';
 import { useCloud } from './cloud';
@@ -64,9 +64,10 @@ export default function App() {
     return () => window.removeEventListener(ENGINE_STATUS, onStatus);
   }, []);
 
-  // today's puzzles not done yet: a dot on Practice (the number there is for positions to review)
+  // today's puzzles not done yet: a dot on Practice (the number there is for positions to review); only once puzzles
+  // were played at all (someone here to learn from zero has not opened Practice: nothing waits there for them)
   const puzzlesToday = usePuzzlesToday();
-  const puzzlesLeft = puzzlesToday < DAILY_GOAL;
+  const puzzlesLeft = puzzlesToday < DAILY_GOAL && (puzzlesToday > 0 || daysPlayed() > 0);
 
   const tabs: { id: Screen; label: string; icon: string; badge?: number; dot?: boolean }[] = [
     // Learn is the home screen, so it comes first

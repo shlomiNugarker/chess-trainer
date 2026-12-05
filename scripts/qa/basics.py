@@ -45,7 +45,7 @@ def open_lesson(pg, title):
     """Opens a lesson from the map by its title exactly ("11 Checkmate": a word of a title can be in another lesson's text)."""
     if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
     pg.wait_for_selector('.basics-map')
-    pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(title) + r'\s*$'))).first.click()
+    pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(title) + r'(\s+Bonus)?\s*$'))).first.click()
     pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
 
 
@@ -147,7 +147,7 @@ def progress(b):
     r.check('Continue' in pg.locator('.basics-continue').inner_text(), 'progress: after a reload, "continue" the lesson started')
     card = pg.locator('button.basics-lesson').first.inner_text()
     r.check('2/8' in card, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
-    soon = 28 - len(LESSONS)
+    soon = 0  # every lesson is built
     r.check(pg.locator('.basics-lesson.soon').count() == soon, f'progress: the lessons to come are on the map, as "soon" ({soon})')
     ctx.close()
 
