@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { asNewDevice, isSynced, mergeSides } from '../src/syncMerge.ts';
 import { streakOf } from '../src/streak.ts';
+import { basicsStart } from '../src/puzzleStart.ts';
 
 const P = 'chess-trainer:';
 const j = JSON.stringify;
@@ -162,5 +163,8 @@ assert.equal(streak('11010111'), 3); // two in one week: the second breaks it
 assert.equal(streak('00111'), 3); // today not yet, yesterday missed: passed over
 assert.equal(streak('1101'), 3);
 assert.equal(streak('110'), 2); // missed, and nothing before: not a freeze
+
+// the first puzzles' level, by the progress in Basics (none: the openings' 1200)
+assert.deepEqual([[], ['a1.1'], ['a1.1', 'a16.1'], ['b3.2'], ['b12.1']].map(basicsStart), [1200, 600, 800, 800, 1000]);
 
 console.log('check-sync: all good');

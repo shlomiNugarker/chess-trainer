@@ -4,6 +4,7 @@
 
 import { Chess } from 'chess.js';
 import { readStored } from './storage';
+import { START_RATING, basicsStart } from './puzzleStart';
 import { tr, trKey } from './i18n';
 
 export type Puzzle = {
@@ -52,11 +53,12 @@ export type PuzzleStats = {
 };
 
 const KEY = 'chess-trainer:puzzles';
-export const START_RATING = 1200;
+export { START_RATING };
 const MAX_SEEN = 2000;
 
 export function loadStats(): PuzzleStats {
-  return { rating: START_RATING, played: 0, solved: 0, streak: 0, best: 0, seen: [], ...readStored<Partial<PuzzleStats>>('puzzles', {}) };
+  const start = basicsStart(Object.keys(readStored<Record<string, unknown>>('basics', {})));
+  return { rating: start, played: 0, solved: 0, streak: 0, best: 0, seen: [], ...readStored<Partial<PuzzleStats>>('puzzles', {}) };
 }
 
 function saveStats(s: PuzzleStats) {
