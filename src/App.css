@@ -601,7 +601,7 @@ aside {
 .picker-btn-meta.progress-pill { padding: 1px 8px; border-radius: 999px; color: var(--accent); }
 .picker-btn-arrow { flex: none; color: var(--text-3); font-size: 12px; }
 .name-short, .phone-only { display: none; }
-.puzzle-modes { display: none; } /* the modes' row under the buttons: phones only (see the 600px rules) */
+.chips.puzzle-modes { display: none; } /* the modes' row under the buttons: phones only (see the 600px rules) */
 
 /* the sheets that list the openings and the lines */
 .pick-sheet {
@@ -1731,7 +1731,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .puzzle-header .segmented { order: -2; }
   .screen > .puzzle-header .puzzle-rating { display: none; }
   .screen > .puzzle-header > .chips { display: none; }
-  .puzzle-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chips.puzzle-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */

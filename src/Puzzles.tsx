@@ -169,6 +169,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       const next = { ...rush, score: rush.score + 1, target: rushNext(rush.target) };
       setRush(next);
       setStatus('solved');
+      // a puzzle solved in a rush is solved: it counts for today's goal (not for the rating; no message in the middle of the rush)
+      setToday(recordPuzzleDay());
       later(() => rushPuzzle(next), 250);
       return;
     }
