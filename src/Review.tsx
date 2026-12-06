@@ -422,7 +422,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
               <section className="card">
                 <h2>{tr('By time control')}</h2>
                 {overview.byTimeClass.map((t) => (
-                  <ScoreRow key={t.timeClass} name={`${timeClassLabel(t.timeClass)} · ${t.rating}`} s={t} />
+                  <ScoreRow key={t.timeClass} name={`${timeClassLabel(t.timeClass)} · ${tr(msg`rating ${t.rating}`)}`} s={t} />
                 ))}
               </section>
             </div>
@@ -567,7 +567,7 @@ function Bar({ label, value, text }: { label: string; value: number; text: strin
 function ScoreRow({ name, s }: { name: string; s: Score }) {
   return (
     <div title={tr(msg`${s.wins} wins, ${s.draws} draws, ${s.losses} losses`)}>
-      <Bar label={name} value={s.score / 100} text={`${pct(s.score)} · ${s.games.toLocaleString(locale())}`} />
+      <Bar label={name} value={s.score / 100} text={`${pct(s.score)} · ${tr(msg`${s.games.toLocaleString(locale())} games`)}`} />
     </div>
   );
 }

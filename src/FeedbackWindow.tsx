@@ -6,6 +6,9 @@ import { readStored, writeStored } from './storage';
 import { count } from './stats';
 import { MAX_TEXT, makeFeedback, sendFeedback } from './feedback';
 
+/** An email address, or a phone number (7 digits or more, with spaces, dashes, dots or a +). */
+const CONTACT = /[^\s@]+@[^\s@]+\.[a-z]{2,}|(?:\+?\d[\s.-]?){7,}/i;
+
 type State = 'edit' | 'sending' | 'sent' | 'queued' | 'refused' | 'wait';
 
 /** "Tell us": a vote and a short text, sent with where it was asked from (feedback.ts); no name, no id. */
@@ -52,9 +55,11 @@ export default function FeedbackWindow({ where, onClose }: { where: string; onCl
         <textarea value={text} maxLength={MAX_TEXT} rows={4} onChange={(e) => setText(e.target.value)} placeholder={tr('Write here…')} />
       </label>
       <p className="muted feedback-meta">
-        <span>{tr('Please no name, phone or email: it is sent without them.')}</span>
+        <span>{tr('Please do not write a name, phone or email: the feedback does not need them.')}</span>
         <span aria-live="off">{`${text.length}/${MAX_TEXT}`}</span>
       </p>
+      {/* the text is sent as it is: an email or a phone number in it would go too, so say so while it can be changed */}
+      {CONTACT.test(text) && <p className="feedback-error" role="status">{tr('That looks like an email or a phone number: it would be sent as written.')}</p>}
       {hasErrors && (
         <label className="feedback-errors">
           <input type="checkbox" checked={withErrors} onChange={(e) => setWithErrors(e.target.checked)} />

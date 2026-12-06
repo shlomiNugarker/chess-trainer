@@ -69,6 +69,20 @@ function takenText(piece: string, square: string, guarded: boolean): string {
       : tr(msg`Your piece on ${square} was taken: nothing protected it.`);
 }
 
+/**
+ * What a wrong move lacks that every right answer has: a check, or a capture ("That move does not give check."), so a
+ * move nothing was written for still says something more than "not this one". Null when there is no such thing.
+ */
+function missing(ex: Exercise, before: string, to: string, after: string): string | null {
+  if (!Array.isArray(ex.answers) || !ex.answers.length) return null;
+  const outs = ex.answers.map((a) => ({ a, res: play(before, a.slice(0, 2), a.slice(2, 4)) }));
+  if (outs.some((o) => !o.res)) return null;
+  if (outs.every((o) => game(o.res!.fen).inCheck()) && !game(after).inCheck()) return tr('That move does not give check.');
+  const board = game(before);
+  if (outs.every((o) => !!board.get(o.a.slice(2, 4) as Square)) && !board.get(to as Square)) return tr('That move captures nothing.');
+  return null;
+}
+
 const AT_KEY = 'basics-at';
 
 /** A lesson of the map (not the placement test, a mixed review or the moments of a game): it can be resumed. */
@@ -409,7 +423,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
           ? () => whyNot(before, from, to, rule)
           : loses
             ? () => whyNot(before, from, to, 'safe')
-            : () => tr('Not this one. Try again.') + (second && ex.hint ? ` ${tr(ex.hint)}` : '');
+            : () => (missing(ex, before, to, after.fen) ?? tr('Not this one. Try again.')) + (second && ex.hint ? ` ${tr(ex.hint)}` : '');
       if (exam) {
         wrong(why);
         return true;

@@ -698,11 +698,17 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 realMistakes.every((m) => saved.has(m.ply)) ? (
                   <p className="branch-added">✓ {tr('Your mistakes were added to practice')} · <button className="link" onClick={() => onDrill(game.url)}>{tr('Practice ›')}</button></p>
                 ) : (
-                  <button onClick={() => save(realMistakes)}>
-                    {realMistakes.length === 1
-                      ? tr('Add my big mistake to practice')
-                      : tr(msg`Add my ${realMistakes.length} big mistakes to practice`)}
-                  </button>
+                  <>
+                    <button onClick={() => save(realMistakes)}>
+                      {realMistakes.length === 1
+                        ? tr('Add my big mistake to practice')
+                        : tr(msg`Add my ${realMistakes.length} big mistakes to practice`)}
+                    </button>
+                    {/* "My next mistake" counts the smaller ones too: say why the two numbers differ */}
+                    {realMistakes.length < myMistakes.length && (
+                      <p className="muted small-print">{tr('The smaller ones stay out; each can be added from its own move.')}</p>
+                    )}
+                  </>
                 )
               )}
             </section>

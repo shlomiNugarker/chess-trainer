@@ -270,6 +270,12 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   if (showWelcome)
     return (
       <div className="learn">
+        {/* a first visit from a link to a line that is not here: said before the first question, not after it */}
+        {missingNote && (
+          <div className="card picked-note" role="status">
+            <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
+          </div>
+        )}
         <Welcome onAnswer={(a) => (a === 'player' ? setPlayerSaid(true) : onBasics!(a))} />
       </div>
     );

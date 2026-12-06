@@ -14,6 +14,11 @@ export function sharedLineFromSearch(search: string): { repId: string; lineIdx: 
   q.delete('line');
   const rest = q.toString() ? `?${q}` : '';
   const cut = asked.indexOf('/');
+  if (cut < 0) {
+    // a link to an opening only (?line=london): the opening, from its first line
+    const only = REPERTOIRES.find((r) => r.id === asked);
+    return { repId: only?.id ?? '', lineIdx: only ? 0 : -1, rest };
+  }
   const rep = REPERTOIRES.find((r) => r.id === asked.slice(0, cut));
   const lineIdx = rep ? rep.lines.findIndex((l) => l.id === asked.slice(cut + 1)) : -1;
   return { repId: cut > 0 && rep ? rep.id : '', lineIdx: cut > 0 ? lineIdx : -1, rest };
