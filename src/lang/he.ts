@@ -553,6 +553,7 @@ const he: Record<string, string> = {
   'Keep playing': 'המשיכו לשחק',
   'Not this time: the lesson goes on from here, exercise {0} of {1}.': 'לא הפעם: השיעור ממשיך מכאן, תרגיל {0} מתוך {1}.',
   'Below: the games of {0}.': 'למטה: המשחקים של {0}.',
+  "The line ends with the opponent's move {0}: add your answer to it, and import it again.": 'הקו נגמר במהלך של היריב {0}: הוסיפו לו את התשובה שלכם, וייבאו אותו שוב.',
   'New game?': 'משחק חדש?',
   'Review this game ›': 'סקרו את המשחק ›',
   'Computer (level {0})': 'המחשב (רמה {0})',

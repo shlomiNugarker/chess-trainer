@@ -153,6 +153,16 @@ export function importPgn(repId: string, text: string): ImportResult[] {
       results.push({ ok: false, text: which + tr('This line is already in the repertoire.') });
       continue;
     }
+    // a branch is something to answer: it ends on a move of yours. Moves of the opponent after your last one are left
+    // out, and a line whose only new move is the opponent's (no answer to learn) says what is missing
+    let last = sans.length - 1;
+    while (last >= 0 && moves[last].color !== rep.userColor) last--;
+    if (last < firstNew) {
+      const end = moveLabel(sans.length - 1, sans[sans.length - 1]);
+      results.push({ ok: false, text: which + tr(msg`The line ends with the opponent's move ${end}: add your answer to it, and import it again.`) });
+      continue;
+    }
+    sans.length = last + 1;
     const dev = moveLabel(firstNew, sans[firstNew]);
     addCustomLine(repId, sans, dev, 'pgn');
     results.push({ ok: true, text: which + tr(msg`Added: ★ Vs ${dev} (${Math.ceil(sans.length / 2)} moves)`) });

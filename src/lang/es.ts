@@ -532,6 +532,7 @@ const es: Record<string, string> = {
   'Keep playing': 'Seguir jugando',
   'Not this time: the lesson goes on from here, exercise {0} of {1}.': 'Esta vez no: la lección sigue desde aquí, ejercicio {0} de {1}.',
   'Below: the games of {0}.': 'Abajo: las partidas de {0}.',
+  "The line ends with the opponent's move {0}: add your answer to it, and import it again.": 'La línea termina con la jugada del rival {0}: añade tu respuesta y vuelve a importarla.',
   'New game?': '¿Nueva partida?',
   'Review this game ›': 'Revisar la partida ›',
   'Computer (level {0})': 'Ordenador (nivel {0})',
