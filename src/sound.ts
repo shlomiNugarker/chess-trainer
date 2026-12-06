@@ -21,6 +21,14 @@ export function setSoundOn(v: boolean) {
   listeners.forEach((l) => l());
 }
 
+// sounds turned on or off in another tab of the app
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    on = readStored('sound', true);
+    listeners.forEach((l) => l());
+  });
+
 export function useSoundOn() {
   return useSyncExternalStore(
     (l) => {

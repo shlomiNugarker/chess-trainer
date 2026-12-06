@@ -33,6 +33,11 @@ export const MAX_BOX = INTERVALS.length;
 
 /** Fired on window whenever the store changes, so counters elsewhere can refresh. */
 export const MISTAKES_CHANGED = 'chess-trainer:mistakes-changed';
+// a change made in another tab of the app (the browser tells this one with 'storage'): the counters follow it too
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key === KEY) window.dispatchEvent(new Event(MISTAKES_CHANGED));
+  });
 
 /** Everything stored, the removed positions too. */
 function loadAll(): Mistake[] {

@@ -129,6 +129,18 @@ export function setLang(next: Lang) {
   void load(next);
 }
 
+// the language chosen in another tab of the app: this one follows it
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => {
+    if (e.key !== KEY || e.newValue === null) return;
+    try {
+      const next: unknown = JSON.parse(e.newValue);
+      if (isLang(next) && next !== wanted) void load(next);
+    } catch {
+      /* not a language — ignore */
+    }
+  });
+
 export function useLang(): Lang {
   return useSyncExternalStore(
     (cb) => {
