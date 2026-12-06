@@ -578,6 +578,11 @@ export const LESSONS: Lesson[] = [
       {
         id: 'b1.1', kind: 'pick', fen: '6k1/8/8/8/5B2/2N5/1P3PP1/R5K1 w - - 0 1', goal: trKey('Tap your pieces that nobody protects.'), picks: ['a1', 'b2', 'f4'], pickBy: 'unprotected',
         pickWrong: trKey('That one is protected: look for a piece of yours that guards it.'), hint: trKey('For each piece, ask: if it were taken, could I take back?'), praise: trKey('Right: those three have no protector.'),
+        pickWhy: {
+          c3: trKey('The knight on c3 is protected: the pawn on b2 guards it.'),
+          f2: trKey('The pawn on f2 is protected: your king on g1 guards it.'),
+          g2: trKey('The pawn on g2 is protected: your king on g1 guards it.'),
+        },
       },
       {
         id: 'b1.2', kind: 'choice', fen: '3r2k1/8/1b6/8/3N4/2P5/8/6K1 w - - 0 1', goal: trKey('The rook and the bishop attack your knight, and one pawn protects it. Is the knight safe?'), answer: 'no', attacks: [['d8', 'd4'], ['b6', 'd4']], guards: [['c3', 'd4']],

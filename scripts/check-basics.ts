@@ -126,7 +126,10 @@ for (const lesson of [...LESSONS, PLACEMENT])
         const picks = new Set(ex.picks);
         if (want.size !== picks.size || [...want].some((s) => !picks.has(s))) fail(ex, `the picks by ${ex.pickBy} are ${[...want].join(' ')}`);
       }
-      for (const s of Object.keys(ex.pickWhy ?? {})) if (!black.includes(s) || ex.picks?.includes(s)) fail(ex, `the explanation for ${s} is not of a wrong pick`);
+      // a wrong pick's explanation: a piece that can be picked (black, or one's own when picked by a rule) and is not an answer
+      for (const s of Object.keys(ex.pickWhy ?? {})) if (!(black.includes(s) || (ex.pickBy && own.includes(s))) || ex.picks?.includes(s)) fail(ex, `the explanation for ${s} is not of a wrong pick`);
+      // "protected" said of an own piece: it is
+      if (ex.pickBy === 'unprotected') for (const s of Object.keys(ex.pickWhy ?? {})) if (!isProtected(ex.fen, s)) fail(ex, `the explanation says ${s} is protected, it is not`);
       // the arrow of a wrong pick comes from a piece that really guards it
       for (const [s, guard] of Object.entries(ex.pickGuard ?? {})) {
         const g2 = game(ex.fen);

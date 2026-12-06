@@ -484,6 +484,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       if (all.length === ex.picks.length || ex.pickOne) solved(1);
       else setFeedback({ tone: 'ok', text: () => tr(msg`Right. ${ex.picks!.length - all.length} more.`) });
     } else {
+      // "which of yours are unprotected?": the king is never taken, so it is not a wrong answer either; say so
+      if (ex.pickBy === 'unprotected' && game(fen).get(sq as Square)?.type === 'k') {
+        setShown(null);
+        setFeedback({ tone: 'info', text: () => tr('The king is never taken: the question is about your other pieces.') });
+        return;
+      }
       const why = ex.pickWhy?.[sq] ?? ex.pickWrong;
       if (exam) return wrong(why ? () => tr(why) : () => tr('Not this one.'));
       setFails((f) => f + 1);
