@@ -163,6 +163,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const canSpeak = useCanSpeak();
   const infoRef = useRef<HTMLDivElement>(null);
   useEffect(() => stopSpeaking, []);
+  // opened from a button that is gone now (the welcome's answer, a lesson on the map): the focus would fall to the page's
+  // top; it goes to what the exercise asks, so the keyboard and a screen reader start there
+  useEffect(() => {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    infoRef.current?.querySelector<HTMLElement>('.status-text')?.focus({ preventScroll: true });
+  }, [lesson.id]);
   const readAloud = () => {
     if (isSpeaking()) return stopSpeaking();
     const text = infoRef.current?.innerText.replace(/[★☆]|🔊/gu, ' ').replace(/\s*\n\s*/g, '. ').replace(/\.\s*\./g, '.') ?? '';
