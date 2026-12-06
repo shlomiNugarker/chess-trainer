@@ -293,8 +293,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       }
     }
     if (idx === lesson.exercises.length - 1) return;
-    // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after)
-    if (s === 3 && ex.kind !== 'game' && !ex.showAfter && !ex.say) later(1300, () => begin(idx + 1)); // a moment: its why is read first
+    // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after),
+    // after time enough to read the praise (a long one gets more, up to 4 seconds)
+    const praiseLen = text().length;
+    if (s === 3 && ex.kind !== 'game' && !ex.showAfter && !ex.say) later(Math.min(4000, 1300 + Math.max(0, praiseLen - 30) * 35), () => begin(idx + 1)); // a moment: its why is read first
   };
 
   const wrong = (text: () => string, arrow: Line | null = null) => {
@@ -393,6 +395,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
         wait(() => tr('Back to the start…'));
         later(1600, retry);
       } else if (nextLeft.length < left.length) setFeedback({ tone: 'ok', text: () => tr(msg`A star! ${nextLeft.length} left.`) });
+      // the moves for three stars are used up: it is not over, say so (or "2/2" without the star looks like a dead end)
+      else if (ex.budget && n === ex.budget) setFeedback({ tone: 'info', text: () => tr('The moves for three stars are used up. Go on: you can still finish it.') });
       else setFeedback(null);
       return true;
     }
