@@ -167,4 +167,17 @@ assert.equal(streak('110'), 2); // missed, and nothing before: not a freeze
 // the first puzzles' level, by the progress in Basics (none: the openings' 1200)
 assert.deepEqual([[], ['a1.1'], ['a1.1', 'a16.1'], ['b3.2'], ['b12.1']].map(basicsStart), [1200, 600, 800, 800, 1000]);
 
+
+// bad data on one side (null, a number, an entry of the wrong kind) never stops the sync: the other side's data stays
+{
+  const P = 'chess-trainer:';
+  const good = { data: { [P + 'mistakes']: JSON.stringify([{ fen: 'x', repertoire: 'r', at: 1, due: 1 }]), [P + 'mastery']: JSON.stringify({ london: { a: { at: 1 } } }), [P + 'daily']: '{"2026-12-01":3}' }, stamps: {} };
+  for (const junk of ['null', '42', '"x"', '[null]', '{"london":null}']) {
+    const bad = { data: { [P + 'mistakes']: junk, [P + 'mastery']: junk, [P + 'daily']: junk }, stamps: {} };
+    const m = mergeSides(good, bad);
+    assert.ok(m.data[P + 'mistakes'].includes('"fen":"x"') || junk === '[null]', `mistakes with ${junk}: ${m.data[P + 'mistakes']}`);
+    assert.ok(m.data[P + 'daily'].includes('2026-12-01'), `daily with ${junk}`);
+  }
+}
+
 console.log('check-sync: all good');

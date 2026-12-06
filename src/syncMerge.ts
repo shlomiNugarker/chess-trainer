@@ -19,9 +19,13 @@ type Mistake = { fen: string; repertoire: string; at: number; due: number; revie
 type LineRecord = { at: number };
 type Stats = { played: number; seen: string[]; rush?: { best: number; day: string; today: number } };
 
+/** A saved value, or the default when it is missing, broken, or not of the default's kind (a list, an object). */
 const parse = <T>(s: string | undefined, fallback: T): T => {
   try {
-    return s === undefined ? fallback : (JSON.parse(s) as T);
+    if (s === undefined) return fallback;
+    const v: unknown = JSON.parse(s);
+    const kind = (x: unknown) => (Array.isArray(x) ? 'list' : x === null ? 'null' : typeof x);
+    return kind(v) === kind(fallback) ? (v as T) : fallback;
   } catch {
     return fallback;
   }
@@ -138,7 +142,14 @@ export function mergeSides(local: Side, remote: Side): Side {
     const merge = MERGERS[key.slice(PREFIX.length)];
     if (a === undefined) data[key] = b;
     else if (b === undefined) data[key] = a;
-    else if (merge) data[key] = merge(a, b);
+    else if (merge) {
+      // one bad entry (an old version, a bug) must not stop the whole sync: then the newer side wins, as for a setting
+      try {
+        data[key] = merge(a, b);
+      } catch {
+        data[key] = tb > ta ? b : a;
+      }
+    }
     else data[key] = tb > ta ? b : a;
     stamps[key] = Math.max(ta, tb);
   }

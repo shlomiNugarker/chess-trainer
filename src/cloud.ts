@@ -70,7 +70,8 @@ export function useCloud(): CloudState {
 
 const readStamps = (): Record<string, number> => {
   try {
-    return JSON.parse(get(STAMPS) ?? '{}');
+    const v: unknown = JSON.parse(get(STAMPS) ?? '{}');
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : {}; // never null: it is indexed
   } catch {
     return {};
   }
