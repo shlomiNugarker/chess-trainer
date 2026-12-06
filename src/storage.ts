@@ -3,13 +3,38 @@ import { PREFIX } from './syncMerge.ts';
 
 // Small settings that should survive a reload (level, threshold, username...).
 
-export function readStored<T>(key: string, fallback: T): T {
+/**
+ * Is a saved value of the kind its default is (a list, an object, a number…)? A value of another kind (null, or a
+ * number where a list belongs: an old version, a merge between devices, a bug) is read as the default, so a screen
+ * never breaks on it, and nothing is lost that was not lost already. A default of null takes anything.
+ */
+export function sameKind(v: unknown, fallback: unknown): boolean {
+  if (fallback === null || fallback === undefined) return true;
+  if (Array.isArray(fallback)) return Array.isArray(v);
+  if (typeof fallback === 'object') return v !== null && typeof v === 'object' && !Array.isArray(v);
+  return typeof v === typeof fallback;
+}
+
+/** A JSON value from localStorage under its full key, or the default when it is missing, broken or of another kind. */
+export function readJson<T>(fullKey: string, fallback: T): T {
   try {
-    const raw = localStorage.getItem(PREFIX + key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
+    const raw = localStorage.getItem(fullKey);
+    if (raw === null) return fallback;
+    const v: unknown = JSON.parse(raw);
+    return sameKind(v, fallback) ? (v as T) : fallback;
   } catch {
     return fallback;
   }
+}
+
+/** The entries of an object whose values pass `ok` (a saved store with one bad entry keeps the others). */
+export function entriesOk<T>(o: Record<string, unknown>, ok: (v: unknown) => boolean): Record<string, T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => ok(v))) as Record<string, T>;
+}
+export const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function readStored<T>(key: string, fallback: T): T {
+  return readJson(PREFIX + key, fallback);
 }
 
 export function writeStored(key: string, value: unknown) {
@@ -26,7 +51,9 @@ export function writeStored(key: string, value: unknown) {
 export function readSession<T>(key: string, fallback: T): T {
   try {
     const raw = sessionStorage.getItem(PREFIX + key);
-    return raw === null ? fallback : (JSON.parse(raw) as T);
+    if (raw === null) return fallback;
+    const v: unknown = JSON.parse(raw);
+    return sameKind(v, fallback) ? (v as T) : fallback;
   } catch {
     return fallback;
   }

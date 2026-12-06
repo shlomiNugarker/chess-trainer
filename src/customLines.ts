@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { REPERTOIRES, buildBook, moveLabel, posKey, type Repertoire } from './repertoire';
 import { msg, tr } from './i18n';
+import { entriesOk, readJson } from './storage';
 
 const KEY = 'chess-trainer:custom-lines';
 export const CUSTOM_CHANGED = 'chess-trainer:custom-lines-changed';
@@ -20,11 +21,7 @@ export type CustomLine = { moves: string; dev: string; at: number; removed?: num
 type Store = Record<string, CustomLine[]>; // repertoire id -> branches
 
 function read(): Store {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  } catch {
-    return {};
-  }
+  return entriesOk<CustomLine[]>(readJson<Record<string, unknown>>(KEY, {}), (v) => Array.isArray(v));
 }
 
 function write(s: Store) {

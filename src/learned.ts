@@ -4,6 +4,7 @@
 
 import { posKey } from './repertoire';
 import { RESET_MARK } from './syncMerge';
+import { entriesOk, isObject, readJson } from './storage';
 
 /** Learn (and play a strong opponent) up to this full-move number. */
 export const LEARN_UNTIL = 15;
@@ -13,11 +14,7 @@ const KEY = 'chess-trainer:learned';
 type Store = Record<string, Record<string, string>>; // repertoireId -> posKey -> SAN (and RESET_MARK -> time)
 
 function read(): Store {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  } catch {
-    return {};
-  }
+  return entriesOk<Record<string, string>>(readJson<Record<string, unknown>>(KEY, {}), isObject);
 }
 
 function write(s: Store) {

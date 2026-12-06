@@ -4,6 +4,7 @@
 
 import type { Repertoire } from './repertoire';
 import { dueToday } from './days.ts';
+import { entriesOk, isObject, readJson } from './storage.ts';
 
 /**
  * last = mistakes in the latest run; streak = clean runs in a row (missing in records from before it existed:
@@ -20,11 +21,7 @@ const KEY = 'chess-trainer:mastery';
 type Store = Record<string, Record<string, LineRecord>>; // repertoireId -> line id -> record
 
 function read(): Store {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
-  } catch {
-    return {};
-  }
+  return entriesOk<Record<string, LineRecord>>(readJson<Record<string, unknown>>(KEY, {}), isObject);
 }
 
 export function loadMastery(repertoireId: string): Record<string, LineRecord> {

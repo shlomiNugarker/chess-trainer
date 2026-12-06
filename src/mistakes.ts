@@ -4,6 +4,7 @@ import type { Rule } from './basics/lessons';
 import { useEffect, useState } from 'react';
 import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps';
 import { dueToday } from './days';
+import { isObject, readJson } from './storage';
 
 export type Mistake = {
   fen: string; // position before the mistake (user to move)
@@ -35,11 +36,8 @@ export const MISTAKES_CHANGED = 'chess-trainer:mistakes-changed';
 
 /** Everything stored, the removed positions too. */
 function loadAll(): Mistake[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]');
-  } catch {
-    return [];
-  }
+  // a list of positions; anything else (or an entry without a position) is left out rather than breaking every screen
+  return readJson<unknown[]>(KEY, []).filter((m): m is Mistake => isObject(m) && typeof m.fen === 'string');
 }
 
 /** The saved positions (not the removed ones). */
