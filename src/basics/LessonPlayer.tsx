@@ -9,6 +9,8 @@ import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import { LESSONS, type Exercise, type Lesson } from './lessons';
+import { readSession, readStored, writeSession } from '../storage';
+import type { Progress } from './progress';
 import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
@@ -67,6 +69,27 @@ function takenText(piece: string, square: string, guarded: boolean): string {
       : tr(msg`Your piece on ${square} was taken: nothing protected it.`);
 }
 
+const AT_KEY = 'basics-at';
+
+/** A lesson of the map (not the placement test, a mixed review or the moments of a game): it can be resumed. */
+const resumable = (lesson: Lesson, exam: boolean) => !exam && LESSONS.some((l) => l.id === lesson.id);
+
+/**
+ * Where a lesson opens: where it was left in this session, or else at its first exercise never solved when some
+ * are (the stars of the ones before are their best ones); from the start when it was finished or never begun.
+ */
+function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[] } {
+  if (!resumable(lesson, exam)) return { idx: 0, stars: [] };
+  const n = lesson.exercises.length;
+  const at = readSession<{ id: string; idx: number; stars: number[] } | null>(AT_KEY, null);
+  if (at && at.id === lesson.id && Number.isInteger(at.idx) && at.idx > 0 && at.idx < n && Array.isArray(at.stars) && at.stars.length === at.idx)
+    return { idx: at.idx, stars: at.stars };
+  const p = readStored<Progress>('basics', {});
+  const first = lesson.exercises.findIndex((e) => !p[e.id]);
+  if (first <= 0) return { idx: 0, stars: [] };
+  return { idx: first, stars: lesson.exercises.slice(0, first).map((e) => p[e.id].best) };
+}
+
 /**
  * A lesson: its exercises one after the other, on one board. `onExercise` is told the stars of each one solved (the
  * progress keeps the best); `next` opens the next lesson (none: the next ones are not built yet).
@@ -83,10 +106,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   /** The placement test: one answer per position (right or wrong, the next one comes), no hint; told the answers at the end. */
   exam?: (right: boolean[]) => void;
 }) {
-  const [idx, setIdx] = useState(0);
+  // a lesson left in the middle (another tab, a reload, the phone closing the app) opens where it was left
+  const [start] = useState(() => resumeAt(lesson, !!exam));
+  const [idx, setIdx] = useState(start.idx);
   const ex: Exercise | undefined = lesson.exercises[idx];
-  const [fen, setFen] = useState(lesson.exercises[0].fen);
-  const [left, setLeft] = useState<string[]>(lesson.exercises[0].stars ?? []);
+  const [fen, setFen] = useState(lesson.exercises[start.idx].fen);
+  const [left, setLeft] = useState<string[]>(lesson.exercises[start.idx].stars ?? []);
   const [moves, setMoves] = useState(0);
   const [fails, setFails] = useState(0);
   const [hint, setHint] = useState(0); // the most help asked for in this exercise (it costs stars)
@@ -96,7 +121,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dots, setDots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
-  const [stars, setStars] = useState<number[]>([]);
+  const [stars, setStars] = useState<number[]>(start.stars);
   const [firstWrong, setFirstWrong] = useState<string | null>(null); // the first wrong move of this exercise (SAN), for My mistakes
   // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
   const [test, setTest] = useState<number[] | null>(null);
@@ -108,7 +133,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
   const [answers, setAnswers] = useState<boolean[]>([]); // the placement test: right or wrong, position by position
   const [step, setStep] = useState(0); // a line: the index of your next move in it
-  const [stepFen, setStepFen] = useState(lesson.exercises[0].fen); // a line: the position of your next move (a retry starts there)
+  const [stepFen, setStepFen] = useState(lesson.exercises[start.idx].fen); // a line: the position of your next move (a retry starts there)
+  // where this lesson is, for the next time it opens in this session
+  useEffect(() => {
+    if (resumable(lesson, !!exam)) writeSession(AT_KEY, { id: lesson.id, idx, stars });
+  }, [lesson, exam, idx, stars]);
   const timers = useRef<number[]>([]);
   const later = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -167,7 +196,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   };
   // a lesson (or a review) that opens with a puzzle: its first move is played as for any other
   useEffect(() => {
-    if (lesson.exercises[0].kind === 'line') begin(0);
+    if (lesson.exercises[start.idx].kind === 'line') begin(start.idx);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The same exercise again, from its start (what was learned from the mistake — fails, hints — stays). */

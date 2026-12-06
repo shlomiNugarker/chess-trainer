@@ -15,13 +15,14 @@ export type Nav = {
   privacy: boolean; // the privacy page (also at /privacy)
   sheet: boolean; // the settings sheet of Play (phones)
   overlay: boolean; // a window on top (the opening and line lists, a theme, feedback…: <Sheet>), so Back closes it and stays
+  lesson?: string | null; // a lesson of Basics (or its placement test) open in Learn, so Back returns to the map of the lessons
 };
 type Entry = { nav: Nav; prev: Nav | null };
 
 const SCREENS: Screen[] = ['play', 'learn', 'review', 'drill'];
 const isEntry = (x: unknown): x is Entry => SCREENS.includes((x as Entry | null)?.nav?.screen as Screen);
 const same = (a: Nav, b: Nav) =>
-  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay;
+  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay && (a.lesson ?? null) === (b.lesson ?? null);
 
 const stored = readStored<Screen>('screen', 'learn'); // first visit starts at Learn; then the last tab
 // after a reload the browser gives back this tab's history entry: the same tab, game review or panel (and Back
@@ -74,6 +75,17 @@ export function go(to: Partial<Nav>) {
   shown = next;
   emit();
   settle();
+}
+
+/** Changes what is shown in place, without a new history entry (one lesson after another: Back still goes to the map). */
+export function replace(to: Partial<Nav>) {
+  const next = { ...shown, ...to };
+  if (same(next, shown)) return;
+  if (backing || !same(shown, entry.nav)) return go(to); // the history is moving: the usual way
+  shown = next;
+  entry = { nav: next, prev: entry.prev };
+  history.replaceState(entry, '');
+  emit();
 }
 
 export const goTo = (screen: Screen) => go({ screen, account: false, sheet: false, privacy: false, overlay: false });

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { go as goNav, replace as replaceNav, useNav } from '../nav';
 import { msg, tr, trKey } from '../i18n';
 import { readSession, readStored, writeSession } from '../storage';
 import { count } from '../stats';
@@ -52,6 +53,27 @@ const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics'
 export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: () => void; onOpenings: () => void }) {
   const [lessonId, setLessonId] = useState<string | null>(() => readSession<string | null>('basics-lesson', null));
   useEffect(() => writeSession('basics-lesson', lessonId), [lessonId]);
+  // an open lesson is an entry of the browser's history: Back (or the phone's gesture) returns to the map, not out
+  // of the app; one lesson after another replaces it, so Back still goes to the map
+  const nav = useNav();
+  const shownRef = useRef(lessonId);
+  useEffect(() => {
+    const was = shownRef.current;
+    shownRef.current = lessonId;
+    if ((nav.lesson ?? null) === lessonId) return;
+    if (lessonId && was && nav.lesson) replaceNav({ lesson: lessonId });
+    else goNav({ lesson: lessonId });
+  }, [lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const navLesson = nav.lesson ?? null;
+  const navBefore = useRef(navLesson);
+  useEffect(() => {
+    // Back or Forward moved the history: show what it says (a change only: on mounting, the lesson above wins)
+    const changed = navBefore.current !== navLesson;
+    navBefore.current = navLesson;
+    if (!changed || nav.screen !== 'learn' || navLesson === shownRef.current) return;
+    shownRef.current = navLesson;
+    setLessonId(navLesson);
+  }, [navLesson]); // eslint-disable-line react-hooks/exhaustive-deps
   const progress = useProgress();
   const lesson = LESSONS.find((l) => l.id === lessonId && !l.soon);
   const due = useMistakeCount(basicsDue);
