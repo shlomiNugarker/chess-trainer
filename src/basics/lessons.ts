@@ -652,6 +652,14 @@ export const LESSONS: Lesson[] = [
       {
         id: 'b3.4', kind: 'pick', fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 3 3', goal: trKey('Tap White’s knights and bishops that are still at home.'), picks: ['b1', 'c1'], pickBy: 'undeveloped',
         pickWrong: trKey('That piece is already out (or it is not a knight or a bishop).'), praise: trKey('Those two come out next.'),
+        pickWhy: {
+          c4: trKey('The bishop on c4 is out already: it left its first square.'),
+          f3: trKey('The knight on f3 is out already: it left its first square.'),
+          d1: trKey('That is the queen: the question is about knights and bishops.'),
+          e1: trKey('That is the king: the question is about knights and bishops.'),
+          a1: trKey('That is a rook: the question is about knights and bishops.'),
+          h1: trKey('That is a rook: the question is about knights and bishops.'),
+        },
       },
       {
         id: 'b3.5', kind: 'choice', fen: '4k3/8/8/8/8/8/8/4K1N1 w - - 0 1', goal: trKey('Where does the knight do more: on f3 or on h3?'), answer: 'b',

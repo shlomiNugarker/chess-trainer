@@ -180,7 +180,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     if (end) return finish(end);
     // a piece of the learner's taken: said, not only seen
     const taken = p.move.captured;
-    if (taken) setFeedback({ tone: 'info', text: () => tr(msg`The bot took your ${tr(PIECE_NAMES[taken])} on ${p.move.to}.`, taken) });
+    // and, when it can be taken back, that too (a queen lost in a trade is not lost: the learner may not see the answer)
+    const back = taken && game(p.fen).moves({ verbose: true }).some((m) => m.to === p.move.to && m.captured);
+    if (taken)
+      setFeedback({
+        tone: 'info',
+        text: back
+          ? () => tr(msg`The bot took your ${tr(PIECE_NAMES[taken])} on ${p.move.to}. You can take back.`, taken)
+          : () => tr(msg`The bot took your ${tr(PIECE_NAMES[taken])} on ${p.move.to}.`, taken),
+      });
     setPhase('play');
   };
 
