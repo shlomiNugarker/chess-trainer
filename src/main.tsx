@@ -12,6 +12,7 @@ import './install'
 import { migrateMastery } from './legacyMastery'
 import { HUMAN_MOVES_URL } from './humanMoves'
 import { PUZZLES_URL } from './puzzleData'
+import { startFocusKeeper } from './focusKeeper'
 import { installErrorHandlers } from './errorLog'
 
 installErrorHandlers() // first: an error while starting is logged too
@@ -19,6 +20,7 @@ installErrorHandlers() // first: an error while starting is logged too
 startCloud() // Google sign-in + sync (only when configured, see docs/google-login-setup.md)
 
 const migrated = Promise.race([migrateMastery().catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
+startFocusKeeper() // the keyboard's place when the button it pressed goes away
 void Promise.all([langReady, migrated]).then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
