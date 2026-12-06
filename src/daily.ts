@@ -58,6 +58,8 @@ export function todayCount(now = new Date()): number {
 
 /** On how many days puzzles were solved. */
 export const daysPlayed = () => Object.keys(load()).length;
+/** Days the app was really used: with puzzles or with a lesson of Basics (for the suggestion to install it). */
+export const daysUsed = () => new Set([...Object.keys(load()), ...readStored<string[]>('active-days', [])]).size;
 
 /**
  * A day of Basics: a lesson finished or a game against the bot played. It keeps the streak like the day's puzzles do

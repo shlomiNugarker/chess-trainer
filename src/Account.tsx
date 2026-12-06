@@ -10,6 +10,7 @@ import { explanationsNote } from './repertoire';
 import { readStored } from './storage';
 import { setStatsOff, statsOffByBrowser, statsPossible } from './stats';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
+import { setSoundOn, useSoundOn } from './sound';
 
 /** The account panel: Google sign-in (to keep progress in sync between devices) and the language. */
 export default function Account({ onClose }: { onClose: () => void }) {
@@ -95,6 +96,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
+        <SoundRow />
         <InstallRow />
         <StatsRow />
         <ErrorLogRow />
@@ -163,6 +165,20 @@ function GoogleMark() {
 }
 
 /** The anonymous counts (stats.ts): on unless turned off here, and off whenever the browser asks not to be tracked. */
+/** The sounds of every board (moves, mistakes, success): here, where they are looked for, as well as in Play's options. */
+function SoundRow() {
+  const on = useSoundOn();
+  return (
+    <div className="account-row sound-row">
+      <label className="toggle">
+        <input type="checkbox" checked={on} onChange={(e) => setSoundOn(e.target.checked)} />
+        <span className="toggle-track" aria-hidden />
+        {tr('Sounds')}
+      </label>
+    </div>
+  );
+}
+
 function StatsRow() {
   const [off, setOff] = useState(() => readStored('stats-off', false));
   if (!statsPossible()) return null;

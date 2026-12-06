@@ -3,7 +3,7 @@ import { go as goNav, replace as replaceNav, useNav } from '../nav';
 import { msg, tr, trKey } from '../i18n';
 import { readSession, readStored, writeSession } from '../storage';
 import { count } from '../stats';
-import { dayStreak, daysLabel, recordActiveDay } from '../daily';
+import { dayStreak, daysLabel, daysUsed, recordActiveDay } from '../daily';
 import { todaysMistakes, useMistakeCount } from '../mistakes';
 import { LESSONS, type Lesson } from './lessons';
 import LessonPlayer from './LessonPlayer';
@@ -12,6 +12,7 @@ import Placement from './Placement';
 import { mixedReview } from './mix';
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, recordExercise, useProgress, type Progress } from './progress';
+import { InstallCard } from '../InstallCard';
 
 const TRACKS = [
   { id: 'a', title: trKey('From zero'), sub: trKey('From the rules to your first full game') },
@@ -123,6 +124,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   }
 
   const go = continueWith(progress);
+  const offerInstall = daysUsed() >= 2;
   const fresh = !Object.keys(progress).length;
   const gameDone = !!progress['a16.1'];
   // track B finished: on to the openings
@@ -140,6 +142,8 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
             <button className="primary" onClick={onOpenings}>{tr('To the openings')}</button>
           </div>
         )}
+        {/* after two days of lessons, the suggestion to install the app (as in the openings) */}
+        {offerInstall && <InstallCard />}
         {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
         <section className="basics-today" aria-label={tr('Today')}>
           {go && (

@@ -283,7 +283,9 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
           {current.source === 'basics'
             ? tr(msg`In the lesson you first tried ${current.played}.`)
             : current.source === 'puzzle'
-            ? tr(msg`In the puzzle you tried ${current.played}.`)
+            ? current.played === '—'
+              ? tr('In the puzzle you skipped this position.') // a skip in a rush: no move was tried
+              : tr(msg`In the puzzle you tried ${current.played}.`)
             : current.repertoire === 'basics'
             ? tr(msg`In the game you played ${current.played}.`)
             : tr(msg`Last time here you played ${current.played}.`)}

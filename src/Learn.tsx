@@ -11,7 +11,7 @@ import { dialogOpen } from './useDialog';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, ltr, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
-import { dayStreak, daysPlayed, daysLabel } from './daily';
+import { dayStreak, daysLabel, daysUsed } from './daily';
 import { useScrollToMove } from './useScrollToMove';
 import { useSwipeStep } from './useSwipeStep';
 import { revealAboveTabs } from './revealAboveTabs';
@@ -90,7 +90,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const [playerSaid, setPlayerSaid] = useState(false);
   const showWelcome = showPicker && !playerSaid && !!onBasics && !Object.keys(readStored<object>('basics', {})).length;
   // not before the app was of use: a line passed without a mistake, or puzzles on two days
-  const offerInstall = useMemo(() => hasMastered() || daysPlayed() >= 2, [masteryVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+  const offerInstall = useMemo(() => hasMastered() || daysUsed() >= 2, [masteryVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // "today": the streak and the positions to review, when there are any (the daily puzzles are on the Practice tab)
   const due = useMistakeCount(dueCount);
   const streakDays = useMemo(() => dayStreak(), []); // it changes on another screen

@@ -76,7 +76,7 @@ const he: Record<string, string> = {
 
   // customLines.ts
   'Game {0}: ': 'משחק {0}: ',
-  'Could not read the moves.': 'לא הצלחתי לקרוא את המהלכים.',
+  'Could not read the moves.': 'לא ניתן לקרוא את המהלכים.',
   'No moves.': 'אין מהלכים.',
   'Only lines from the normal starting position.': 'רק קווים מעמדת הפתיחה הרגילה.',
   'The line plays {0}, but your repertoire plays {1} here. Only one move of yours per position.':
@@ -554,6 +554,8 @@ const he: Record<string, string> = {
   'Not this time: the lesson goes on from here, exercise {0} of {1}.': 'לא הפעם: השיעור ממשיך מכאן, תרגיל {0} מתוך {1}.',
   'Below: the games of {0}.': 'למטה: המשחקים של {0}.',
   "The line ends with the opponent's move {0}: add your answer to it, and import it again.": 'הקו נגמר במהלך של היריב {0}: הוסיפו לו את התשובה שלכם, וייבאו אותו שוב.',
+  'In the puzzle you skipped this position.': 'בפאזל דילגתם על העמדה הזו.',
+  'Showing the solution counts as a miss for your rating.': 'הצגת הפתרון נחשבת כפספוס בדירוג.',
   'New game?': 'משחק חדש?',
   'Review this game ›': 'סקרו את המשחק ›',
   'Computer (level {0})': 'המחשב (רמה {0})',

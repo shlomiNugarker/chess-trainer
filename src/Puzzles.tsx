@@ -616,6 +616,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           </div>
           </div>
 
+          {/* the solution costs rating like a wrong move: said before it is asked for, not after */}
+          {!rush && status === 'solving' && !failed && <p className="muted small-print solution-note">{tr('Showing the solution counts as a miss for your rating.')}</p>}
           {modeChips('panel')}
           <div className="muted puzzle-stats">
             {/* on a phone the rating is here: the header row keeps the switch and today's goal in view */}
