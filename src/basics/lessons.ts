@@ -471,7 +471,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a13.1', kind: 'find', fen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1', goal: trKey('Castle: move the king two squares toward the rook.'), answers: 'castle', arrow: ['e1', 'g1'], hint: trKey('Follow the green arrow.'), praise: trKey('Castled: the king is safe in the corner, the rook comes to the middle.') },
       {
         id: 'a13.2', kind: 'choice', fen: '4k3/8/8/8/8/8/8/4K2R w K - 0 1', goal: trKey('Can White castle now?'), answer: 'yes', verify: 'legal:e1g1',
-        options: yesNo(undefined, trKey('Yes: the king and the rook have not moved, nothing is between them, and nothing attacks the king’s way.')), praise: trKey('Right: everything is in order.'),
+        options: yesNo(undefined, trKey('Yes: the king and the rook have not moved, nothing is between them, and nothing attacks the king’s way.')), praise: trKey('Right: the king and the rook have not moved, nothing is between them, and nothing attacks the king’s way.'),
       },
       {
         id: 'a13.3', kind: 'choice', fen: '4r1k1/8/8/8/8/8/8/4K2R w K - 0 1', goal: trKey('Can White castle now?'), answer: 'no', verify: 'legal:e1g1',
