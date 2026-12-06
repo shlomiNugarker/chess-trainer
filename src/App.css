@@ -1768,6 +1768,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen aside > .card.guide { order: -1; }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
   .screen .panel-info:has(> .feedback) > .status { display: none; }
+  /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
+     buttons above and its own buttons below (390x720); the list comes back with the game */
+  .screen aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
   /* the game's three buttons on one line, the icon beside the label (as Learn's), not above it: room for the text */
   .screen .panel-buttons .actions button { flex-direction: row; gap: 6px; min-height: 46px; padding: 6px 4px; font-size: 13px; }
   .screen .panel-buttons .actions .icon { font-size: 16px; }
