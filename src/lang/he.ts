@@ -59,7 +59,7 @@ const he: Record<string, string> = {
     '"הוסיפו ענף" מוסיף לרפרטואר את התשובה של Stockfish ועוד שני מהלכים לכל צד. הענף יופיע בעמוד "לימוד" ובאימון.',
   'The engine could not analyze the position. Try again.': 'המנוע לא הצליח לנתח את העמדה. נסו שוב.',
   'Here you left the line': 'כאן אתם יצאתם מהקו',
-  'you played {0} instead of {1}': 'שיחקתם {0} במקום {1}',
+  'you played {0} instead of {1}': 'שיחקתם {0} במקום {1}',
   'Added — practice ›': 'נוסף לחזרה ›',
   'Practice|verb': 'תרגלו',
 
