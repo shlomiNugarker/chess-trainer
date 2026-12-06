@@ -126,6 +126,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
   const [test, setTest] = useState<number[] | null>(null);
   const [skipped, setSkipped] = useState(false);
+  const [testOver, setTestOver] = useState<number | null>(null); // the exercise where a quick check ended without passing: said there
   const testable = lesson.exercises.map((e, i) => (e.kind !== 'game' ? i : -1)).filter((i) => i >= 0).slice(-3);
   const [starNote, setStarNote] = useState<string | null>(null); // why fewer than three stars
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
@@ -263,7 +264,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     if (test) {
       // the test: a clean answer goes on to the next one; the last one done, the lesson is
       const at = test.indexOf(idx);
-      if (s < 3) setTest(null); // not at once: the lesson goes on from here, as usual
+      if (s < 3) {
+        setTest(null); // not at once: the lesson goes on from here, as usual (and says so)
+        setTestOver(idx);
+      }
       else if (at === test.length - 1) {
         setTest(null);
         setSkipped(true);
@@ -285,7 +289,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       setShown(arrow);
       return examAnswer(false);
     }
-    setTest(null); // a mistake ends the test: the lesson goes on from here
+    if (test) setTestOver(idx);
+    setTest(null); // a mistake ends the test: the lesson goes on from here (and says so)
     setFails((f) => f + 1);
     setFeedback({ tone: 'error', text });
     setShown(arrow);
@@ -727,6 +732,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                     {tr('Already know this? Show it in 3 exercises')}
                   </button>
                 )}
+              </div>
+            )}
+            {testOver === idx && !test && (
+              <div className="card notice basics-intro" role="status">
+                <span>{tr(msg`Not this time: the lesson goes on from here, exercise ${`${idx + 1}`} of ${`${lesson.exercises.length}`}.`)}</span>
               </div>
             )}
             {test && phase === 'play' && moves === 0 && !feedback && (

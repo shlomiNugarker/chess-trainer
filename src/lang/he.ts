@@ -551,6 +551,8 @@ const he: Record<string, string> = {
   '{0}: this starts a new game, and the game in progress ends.': '{0}: זה מתחיל משחק חדש, והמשחק הנוכחי ייגמר.',
   'Start a new game': 'התחילו משחק חדש',
   'Keep playing': 'המשיכו לשחק',
+  'Not this time: the lesson goes on from here, exercise {0} of {1}.': 'לא הפעם: השיעור ממשיך מכאן, תרגיל {0} מתוך {1}.',
+  'Below: the games of {0}.': 'למטה: המשחקים של {0}.',
   'New game?': 'משחק חדש?',
   'Review this game ›': 'סקרו את המשחק ›',
   'Computer (level {0})': 'המחשב (רמה {0})',

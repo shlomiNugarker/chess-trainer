@@ -104,6 +104,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     const token = new AbortController();
     download.current = token;
     stopDeep();
+    // what is on screen now: it comes back if this load fails (a mistyped name must not look like the games are gone)
+    const before = from === site ? { games, deep, partial, stale, fetchedAt } : null;
     setError(null);
     setGames(null);
     setDeep(null);
@@ -126,7 +128,15 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       const known = all.slice(-deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
       if (known.length) setDeep(known);
     } catch (e) {
-      if (!token.signal.aborted) setError({ say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
+      if (token.signal.aborted) return;
+      setError({ say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
+      if (before?.games) {
+        setGames(before.games);
+        setDeep(before.deep);
+        setPartial(before.partial);
+        setStale(before.stale);
+        setFetchedAt(before.fetchedAt);
+      }
     } finally {
       if (!token.signal.aborted) setLoading(null);
     }
@@ -323,7 +333,13 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             {tr(msg`Based on your last ${games.length.toLocaleString(locale())} games (since ${date(games[0].endTime)}).`)}
           </p>
         )}
-        {error && <div className="notice">{error.say()}</div>}
+        {error && (
+          <div className="notice" role="alert">
+            {error.say()}
+            {/* the games of the name loaded before are still here: say whose they are */}
+            {games && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
+          </div>
+        )}
         {!games && !loading && !error && (
           <div className="card review-intro">
             <strong>{tr('What you get from your games')}</strong>

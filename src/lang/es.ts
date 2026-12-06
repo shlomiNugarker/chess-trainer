@@ -530,6 +530,8 @@ const es: Record<string, string> = {
   '{0}: this starts a new game, and the game in progress ends.': '{0}: esto empieza una partida nueva, y la partida en curso termina.',
   'Start a new game': 'Empezar una partida nueva',
   'Keep playing': 'Seguir jugando',
+  'Not this time: the lesson goes on from here, exercise {0} of {1}.': 'Esta vez no: la lección sigue desde aquí, ejercicio {0} de {1}.',
+  'Below: the games of {0}.': 'Abajo: las partidas de {0}.',
   'New game?': '¿Nueva partida?',
   'Review this game ›': 'Revisar la partida ›',
   'Computer (level {0})': 'Ordenador (nivel {0})',
