@@ -1771,6 +1771,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
      buttons above and its own buttons below (390x720); the list comes back with the game */
   .screen aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
+  /* the game's end: its card says the result ("Checkmate! You won.") with "Review this game" pinned under it; the
+     status line ("Game over") gives it its room on the screen, and stays for screen readers */
+  .screen .panel-info:has(> .notice) > .status.status-over { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* the game's three buttons on one line, the icon beside the label (as Learn's), not above it: room for the text */
   .screen .panel-buttons .actions button { flex-direction: row; gap: 6px; min-height: 46px; padding: 6px 4px; font-size: 13px; }
   .screen .panel-buttons .actions .icon { font-size: 16px; }
