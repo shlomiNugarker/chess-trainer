@@ -642,7 +642,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               ))}
               <span className="rv-label">{tr('Accuracy')}</span>
               {(['w', 'b'] as const).map((c) => (
-                <span key={c} className={`rv-acc rv-acc-${c}`}>{review.sides[c].accuracy === null ? '—' : Math.round(review.sides[c].accuracy!)}</span>
+                <span key={c} className={`rv-acc rv-acc-${c}`}>{/* the accuracy of a part of the game changes as the rest comes: shown once it is final */}{review.sides[c].accuracy === null || progress ? '—' : Math.round(review.sides[c].accuracy!)}</span>
               ))}
               {SUMMARY_ORDER.map((cls) => (
                 <div key={cls} className="rv-row">
