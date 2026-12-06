@@ -103,7 +103,7 @@ export default function App() {
       <nav className="topbar">
         <h1 className="brand">
           <img className="brand-mark" src="/favicon.svg" alt="" width={36} height={36} />
-          {tr('Chess Trainer')}
+          <span className="brand-name">{tr('Chess Trainer')}</span>
         </h1>
         <div className="tabs">
           {/* the account / language button beside them is not a tab */}

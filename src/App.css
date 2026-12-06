@@ -1836,9 +1836,21 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* a phone turned sideways in a browser (the installed app stays upright: manifest "orientation"): the board beside
    its panel, as tall as the screen, instead of stacked under the header where it could not be seen whole */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
+  /* a phone on its side (or a window zoomed to 200%): every pixel of height goes to the board. The top bar is one
+     slim row (the logo without the name), and the board is as tall as what is left under its top edge (--fit-h,
+     useFitBoard.ts), so it is whole on the screen without scrolling the page; the panel beside it scrolls */
+  :root { --info-h: min(130px, 36svh); } /* the text slot is smaller, so the buttons under it stay beside the board */
+  .topbar { padding: 4px 0; margin-bottom: 4px; }
+  .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .brand-mark { width: 28px; height: 28px; }
+  .tab { padding: 6px 12px; }
   main { flex-direction: row; align-items: flex-start; }
-  .board-wrap, .game-review .board-wrap { width: min(calc(100svh - 24px), 55%); margin-inline: 0; flex-shrink: 0; }
-  aside { min-width: 0; max-height: calc(100svh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+  .board-wrap, .game-review .board-wrap {
+    width: min(calc(max(var(--fit-h, 100svh), 180px) + var(--bar-w, 0px)), 55%);
+    margin-inline: 0;
+    flex-shrink: 0;
+  }
+  aside { min-width: 0; max-height: max(var(--fit-h, 100svh), 180px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
 }
 
