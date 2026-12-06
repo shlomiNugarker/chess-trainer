@@ -85,7 +85,8 @@ export type TrainRequest = { repertoireId: string; focus?: string[]; nonce: numb
 
 const practiceCount = () => practiceMistakes().length;
 
-export default function Trainer({ trainRequest, active = true }: { trainRequest?: TrainRequest | null; active?: boolean }) {
+/** `onLearn`: opens Learn on a repertoire's line (the ★ branch just added from a game). */
+export default function Trainer({ trainRequest, active = true, onLearn }: { trainRequest?: TrainRequest | null; active?: boolean; onLearn?: (repertoireId: string, moves: string) => void }) {
   const [saved] = useState(loadGame); // the game a reload interrupted, continued once the engines are up
   // the mode is a setting like the others (kept after a game ends and the app reopens); a game a reload interrupted
   // goes on in its own mode
@@ -123,6 +124,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
   /** The opponent left the repertoire with a common move: what to add as a branch, and how common it is. */
   const [outside, setOutside] = useState<{ moves: string[]; san: string; share: number } | null>(null);
   const [branch, setBranch] = useState<'adding' | 'added' | 'failed' | null>(null);
+  const [branchLine, setBranchLine] = useState<string | null>(null); // the ★ line added, for "Learn it"
   const leftBook = useRef(false); // the opponent already left the book once in this game ("like real players")
   useEffect(() => void loadHumanMoves(), []);
   const lang = useLang(); // notes and line names follow the language
@@ -690,6 +692,7 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
       if (!answer.length) throw new Error('no move');
       addCustomLine(rep.id, [...outside.moves, ...answer], moveLabel(outside.moves.length - 1, outside.san));
       count('branch_added_in_play');
+      setBranchLine([...outside.moves, ...answer].join(' '));
       setBranch('added');
     } catch {
       setBranch('failed');
@@ -973,7 +976,15 @@ export default function Trainer({ trainRequest, active = true }: { trainRequest?
               {outside && (
                 <div className="buttons">
                   {branch === 'added' ? (
-                    <p className="branch-added">✓ {tr('Branch added: Learn has it as a ★ line.')}</p>
+                    <p className="branch-added">
+                      ✓ {tr('Branch added: Learn has it as a ★ line.')}
+                      {onLearn && branchLine && (
+                        <>
+                          {' '}
+                          <button className="link" onClick={() => onLearn(rep.id, branchLine)}>{tr('Learn it ›')}</button>
+                        </>
+                      )}
+                    </p>
                   ) : (
                     <button onClick={() => void addBranch()} disabled={branch === 'adding'}>
                       {branch === 'adding' ? tr('Adding…') : tr(msg`Add ${ltr(moveLabel(outside.moves.length - 1, outside.san))} as a branch`)}

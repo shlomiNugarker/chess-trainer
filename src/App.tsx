@@ -42,6 +42,13 @@ export default function App() {
   const [drillFirst, setDrillFirst] = useState<string | undefined>();
   if (drillFirst && screen !== 'drill' && opened.has('drill')) setDrillFirst(undefined);
   /** Opens the Practice tab on puzzles or on the review of your mistakes (`first`: that game's positions first, or that position). */
+  /** Opens Learn on a repertoire's line: a ★ branch added in My games or in Play. */
+  const openLearnLine = (repertoireId: string, moves: string) => {
+    const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
+    writeStored('learn-repertoire', repertoireId);
+    writeStored('learn-line', Math.max(0, rep.lines.findIndex((l) => l.moves === moves)));
+    goTo('learn');
+  };
   const openPractice = (v: PracticeView, first?: string) => {
     setPracticeView(v);
     setDrillFirst(first);
@@ -150,7 +157,7 @@ export default function App() {
       {opened.has('play') && (
         <div hidden={screen !== 'play'}>
           <ErrorBoundary where="play">
-            <Trainer trainRequest={trainRequest} active={screen === 'play'} />
+            <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />
           </ErrorBoundary>
         </div>
       )}
@@ -164,13 +171,7 @@ export default function App() {
               goTo('play');
             }}
             onDrill={(gameUrl) => openPractice('mistakes', gameUrl)}
-            onLearn={(repertoireId, moves) => {
-              // open Learn on that repertoire and line (Learn reads both when it mounts)
-              const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
-              writeStored('learn-repertoire', repertoireId);
-              writeStored('learn-line', Math.max(0, rep.lines.findIndex((l) => l.moves === moves)));
-              goTo('learn');
-            }}
+            onLearn={openLearnLine}
           />
           </ErrorBoundary>
         </div>
