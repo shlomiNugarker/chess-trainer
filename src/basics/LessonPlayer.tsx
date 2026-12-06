@@ -733,7 +733,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
             )}
           </div>
           <div className="panel-buttons">
-            <div className={`buttons${ex?.kind === 'choice' && !finished && phase === 'play' ? ' basics-choices' : ''}`}>
+            <div className={`buttons${ex?.kind === 'choice' && !finished && phase !== 'solved' && phase !== 'wrong' ? ' basics-choices' : ''}`}>
               {finished ? (
                 <>
                   {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
