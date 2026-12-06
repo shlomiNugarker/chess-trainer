@@ -38,6 +38,11 @@ const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-
 /** "Only the rook moves here", said as soon as another piece is tapped. */
 const ONLY: Record<string, string> = {
   r: trKey('In this exercise, move only the rook.'),
+  n: trKey('In this exercise, move only the knight.'),
+  b: trKey('In this exercise, move only the bishop.'),
+  q: trKey('In this exercise, move only the queen.'),
+  k: trKey('In this exercise, move only the king.'),
+  p: trKey('In this exercise, move only the pawns.'),
 };
 
 /** Where the star is, after a one-move try that missed — in words a beginner has (no square names yet). */
@@ -301,7 +306,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     if (!ex || phase !== 'play' || ex.kind === 'pick' || ex.kind === 'choice') return false;
     const m = legalMove(fen, from, to);
     if (ex.only && m && m.piece !== ex.only) {
-      setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
+      setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!]) });
       return false;
     }
     // the placement test: a move that is not allowed while in check is the wrong answer (what the position asks)
@@ -464,7 +469,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       const type = args.piece?.pieceType;
       if (ex.only && phase === 'play' && type?.[0] === 'w' && type[1].toLowerCase() !== ex.only) {
         clearSelection();
-        setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!] ?? ONLY.r) });
+        setFeedback({ tone: 'info', text: () => tr(ONLY[ex.only!]) });
         return;
       }
       return clickToMove(args);
