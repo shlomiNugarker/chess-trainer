@@ -16,14 +16,18 @@ export const uciToArrow = (uci: string, color: string): Arrow => ({
   color,
 });
 
+// Positions are read with skipValidation: one from Basics (in My mistakes) often has no kings, which chess.js
+// refuses to load otherwise. Only the board and the moves are needed here.
+const board = (fen: string) => new Chess(fen, { skipValidation: true });
+
 export const sanToUci = (fen: string, san: string) => {
-  const m = new Chess(fen).move(san);
+  const m = board(fen).move(san);
   return m.from + m.to + (m.promotion ?? '');
 };
 
 export const uciToSan = (fen: string, uci: string) => {
   try {
-    return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }).san;
+    return board(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }).san;
   } catch {
     return uci;
   }
@@ -31,7 +35,7 @@ export const uciToSan = (fen: string, uci: string) => {
 
 /** First `plies` moves of a UCI line as SAN, e.g. "Bd3 c5 c3 Nc6". Stops quietly at an illegal move. */
 export const pvToSan = (fen: string, pv: string[], plies = 4) => {
-  const c = new Chess(fen);
+  const c = board(fen);
   const out: string[] = [];
   for (const uci of pv.slice(0, plies)) {
     try {
