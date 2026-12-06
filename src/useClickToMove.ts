@@ -12,7 +12,7 @@ const CAPTURE: CSSProperties = { background: 'radial-gradient(circle, transparen
  */
 export function castleTo(fen: string, from: string, to: string): string | null {
   try {
-    const g = new Chess(fen);
+    const g = new Chess(fen, { skipValidation: true });
     const king = g.get(from as Square);
     const rook = g.get(to as Square);
     if (king?.type !== 'k' || rook?.type !== 'r' || rook.color !== king.color || from[1] !== to[1]) return null;
@@ -52,7 +52,8 @@ export function useClickToMove(
    */
   const onDrop = (from: string, to: string | null) => {
     if (!to || to === from) {
-      const piece = new Chess(fen).get(from as Square);
+      // only what stands there is read: Basics' positions often have no kings, which chess.js refuses to load
+      const piece = new Chess(fen, { skipValidation: true }).get(from as Square);
       setSelected(piece && canSelect(piece.color) && selected !== from ? from : null);
       return false;
     }
@@ -63,7 +64,7 @@ export function useClickToMove(
   if (selected) {
     styles[selected] = SELECTED;
     try {
-      for (const m of new Chess(fen).moves({ square: selected as Square, verbose: true })) {
+      for (const m of new Chess(fen, { skipValidation: true }).moves({ square: selected as Square, verbose: true })) {
         styles[m.to] = m.captured ? CAPTURE : TARGET;
       }
     } catch {

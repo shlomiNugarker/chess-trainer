@@ -158,7 +158,8 @@ export function soundBetween(prevFen: string, nextFen: string): Sound | null {
   if (prevFen === nextFen) return null;
   try {
     const target = board(nextFen);
-    for (const m of new Chess(prevFen).moves({ verbose: true })) {
+    // skipValidation: Basics' positions often have no kings (chess.js refuses them otherwise, and the move was silent)
+    for (const m of new Chess(prevFen, { skipValidation: true }).moves({ verbose: true })) {
       if (board(m.after) !== target) continue;
       if (m.san.includes('+') || m.san.includes('#')) return 'check';
       return m.captured ? 'capture' : 'move';

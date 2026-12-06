@@ -43,7 +43,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     if (san === m.correct) return { ok: true, text: () => tr('Correct!') };
     // a Basics exercise answered by a rule: any move that meets it (another mate, another way out of check)
     if (m.source === 'basics' && m.rule) {
-      const g = new Chess(m.fen);
+      const g = new Chess(m.fen, { skipValidation: true });
       const mv = g.move(san);
       const { meets } = await import('./basics/judge'); // the facts behind "safe" load only here
       return meets(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
@@ -60,7 +60,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
 
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
     if (!current || answer || checking || !targetSquare) return false;
-    const g = new Chess(current.fen);
+    // a position from Basics may have no kings: chess.js refuses to load it without skipValidation
+    const g = new Chess(current.fen, { skipValidation: true });
     let san: string;
     try {
       san = g.move({ from: sourceSquare, to: targetSquare, promotion: 'q' }).san;
