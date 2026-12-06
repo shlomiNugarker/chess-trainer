@@ -65,13 +65,18 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const lineIdx = storedLine < rep.lines.length ? storedLine : 0;
   const line = rep.lines[lineIdx];
   const moves = useMemo(() => lineMoves(line.moves), [line]);
-  // moves played on the board; after a reload, where this line was (a test in progress starts again)
-  const [ply, setPly] = useState(() => {
-    const kept = readSession<{ rep: string; line: string; ply: number } | null>('learn-ply', null);
-    return kept?.rep === rep.id && kept.line === line.id ? Math.max(0, Math.min(kept.ply, moves.length)) : 0;
+  // moves played on the board; after another tab or a reload, where this line was, a test in progress too (with the
+  // mistakes it already has: a reload does not wipe one out)
+  const [kept] = useState(() => {
+    const k = readSession<{ rep: string; line: string; ply: number; test?: number } | null>('learn-ply', null);
+    return k?.rep === rep.id && k.line === line.id ? k : null;
   });
-  const [quiz, setQuiz] = useState<QuizState | null>(null);
-  useEffect(() => writeSession('learn-ply', { rep: rep.id, line: line.id, ply: quiz ? 0 : ply }), [rep.id, line.id, ply, quiz]);
+  const [ply, setPly] = useState(() => (kept ? Math.max(0, Math.min(kept.ply, moves.length)) : 0));
+  const [quiz, setQuiz] = useState<QuizState | null>(() => (kept && typeof kept.test === 'number' && kept.ply < moves.length ? { mistakes: kept.test } : null));
+  useEffect(
+    () => writeSession('learn-ply', { rep: rep.id, line: line.id, ply, ...(quiz && ply < moves.length && { test: quiz.mistakes }) }),
+    [rep.id, line.id, ply, quiz, moves.length],
+  );
   const done = !!quiz && ply >= moves.length; // finished the line in test mode
   const [masteryVersion, setMasteryVersion] = useState(0); // bump to re-read the store
   // eslint-disable-next-line react-hooks/exhaustive-deps
