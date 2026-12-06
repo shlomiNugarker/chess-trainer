@@ -76,12 +76,23 @@ export default function Branches({
       for (const s of d.prefix) c.move(s);
       const a = await engine.analyze(c.fen(), 'depth 16');
       const answer: string[] = [];
-      for (const u of a.pv.slice(0, ANSWER_PLIES)) {
+      // the answer and a few moves after it; it does not stop in the middle of a trade or after a check (up to two
+      // more half-moves), and it ends on a move of yours
+      const userColor = REPERTOIRES.find((r) => r.id === d.repId)?.userColor;
+      for (const [i, u] of a.pv.entries()) {
+        const last = answer[answer.length - 1];
+        const unfinished = !!last && (/[x+]/.test(last) || c.turn() === userColor);
+        if (i >= ANSWER_PLIES && !(unfinished && i < ANSWER_PLIES + 2)) break;
         try {
           answer.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san);
         } catch {
           break;
         }
+      }
+      // never ending on the opponent's move: what is learned is your answer
+      while (answer.length > 1 && c.turn() === userColor) {
+        c.undo();
+        answer.pop();
       }
       if (!answer.length) throw new Error('no move');
       const moves = [...d.prefix, ...answer];
