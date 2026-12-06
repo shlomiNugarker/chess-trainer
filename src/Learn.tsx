@@ -288,6 +288,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   if (showPicker)
     return (
       <div className="learn">
+        {/* the way back to Basics: a learner who only looks at the openings is not shut in the list of them */}
+        {switcher && <header className="stage-head picker-head">{switcher}</header>}
         <OpeningPicker
           onDone={(next, recommended) => {
             setHidden(next);
