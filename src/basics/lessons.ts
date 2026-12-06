@@ -762,7 +762,7 @@ export const LESSONS: Lesson[] = [
         id: 'b9.1', kind: 'pick', fen: 'r3k2r/p7/2n5/1B6/8/8/8/6K1 w - - 0 1', goal: trKey('Which black piece is pinned? Tap it.'), picks: ['c6'], pickBy: 'pinned',
         pickWrong: trKey('That one can move. Look along the bishop’s diagonal to the king.'), praise: trKey('The knight cannot move: its king is behind it.'),
       },
-      { id: 'b9.2', kind: 'find', fen: '8/8/8/8/q3k3/8/8/6KR w - - 0 1', goal: trKey('Skewer the king and the queen with your rook.'), answers: ['h1h4'], hint: trKey('The king and the queen stand on the same row.'), praise: trKey('Check: the king moves away, and the queen behind it is lost.') },
+      { id: 'b9.2', kind: 'find', fen: '8/8/8/8/q3k3/8/8/6KR w - - 0 1', goal: trKey('Skewer the king and the queen with your rook.'), answers: ['h1h4'], hint: trKey('The king and the queen stand on the same row.'), praise: trKey('Check: the king moves away, and the queen behind it is lost.'), refutes: { '*': { why: trKey('No check, so nothing is skewered: Black simply moves the queen away.'), fix: trKey('The king and the queen stand on the same row: check the king along it.') } } },
       ...puzzles('b9', 'pin', 0, 3),
       ...puzzles('b9', 'skewer', 0, 3),
     ],

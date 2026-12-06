@@ -1378,6 +1378,8 @@ const he: Record<string, string> = {
   "The knight cannot move: its king is behind it.": "הפרש לא יכול לזוז: המלך שלו מאחוריו.",
   "Skewer the king and the queen with your rook.": "שפדו את המלך ואת המלכה עם הצריח.",
   "The king and the queen stand on the same row.": "המלך והמלכה עומדים באותה שורה.",
+  "No check, so nothing is skewered: Black simply moves the queen away.": "אין שח, אז אין שיפוד: השחור פשוט מזיז את המלכה.",
+  "The king and the queen stand on the same row: check the king along it.": "המלך והמלכה עומדים באותה שורה: תנו שח למלך לאורכה.",
   "Check: the king moves away, and the queen behind it is lost.": "שח: המלך בורח, והמלכה שמאחוריו אבדה.",
   "Move one piece out of the way, and the piece behind it attacks. Two threats in one move.": "הזיזו כלי אחד מהדרך, והכלי שמאחוריו תוקף. שני איומים במהלך אחד.",
   "A discovered attack: one piece moves away, the one behind it attacks, and the piece that moved attacks too.": "התקפה מגולה: כלי אחד זז, זה שמאחוריו תוקף, וגם הכלי שזז תוקף.",

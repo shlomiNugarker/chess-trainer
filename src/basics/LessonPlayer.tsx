@@ -366,13 +366,22 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
       const before = fen;
-      const why = r ? () => tr(r.why) : rule ? () => whyNot(before, from, to, rule) : () => tr('Not this one. Try again.');
+      // nothing written for this move: a piece it loses is said (as in a line), else "not this one", and the hint
+      // with a second mistake
+      const loses = !r && !rule && danger(before, from, to);
+      const why = r
+        ? () => tr(r.why)
+        : rule
+          ? () => whyNot(before, from, to, rule)
+          : loses
+            ? () => whyNot(before, from, to, 'safe')
+            : () => tr('Not this one. Try again.') + (second && ex.hint ? ` ${tr(ex.hint)}` : '');
       if (exam) {
         wrong(why);
         return true;
       }
       // the opponent's answer: written in the exercise, or (a safe move asked) the one that takes what was left
-      const reply: Line | null = r?.reply ? [r.reply.slice(0, 2), r.reply.slice(2, 4)] : !r && rule === 'safe' ? replyFor(after.fen, danger(before, from, to)) : null;
+      const reply: Line | null = r?.reply ? [r.reply.slice(0, 2), r.reply.slice(2, 4)] : !r && (rule === 'safe' || loses) ? replyFor(after.fen, danger(before, from, to)) : null;
       wait(() => tr('Black is moving…'));
       // the opponent answers on the board first: the mistake has a result, then a sentence says why
       later(reply ? 650 : 0, () => {

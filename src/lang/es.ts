@@ -1361,6 +1361,8 @@ const es: Record<string, string> = {
   "The knight cannot move: its king is behind it.": "El caballo no puede moverse: su rey está detrás.",
   "Skewer the king and the queen with your rook.": "Haz una enfilada al rey y a la dama con tu torre.",
   "The king and the queen stand on the same row.": "El rey y la dama están en la misma fila.",
+  "No check, so nothing is skewered: Black simply moves the queen away.": "Sin jaque no hay ensartada: las negras simplemente apartan la dama.",
+  "The king and the queen stand on the same row: check the king along it.": "El rey y la dama están en la misma fila: da jaque al rey a lo largo de ella.",
   "Check: the king moves away, and the queen behind it is lost.": "Jaque: el rey se aparta y la dama de detrás se pierde.",
   "Move one piece out of the way, and the piece behind it attacks. Two threats in one move.": "Aparta una pieza y la de detrás ataca. Dos amenazas en una jugada.",
   "A discovered attack: one piece moves away, the one behind it attacks, and the piece that moved attacks too.": "Un ataque a la descubierta: una pieza se aparta, la de detrás ataca, y la que se movió ataca también.",
