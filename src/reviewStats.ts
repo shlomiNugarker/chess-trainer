@@ -33,11 +33,21 @@ export const STRONG_MARGIN = 5;
 /** Chess.com files games with no recognized opening as "Undefined" (and we say UNKNOWN when there is no name) — not an opening. */
 const isNamed = (r: OpeningRow) => r.name !== 'Undefined' && r.name !== UNKNOWN;
 
-/** The (up to) 3 lowest-scoring openings with enough games. */
-export function weakestOpenings(rows: OpeningRow[]): OpeningRow[] {
+/** A weak opening scores at least this many points under the user's average with that color. */
+export const WEAK_MARGIN = 5;
+
+/**
+ * The (up to) 3 openings that cost the most: points under the user's average with that color × games. Each needs
+ * enough games to matter (5, and 1% of that color's games: 8 games of thousands is not the thing to improve). The
+ * first one is also the tip "Your weakest opening" (buildTips), so the table and the tip agree.
+ */
+export function weakestOpenings(rows: OpeningRow[], average: number): OpeningRow[] {
+  const total = rows.reduce((n, r) => n + r.games, 0);
+  const enough = Math.max(MIN_OPENING_GAMES, Math.round(total / 100));
+  const cost = (r: OpeningRow) => (average - r.score) * r.games;
   return rows
-    .filter((r) => isNamed(r) && r.games >= MIN_OPENING_GAMES)
-    .sort((a, b) => a.score - b.score || b.games - a.games)
+    .filter((r) => isNamed(r) && r.games >= enough && r.score <= average - WEAK_MARGIN)
+    .sort((a, b) => cost(b) - cost(a))
     .slice(0, 3);
 }
 
@@ -342,12 +352,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
   }
 
   for (const color of ['w', 'b'] as const) {
-    // the weakness that costs the most: the points lost against your average, by how often you play it (6% in 8
-    // games costs less than 38% in 76), not the lowest score of a few games
-    const cost = (r: OpeningRow) => (o.byColor[color].score - r.score) * r.games;
-    const weak = o.openings[color]
-      .filter((r) => r.games >= MIN_OPENING_GAMES && r.score < o.byColor[color].score - 10)
-      .sort((a, b) => cost(b) - cost(a))[0];
+    const weak = weakestOpenings(o.openings[color], o.byColor[color].score)[0];
     if (!weak) continue;
     const side = color === 'w' ? tr('as White') : tr('as Black');
     tips.push({

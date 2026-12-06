@@ -410,8 +410,8 @@ const es: Record<string, string> = {
     'Ninguna apertura destaca todavía sobre tu media ({0}; hacen falta al menos {1} partidas con una apertura).',
   'No games.': 'No hay partidas.',
   'Train': 'Entrenar',
-  'Score % · number of games. In green: the 3 strongest (at least {0} games, above your average of {1}). In red: the 3 weakest (at least {2} games).':
-    '% de rendimiento · número de partidas. En verde: las 3 más fuertes (desde {0} partidas, por encima de tu media de {1}). En rojo: las 3 más débiles (desde {2} partidas).',
+  'Score % · number of games. In green: the 3 strongest (at least {0} games, above your average of {1}). In red: the 3 that cost you the most (below your average, by how often you play them).':
+    'Puntuación % · número de partidas. En verde: las 3 más fuertes (al menos {0} partidas, por encima de tu media de {1}). En rojo: las 3 que más te cuestan (por debajo de tu media, según cuánto las juegas).',
   'per game': 'por partida',
   'Where the mistakes and blunders are': 'Dónde están los errores y los errores graves',
   'The biggest mistakes': 'Los errores más grandes',

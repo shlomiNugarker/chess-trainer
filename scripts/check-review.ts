@@ -134,6 +134,10 @@ const tips = buildTips(o, null);
   ov.byColor = { ...o.byColor, w: { ...o.byColor.w, score: 52 } };
   const t = buildTips(ov, null).find((x) => x.title.includes('White'));
   assert.ok(t?.title.endsWith('Alapin Sicilian'), t?.title);
+  // with thousands of games, an opening of 8 is not the thing to improve (at least 1% of that color's games)
+  const many = { ...ov, openings: { w: [row('Birds Opening', 6, 8), row('Italian Game', 55, 2000)], b: [] } };
+  many.byColor = { ...ov.byColor, w: { ...ov.byColor.w, score: 53, games: 2200 } };
+  assert.ok(!buildTips(many, null).some((x) => x.title.includes('Bird')));
 }
 
 // "Train" on an opening meets the opponent's moves most played in its games
@@ -154,8 +158,8 @@ const rows = [row('A', 80, 62), row('B', 20, 65), row('C', 9, 90), row('D', 40, 
 // average 55: C has too few games, D is not 5 points above, the order is by score
 assert.deepEqual(strongestOpenings(rows, 55).map((r) => r.name), ['B', 'A', 'G']);
 assert.deepEqual(strongestOpenings(rows, 70).map((r) => r.name), []); // nothing clearly above a high average
-// weakest: 5+ games (F is out), lowest first
-assert.deepEqual(weakestOpenings(rows).map((r) => r.name), ['E', 'D', 'G']);
+// weakest: 5+ games (F is out), 5 points or more under the average, what costs the most first (E: 20 × 30, D: 6 × 40)
+assert.deepEqual(weakestOpenings(rows, 62).map((r) => r.name), ['E', 'D']);
 assert.ok(tips.length > 0 && tips.length <= 3);
 console.log('tips:', tips.map((t) => t.title));
 

@@ -12,7 +12,7 @@ import { withCustom } from './customLines';
 import { go, useNav } from './nav';
 import { createStore, type Store } from './createStore';
 import {
-  phaseLabel, reasonLabel, timeClassLabel, MIN_MONTH_GAMES, MIN_OPENING_GAMES, MIN_STRONG_GAMES, SHORT_GAME,
+  phaseLabel, reasonLabel, timeClassLabel, MIN_MONTH_GAMES, MIN_STRONG_GAMES, SHORT_GAME,
   accuracyByMonth, accuracyTrend, analyzeGame, buildOverview, buildTips, strongestOpenings, summarizeDeep, weakestOpenings,
   type GameAnalysis, type GameMistake, type GamePhase, type MonthPoint, type OpeningRow, type Score, type Tip,
 } from './reviewStats';
@@ -599,7 +599,7 @@ function Strengths({ overview }: { overview: ReturnType<typeof buildOverview> })
 }
 
 function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: OpeningRow[]; average: number; onTrain: (id: string, focus?: string[]) => void }) {
-  const weakest = weakestOpenings(rows).map((r) => r.name);
+  const weakest = weakestOpenings(rows, average).map((r) => r.name);
   const strongest = strongestOpenings(rows, average).map((r) => r.name);
   // the 8 most played, plus any marked opening that is played less (rows come sorted by number of games)
   const shown = rows.filter((r, i) => i < 8 || weakest.includes(r.name) || strongest.includes(r.name));
@@ -617,7 +617,7 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
         </div>
       ))}
       <p className="muted">
-        {tr(msg`Score % · number of games. In green: the 3 strongest (at least ${MIN_STRONG_GAMES} games, above your average of ${pct(average)}). In red: the 3 weakest (at least ${MIN_OPENING_GAMES} games).`)}
+        {tr(msg`Score % · number of games. In green: the 3 strongest (at least ${MIN_STRONG_GAMES} games, above your average of ${pct(average)}). In red: the 3 that cost you the most (below your average, by how often you play them).`)}
       </p>
     </section>
   );

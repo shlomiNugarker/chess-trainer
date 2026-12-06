@@ -424,8 +424,8 @@ const he: Record<string, string> = {
     'עוד אין פתיחה שבולטת מעל הממוצע שלכם ({0}, צריך לפחות {1} משחקים בפתיחה).',
   'No games.': 'אין משחקים.',
   'Train': 'התאמנו',
-  'Score % · number of games. In green: the 3 strongest (at least {0} games, above your average of {1}). In red: the 3 weakest (at least {2} games).':
-    'ניקוד % · מספר משחקים. בירוק: 3 החזקות (לפחות {0} משחקים, מעל הממוצע שלכם: {1}). באדום: 3 החלשות (לפחות {2} משחקים).',
+  'Score % · number of games. In green: the 3 strongest (at least {0} games, above your average of {1}). In red: the 3 that cost you the most (below your average, by how often you play them).':
+    'ניקוד % · מספר משחקים. בירוק: 3 החזקות (לפחות {0} משחקים, מעל הממוצע שלכם: {1}). באדום: 3 הפתיחות שעולות לכם הכי הרבה (מתחת לממוצע, לפי כמה אתם משחקים אותן).',
   'per game': 'למשחק',
   'Where the mistakes and blunders are': 'איפה הטעויות והבלאנדרים',
   'The biggest mistakes': 'הטעויות הגדולות',
