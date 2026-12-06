@@ -598,6 +598,16 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     const id = window.setTimeout(() => setConfirmNew(false), 3000);
     return () => clearTimeout(id);
   }, [confirmNew]);
+  // a change in the settings that starts a new game (mode, opening, color): in a game under way it asks first, in the
+  // settings themselves, as "New game" does; the select keeps showing the game in progress until then
+  const [pendingChange, setPendingChange] = useState<{ what: () => string; run: () => void } | null>(null);
+  if (!settingsOpen && pendingChange) setPendingChange(null); // the settings closed: the question goes with them
+  const changeGame = (what: () => string, run: () => void) => {
+    if (status === 'over' || history.length < 6) {
+      setPendingChange(null);
+      run();
+    } else setPendingChange({ what, run });
+  };
   const askNewGame = () => {
     if (confirmNew || status === 'over' || history.length < 6) {
       setConfirmNew(false);
@@ -806,8 +816,13 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               value={mode}
               onChange={(e) => {
                 const m = e.target.value as Mode;
-                setMode(m);
-                newGame({ mode: m });
+                changeGame(
+                  () => (m === 'play' ? tr('Regular game') : tr('Opening training')),
+                  () => {
+                    setMode(m);
+                    newGame({ mode: m });
+                  },
+                );
               }}
             >
               <option value="train">{tr('Opening training')}</option>
@@ -820,8 +835,15 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               <select
                 value={repId}
                 onChange={(e) => {
-                  setRepId(e.target.value);
-                  newGame({ repertoireId: e.target.value });
+                  const id = e.target.value;
+                  const r = REPERTOIRES.find((x) => x.id === id);
+                  changeGame(
+                    () => (r ? repName(r) : id),
+                    () => {
+                      setRepId(id);
+                      newGame({ repertoireId: id });
+                    },
+                  );
                 }}
               >
                 {pickerOrder(REPERTOIRES.filter((r) => r.id === repId || !hiddenReps.includes(r.id))).map((r) => (
@@ -836,8 +858,13 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
                 value={colorChoice}
                 onChange={(e) => {
                   const c = e.target.value as ColorChoice;
-                  setColorChoice(c);
-                  newGame({ color: c });
+                  changeGame(
+                    () => colorChoices().find((x) => x.value === c)?.label ?? c,
+                    () => {
+                      setColorChoice(c);
+                      newGame({ color: c });
+                    },
+                  );
                 }}
               >
                 {colorChoices().map((c) => (
@@ -845,6 +872,15 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
                 ))}
               </select>
             </label>
+          )}
+          {pendingChange && (
+            <div className="change-confirm" role="alert">
+              <p>{tr(msg`${pendingChange.what()}: this starts a new game, and the game in progress ends.`)}</p>
+              <div className="buttons">
+                <button className="primary" onClick={() => { const r = pendingChange.run; setPendingChange(null); r(); }}>{tr('Start a new game')}</button>
+                <button onClick={() => setPendingChange(null)}>{tr('Keep playing')}</button>
+              </div>
+            </div>
           )}
           <label>
             <span>
