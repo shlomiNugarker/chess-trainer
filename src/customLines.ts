@@ -16,7 +16,7 @@ export const CUSTOM_CHANGED = 'chess-trainer:custom-lines-changed';
  * A removed branch stays as a marker (`removed`: when), so syncing with a device that still has it does not
  * bring it back; adding it again later wins over the marker.
  */
-export type CustomLine = { moves: string; dev: string; at: number; removed?: number; from?: 'pgn' }; // from: pasted, not from games
+export type CustomLine = { moves: string; dev: string; at: number; removed?: number; from?: 'pgn' | 'play' }; // from: pasted, or added in Play (none: from the games)
 type Store = Record<string, CustomLine[]>; // repertoire id -> branches
 
 function read(): Store {
@@ -39,7 +39,7 @@ function write(s: Store) {
 export const loadCustom = (repId: string): CustomLine[] => (read()[repId] ?? []).filter((c) => !c.removed);
 
 /** Adds a branch (once per move list; a removed one comes back). */
-export function addCustomLine(repId: string, moves: string[], dev: string, from?: 'pgn') {
+export function addCustomLine(repId: string, moves: string[], dev: string, from?: 'pgn' | 'play') {
   const s = read();
   const list = (s[repId] ??= []);
   const m = moves.join(' ');

@@ -353,6 +353,7 @@ const he: Record<string, string> = {
   'A line you imported: from {0} on it follows the moves you pasted.': 'קו שייבאתם: מ-{0} והלאה הוא הולך לפי המהלכים שהדבקתם.',
   "A branch you added from your games: opponents played {0} against you, and this is Stockfish's answer.":
     'ענף שהוספתם מהמשחקים שלכם: יריבים שיחקו נגדכם {0}, וזו התשובה של Stockfish.',
+  "A branch you added in Play: the computer played {0}, a move common at your level, and this is Stockfish's answer.": "ענף שהוספתם ב\"משחק\": המחשב שיחק {0}, מהלך נפוץ ברמה שלכם, וזו התשובה של Stockfish.",
   'The explanations of the openings are in English. Moves use the English letters: K king, Q queen, R rook, B bishop, N knight.':
     'ההסברים על הפתיחות באנגלית. המהלכים כתובים באותיות האנגליות: K מלך, Q מלכה, R צריח, B רץ, N פרש.',
 

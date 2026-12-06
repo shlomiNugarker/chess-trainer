@@ -100,6 +100,7 @@ const es: Record<string, string> = {
   'A line you imported: from {0} on it follows the moves you pasted.': 'Una línea que importaste: desde {0} sigue las jugadas que pegaste.',
   "A branch you added from your games: opponents played {0} against you, and this is Stockfish's answer.":
     'Una rama que añadiste de tus partidas: los rivales te jugaron {0} y esta es la respuesta de Stockfish.',
+  "A branch you added in Play: the computer played {0}, a move common at your level, and this is Stockfish's answer.": "Una rama que añadiste en Jugar: el ordenador jugó {0}, una jugada común a tu nivel, y esta es la respuesta de Stockfish.",
 
   // my mistakes
   'Correct!': '¡Correcto!',

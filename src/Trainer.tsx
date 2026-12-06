@@ -690,7 +690,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
         }
       }
       if (!answer.length) throw new Error('no move');
-      addCustomLine(rep.id, [...outside.moves, ...answer], moveLabel(outside.moves.length - 1, outside.san));
+      addCustomLine(rep.id, [...outside.moves, ...answer], moveLabel(outside.moves.length - 1, outside.san), 'play');
       count('branch_added_in_play');
       setBranchLine([...outside.moves, ...answer].join(' '));
       setBranch('added');
