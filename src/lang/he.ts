@@ -781,7 +781,6 @@ const he: Record<string, string> = {
   "king": "מלך",
   "Pick one of your pieces first.": "בחרו קודם כלי שלכם.",
   "That square has one of your own pieces.": "במשבצת הזו עומד כלי שלכם.",
-  "To castle, move the king two squares toward the rook, not onto it: the rook then jumps to its other side.": "כדי להצריח, הזיזו את המלך שתי משבצות לכיוון הצריח, לא עליו: הצריח יקפוץ אז לצד השני שלו.",
   "The rook does not jump over pieces.": "הצריח לא קופץ מעל כלים.",
   "The rook moves only in straight lines.": "הצריח זז רק בקווים ישרים.",
   "The bishop does not jump over pieces.": "הרץ לא קופץ מעל כלים.",

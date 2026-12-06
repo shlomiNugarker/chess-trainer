@@ -71,9 +71,10 @@ export function illegalReason(fen: string, from: string, to: string): string {
   const piece = g.get(from as Square);
   const target = g.get(to as Square);
   if (!piece) return trKey('Pick one of your pieces first.');
-  // the king dropped on its own rook (how some sites castle): here the king goes two squares, the rook jumps over it
+  // the king put on its own rook castles (as on Lichess) when castling is legal; here it is not: why not, as for the
+  // king's two squares
   if (piece.type === 'k' && target?.type === 'r' && target.color === piece.color && from === `e${piece.color === 'w' ? '1' : '8'}` && to[1] === from[1])
-    return trKey('To castle, move the king two squares toward the rook, not onto it: the rook then jumps to its other side.');
+    return illegalReason(fen, from, `${to[0] > from[0] ? 'g' : 'c'}${from[1]}`);
   if (target && target.color === piece.color) return trKey('That square has one of your own pieces.');
   // castling (the king two squares along its first row): why not, in the rule that stops it
   const home = piece.color === 'w' ? '1' : '8';

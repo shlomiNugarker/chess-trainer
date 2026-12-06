@@ -758,7 +758,6 @@ const es: Record<string, string> = {
   "king": "rey",
   "Pick one of your pieces first.": "Elige primero una de tus piezas.",
   "That square has one of your own pieces.": "En esa casilla hay una de tus piezas.",
-  "To castle, move the king two squares toward the rook, not onto it: the rook then jumps to its other side.": "Para enrocar, mueve el rey dos casillas hacia la torre, no encima de ella: la torre salta entonces a su otro lado.",
   "The rook does not jump over pieces.": "La torre no salta sobre otras piezas.",
   "The rook moves only in straight lines.": "La torre solo se mueve en línea recta.",
   "The bishop does not jump over pieces.": "El alfil no salta sobre otras piezas.",
