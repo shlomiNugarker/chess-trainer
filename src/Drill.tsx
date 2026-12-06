@@ -119,9 +119,11 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   const remove = () => {
     if (!current || checking) return;
     const same = (x: Mistake) => x.fen === current.fen && x.repertoire === current.repertoire;
+    // as it is saved now: answered in this round, it has its new review date ("Undo" must not make it due again)
+    const saved = loadMistakes().find(same) ?? current;
     deleteMistake(current);
     const rest = [...queue.slice(0, index), ...queue.slice(index).filter((x) => !same(x))];
-    setRemoved({ m: current, queue, index, answer, fen });
+    setRemoved({ m: saved, queue, index, answer, fen });
     setQueue(rest);
     setAnswer(null);
     setFen(rest[index]?.fen ?? new Chess().fen());
