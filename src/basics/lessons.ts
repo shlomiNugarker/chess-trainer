@@ -692,7 +692,7 @@ export const LESSONS: Lesson[] = [
         id: 'b4.3', kind: 'pick', fen: '6k1/5ppp/8/8/1b6/8/5PPP/4R1K1 w - - 0 1', goal: trKey('Black just moved the bishop to b4. What does it threaten? Tap your piece in danger.'), picks: ['e1'], pickBy: 'hanging',
         pickWrong: trKey('The bishop does not reach it. Follow the bishop’s diagonals.'), praise: trKey('Right: the rook on e1, and nothing protects it.'),
       },
-      { id: 'b4.4', kind: 'find', fen: '3b3k/6pp/8/8/8/8/6PP/3R2K1 w - - 0 1', goal: trKey('Find the capture that is also a check.'), answers: ['d1d8'], hint: trKey('Which black piece stands on the king’s row?'), praise: trKey('A capture with check, and even checkmate!') },
+      { id: 'b4.4', kind: 'find', fen: '3b3k/6pp/8/8/8/8/6PP/3R2K1 w - - 0 1', goal: trKey('Find the capture that is also a check.'), answers: ['d1d8'], hint: trKey('Which black piece stands on the king’s row?'), refutes: { '*': { why: trKey('That move captures nothing. Only one black piece can be captured: is it on the king’s row?') } }, praise: trKey('A capture with check, and even checkmate!') },
       ...puzzles('b4', 'mate1', 0, 4),
     ],
   },

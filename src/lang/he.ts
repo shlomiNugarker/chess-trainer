@@ -1322,6 +1322,7 @@ const he: Record<string, string> = {
   "Right: the rook on e1, and nothing protects it.": "נכון: הצריח ב-e1, ואף אחד לא מגן עליו.",
   "Find the capture that is also a check.": "מצאו את ההכאה שהיא גם שח.",
   "Which black piece stands on the king’s row?": "איזה כלי שחור עומד בשורה של המלך?",
+  "That move captures nothing. Only one black piece can be captured: is it on the king’s row?": "המהלך הזה לא מכה כלום. אפשר להכות רק כלי שחור אחד: האם הוא בשורה של המלך?",
   "A capture with check, and even checkmate!": "הכאה עם שח, ואפילו מט!",
   "A king behind its own pawns can be mated on its back row. Give your own king a window.": "מלך שעומד מאחורי הרגלים שלו יכול לקבל מט בשורה האחורית. תנו למלך שלכם חלון.",
   "A king shut in by its own pawns can be mated on its back row: give yours a window (a pawn moved in front of it).": "מלך שהרגלים שלו סוגרים עליו יכול לקבל מט בשורה האחורית: תנו לשלכם חלון (רגלי שזז קדימה לפניו).",

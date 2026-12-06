@@ -1305,6 +1305,7 @@ const es: Record<string, string> = {
   "Right: the rook on e1, and nothing protects it.": "Correcto: la torre de e1, y nada la protege.",
   "Find the capture that is also a check.": "Encuentra la captura que también es jaque.",
   "Which black piece stands on the king’s row?": "¿Qué pieza negra está en la fila del rey?",
+  "That move captures nothing. Only one black piece can be captured: is it on the king’s row?": "Esa jugada no captura nada. Solo se puede capturar una pieza negra: ¿está en la fila del rey?",
   "A capture with check, and even checkmate!": "¡Una captura con jaque, y hasta mate!",
   "A king behind its own pawns can be mated on its back row. Give your own king a window.": "Un rey detrás de sus peones puede recibir mate en su última fila. Dale a tu rey una ventana.",
   "A king shut in by its own pawns can be mated on its back row: give yours a window (a pawn moved in front of it).": "Un rey encerrado por sus peones puede recibir mate en su última fila: dale al tuyo una ventana (un peón movido delante).",
