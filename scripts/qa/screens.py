@@ -713,6 +713,22 @@ def phone(b):
             ok = False
         r.check(ok and hscroll(pg) <= 0, f'{tag}: "Test me" on a Sicilian line by tapping')
         r.shot(pg, f'{tag}-learn-done')
+        if locale == 'en-US':
+            # a wrong move in a puzzle: on a phone its card is not shown, the status line under the board says it
+            pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")')
+            pg.wait_for_selector('.puzzle-stats', timeout=20000)
+            wait_until(lambda: solving(status(pg)), 15)
+            me = 'w' if 'White' in status(pg) else 'b'
+            for _ in range(3):  # any legal move; the rare one that is the answer: the next puzzle, and again
+                own = pg.evaluate("(c) => [...document.querySelectorAll('[data-square] [data-piece]')].filter(e => e.offsetParent !== null && e.dataset.piece[0] === c).map(e => e.closest('[data-square]').dataset.square)", me)
+                for sq in own:
+                    pg.click(f'[data-square="{sq}"]:visible'); dots = pg.evaluate(DOTS_JS)
+                    if dots: pg.click(f'[data-square="{dots[-1]}"]:visible'); break
+                    pg.click(f'[data-square="{sq}"]:visible')
+                time.sleep(1.2)
+                if 'Not that move' in status(pg) or 'Solved' not in status(pg): break
+                pg.click('button:visible:has-text("Next puzzle")'); wait_until(lambda: solving(status(pg)), 15); me = 'w' if 'White' in status(pg) else 'b'
+            r.check('Not that move' in status(pg), f'{tag}: a wrong move in a puzzle shows in the status line under the board', status(pg) or 'nothing visible')
         ctx.close()
 
 

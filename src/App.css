@@ -1767,7 +1767,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
      the buttons stay where they are) */
   .screen aside > .card.guide { order: -1; }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
-  .screen .panel-info:has(> .feedback) > .status { display: none; }
+  .screen .panel-info:has(> .feedback:not(.puzzle-feedback)) > .status { display: none; } /* a puzzle's card is not shown on a phone: its status line says it */
   /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
      buttons above and its own buttons below (390x720); the list comes back with the game */
   .screen aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
