@@ -615,7 +615,7 @@ export const LESSONS: Lesson[] = [
       },
       {
         id: 'b2.3', kind: 'choice', fen: '6k1/8/2p5/3p4/8/8/8/3R2K1 w - - 0 1', goal: trKey('Your rook can take the pawn on d5, but a pawn protects it. Take it?'), answer: 'no',
-        options: yesNo(trKey('No: the pawn takes your rook back. A rook (5) for a pawn (1).'), undefined), praise: trKey('Right: not for a pawn.'),
+        options: yesNo(trKey('No: the pawn takes your rook back. A rook (5) for a pawn (1).'), undefined), praise: trKey('Right: you do not give a rook (5) for a pawn (1).'),
       },
       {
         id: 'b2.4', kind: 'find', fen: '4k3/2p5/3n4/8/8/8/K7/3R3b w - - 0 1', goal: trKey('Your rook can take two pieces. Take the one that wins material.'), answers: ['d1h1'],

@@ -1265,7 +1265,7 @@ const he: Record<string, string> = {
   "Right: 3 each.": "נכון: 3 כל אחד.",
   "Your rook can take the pawn on d5, but a pawn protects it. Take it?": "הצריח שלכם יכול להכות את הרגלי ב-d5, אבל רגלי מגן עליו. להכות?",
   "No: the pawn takes your rook back. A rook (5) for a pawn (1).": "לא: הרגלי מכה את הצריח בחזרה. צריח (5) תמורת רגלי (1).",
-  "Right: not for a pawn.": "נכון: לא תמורת רגלי.",
+  "Right: you do not give a rook (5) for a pawn (1).": "נכון: לא נותנים צריח (5) תמורת רגלי (1).",
   "Your rook can take two pieces. Take the one that wins material.": "הצריח שלכם יכול להכות שני כלים. הכו את זה שמרוויח חומר.",
   "The pawn takes back: your rook (5) for a knight (3).": "הרגלי מכה בחזרה: הצריח שלכם (5) תמורת פרש (3).",
   "The bishop on h1 has no protector.": "לרץ ב-h1 אין מגן.",

@@ -1248,7 +1248,7 @@ const es: Record<string, string> = {
   "Right: 3 each.": "Correcto: 3 cada uno.",
   "Your rook can take the pawn on d5, but a pawn protects it. Take it?": "Tu torre puede capturar el peón de d5, pero un peón lo protege. ¿Lo capturas?",
   "No: the pawn takes your rook back. A rook (5) for a pawn (1).": "No: el peón recaptura tu torre. Una torre (5) por un peón (1).",
-  "Right: not for a pawn.": "Correcto: no por un peón.",
+  "Right: you do not give a rook (5) for a pawn (1).": "Correcto: no se da una torre (5) por un peón (1).",
   "Your rook can take two pieces. Take the one that wins material.": "Tu torre puede capturar dos piezas. Captura la que gana material.",
   "The pawn takes back: your rook (5) for a knight (3).": "El peón recaptura: tu torre (5) por un caballo (3).",
   "The bishop on h1 has no protector.": "El alfil de h1 no tiene protector.",
