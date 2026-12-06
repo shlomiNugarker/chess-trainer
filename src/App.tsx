@@ -23,6 +23,8 @@ import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
 import { startStats } from './stats';
 import './App.css';
+import { MASTERY_CHANGED, linesToRefresh } from './mastery';
+import { HIDDEN_CHANGED, hiddenIds, visibleOf } from './hiddenReps';
 
 const closeAccount = () => go({ account: false });
 const closePrivacy = () => go({ privacy: false });
@@ -34,6 +36,26 @@ function skipToMain() {
   if (!main) return;
   main.tabIndex = -1;
   main.focus();
+}
+
+/**
+ * Mastered lines whose time to be tested again has come (in the openings shown): a number on the Learn tab, so they
+ * are seen from any tab. It follows a test, a hidden opening, another tab, a change of tab and the clock.
+ */
+function useLinesDue(screen: Screen): number {
+  const count = () => linesToRefresh(visibleOf(hiddenIds()).map(withCustom)).length;
+  const [n, setN] = useState(count);
+  useEffect(() => {
+    const refresh = () => setN(count());
+    refresh();
+    for (const ev of [MASTERY_CHANGED, HIDDEN_CHANGED, 'storage']) window.addEventListener(ev, refresh);
+    const timer = setInterval(refresh, 60_000);
+    return () => {
+      for (const ev of [MASTERY_CHANGED, HIDDEN_CHANGED, 'storage']) window.removeEventListener(ev, refresh);
+      clearInterval(timer);
+    };
+  }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
+  return n;
 }
 
 export default function App() {
@@ -63,6 +85,7 @@ export default function App() {
     goTo('drill');
   };
   const due = useMistakeCount(dueCount);
+  const linesDue = useLinesDue(screen);
   // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
   const [learnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
   useEffect(() => {
@@ -97,9 +120,9 @@ export default function App() {
   const puzzlesToday = usePuzzlesToday();
   const puzzlesLeft = puzzlesToday < DAILY_GOAL && (puzzlesToday > 0 || daysPlayed() > 0);
 
-  const tabs: { id: Screen; label: string; icon: string; badge?: number; dot?: boolean }[] = [
+  const tabs: { id: Screen; label: string; icon: string; badge?: number; badgeText?: string; dot?: boolean }[] = [
     // Learn is the home screen, so it comes first
-    { id: 'learn', label: tr('Learn'), icon: '📖' },
+    { id: 'learn', label: tr('Learn'), icon: '📖', badge: linesDue, badgeText: linesDue === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${linesDue} lines`) },
     { id: 'play', label: tr('Play'), icon: '♟' },
     { id: 'drill', label: tr('Practice'), icon: '🧩', badge: due, dot: puzzlesLeft },
     { id: 'review', label: tr('My games'), icon: '▦' },
@@ -133,7 +156,7 @@ export default function App() {
               {t.badge ? (
                 <>
                   <span className="badge" aria-hidden>{t.badge}</span>
-                  <span className="sr-only">, {t.badge === 1 ? tr('Review 1 position') : tr(msg`Review ${t.badge} positions`)}</span>
+                  <span className="sr-only">, {t.badgeText ?? (t.badge === 1 ? tr('Review 1 position') : tr(msg`Review ${t.badge} positions`))}</span>
                 </>
               ) : (
                 t.dot && (
@@ -202,8 +225,8 @@ export default function App() {
             writeSession('basics-lesson', answer === 'beginner' ? 'a1' : 'placement');
             setLearnView('basics');
           }}
-          onTrain={(repertoireId) => {
-            setTrainRequest({ repertoireId, nonce: Date.now() });
+          onTrain={(repertoireId, focus) => {
+            setTrainRequest({ repertoireId, focus, nonce: Date.now() });
             goTo('play');
           }}
           onDrill={() => openPractice('mistakes')}

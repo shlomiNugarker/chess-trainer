@@ -4,7 +4,7 @@ import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { explanationsNote, movesOf, REPERTOIRES, lineMoves, lineText, moveLabel, posKey, repName } from './repertoire';
 import { FeedbackLink } from './FeedbackLink';
-import { importPgn, removeCustomLine, useRepertoire, withCustom, type ImportResult } from './customLines';
+import { addCustomLine, importPgn, loadCustom, removeCustomLine, useRepertoire, withCustom, type CustomLine, type ImportResult } from './customLines';
 import { hasExplanations, msg, tr, useLang } from './i18n';
 import { saveMistake, todaysMistakes, useMistakeCount } from './mistakes';
 import { dialogOpen } from './useDialog';
@@ -38,7 +38,7 @@ type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mist
  * "Test me" replays the line: the user plays their side, the app plays the other.
  */
 type Props = {
-  onTrain: (repertoireId: string) => void;
+  onTrain: (repertoireId: string, focus?: string[]) => void; // focus: the opponent's moves of the line chosen
   onDrill: () => void;
   switcher?: ReactNode;
   /** The first visit's answer, to Basics: the first lesson (a beginner) or the placement test (knows the rules). */
@@ -52,6 +52,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
+  const [removedBranch, setRemovedBranch] = useState<{ repId: string; branch: CustomLine; idx: number } | null>(null); // for "Undo"
   const [pickedForYou, setPickedForYou] = useState(false); // "Not sure? Recommend for me": say what was chosen
   const [fromLink, setFromLink] = useState(openedFromLink); // opened from a shared link: say it is that line
   const [missingNote, setMissingNote] = useState(linkMissing === 'opening'); // a link to nothing the app has
@@ -120,6 +121,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   };
   const pickLine = (repertoireId: string, idx: number, atPly = 0) => {
     setFromLink(false); // another line: the note was about the shared one
+    setRemovedBranch((r) => (r && repertoireId === r.repId && atPly === 0 ? r : null)); // the undo goes with the opening it was for
     setRepId(repertoireId);
     setLineIdx(idx);
     setPly(atPly);
@@ -265,6 +267,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
 
   const lastPly = ply - 1;
   const whose = (i: number) => (i % 2 === 0 ? 'w' : 'b') === rep.userColor;
+  // "Play this opening" from a line: the computer plays that line's moves while they are in the book, then its own
+  const lineFocus = moves.filter((_, i) => !whose(i)).map((m) => m.san);
 
   // the first visit: do you already play? A beginner goes to Basics, a player to the openings
   if (showWelcome)
@@ -452,7 +456,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                   </button>
                 )}
                 {nextToLearn === undefined && !quiz.mistakes && (
-                  <button className="primary" onClick={() => onTrain(rep.id)}>♟ {tr('Play this opening')}</button>
+                  <button className="primary" onClick={() => onTrain(rep.id, lineFocus)}>♟ {tr('Play this opening')}</button>
                 )}
               </div>
             </div>
@@ -467,7 +471,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               <button onClick={() => setQuiz(null)}>
                 <span className="icon" aria-hidden>📖</span>{tr('Back to study')}
               </button>
-              <button onClick={() => onTrain(rep.id)}>
+              <button onClick={() => onTrain(rep.id, lineFocus)}>
                 <span className="icon" aria-hidden>♟</span>{tr('Play this opening')}
               </button>
             </div>
@@ -483,7 +487,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                 <button onClick={startQuiz}>
                   <span className="icon" aria-hidden>🎯</span>{tr('Test me on this line')}
                 </button>
-                <button onClick={() => onTrain(rep.id)}>
+                <button onClick={() => onTrain(rep.id, lineFocus)}>
                   <span className="icon" aria-hidden>♟</span>{tr('Play this opening')}
                 </button>
               </div>
@@ -544,12 +548,31 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
             </div>
           )}
 
+          {removedBranch && (
+            // removed by mistake: it comes back with its progress (the marks are kept by the branch's moves)
+            <p className="removed-note" role="status">
+              {tr('Branch removed.')}{' '}
+              <button
+                className="link"
+                onClick={() => {
+                  const { repId: r, branch, idx } = removedBranch;
+                  addCustomLine(r, branch.moves.split(' '), branch.dev, branch.from);
+                  setRemovedBranch(null);
+                  pickLine(r, idx);
+                }}
+              >
+                {tr('Undo')}
+              </button>
+            </p>
+          )}
           {!showGuide && !quiz && offerInstall && <InstallCard />}
             {line.custom && (
               <button
                 className="link remove-branch"
                 onClick={() => {
+                  const kept = loadCustom(rep.id).find((c) => c.moves === line.moves);
                   removeCustomLine(rep.id, line.moves);
+                  if (kept) setRemovedBranch({ repId: rep.id, branch: kept, idx: lineIdx });
                   pickLine(rep.id, 0);
                 }}
               >

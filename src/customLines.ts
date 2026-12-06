@@ -136,16 +136,22 @@ export function importPgn(repId: string, text: string): ImportResult[] {
     const sans = moves.slice(0, MAX_PLIES).map((m) => m.san);
     let firstNew = -1;
     let conflict = '';
+    let conflictAt = -1;
     for (const [i, m] of moves.slice(0, MAX_PLIES).entries()) {
       const known = book.get(posKey(m.before));
       if (known?.includes(m.san)) continue;
       if (known?.length && m.color === rep.userColor) {
         conflict = tr(msg`The line plays ${moveLabel(i, m.san)}, but your repertoire plays ${moveLabel(i, known[0])} here. Only one move of yours per position.`);
+        // at the very first moves of yours: most likely a line of another opening
+        if (i < 2) conflict += ` ${tr('Maybe it belongs to another opening?')}`;
+        conflictAt = i;
         break;
       }
       if (firstNew < 0) firstNew = i;
     }
-    if (conflict) {
+    // what comes before the move that leaves the repertoire is still imported, when it adds something
+    if (conflict) sans.length = conflictAt;
+    if (conflict && firstNew < 0) {
       results.push({ ok: false, text: which + conflict });
       continue;
     }
@@ -159,13 +165,14 @@ export function importPgn(repId: string, text: string): ImportResult[] {
     while (last >= 0 && moves[last].color !== rep.userColor) last--;
     if (last < firstNew) {
       const end = moveLabel(sans.length - 1, sans[sans.length - 1]);
-      results.push({ ok: false, text: which + tr(msg`The line ends with the opponent's move ${end}: add your answer to it, and import it again.`) });
+      results.push({ ok: false, text: which + (conflict || tr(msg`The line ends with the opponent's move ${end}: add your answer to it, and import it again.`)) });
       continue;
     }
     sans.length = last + 1;
     const dev = moveLabel(firstNew, sans[firstNew]);
     addCustomLine(repId, sans, dev, 'pgn');
-    results.push({ ok: true, text: which + tr(msg`Added: ★ Vs ${dev} (${Math.ceil(sans.length / 2)} moves)`) });
+    const added = tr(msg`Added: ★ Vs ${dev} (${Math.ceil(sans.length / 2)} moves)`);
+    results.push({ ok: true, text: which + (conflict ? `${added}. ${tr(msg`It stops before ${moveLabel(conflictAt, moves[conflictAt].san)}, where the line leaves your repertoire.`)}` : added) });
   }
   if (!games.length) results.push({ ok: false, text: tr('Paste a PGN or moves.') });
   return results;

@@ -43,7 +43,11 @@ export function recordRun(repertoireId: string, lineId: string, mistakes: number
   } catch {
     /* storage unavailable — ignore */
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(MASTERY_CHANGED));
 }
+
+/** Fired on window when a test of a line is recorded, so the count of lines to refresh (the Learn tab) follows. */
+export const MASTERY_CHANGED = 'chess-trainer:mastery-changed';
 
 /** Has the user passed a test of any line without a mistake? */
 export const hasMastered = () => Object.values(read()).some((lines) => Object.values(lines).some((r) => r.clean > 0));
