@@ -6,12 +6,13 @@ import { REPERTOIRES, moveLabel, repName } from './repertoire';
 import { addCustomLine, withCustom } from './customLines';
 import { useHiddenRepertoires } from './hiddenReps';
 import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
-import { saveMistake } from './mistakes';
+import { MISTAKES_CHANGED, loadMistakes, saveMistake } from './mistakes';
 import { ltr } from './chessUtils';
 import { msg, tr, useLang } from './i18n';
 
 const SHOW = 5;
 const ANSWER_PLIES = 5; // the answer, then two more moves for each side
+const queuedKeys = () => new Set(loadMistakes().map((m) => `${m.repertoire}|${m.fen}`));
 const gamesLabel = (n: number) => (n === 1 ? tr('1 game') : tr(msg`${n} games`));
 
 /**
@@ -25,7 +26,7 @@ export default function Branches({
 }: {
   games: GameSummary[];
   onLearn: (repId: string, moves: string) => void;
-  onDrill: () => void;
+  onDrill: (first?: string) => void; // first: the position to start with
 }) {
   useLang();
   const [version, setVersion] = useState(0); // bumps after a branch is added, so it leaves the list
@@ -46,7 +47,13 @@ export default function Branches({
   const dv = known ?? (late?.games === games && late.reps === reps ? late.dv : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [added, setAdded] = useState<{ repId: string; moves: string; answer: string }[]>([]);
-  const [drilled, setDrilled] = useState<Set<string>>(() => new Set());
+  // positions already in "My mistakes" show "Added" (also after a reload): practicing one again would reset its progress
+  const [queued, setQueued] = useState(queuedKeys);
+  useEffect(() => {
+    const refresh = () => setQueued(queuedKeys());
+    window.addEventListener(MISTAKES_CHANGED, refresh);
+    return () => window.removeEventListener(MISTAKES_CHANGED, refresh);
+  }, []);
   const [failed, setFailed] = useState(false);
 
   if (!dv)
@@ -94,7 +101,6 @@ export default function Branches({
 
   const practice = (d: UserDeviation) => {
     saveMistake({ fen: d.fen, played: d.played, correct: d.expected[0], source: 'book', repertoire: d.repId, gameUrl: d.lastUrl });
-    setDrilled((s) => new Set(s).add(`${d.repId}|${d.fen}|${d.played}`));
   };
 
   return (
@@ -149,7 +155,8 @@ export default function Branches({
           <ul className="branch-list">
             {dv.mine.slice(0, SHOW).map((d) => {
               const key = `${d.repId}|${d.fen}|${d.played}`;
-              const done = drilled.has(key);
+              const queuedKey = `${d.repId}|${d.fen}`;
+              const done = queued.has(queuedKey);
               return (
                 <li key={key}>
                   <span>
@@ -158,7 +165,7 @@ export default function Branches({
                     <span className="muted">· {gamesLabel(d.count)}</span>
                   </span>
                   {done ? (
-                    <button className="small" onClick={() => onDrill()}>{tr('Added — practice ›')}</button>
+                    <button className="small" onClick={() => onDrill(d.fen)}>{tr('Added — practice ›')}</button>
                   ) : (
                     <button className="small primary" onClick={() => practice(d)}>{tr('Practice', 'verb')}</button>
                   )}

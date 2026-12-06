@@ -400,6 +400,12 @@ def review(pg):
     if pr.count():
         pr.first.click(); time.sleep(1)
         r.check(pg.locator('.branches-card button:has-text("Added")').count() > 0, '"Practice" saves the spot for drilling')
+        row = pg.locator('.branches-card li:has(button:has-text("Added"))').first
+        played = re.search(r'you played (\S+) instead', row.inner_text().replace('⁦', '').replace('⁩', ''))
+        row.locator('button').click(); time.sleep(1.5)
+        info = text(pg, '.practice .panel-info').replace('⁦', '').replace('⁩', '')
+        r.check(played is not None and f'played {played.group(1).split(".")[-1]}' in info, '"Added — practice ›" starts My mistakes on that position', info[:160])
+        pg.click('.tabs .tab:has-text("My games")')
     an = pg.locator('.review button:has-text("Analyze")')
     if an.count():
         an.first.click()

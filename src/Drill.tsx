@@ -21,7 +21,7 @@ const ALT_TOLERANCE = 10;
 
 type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
-/** `first`: the game whose positions come first (opened from its review); `head`: Practice's switch, in the header row. */
+/** `first`: the game whose positions come first (opened from its review), or the position (FEN); `head`: Practice's switch, in the header row. */
 export default function Drill({ first, head, onLesson }: { first?: string; head?: ReactNode; onLesson?: (id: string) => void }) {
   const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);

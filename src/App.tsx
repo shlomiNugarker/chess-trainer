@@ -41,7 +41,7 @@ export default function App() {
   // the game whose positions My mistakes starts with: "Practice ›" in its review; for that visit only
   const [drillFirst, setDrillFirst] = useState<string | undefined>();
   if (drillFirst && screen !== 'drill' && opened.has('drill')) setDrillFirst(undefined);
-  /** Opens the Practice tab on puzzles or on the review of your mistakes (`first`: that game's positions first). */
+  /** Opens the Practice tab on puzzles or on the review of your mistakes (`first`: that game's positions first, or that position). */
   const openPractice = (v: PracticeView, first?: string) => {
     setPracticeView(v);
     setDrillFirst(first);
