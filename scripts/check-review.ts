@@ -1,7 +1,7 @@
 // Sanity checks for the review logic: node --experimental-strip-types scripts/check-review.ts
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { countMoves, openingFromEco, summarize, type GameSummary } from '../src/chesscom.ts';
+import { countMoves, openingFromEco, openingName, summarize, type GameSummary } from '../src/chesscom.ts';
 import { findDeviations, movesText } from '../src/deviations.ts';
 import { chesscomStyle, summarizeLichess, type LichessGame } from '../src/lichess.ts';
 import { readInfo } from '../src/engine.ts';
@@ -37,6 +37,9 @@ assert.equal(s.reason, 'checkmated');
 assert.equal(summarize(api('Opp', 'timeout', 'ME', 'win'), 'me')!.reason, 'timeout'); // win: reason = how the opponent lost
 assert.equal(summarize(api('Opp', 'agreed', 'me', 'agreed'), 'me')!.result, 'draw');
 assert.equal(summarize({ ...api('me', 'win', 'x', 'resigned'), rules: 'chess960' }, 'me'), null);
+assert.equal(summarize(api('me', 'aborted', 'x', 'win'), 'me'), null); // an aborted game was not played: not a loss
+assert.equal(openingName('Queens Gambit Declined'), "Queen's Gambit Declined"); // Chess.com's names have no apostrophes
+assert.equal(openingName('Kings Indian Attack'), "King's Indian Attack");
 
 assert.equal(matchRepertoire('Italian Game Two Knights Defense', 'w'), 'italian');
 assert.equal(matchRepertoire('Italian Game', 'b'), 'e5'); // the 1...e5 repertoire

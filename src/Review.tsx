@@ -589,7 +589,7 @@ function Strengths({ overview }: { overview: ReturnType<typeof buildOverview> })
           <li key={c}>
             <strong>{label}:</strong>{' '}
             {best
-              ? tr(msg`${best.name} — ${pct(best.score)} in ${best.games.toLocaleString(locale())} games (your average ${label.toLowerCase()}: ${pct(avg)}).`)
+              ? tr(msg`${openingName(best.name)} — ${pct(best.score)} in ${best.games.toLocaleString(locale())} games (your average ${label.toLowerCase()}: ${pct(avg)}).`)
               : tr(msg`No opening stands out above your average yet (${pct(avg)}; it takes at least ${MIN_STRONG_GAMES} games in an opening).`)}
           </li>
         ))}

@@ -82,7 +82,9 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 /** The opening of a game Chess.com gives no opening for (translated where it is shown: openingName). */
 export const UNKNOWN = trKey('Unknown');
-export const openingName = (name: string) => (name === UNKNOWN ? tr(UNKNOWN) : name);
+/** Chess.com's opening addresses have no apostrophes ("Queens-Gambit"): they come back where the name is shown. */
+const possessive = (name: string) => name.replace(/\b(King|Queen|Bishop|Bird|Petrov|Alekhine|Philidor|Owen|Larsen|Morphy|Robatsch|Lasker)s\b/g, "$1's");
+export const openingName = (name: string) => (name === UNKNOWN ? tr(UNKNOWN) : possessive(name));
 
 /** "https://www.chess.com/openings/Italian-Game-Two-Knights-Defense" -> "Italian Game Two Knights Defense" */
 export function openingFromEco(eco?: string): { full: string; family: string } {
@@ -106,6 +108,8 @@ export function countMoves(pgn: string): number {
 
 export function summarize(g: ApiGame, username: string): GameSummary | null {
   if (g.rules !== 'chess' || !g.pgn) return null;
+  // an aborted game was not played (no rating change): not a loss, not a game, as Lichess's aborted ones (lichess.ts)
+  if (g.white.result === 'aborted' || g.black.result === 'aborted') return null;
   const color = g.white.username.toLowerCase() === username.toLowerCase() ? 'w' : 'b';
   const me = color === 'w' ? g.white : g.black;
   const opp = color === 'w' ? g.black : g.white;
