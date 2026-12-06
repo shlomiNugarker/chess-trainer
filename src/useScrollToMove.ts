@@ -15,6 +15,8 @@ export function useScrollToMove<T extends HTMLElement>(dep: unknown) {
       list.scrollTop = 0;
       return;
     }
+    // the keyboard was in the list (the arrow keys moved through it): the focus goes along with the move shown
+    if (list.contains(document.activeElement) && document.activeElement !== current) current.focus({ preventScroll: true });
     const box = list.getBoundingClientRect();
     const r = current.getBoundingClientRect();
     if (r.left < box.left || r.right > box.right) list.scrollLeft += r.left - box.left - (box.width - r.width) / 2;

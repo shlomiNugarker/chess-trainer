@@ -28,6 +28,14 @@ const closeAccount = () => go({ account: false });
 const closePrivacy = () => go({ privacy: false });
 const dueCount = () => todaysMistakes().length;
 
+/** The focus to the screen shown (its <main>), for the skip link. */
+function skipToMain() {
+  const main = [...document.querySelectorAll<HTMLElement>('main, [role=main]')].find((m) => m.offsetParent !== null);
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus();
+}
+
 export default function App() {
   const { screen, account: accountOpen, privacy: privacyOpen } = useNav();
   const [, saveScreen] = useStored<Screen>('screen', 'learn');
@@ -100,6 +108,8 @@ export default function App() {
   return (
     <div className="app" dir={dir()}>
       {/* top bar on desktop, bottom tab bar on phones (see App.css) */}
+      {/* for the keyboard: past the tabs, straight to the screen (the first Tab of the page shows it) */}
+      <a className="skip-link" href="#" onClick={(e) => { e.preventDefault(); skipToMain(); }}>{tr('Skip to the content')}</a>
       <nav className="topbar">
         <h1 className="brand">
           <img className="brand-mark" src="/favicon.svg" alt="" width={36} height={36} />

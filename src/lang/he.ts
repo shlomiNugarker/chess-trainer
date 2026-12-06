@@ -562,6 +562,7 @@ const he: Record<string, string> = {
   'That move captures nothing.': 'המהלך הזה לא מכה שום כלי.',
   'The smaller ones stay out; each can be added from its own move.': 'הקטנות יותר לא נכנסות; אפשר להוסיף כל אחת מהמהלך שלה.',
   'rating {0}': 'דירוג {0}',
+  'Skip to the content': 'דלגו לתוכן',
   'New game?': 'משחק חדש?',
   'Review this game ›': 'סקרו את המשחק ›',
   'Computer (level {0})': 'המחשב (רמה {0})',

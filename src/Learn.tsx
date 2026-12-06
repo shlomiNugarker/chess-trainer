@@ -610,6 +610,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                         className={`move${j === lastPly ? ' last' : ''}${whose(j) ? ' mine' : ''}${text.notes[moveLabel(j, moves[j].san)] ? ' noted' : ''}`}
                         onClick={() => !quiz && go(j + 1)}
                         disabled={!!quiz}
+                        // one stop of Tab for the whole list (the move shown); the arrow keys go along it
+                        tabIndex={j === Math.max(lastPly, 0) ? 0 : -1}
                       >
                         {quiz && j >= ply ? '•••' : moves[j].san}
                       </button>

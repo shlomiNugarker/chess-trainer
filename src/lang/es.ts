@@ -541,6 +541,7 @@ const es: Record<string, string> = {
   'That move captures nothing.': 'Esa jugada no captura nada.',
   'The smaller ones stay out; each can be added from its own move.': 'Los más pequeños quedan fuera; cada uno se puede añadir desde su jugada.',
   'rating {0}': 'puntuación {0}',
+  'Skip to the content': 'Saltar al contenido',
   'New game?': '¿Nueva partida?',
   'Review this game ›': 'Revisar la partida ›',
   'Computer (level {0})': 'Ordenador (nivel {0})',
