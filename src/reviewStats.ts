@@ -342,9 +342,12 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
   }
 
   for (const color of ['w', 'b'] as const) {
+    // the weakness that costs the most: the points lost against your average, by how often you play it (6% in 8
+    // games costs less than 38% in 76), not the lowest score of a few games
+    const cost = (r: OpeningRow) => (o.byColor[color].score - r.score) * r.games;
     const weak = o.openings[color]
       .filter((r) => r.games >= MIN_OPENING_GAMES && r.score < o.byColor[color].score - 10)
-      .sort((a, b) => a.score - b.score)[0];
+      .sort((a, b) => cost(b) - cost(a))[0];
     if (!weak) continue;
     const side = color === 'w' ? tr('as White') : tr('as Black');
     tips.push({

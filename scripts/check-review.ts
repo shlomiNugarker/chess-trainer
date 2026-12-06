@@ -124,6 +124,14 @@ assert.equal(o.byTimeClass[0].rating, 1039);
 assert.equal(o.ratingSeries?.points.length, 40);
 assert.equal(o.openings.w.find((r) => r.name === 'Italian Game')?.repertoireId, 'italian');
 const tips = buildTips(o, null);
+// the weakest opening is the one that costs the most (points under the average × games), not the lowest score of a few
+{
+  const row = (name: string, score: number, n: number): OpeningRow => ({ name, score, games: n, wins: 0, draws: 0, losses: n });
+  const ov = { ...o, openings: { w: [row('Birds Opening', 6, 8), row('Alapin Sicilian', 38, 76), row('Italian Game', 55, 200)], b: [] } };
+  ov.byColor = { ...o.byColor, w: { ...o.byColor.w, score: 52 } };
+  const t = buildTips(ov, null).find((x) => x.title.includes('White'));
+  assert.ok(t?.title.endsWith('Alapin Sicilian'), t?.title);
+}
 
 // "Train" on an opening meets the opponent's moves most played in its games
 const clk = '[Event "x"]\n\n1. e4 {[%clk 0:09:58]} 1... c6 {[%clk 0:09:57]} 2. d4?! 2... d5 3. e5 Bf5 1-0';
