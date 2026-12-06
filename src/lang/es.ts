@@ -463,8 +463,8 @@ const es: Record<string, string> = {
   'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Practice → My mistakes.':
     'En las {0} partidas analizadas hubo {1} errores graves ({2} por partida). Te esperan en Practicar → Mis errores.',
   'Find your mistakes': 'Encuentra tus errores',
-  'Run an engine analysis of your recent games. Every mistake it finds becomes an exercise in Review.':
-    'Analiza con el motor tus partidas recientes. Cada error que encuentre se convierte en un ejercicio en Mis errores.',
+  'Run an engine analysis of your recent games. Every big mistake it finds becomes an exercise in Practice → My mistakes.':
+    'Analiza con el motor tus partidas recientes. Cada error grande que encuentre se convierte en un ejercicio en «Practicar → Mis errores».',
 
   // play
   'Random': 'Al azar',

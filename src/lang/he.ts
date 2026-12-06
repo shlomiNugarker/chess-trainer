@@ -484,8 +484,8 @@ const he: Record<string, string> = {
   'The {0} analyzed games had {1} blunders ({2} per game). They are waiting for you in Practice → My mistakes.':
     'ב-{0} המשחקים שנותחו היו {1} בלאנדרים ({2} למשחק). הם מחכים לכם ב"תרגול" ← "הטעויות שלי".',
   'Find your mistakes': 'מצאו את הטעויות שלכם',
-  'Run an engine analysis of your recent games. Every mistake it finds becomes an exercise in Review.':
-    'הריצו ניתוח מנוע על המשחקים האחרונים. כל טעות שתימצא תהפוך לתרגיל במסך החזרה.',
+  'Run an engine analysis of your recent games. Every big mistake it finds becomes an exercise in Practice → My mistakes.':
+    'הריצו ניתוח מנוע על המשחקים האחרונים. כל טעות גדולה שתימצא תהפוך לתרגיל ב"תרגול ← הטעויות שלי".',
 
   // Trainer.tsx
   'End of the book line. Up to move {0} the computer plays the best moves and each of your moves is checked — if there is a better one, you get a correction and can try again. The moves are saved for next time.':

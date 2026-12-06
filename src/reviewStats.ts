@@ -397,7 +397,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
   } else {
     tips.push({
       title: tr('Find your mistakes'),
-      text: tr('Run an engine analysis of your recent games. Every mistake it finds becomes an exercise in Review.'),
+      text: tr('Run an engine analysis of your recent games. Every big mistake it finds becomes an exercise in Practice → My mistakes.'),
       action: { type: 'deep' },
       weight: 1,
     });
