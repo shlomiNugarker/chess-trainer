@@ -23,7 +23,7 @@ import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import type { Exercise, Lesson } from './lessons';
 import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
-import { useStored } from '../storage';
+import { readSession, useStored, writeSession } from '../storage';
 import { LESSONS } from './lessons';
 import { lessonState, useProgress } from './progress';
 import { OPENING_MOVES, developed, openingChecklist, openingNote } from './opening';
@@ -62,6 +62,17 @@ function ending(fen: string, before: string[]): Result | null {
   return null;
 }
 
+const GAME_KEY = 'basics-game';
+type KeptGame = {
+  id: string; fen: string; before: string[]; last: [string, string] | null; hinted: number; undos: number | null; moves: GameMove[];
+  gameId: string; mem: BotMemory; movedTo: string[]; castled: boolean; queenEarly: boolean;
+};
+/** The game of this lesson kept in this tab, if one was under way. */
+function keptGame(id: string): KeptGame | null {
+  const g = readSession<KeptGame | null>(GAME_KEY, null);
+  return g && g.id === id && Array.isArray(g.before) && g.before.length > 0 && typeof g.fen === 'string' && Array.isArray(g.moves) ? g : null;
+}
+
 /** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
 export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }: {
   lesson: Lesson;
@@ -74,41 +85,55 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   const record = useBotRecord();
   const level = record.level;
   const safety = safetyOn(record);
-  const [fen, setFen] = useState(ex.fen || START);
-  const [before, setBefore] = useState<string[]>([]); // the position before each move of the game
+  // a game left in the middle (another tab, a reload, the phone closing the app) goes on where it was
+  const [kept] = useState(() => keptGame(lesson.id));
+  const [fen, setFen] = useState(kept?.fen ?? (ex.fen || START));
+  const [before, setBefore] = useState<string[]>(kept?.before ?? []); // the position before each move of the game
   const [phase, setPhase] = useState<Phase>('play');
   const [result, setResult] = useState<(Result & { change: -1 | 0 | 1 }) | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
-  const [last, setLast] = useState<[string, string] | null>(null);
+  const [last, setLast] = useState<[string, string] | null>(kept?.last ?? null);
   const [arrows, setArrows] = useState<Arrow[]>([]);
   const [dots, setDots] = useState<string[]>([]);
   const [pending, setPending] = useState<{ from: string; to: string; fact: Fact } | null>(null);
-  const [undos, setUndos] = useState(level >= 600 ? 1 : Infinity);
-  const [hinted, setHinted] = useState(0);
+  const [undos, setUndos] = useState(kept ? (kept.undos ?? Infinity) : level >= 600 ? 1 : Infinity);
+  const [hinted, setHinted] = useState(kept?.hinted ?? 0);
   // the game's moves of the learner, each with its cost (found in the background); after the game, its moments
-  const moves = useRef<GameMove[]>([]);
+  const moves = useRef<GameMove[]>(kept?.moves ?? []);
   const costs = useRef<Promise<unknown>[]>([]);
   const [review, setReview] = useState<{ moments: Moment[]; praise: Praise | null; id: string } | 'looking' | null>(null);
   const [reviewing, setReviewing] = useState(false); // "find it yourself": the moments as a lesson
   const turn = useRef(0); // a new game or an undo makes the bot's search in progress void
-  const gameId = useRef(`${Date.now()}`);
+  const gameId = useRef(kept?.gameId ?? `${Date.now()}`);
   const asked = useRef(false); // the safety question came up in this game
   // the opening game (lesson b3): ten moves of yours, a word on each, and the principles kept at the end
   const opening = ex.win === 'opening';
-  const movedTo = useRef<string[]>([]);
-  const castled = useRef(false);
-  const queenEarly = useRef(false);
+  const movedTo = useRef<string[]>(kept?.movedTo ?? []);
+  const castled = useRef(kept?.castled ?? false);
+  const queenEarly = useRef(kept?.queenEarly ?? false);
   const [checklist, setChecklist] = useState<ReturnType<typeof openingChecklist> | null>(null);
   // "how to think about a move", in every game after the lesson b4 (Checks, captures, threats); it can be hidden
   const progress = useProgress();
   const [thinkHidden, setThinkHidden] = useStored('basics-think-hidden', false);
   const b4 = LESSONS.find((l) => l.id === 'b4');
   const think = !thinkHidden && !!b4 && lessonState(b4, progress).stars !== null;
-  const mem = useRef<BotMemory>({ ply: 0, lastMistake: -99, seen: [] });
+  const mem = useRef<BotMemory>(kept?.mem ?? { ply: 0, lastMistake: -99, seen: [] });
   const behind = useRef(0); // the bot's turns in a row far behind (it may resign from 800 on)
   const botEngine = useRef<Engine | null>(null);
   const coach = useRef<Engine | null>(null);
   const coachEngine = () => (coach.current ??= new Engine());
+  // the costs of the moves of a game taken up again that were not known yet: found again, for the moments at the end
+  useEffect(() => {
+    if (!kept || opening) return;
+    for (const m of moves.current) if (!m.cost) costs.current.push(moveCost(coachEngine(), m.fen, m.from, m.to).then((c) => { m.cost = c; }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // kept for this tab, on the learner's turn of a game under way; a game over (or a new one) leaves nothing
+  useEffect(() => {
+    if (result || !before.length) return writeSession(GAME_KEY, null);
+    if (phase !== 'play') return;
+    const g: KeptGame = { id: lesson.id, fen, before, last, hinted, undos: Number.isFinite(undos) ? undos : null, moves: moves.current, gameId: gameId.current, mem: mem.current, movedTo: movedTo.current, castled: castled.current, queenEarly: queenEarly.current };
+    writeSession(GAME_KEY, g);
+  }, [fen, before, phase, result, hinted, undos, last, lesson.id]);
   useEffect(
     () => () => {
       botEngine.current?.terminate();
