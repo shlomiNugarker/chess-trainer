@@ -1371,6 +1371,7 @@ const es: Record<string, string> = {
   "Black is ahead. Save a draw: check, and check again.": "Las negras van por delante. Salva las tablas: jaque, y otra vez jaque.",
   "Check from e8, then from e4: the king has nowhere to hide.": "Jaque desde e8, luego desde e4: el rey no tiene dónde esconderse.",
   "Check forever: a draw.": "Jaque para siempre: tablas.",
+  "That is not a check: Black gets a free move, and Black is far ahead. Give check, every move.": "Eso no es jaque: las negras tienen una jugada libre, y van muy por delante. Da jaque, en cada jugada.",
   "You give check again and again, and Black cannot escape it. What is the game?": "Das jaque una y otra vez, y las negras no pueden escapar. ¿Cómo acaba la partida?",
   "A win for Black": "Ganan las negras",
   "A win for White": "Ganan las blancas",

@@ -419,7 +419,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       }
       setFirstWrong((w) => w ?? after.move.san);
       const f = danger(fen, from, to);
-      const why = f ? () => whyNot(fen, from, to, 'safe') : () => tr('Not this one. Try again.') + (fails >= 1 && ex.hint ? ` ${tr(ex.hint)}` : '');
+      // a piece lost: said; else what the exercise says of a wrong move (or "not this one"), and the hint after a second
+      const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
+      const why = f
+        ? () => whyNot(fen, from, to, 'safe')
+        : () => (r ? tr(r.why) : tr('Not this one. Try again.')) + (fails >= 1 && ex.hint ? ` ${tr(ex.hint)}` : '');
       if (exam) {
         wrong(why);
         return true;

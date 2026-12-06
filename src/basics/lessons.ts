@@ -795,6 +795,7 @@ export const LESSONS: Lesson[] = [
       {
         id: 'b11.2', kind: 'line', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('Black is ahead. Save a draw: check, and check again.'), line: ['e1e8', 'g8h7', 'e8e4', 'h7g8', 'e4e8'],
         hint: trKey('Check from e8, then from e4: the king has nowhere to hide.'), praise: trKey('Check forever: a draw.'),
+        refutes: { '*': { why: trKey('That is not a check: Black gets a free move, and Black is far ahead. Give check, every move.') } },
       },
       {
         id: 'b11.3', kind: 'choice', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('You give check again and again, and Black cannot escape it. What is the game?'), answer: 'b',
