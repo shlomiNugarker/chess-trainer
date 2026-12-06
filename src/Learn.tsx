@@ -130,7 +130,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   // arrow keys step through the line (not while testing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (quiz || dialogOpen() || (e.target as HTMLElement).closest('input, select, textarea')) return;
+      if (quiz || dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
       if (e.key === 'ArrowRight') setPly((p) => Math.min(moves.length, p + 1));
       if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
     };
@@ -429,7 +429,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                     : tr('Line mastered ✓')}
               </strong>
               {!quiz.mistakes && (
-                <p className="muted">{tr(msg`It comes back for a short test in ${daysLabel(refreshDays(mastery[line.id]))}: each clean run makes the wait longer.`)}</p>
+                <p className="muted">{tr(msg`It comes back for a test in ${daysLabel(refreshDays(mastery[line.id]))}: each clean run makes the wait longer.`)}</p>
               )}
               <p className="learn-done-idea">{text.idea}</p>
               <FeedbackLink where={`learn:${rep.id}/${line.id}`.slice(0, 60)} label={tr('An explanation unclear? Tell us')} />
