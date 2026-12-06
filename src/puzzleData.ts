@@ -70,13 +70,18 @@ function saveStats(s: PuzzleStats) {
 }
 
 /** Elo update against the puzzle's rating. Returns the new stats and the rating change. */
-/** score: 1 solved, 0.5 solved with a hint (like a draw), 0 failed. */
+/**
+ * score: 1 solved, 0.5 solved with a hint (like a draw), 0 failed. A puzzle solved with a hint never lowers the rating
+ * (half of an easy one is below what is expected, but "Solved" and a lower rating read as a mistake of the app): it
+ * raises it less than a clean solve, or leaves it.
+ */
 export function recordResult(p: Puzzle, score: number): { stats: PuzzleStats; delta: number } {
   const s = loadStats();
   const solved = score === 1;
   const k = s.played < 30 ? 32 : 16; // move fast while the level is still unknown
   const expected = 1 / (1 + 10 ** ((p.rating - s.rating) / 400));
-  const delta = Math.round(k * (score - expected));
+  const raw = Math.round(k * (score - expected));
+  const delta = score > 0 && raw < 0 ? 0 : raw;
   const streak = solved ? s.streak + 1 : 0;
   const stats: PuzzleStats = {
     rating: Math.max(400, s.rating + delta),
