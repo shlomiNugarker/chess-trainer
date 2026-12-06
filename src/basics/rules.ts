@@ -47,6 +47,14 @@ const file = (s: string) => s.charCodeAt(0) - 97;
 /** One step of a king (castling is two: it has rules of its own, said by chess.js's refusal). */
 const kingStep = (from: string, to: string) => Math.max(Math.abs(file(to) - file(from)), Math.abs(rank(to) - rank(from))) === 1;
 const rank = (s: string) => Number(s[1]) - 1;
+/** Whether `sq` is on the straight or diagonal way from `from` to `to` (past `from`, up to and with `to`). */
+function onPath(from: string, to: string, sq: string): boolean {
+  const df = Math.sign(file(to) - file(from)), dr = Math.sign(rank(to) - rank(from));
+  const n = Math.max(Math.abs(file(to) - file(from)), Math.abs(rank(to) - rank(from)));
+  if (Math.abs(file(to) - file(from)) !== 0 && Math.abs(rank(to) - rank(from)) !== 0 && Math.abs(file(to) - file(from)) !== Math.abs(rank(to) - rank(from))) return false;
+  for (let i = 1; i <= n; i++) if (String.fromCharCode(97 + file(from) + df * i) + (rank(from) + dr * i + 1) === sq) return true;
+  return false;
+}
 
 export const PIECE_NAMES: Record<string, string> = {
   p: trKey('pawn'),
@@ -85,7 +93,9 @@ export function illegalReason(fen: string, from: string, to: string): string {
   if (king) {
     const free = game(fen);
     if (piece.type !== 'k') free.remove(king);
-    const reachable = piece.type === 'k' ? kingStep(from, to) : !!legalMove(free.fen(), from, to);
+    // the king itself in the way (a pawn behind its own king): not a pin, the piece's own rule says why
+    const kingInTheWay = piece.type !== 'k' && piece.type !== 'n' && onPath(from, to, king);
+    const reachable = piece.type === 'k' ? kingStep(from, to) : !kingInTheWay && !!legalMove(free.fen(), from, to);
     if (reachable) {
       if (piece.type === 'k') return g.inCheck() ? trKey('The king may not stay in check, nor step where it can be taken.') : trKey('The king may not step where it can be taken.');
       return g.inCheck() ? trKey('Your king is in check: first get it out of check (move it, block, or capture).') : trKey('That piece is pinned to your king: if it moves, your king can be taken.');
@@ -104,8 +114,18 @@ export function illegalReason(fen: string, from: string, to: string): string {
       return straight || diagonal ? trKey('The queen does not jump over pieces.') : trKey('The queen moves in straight lines and diagonals.');
     case 'n':
       return trKey('The knight moves in an L shape: two squares one way, then one to the side.');
-    case 'p':
+    case 'p': {
+      const fwd = piece.color === 'w' ? 1 : -1;
+      const steps = (rank(to) - rank(from)) * fwd;
+      const at = (i: number) => (String.fromCharCode(97 + file(from)) + (rank(from) + fwd * i + 1)) as Square;
+      if (df === 0 && (steps === 1 || steps === 2)) {
+        if (g.get(at(1)) || (steps === 2 && g.get(at(2))))
+          return trKey('The pawn is blocked: a piece stands in front of it, and a pawn captures only diagonally.');
+        if (steps === 2) return trKey('A pawn steps two squares only on its first move.');
+      }
+      if (df === 1 && steps === 1 && !target) return trKey('A pawn moves diagonally only to capture a piece there.');
       return trKey('The pawn moves straight forward, and captures one square diagonally forward.');
+    }
     default:
       return trKey('The king moves one square in any direction.');
   }

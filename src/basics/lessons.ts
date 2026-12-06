@@ -819,7 +819,13 @@ export const LESSONS: Lesson[] = [
         options: yesNo(trKey('No: draw a square from the pawn to its last row (b5 to e8). The king is outside it, so it is too late.'), undefined),
         praise: trKey('Right: the king is outside the square of the pawn.'),
       },
-      { id: 'b12.4', kind: 'find', fen: '8/8/8/4k3/8/3K4/4P3/8 w - - 0 1', goal: trKey('Take the opposition: put your king opposite the black king, one square between.'), answers: ['d3e3'], hint: trKey('The same column as the black king.'), praise: trKey('Opposition: now Black must give way.') },
+      { id: 'b12.4', kind: 'find', fen: '8/8/8/4k3/8/3K4/4P3/8 w - - 0 1', goal: trKey('Take the opposition: put your king opposite the black king, one square between.'), answers: ['d3e3'], hint: trKey('The same column as the black king.'), praise: trKey('Opposition: now Black must give way.'),
+        refutes: {
+          e2e3: { why: trKey('That moves the pawn. Here the king goes first: the pawn follows it.') },
+          e2e4: { why: trKey('That moves the pawn. Here the king goes first: the pawn follows it.') },
+          '*': { why: trKey('The kings are not opposite yet. Opposite means: on one column, with one empty square between them.') },
+        },
+      },
       {
         id: 'b12.5', kind: 'game', fen: '8/3k4/8/8/3K4/8/8/7R w - - 0 1', goal: trKey('Checkmate with the rook.'), opponent: 'king', win: 'mate', budget: 7,
         solution: ['h1h6', 'd4c5', 'h6h7', 'c5c6', 'h7h8'],
