@@ -109,14 +109,15 @@ const es: Record<string, string> = {
   'Well done! You solved {0} exercises.': '¡Bien hecho! Ejercicios resueltos: {0}.',
   'Nothing to review today 🎉': 'Nada que repasar hoy 🎉',
   'You have {0} positions saved. Next review: {1}.': 'Posiciones guardadas: {0}. Próximo repaso: {1}.',
-  'No saved mistakes yet. Train an opening or run an engine analysis in My games — every mistake ends up here.':
-    'Aún no hay errores guardados. Entrena una apertura o analiza tus partidas con el motor en Mis partidas: cada error llega aquí.',
+  'No saved mistakes yet': 'Aún no hay errores guardados',
+  'Train an opening or run an engine analysis in My games — every mistake ends up here.':
+    'Entrena una apertura o analiza tus partidas con el motor en Mis partidas: cada error llega aquí.',
   '{0} positions are saved in openings you have hidden. They come back when you show the opening in Learn.':
     'Posiciones guardadas en aperturas que ocultaste: {0}. Volverán cuando muestres la apertura en Aprender.',
   'Checking…': 'Comprobando…',
   'From your opening: {0}': 'De tu apertura: {0}',
-  'Find mate in {0} for {1}': 'Encuentra el mate en {0} para {1}',
-  'Find the best move for {0}': 'Encuentra la mejor jugada para {0}',
+  'Find mate in {0} for {1}': 'Encuentra el mate en {0} para las {1}',
+  'Find the best move for {0}': 'Encuentra la mejor jugada para las {0}',
   '{0} left': 'Quedan {0}',
   'From a puzzle': 'De un problema',
   'From training: {0}': 'Del entrenamiento: {0}',
@@ -1504,7 +1505,7 @@ const es: Record<string, string> = {
   "When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.": "Cuando envías un comentario («Cuéntanos»), guardamos lo que escribiste, tu 👍 o 👎 y dónde de la app lo escribiste, con el idioma, el tipo de dispositivo, la versión de la app y la fecha. Sin nombre, sin identificador y sin tu cuenta aunque hayas iniciado sesión. Se guarda en el proyecto de Google Firebase de esta app, donde solo nosotros podemos leerlo, y se borra al cabo de un año. Los últimos errores del dispositivo se añaden solo si lo marcas. Por favor, no escribas tu nombre, teléfono ni correo. Solo se envía cuando pulsas «Enviar».",
   "Feedback is never asked by itself: it is a small link, and it is kept without any id.": "Los comentarios nunca se piden por sí solos: es un enlace pequeño, y se guardan sin ningún identificador.",
   "Right! The opponent answers…": "¡Bien! El rival responde…",
-  "Right! Now the next move for {0}": "¡Bien! Ahora la siguiente jugada para {0}",
+  "Right! Now the next move for {0}": "¡Bien! Ahora la siguiente jugada para las {0}",
 };
 
 export default es;

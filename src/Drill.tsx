@@ -172,7 +172,9 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
         <h2>
           {solved
             ? tr(msg`Well done! You solved ${solved} exercises.`)
-            : tr('Nothing to review today 🎉')}
+            : !all.length && !inHidden
+              ? tr('No saved mistakes yet') // a first visit: nothing was done, so nothing to celebrate
+              : tr('Nothing to review today 🎉')}
         </h2>
         {waiting > 0 && (
           <>
@@ -187,7 +189,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
             ? all.length === 1
               ? tr(msg`You have 1 position saved. Next review: ${formatDate(nextDue!)}.`)
               : tr(msg`You have ${all.length} positions saved. Next review: ${formatDate(nextDue!)}.`)
-            : tr('No saved mistakes yet. Train an opening or run an engine analysis in My games — every mistake ends up here.')}
+            : tr('Train an opening or run an engine analysis in My games — every mistake ends up here.')}
         </p>}
         {inHidden > 0 && (
           <p className="muted">

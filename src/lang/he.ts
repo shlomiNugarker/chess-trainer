@@ -97,8 +97,9 @@ const he: Record<string, string> = {
   'Well done! You solved {0} exercises.': 'כל הכבוד! פתרתם {0} תרגילים.',
   'Nothing to review today 🎉': 'אין מה לחזור היום 🎉',
   'You have {0} positions saved. Next review: {1}.': 'יש לכם {0} עמדות במאגר. החזרה הבאה: {1}.',
-  'No saved mistakes yet. Train an opening or run an engine analysis in My games — every mistake ends up here.':
-    'עוד אין טעויות שמורות. שחקו באימון הפתיחות או הריצו ניתוח מנוע ב"המשחקים שלי" — כל טעות תגיע לכאן.',
+  'No saved mistakes yet': 'עוד אין טעויות שמורות',
+  'Train an opening or run an engine analysis in My games — every mistake ends up here.':
+    'שחקו באימון הפתיחות או הריצו ניתוח מנוע ב"המשחקים שלי" — כל טעות תגיע לכאן.',
   '{0} positions are saved in openings you have hidden. They come back when you show the opening in Learn.':
     '{0} עמדות שמורות בפתיחות שהסתרתם. הן יחזרו כשתציגו את הפתיחה ב"לימוד".',
   'White': 'לבן',
