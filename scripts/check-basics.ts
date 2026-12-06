@@ -9,7 +9,7 @@
 
 import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart, type Exercise } from '../src/basics/lessons.ts';
 import { factsOf } from '../src/basics/facts.ts';
-import { meets } from '../src/basics/judge.ts';
+import { danger, meets } from '../src/basics/judge.ts';
 import { openingChecklist, openingNote } from '../src/basics/opening.ts';
 import { battleReply, boardState, game, isProtected, kingReply, legalMove, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import type { Square } from 'chess.js';
@@ -56,6 +56,9 @@ for (const lesson of [...LESSONS, PLACEMENT])
         if (!meeting.length) fail(ex, `no move meets the rule ${rule}`);
         // (out of check, any way: every legal move does, and that is the lesson)
         if (rule !== 'escape' && meeting.length === game(ex.fen).moves().length) fail(ex, `every move meets the rule ${rule}`);
+        // getting out of check: at least one right answer that does not hand the opponent a piece (a queen blocking a
+        // rook, alone on e5, taught to give it away)
+        if (rule.startsWith('escape') && meeting.length && meeting.every((m) => danger(ex.fen, m.from, m.to))) fail(ex, `every way to ${rule} loses material`);
       }
       for (const [m, r] of Object.entries(ex.refutes ?? {})) {
         if (m !== '*' && !move(ex.fen, m)) fail(ex, `the refuted move ${m} is not legal`);

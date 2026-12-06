@@ -409,7 +409,8 @@ export const LESSONS: Lesson[] = [
       { id: 'a10.5', kind: 'find', fen: '7k/8/8/8/1b6/8/2P5/1N2K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('The bishop checks along a diagonal: stand on it.'), praise: trKey('Blocked on the diagonal.') },
       { id: 'a10.6', kind: 'find', fen: '7k/8/8/8/8/8/4r3/3BK3 w - - 0 1', goal: trKey('Your king is in check. Capture the piece that gives check.'), answers: 'escape:capture', praise: trKey('Captured: no more check.') },
       { id: 'a10.7', kind: 'find', fen: '3r3k/8/8/8/8/8/8/4K2r w - - 0 1', goal: trKey('Your king is in check. Move it to a safe square.'), answers: 'escape', hint: trKey('Not every square is safe: the other rook watches the d-column.'), praise: trKey('Out of check, and not into another one.') },
-      { id: 'a10.8', kind: 'find', fen: '4r2k/8/8/8/8/8/8/Q3K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('The queen can reach the e-column diagonally.'), praise: trKey('The queen blocks the check.') },
+      // a block that does not lose the blocker: the knight next to the king (a queen on e5 was taken by the rook for nothing)
+      { id: 'a10.8', kind: 'find', fen: '4r2k/8/8/8/8/8/8/4K1N1 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('Which of your pieces can jump to e2, next to your king?'), praise: trKey('The knight blocks, and your king guards it: if the rook takes, your king takes back.') },
     ],
   },
   {
