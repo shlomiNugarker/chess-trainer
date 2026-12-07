@@ -16,6 +16,7 @@ export type Line = {
   notes?: Record<string, string>;
   custom?: string; // a branch the user added from their games: the opponent's deviating move ("2.Bc4")
   customFrom?: 'pgn' | 'play'; // the branch was pasted (Import) or added in Play; none: added from the games
+  customLabel?: string; // the name's moves when another branch deviates with the same move elsewhere ("2...Nf6 3.e3 Bf5")
 };
 
 export type Repertoire = {
@@ -8387,7 +8388,7 @@ export function repName(r: Repertoire) {
 export function lineText(r: Repertoire, l: Line): LineText {
   if (l.custom) {
     return {
-      name: tr(msg`★ Vs ${l.custom}`),
+      name: tr(msg`★ Vs ${l.customLabel ?? l.custom}`),
       idea:
         l.customFrom === 'pgn'
           ? tr(msg`A line you imported: from ${l.custom} on it follows the moves you pasted.`)

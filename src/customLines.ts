@@ -55,11 +55,39 @@ export function removeCustomLine(repId: string, moves: string) {
 /** Stable id of a branch (so "mastered" marks stick to it). */
 export const customName = (moves: string) => `custom:${moves}`;
 
+/**
+ * Branches named alike ("★ Vs 3...Bf5" after 2...Nf6 and after 2...e6: the same move, in other positions): each one's
+ * name gets the moves before it, back to one where they differ ("2...Nf6 3.e3 Bf5"). The others keep the move alone.
+ */
+function labels(extra: CustomLine[]): Map<CustomLine, string> {
+  const out = new Map<CustomLine, string>();
+  for (const c of extra) {
+    const alike = extra.filter((o) => o.dev === c.dev);
+    if (alike.length < 2) continue;
+    const moves = c.moves.split(' ');
+    const at = moves.findIndex((san, i) => moveLabel(i, san) === c.dev);
+    if (at < 0) continue;
+    const others = alike.filter((o) => o !== c).map((o) => o.moves.split(' '));
+    const same = (from: number) => others.some((o) => o.slice(from, at + 1).join(' ') === moves.slice(from, at + 1).join(' '));
+    let from = at;
+    while (from > 0 && same(from)) from--;
+    out.set(c, moves.slice(from, at + 1).map((san, k) => (k === 0 || (from + k) % 2 === 0 ? moveLabel(from + k, san) : san)).join(' '));
+  }
+  return out;
+}
+
 /** The repertoire with the user's branches appended to its lines. */
 export function withCustom(rep: Repertoire): Repertoire {
   const extra = loadCustom(rep.id);
   if (!extra.length) return rep;
-  return { ...rep, lines: [...rep.lines, ...extra.map((c) => ({ id: customName(c.moves), name: customName(c.moves), moves: c.moves, custom: c.dev, customFrom: c.from }))] };
+  const named = labels(extra);
+  return {
+    ...rep,
+    lines: [
+      ...rep.lines,
+      ...extra.map((c) => ({ id: customName(c.moves), name: customName(c.moves), moves: c.moves, custom: c.dev, customFrom: c.from, customLabel: named.get(c) })),
+    ],
+  };
 }
 
 /** The repertoire with the user's branches, refreshed whenever a branch is added or removed. */
