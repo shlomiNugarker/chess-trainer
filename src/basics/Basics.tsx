@@ -53,7 +53,11 @@ const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics'
  */
 export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: () => void; onOpenings: () => void }) {
   const [lessonId, setLessonId] = useState<string | null>(() => readSession<string | null>('basics-lesson', null));
-  useEffect(() => writeSession('basics-lesson', lessonId), [lessonId]);
+  useEffect(() => {
+    writeSession('basics-lesson', lessonId);
+    // the placement test left (Back, another lesson): its answers and its result are not kept for the next time
+    if (lessonId !== 'placement') for (const k of ['basics-exam', 'basics-placement']) writeSession(k, null);
+  }, [lessonId]);
   // an open lesson is an entry of the browser's history: Back (or the phone's gesture) returns to the map, not out
   // of the app; one lesson after another replaces it, so Back still goes to the map
   const nav = useNav();

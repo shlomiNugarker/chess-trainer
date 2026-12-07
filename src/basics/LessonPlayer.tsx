@@ -84,6 +84,7 @@ function missing(ex: Exercise, before: string, to: string, after: string): strin
 }
 
 const AT_KEY = 'basics-at';
+const EXAM_KEY = 'basics-exam';
 
 /** A lesson of the map (not the placement test, a mixed review or the moments of a game): it can be resumed. */
 const resumable = (lesson: Lesson, exam: boolean) => !exam && LESSONS.some((l) => l.id === lesson.id);
@@ -92,7 +93,13 @@ const resumable = (lesson: Lesson, exam: boolean) => !exam && LESSONS.some((l) =
  * Where a lesson opens: where it was left in this session, or else at its first exercise never solved when some
  * are (the stars of the ones before are their best ones); from the start when it was finished or never begun.
  */
-function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[] } {
+function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]; answers?: boolean[] } {
+  if (exam) {
+    // the placement test left in the middle: on from the next position, with the answers given
+    const e = readSession<{ id: string; answers: boolean[] } | null>(EXAM_KEY, null);
+    const ok = e && e.id === lesson.id && Array.isArray(e.answers) && e.answers.every((a) => typeof a === 'boolean');
+    return ok && e.answers.length > 0 && e.answers.length < lesson.exercises.length ? { idx: e.answers.length, stars: [], answers: e.answers } : { idx: 0, stars: [] };
+  }
   if (!resumable(lesson, exam)) return { idx: 0, stars: [] };
   const n = lesson.exercises.length;
   const at = readSession<{ id: string; idx: number; stars: number[] } | null>(AT_KEY, null);
@@ -146,7 +153,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
   const [shown, setShown] = useState<Line | null>(null); // an arrow that explains a mistake (who guards, who took)
   const [flash, setFlash] = useState(false); // the star blinks after a try that missed it
-  const [answers, setAnswers] = useState<boolean[]>([]); // the placement test: right or wrong, position by position
+  const [answers, setAnswers] = useState<boolean[]>(start.answers ?? []); // the placement test: right or wrong, position by position
+  useEffect(() => {
+    if (exam) writeSession(EXAM_KEY, answers.length && answers.length < lesson.exercises.length ? { id: lesson.id, answers } : null);
+  }, [exam, lesson, answers]);
   const [step, setStep] = useState(0); // a line: the index of your next move in it
   const [stepFen, setStepFen] = useState(lesson.exercises[start.idx].fen); // a line: the position of your next move (a retry starts there)
   // where this lesson is, for the next time it opens in this session
