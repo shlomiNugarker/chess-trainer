@@ -29,6 +29,7 @@ import { count } from './stats';
 import { pickReply } from './humanMovesCore';
 import { humanMoves, loadHumanMoves, userBand, type BandChoice } from './humanMoves';
 import { addCustomLine } from './customLines';
+import StepIcon from './StepIcon';
 
 /** Below this win% loss a non-best move is not worth a remark. */
 const MIN_REMARK_DROP = 2;
@@ -983,7 +984,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               {why && showNotes && <p className="why"><b>{tr('Why:')}</b> {why}</p>}
               <p className="muted hint-text">{tr('The green arrow shows the right move.')}</p>
               <div className="buttons">
-                <button className="primary" onClick={retry}>↩ {tr('Try again', 'go back')}</button>
+                <button className="primary" onClick={retry}>{'↩\uFE0E'} {tr('Try again', 'go back')}</button>
                 <button className="ghost" onClick={continueAnyway}>{tr('Continue anyway')}</button>
               </div>
             </div>
@@ -1037,7 +1038,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               )}
               {undoable && (
                 <div className="buttons">
-                  <button className="primary" onClick={goBack}>↩ {tr('Go back and play')} {ltr(undoable.bestSan)}</button>
+                  <button className="primary" onClick={goBack}>{'↩\uFE0E'} {tr('Go back and play')} {ltr(undoable.bestSan)}</button>
                 </div>
               )}
             </div>
@@ -1064,10 +1065,10 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           {history.length > 0 && (
           <div className="moves-bar" dir="ltr">
             <div className="moves-nav">
-              <button className="nav-start" onClick={() => showPly(0)} disabled={shownPly === 0} aria-label={tr('To the start')}><span aria-hidden="true">⏮</span></button>
+              <button className="nav-start" onClick={() => showPly(0)} disabled={shownPly === 0} aria-label={tr('To the start')}><StepIcon to="start" /></button>
               <button className="nav-prev" onClick={() => showPly(shownPly - 1)} disabled={shownPly === 0} aria-label={tr('Previous')}>‹</button>
               <button className="nav-next" onClick={() => showPly(shownPly + 1)} disabled={!viewing} aria-label={tr('Next')}>›</button>
-              <button className="nav-end" onClick={toGame} disabled={!viewing} aria-label={tr('To the end')}><span aria-hidden="true">⏭</span></button>
+              <button className="nav-end" onClick={toGame} disabled={!viewing} aria-label={tr('To the end')}><StepIcon to="end" /></button>
             </div>
             <ol className="moves" dir="ltr" ref={movesRef}>
               {history.map((m, i) =>

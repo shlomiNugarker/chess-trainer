@@ -24,6 +24,7 @@ import { engineMove, moveOf, useLiveAnalysis, type Explore } from './useExplore'
 import { dialogOpen } from './useDialog';
 import { formatDate, msg, tr, trKey, useLang } from './i18n';
 import { count } from './stats';
+import StepIcon from './StepIcon';
 
 /** A label and its short form for a phone, where the coach card's buttons must stay on one row (the CSS picks one). */
 const fullShort = (full: string, short: string) => (
@@ -461,7 +462,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             {tr('vs')} <bdi>{game.opponent}</bdi>
             <span className="wide-only"> · {formatDate(game.endTime)}{game.opening && <> · {openingName(game.opening)}</>}</span>
           </span>
-          {!local && <a href={game.url} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} ↗</a>}
+          {!local && <a href={game.url} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} {'↗\uFE0E'}</a>}
         </div>
       </header>
 
@@ -588,10 +589,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
           <div className="panel-buttons">
           <div className="stepper">
-            <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><span className="rtl-flip" aria-hidden="true">⏮</span></button>
+            <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
             <button onClick={() => step(-1)} disabled={!explore && ply === 0}>‹ {tr('Previous')}</button>
             <button className="primary" onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
-            <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><span className="rtl-flip" aria-hidden="true">⏭</span></button>
+            <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
           </div>
           </div>
           <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>

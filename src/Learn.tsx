@@ -27,6 +27,7 @@ import Welcome, { type WelcomeAnswer } from './basics/Welcome';
 import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
 import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
+import StepIcon from './StepIcon';
 
 const START = new Chess().fen();
 
@@ -431,7 +432,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                 {tr(msg`The line plays ${next ? next.san : ''} here. The green arrow shows it. The position was saved for review.`)}
               </p>
               <div className="buttons">
-                <button className="primary" onClick={() => setQuiz({ ...quiz, wrong: undefined })}>↩ {tr('Try again')}</button>
+                <button className="primary" onClick={() => setQuiz({ ...quiz, wrong: undefined })}>{'↩\uFE0E'} {tr('Try again')}</button>
               </div>
             </div>
           )}
@@ -485,10 +486,10 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
           ) : (
             <>
               <div className="stepper">
-                <button onClick={() => go(0)} disabled={ply === 0} aria-label={tr('To the start')}><span className="rtl-flip" aria-hidden="true">⏮</span></button>
+                <button onClick={() => go(0)} disabled={ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
                 <button onClick={() => go(ply - 1)} disabled={ply === 0}>‹ {tr('Previous')}</button>
                 <button className="primary" onClick={() => go(ply + 1)} disabled={!next}>{tr('Next')} ›</button>
-                <button onClick={() => go(moves.length)} disabled={!next} aria-label={tr('To the end')}><span className="rtl-flip" aria-hidden="true">⏭</span></button>
+                <button onClick={() => go(moves.length)} disabled={!next} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
               </div>
               <div className="actions actions-2">
                 <button onClick={startQuiz}>

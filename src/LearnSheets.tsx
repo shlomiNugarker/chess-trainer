@@ -142,11 +142,11 @@ export function OpeningSheet(props: {
         <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your opening (PGN)')}</button>
         {currentRep && (
           <button className="ghost import-link export-pgn" onClick={async () => setExported(await exportPgn(pgnOf(currentRep), `${currentRep.id}.pgn`))}>
-            ⬇ {tr('Export this opening (PGN)')}
+            {'⬇\uFE0E'} {tr('Export this opening (PGN)')}
           </button>
         )}
         <button className="ghost import-link export-all" onClick={async () => setExported(await exportPgn(joinPgn(visible.map(pgnOf)), 'my-openings.pgn'))}>
-          ⬇ {tr('Export all my openings')}
+          {'⬇\uFE0E'} {tr('Export all my openings')}
         </button>
         {exported && <p className="muted export-note" role="status">{exported}</p>}
       </div>
