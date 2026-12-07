@@ -633,7 +633,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
+      if (e.defaultPrevented || dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return; // defaultPrevented: the arrows between tabs (focusKeeper)
       const n = history.length;
       // from the latest state: keys pressed faster than a render still count one by one
       const step = (d: number) => setViewPly((v) => { const p = Math.max(0, (v ?? n) + d); return p >= n ? null : p; });

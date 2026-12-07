@@ -13,6 +13,7 @@ import { appCheckEnabled, firebaseConfig, recaptchaSiteKey } from './cloudConfig
 
 let started: Promise<AppCheck | null> | null = null;
 const TOKEN_WAIT = 4000;
+const RETRY_AFTER = 60_000;
 
 /**
  * Starts App Check once, on the page's one Firebase app (the one the sign-in and the sync use too: Firestore takes
@@ -33,23 +34,39 @@ export function startAppCheck(): Promise<AppCheck | null> {
     // a token lasts as long as the console sets (a day): no refresh in the background, one when a request needs it
     return initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey!), isTokenAutoRefreshEnabled: false });
   })().catch(() => null);
+  // not started (reCAPTCHA did not come in time, a slow network): tried again a minute later, not left off for the
+  // whole visit (once App Check is enforced, every request to Firestore without it would be refused)
+  void started.then((a) => {
+    if (!a) setTimeout(() => (started = null), RETRY_AFTER);
+  });
   return started;
 }
 
-/** reCAPTCHA Enterprise's script, here (true), or not coming (an error, or not here in a few seconds). */
+type Enterprise = { ready: (f: () => void) => void };
+const enterprise = () => (window as { grecaptcha?: { enterprise?: Enterprise } }).grecaptcha?.enterprise;
+
+/**
+ * reCAPTCHA Enterprise, ready (true), or not coming (an error, or not ready in a few seconds). Ready, not only
+ * loaded: enterprise.js is a small loader, and the script that does the work comes after it from www.gstatic.com,
+ * which a network may block on its own.
+ */
 function recaptchaLoaded(): Promise<boolean> {
-  const ready = () => !!(window as { grecaptcha?: { enterprise?: unknown } }).grecaptcha?.enterprise;
-  if (ready()) return Promise.resolve(true);
   return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), TOKEN_WAIT);
+    const whenReady = () => {
+      const e = enterprise();
+      if (!e) return resolve(false);
+      e.ready(() => {
+        clearTimeout(timer);
+        resolve(true);
+      });
+    };
+    if (enterprise()) return whenReady();
     const script = document.createElement('script');
     // the address Firebase would load (render=explicit: App Check draws its own invisible widget); it finds it here
     script.src = 'https://www.google.com/recaptcha/enterprise.js?render=explicit';
     script.async = true;
-    const timer = setTimeout(() => resolve(false), TOKEN_WAIT);
-    script.onload = () => {
-      clearTimeout(timer);
-      resolve(ready());
-    };
+    script.onload = whenReady;
     script.onerror = () => {
       clearTimeout(timer);
       resolve(false);

@@ -68,11 +68,9 @@ export default class ErrorBoundary extends Component<Props, State> {
             {navigator.onLine ? tr('Reload to open this screen in the new version. Your progress is kept.') : tr('Check your internet connection and try again.')}
           </p>
           <div className="buttons">
-            {navigator.onLine ? (
-              <button className="primary" onClick={() => location.reload()}>{tr('Reload the app')}</button>
-            ) : (
-              <button className="primary" onClick={this.retry}>{tr('Try again')}</button>
-            )}
+            {/* a reload, also offline: a screen loaded with lazy() keeps its failed file for the page's life ("Try again"
+                would fail the same way, even once the connection is back) */}
+            <button className="primary" onClick={() => location.reload()}>{tr('Reload the app')}</button>
             {this.props.onClose && <button className="ghost" onClick={this.props.onClose}>{tr('Close')}</button>}
           </div>
         </div>

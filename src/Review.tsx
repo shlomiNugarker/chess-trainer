@@ -500,7 +500,11 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
  */
 function usernameOf(typed: string): string {
   const s = typed.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim(); // direction marks of a copied Hebrew text
-  const link = /(?:chess\.com\/(?:member|stats\/[a-z_]+|games\/archive)|lichess\.org\/@)\/([\w-]+)/i.exec(s);
+  // a profile (chess.com/member/NAME, /games/archive/NAME, lichess.org/@/NAME), or a stats page, whose name is last
+  // (chess.com/stats/live/rapid/NAME)
+  const link =
+    /(?:chess\.com\/(?:member|games\/archive)|lichess\.org\/@)\/([\w-]+)/i.exec(s) ??
+    /chess\.com\/stats\/(?:[\w-]+\/)*([\w-]+)\/?(?:[?#].*)?$/i.exec(s);
   return link ? link[1] : s.replace(/^@/, '');
 }
 

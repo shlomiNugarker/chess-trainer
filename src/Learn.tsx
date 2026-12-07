@@ -138,7 +138,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   // arrow keys step through the line (not while testing)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (quiz || dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return;
+      if (e.defaultPrevented || quiz || dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return; // defaultPrevented: the arrows between tabs (focusKeeper)
       if (e.key === 'ArrowRight') setPly((p) => Math.min(moves.length, p + 1));
       if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
     };

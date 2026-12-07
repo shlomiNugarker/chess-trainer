@@ -64,17 +64,29 @@ let sending = false;
 export async function flush() {
   const id = project();
   if (!id || statsOff() || sending) return;
-  const q = readStored<Queue>('stats-queue', emptyQueue());
-  if (!size(q)) return;
+  if (!size(readStored<Queue>('stats-queue', emptyQueue()))) return;
   sending = true;
-  // taken out of the queue before it is sent: a page closed while the request is out (keepalive still delivers it)
-  // never runs the code after it, and the same counts would go again on the next visit. A failure puts them back.
+  // App Check's token first (it may take a few seconds): a page closed meanwhile still has its counts, for next time
+  let appCheck: Record<string, string> = {};
+  try {
+    appCheck = await (await import('./appCheck')).appCheckHeaders();
+  } catch {
+    /* the file did not come: the request goes without it */
+  }
+  const q = readStored<Queue>('stats-queue', emptyQueue());
+  if (!size(q)) {
+    sending = false;
+    return;
+  }
+  // taken out of the queue in the same moment the request goes: a page closed while it is out (keepalive still
+  // delivers it) never runs the code after it, and the same counts would go again on the next visit. A failure puts
+  // them back.
   writeStored('stats-queue', emptyQueue());
   try {
     const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(await (await import('./appCheck')).appCheckHeaders()) },
+      headers: { 'content-type': 'application/json', ...appCheck },
       body: JSON.stringify(commitBody(id, q)),
       keepalive: true, // also when the page is being hidden or closed
       credentials: 'omit',

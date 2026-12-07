@@ -298,7 +298,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   useEffect(() => {
     if (!active) return;
     const onKey = (e: KeyboardEvent) => {
-      if (dialogOpen() || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented || dialogOpen() || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement) return; // defaultPrevented: the arrows between tabs (focusKeeper)
       if (explore) {
         // inside the variation: Home is the game's position it started from, End its last move
         if (e.key === 'ArrowRight') step(1);
