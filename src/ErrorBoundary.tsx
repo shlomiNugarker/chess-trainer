@@ -2,6 +2,9 @@ import { Component, Fragment, type ReactNode } from 'react';
 import { errorReport, logError } from './errorLog';
 import { tr } from './i18n';
 
+/** What Chrome, Safari and Firefox say when a screen's code file did not load. */
+const MISSING_CODE = /dynamically imported module|importing a module script failed|error loading dynamically imported module/i;
+
 type Props = { where: string; children: ReactNode; onClose?: () => void };
 type State = { error: Error | null; attempt: number; copied: boolean };
 
@@ -53,6 +56,25 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   render() {
     const { error, attempt, copied } = this.state;
+    // the screen's code did not come: a page left open while a new version was put up asks for a file of the old one
+    // (gone), or there is no connection. Not a bug of the screen: said as what it is, with what fixes it.
+    if (error && MISSING_CODE.test(error.message))
+      return (
+        <div className="card notice screen-error" role="alert">
+          <strong>{navigator.onLine ? tr('The app was updated') : tr('This screen did not load')}</strong>
+          <p className="muted">
+            {navigator.onLine ? tr('Reload to open this screen in the new version. Your progress is kept.') : tr('Check your internet connection and try again.')}
+          </p>
+          <div className="buttons">
+            {navigator.onLine ? (
+              <button className="primary" onClick={() => location.reload()}>{tr('Reload the app')}</button>
+            ) : (
+              <button className="primary" onClick={this.retry}>{tr('Try again')}</button>
+            )}
+            {this.props.onClose && <button className="ghost" onClick={this.props.onClose}>{tr('Close')}</button>}
+          </div>
+        </div>
+      );
     if (!error) {
       return (
         <Fragment key={attempt}>
