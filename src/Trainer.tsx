@@ -3,6 +3,7 @@ import { Chess, type Move } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { DROP, Engine, whiteWinPercent, winPercent } from './engine';
+import { useEngineFailed } from './useEngineFailed';
 import { pickerOrder } from './openingGroups';
 import { REPERTOIRES, buildBook, lineInfo, moveLabel, noteForNext, posKey, repName } from './repertoire';
 import { useHiddenRepertoires, visibleOf } from './hiddenReps';
@@ -165,6 +166,11 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   const [viewPly, setViewPly] = useState<number | null>(null);
   const mistakeCount = useMistakeCount(practiceCount);
   const [engineReady, setEngineReady] = useState(false);
+  // the engines did not start (no connection, a file that did not come): said in the status, not "Loading" forever
+  const engineFailed = useEngineFailed();
+  // the learner moves only in a game that started: before the engines are up the board is not one yet (a move there
+  // would be wiped when the game starts, or never answered)
+  const myTurn = engineReady && status === 'user';
 
   const opponent = useRef<Engine | null>(null);
   const coach = useRef<Engine | null>(null);
@@ -548,7 +554,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   );
 
   const onPieceDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
-    if (status !== 'user' || !targetSquare) return false;
+    if (!myTurn || !targetSquare) return false;
     const g = gameRef.current;
     if (g.turn() !== userColor) return false;
     const fenBefore = g.fen();
@@ -643,7 +649,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
 
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
-    (color) => !viewing && status === 'user' && color === userColor,
+    (color) => !viewing && myTurn && color === userColor,
     (from, to) => onPieceDrop({ sourceSquare: from, targetSquare: to }),
   );
   const boardRef = useFitBoard<HTMLDivElement>();
@@ -730,7 +736,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   };
 
   const showHint = async () => {
-    if (status !== 'user') return;
+    if (!myTurn) return;
     toGame();
     const g = gameRef.current;
     const key = posKey(g.fen());
@@ -942,7 +948,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
                 squareStyles,
                 ...BOARD_THEME,
                 allowDrawingArrows: false,
-                canDragPiece: ({ piece }) => !viewing && status === 'user' && piece.pieceType[0] === userColor,
+                canDragPiece: ({ piece }) => !viewing && myTurn && piece.pieceType[0] === userColor,
               }}
             />
             <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san} hint={hintText} />
@@ -952,9 +958,9 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
         <aside ref={panelRef}>
           {/* the status and what the coach says, of a fixed height (it scrolls inside): the buttons under it never move */}
           <div className="panel-info">
-          <div className={`status status-${status}`}>
+          <div className={`status status-${engineReady ? status : engineFailed ? 'paused' : 'checking'}`}>
             <span className="status-dot" aria-hidden />
-            <span className="status-text">{!engineReady ? tr('Loading engine…') : statusText[status]}</span>
+            <span className="status-text">{engineReady ? statusText[status] : engineFailed ? tr('The engine did not load') : tr('Loading engine…')}</span>
             {viewing ? (
               <button className="small viewing" onClick={toGame}>
                 {shownPly ? tr(msg`Viewing ${moveLabel(shownPly - 1, history[shownPly - 1].san)}`) : tr('Viewing the start')} · {tr('Back to the game')}
@@ -1042,7 +1048,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           {/* the game's buttons and its moves: on a phone they stay right under the board, the rest scrolls under them */}
           <div className="panel-buttons">
           <div className="actions">
-            <button onClick={showHint} disabled={status !== 'user'}>
+            <button onClick={showHint} disabled={!myTurn}>
               <span className="icon" aria-hidden>💡</span>{tr('Hint')}
             </button>
             <button onClick={takeBack} disabled={status !== 'user' && status !== 'over'}>

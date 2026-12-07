@@ -18,7 +18,7 @@ import Privacy from './Privacy';
 import { useCloud } from './cloud';
 import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
-import { ENGINE_STATUS } from './engine';
+import { useEngineFailed } from './useEngineFailed';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
 import { startStats } from './stats';
@@ -108,12 +108,7 @@ export default function App() {
   }, []);
   const cloud = useCloud();
 
-  const [engineFailed, setEngineFailed] = useState(false);
-  useEffect(() => {
-    const onStatus = (e: Event) => setEngineFailed(!(e as CustomEvent<boolean>).detail);
-    window.addEventListener(ENGINE_STATUS, onStatus);
-    return () => window.removeEventListener(ENGINE_STATUS, onStatus);
-  }, []);
+  const engineFailed = useEngineFailed();
 
   // today's puzzles not done yet: a dot on Practice (the number there is for positions to review); only once puzzles
   // were played at all (someone here to learn from zero has not opened Practice: nothing waits there for them)

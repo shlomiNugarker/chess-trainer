@@ -517,6 +517,7 @@ const es: Record<string, string> = {
   'When to stop': 'Cuándo parar',
   'When to stop (from move {0})': 'Cuándo parar (desde la jugada {0})',
   'Done': 'Listo',
+  'The engine did not load': 'El motor no se cargó',
   'Loading engine…': 'Cargando el motor…',
   'In the line': 'En la línea',
   'Free play': 'Juego libre',

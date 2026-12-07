@@ -5,6 +5,7 @@ import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
 import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
 import { Engine, winPercent } from '../engine';
+import { useEngineFailed } from '../useEngineFailed';
 import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
@@ -87,6 +88,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   const safety = safetyOn(record);
   // a game left in the middle (another tab, a reload, the phone closing the app) goes on where it was
   const [kept] = useState(() => keptGame(lesson.id));
+  const engineFailed = useEngineFailed(); // the bot cannot answer: said, not "thinking" forever
   const [fen, setFen] = useState(kept?.fen ?? (ex.fen || START));
   const [before, setBefore] = useState<string[]>(kept?.before ?? []); // the position before each move of the game
   const [phase, setPhase] = useState<Phase>('play');
@@ -382,7 +384,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
           ? tr('A draw')
           : tr('The bot won')
       : phase === 'bot'
-        ? tr('The bot is thinking…')
+        ? engineFailed ? tr('The engine did not load') : tr('The bot is thinking…')
         : phase === 'confirm'
           ? tr('Sure?')
           : tr('Your move', 'basics');
@@ -445,7 +447,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
         </div>
         <aside ref={panelRef}>
           <div className="panel-info">
-            <div className={phase === 'bot' ? 'status status-checking' : phase === 'confirm' ? 'status status-paused' : 'status status-user'}>
+            <div className={phase === 'bot' && !engineFailed ? 'status status-checking' : phase === 'confirm' || phase === 'bot' ? 'status status-paused' : 'status status-user'}>
               <span className="status-dot" aria-hidden />
               <span className="status-text">{status}</span>
               <span className="pill">{opening ? tr(msg`Move ${`${Math.min(moveNo, OPENING_MOVES)}/${OPENING_MOVES}`}`) : tr(msg`Move ${moveNo}`)}</span>

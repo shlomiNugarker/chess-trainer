@@ -537,6 +537,7 @@ const he: Record<string, string> = {
   'When to stop (from move {0})': 'מתי לעצור (ממהלך {0})',
   'When to stop': 'מתי לעצור',
   'Done': 'סיום',
+  'The engine did not load': 'מנוע השחמט לא נטען',
   'Loading engine…': 'טוען מנוע…',
   'In the line': 'בתוך הקו',
   'Free play': 'משחק חופשי',
