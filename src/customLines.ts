@@ -101,13 +101,27 @@ function firstIllegal(pgn: string): string | null {
   return null;
 }
 
+const FIGURINES: Record<string, string> = { '♔': 'K', '♕': 'Q', '♖': 'R', '♗': 'B', '♘': 'N', '♚': 'K', '♛': 'Q', '♜': 'R', '♝': 'B', '♞': 'N', '♙': '', '♟': '' };
+
+/**
+ * Text copied from a web page, a document or this app reads as typed: hard spaces and other spaces become spaces,
+ * direction marks (around moves in a Hebrew text) go, dashes become "-" ("O–O"), and piece figures letters ("♗f4").
+ */
+function cleanPgn(text: string): string {
+  return text
+    .replace(/[‎‏‪-‮⁦-⁩﻿]/g, '')
+    .replace(/[  -​  　]/g, ' ')
+    .replace(/[‐-―−]/g, '-')
+    .replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]️?/g, (f) => FIGURINES[f[0]]);
+}
+
 /**
  * Imports lines from PGN text (one or more games, or just moves like "1.e4 c6 2.d4"). Only the main line is used
  * (variations and comments are ignored). A line is added as a branch unless it contradicts the repertoire (a
  * different move of yours in a position the repertoire already answers) or adds nothing new.
  */
 export function importPgn(repId: string, text: string): ImportResult[] {
-  const games = text
+  const games = cleanPgn(text)
     .split(/\n\s*\n(?=\s*\[)/) // games start with their tag section
     .map((g) => g.trim())
     .filter(Boolean);
