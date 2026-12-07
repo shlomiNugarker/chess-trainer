@@ -109,10 +109,10 @@ const FIGURINES: Record<string, string> = { '♔': 'K', '♕': 'Q', '♖': 'R', 
  */
 function cleanPgn(text: string): string {
   return text
-    .replace(/[‎‏‪-‮⁦-⁩﻿]/g, '')
-    .replace(/[  -​  　]/g, ' ')
-    .replace(/[‐-―−]/g, '-')
-    .replace(/[♔♕♖♗♘♙♚♛♜♝♞♟]️?/g, (f) => FIGURINES[f[0]]);
+    .replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+    .replace(/[\u00a0\u2000-\u200b\u202f\u205f\u3000]/g, ' ')
+    .replace(/[\u2010-\u2015\u2212]/g, '-')
+    .replace(/[\u2654-\u265f]\ufe0f?/g, (f) => FIGURINES[f[0]]);
 }
 
 /**

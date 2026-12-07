@@ -491,7 +491,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
  * name, and "@name" the name. Anything else is taken as typed (trimmed); it is encoded when it goes into an address.
  */
 function usernameOf(typed: string): string {
-  const s = typed.trim();
+  const s = typed.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '').trim(); // direction marks of a copied Hebrew text
   const link = /(?:chess\.com\/(?:member|stats\/[a-z_]+|games\/archive)|lichess\.org\/@)\/([\w-]+)/i.exec(s);
   return link ? link[1] : s.replace(/^@/, '');
 }
