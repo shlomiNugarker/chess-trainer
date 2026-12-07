@@ -96,8 +96,9 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
    * site even if it was asked a few minutes ago (the Load / Refresh button); the automatic loads use what is kept then.
    */
   const load = async (name: string, from: Site = site, keepReview = false, force = true) => {
-    const user = name.trim();
+    const user = usernameOf(name);
     if (!user) return;
+    if (user !== name) setInput(user); // a profile's link pasted: the name in it
     const key = `${from}:${user.toLowerCase()}`;
     const stamps = readStored<Record<string, number>>('games-fetched', {});
     const cacheOnly = !force && Date.now() - (stamps[key] ?? 0) < FRESH_MS;
@@ -483,6 +484,16 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       </div>
     </>
   );
+}
+
+/**
+ * The username in what was typed: a link to a profile pasted (chess.com/member/NAME, lichess.org/@/NAME) gives its
+ * name, and "@name" the name. Anything else is taken as typed (trimmed); it is encoded when it goes into an address.
+ */
+function usernameOf(typed: string): string {
+  const s = typed.trim();
+  const link = /(?:chess\.com\/(?:member|stats\/[a-z_]+|games\/archive)|lichess\.org\/@)\/([\w-]+)/i.exec(s);
+  return link ? link[1] : s.replace(/^@/, '');
 }
 
 type Deep = { game: number; total: number; pos: number; posTotal: number };

@@ -83,7 +83,7 @@ export function summarizeLichess(g: LichessGame, username: string): GameSummary 
 async function gameCount(user: string, signal: AbortSignal): Promise<number> {
   let res: Response;
   try {
-    res = await fetch(`${SITE}/api/user/${user}`, { signal });
+    res = await fetch(`${SITE}/api/user/${encodeURIComponent(user)}`, { signal });
   } catch {
     throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
@@ -95,7 +95,7 @@ async function gameCount(user: string, signal: AbortSignal): Promise<number> {
 }
 
 const CACHE = 'lichess-games-v1';
-const cacheKey = (user: string) => `${SITE}/api/games/user/${user}#kept`;
+const cacheKey = (user: string) => `${SITE}/api/games/user/${encodeURIComponent(user)}#kept`;
 
 type Kept = { games: GameSummary[]; since: number; older: boolean }; // older: games before the first load were not read
 
@@ -150,7 +150,7 @@ export async function fetchLichessGames(
   if (kept.since) q.set('since', String(kept.since + 1));
   let res: Response;
   try {
-    res = await fetch(`${SITE}/api/games/user/${user}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
+    res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
   } catch {
     if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
     throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));

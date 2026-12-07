@@ -268,7 +268,7 @@ const thisMonth = (now = Date.now()) => {
  * months kept from before still load.
  */
 async function getArchives(user: string, signal: AbortSignal, cacheOnly = false): Promise<{ archives: string[]; stale: boolean }> {
-  const url = `${API}/${user}/games/archives`;
+  const url = `${API}/${encodeURIComponent(user)}/games/archives`;
   const cache = typeof caches !== 'undefined' ? await caches.open(ARCHIVE_CACHE).catch(() => null) : null;
   const keptList = async () => (await cache?.match(url).then((r) => r?.json() as Promise<{ archives: string[] }> | undefined).catch(() => undefined))?.archives;
   const kept = await keptList();
