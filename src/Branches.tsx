@@ -9,6 +9,7 @@ import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviati
 import { MISTAKES_CHANGED, loadMistakes, saveMistake } from './mistakes';
 import { ltr } from './chessUtils';
 import { msg, tr, useLang } from './i18n';
+import { useEngineFailed } from './useEngineFailed';
 
 const SHOW = 5;
 const ANSWER_PLIES = 5; // the answer, then two more moves for each side
@@ -55,6 +56,9 @@ export default function Branches({
     return () => window.removeEventListener(MISTAKES_CHANGED, refresh);
   }, []);
   const [failed, setFailed] = useState(false);
+  // the engine did not start: no answer is coming, the buttons are free again and it is said
+  const engineFailed = useEngineFailed();
+  const working = engineFailed ? null : busy;
 
   if (!dv)
     return (
@@ -146,8 +150,8 @@ export default function Branches({
                     <b>{repName(rep(d.repId))}</b> · <span dir="ltr">{ltr(movesText(d.prefix))}</span>{' '}
                     <span className="muted">· {gamesLabel(d.count)}</span>
                   </span>
-                  <button className="small primary" onClick={() => addBranch(d)} disabled={busy !== null}>
-                    {busy === key ? tr('Stockfish is thinking…') : tr('Add a branch')}
+                  <button className="small primary" onClick={() => addBranch(d)} disabled={working !== null}>
+                    {working === key ? tr('Stockfish is thinking…') : tr('Add a branch')}
                   </button>
                 </li>
               );
@@ -156,7 +160,7 @@ export default function Branches({
           <p className="muted small-print">
             {tr('"Add a branch" adds Stockfish’s answer and two more moves for each side to your repertoire. It shows up in Learn and in training.')}
           </p>
-          {failed && <p className="sync-status warn">{tr('The engine could not analyze the position. Try again.')}</p>}
+          {(failed || (engineFailed && busy !== null)) && <p className="sync-status warn">{tr('The engine could not analyze the position. Try again.')}</p>}
         </>
       )}
 

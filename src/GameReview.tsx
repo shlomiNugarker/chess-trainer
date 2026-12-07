@@ -14,6 +14,7 @@ import {
 } from './gameAnalysis';
 import { BOARD_THEME, GREEN_ARROW, ltr, pvToSan, uciToArrow, uciToSan } from './chessUtils';
 import { useFitBoard } from './useFitBoard';
+import { useEngineFailed } from './useEngineFailed';
 import { useSidePanel } from './useSidePanel';
 import { useScrollToMove } from './useScrollToMove';
 import { useSwipeStep } from './useSwipeStep';
@@ -116,6 +117,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const book = useMemo(() => (parsed ? bookInfo(parsed.moves.map((m) => m.san), game.color, reps) : null), [parsed, game.color, reps]);
   const [evals, setEvals] = useState<(Eval | undefined)[]>(() => loadReview(game.url) ?? []);
   // not stored yet: the analysis starts at once (see the effect below)
+  const engineFailed = useEngineFailed(); // no analysis comes: said, not "Analyzing… 0%" forever
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(() => {
     const n = parsed?.fens.length;
     return n && loadReview(game.url)?.length !== n ? { done: 0, total: 100 } : null; // in percent
@@ -593,7 +595,9 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           </div>
           </div>
           <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>
-            {progress
+            {progress && engineFailed
+              ? tr('The engine did not load')
+              : progress
               ? myMistakes.length
                 ? tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}%`}`)
                 : tr(msg`Analyzing the game… ${`${progress.done}%`}`)

@@ -20,6 +20,7 @@ import { ltr } from './chessUtils';
 import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
 import { formatDate, locale, msg, tr, useLang } from './i18n';
 import { count } from './stats';
+import { useEngineFailed } from './useEngineFailed';
 
 const pct = (n: number) => ltr(`${Math.round(n)}%`);
 type Site = 'chesscom' | 'lichess';
@@ -488,7 +489,9 @@ type Deep = { game: number; total: number; pos: number; posTotal: number };
 
 function DeepProgress({ store }: { store: Store<Deep | null> }) {
   const p = store.use();
+  const engineFailed = useEngineFailed(); // no analysis is coming: said, not a bar that never moves
   if (!p) return null;
+  if (engineFailed) return <p className="sync-status warn">{tr('The chess engine did not load. Check your internet connection and try again.')}</p>;
   return (
     <div>
       {tr(msg`Game ${p.game} of ${p.total}`)}
