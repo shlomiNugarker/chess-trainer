@@ -22,8 +22,12 @@ import { connectFirestoreEmulator, deleteDoc, doc, getFirestore, runTransaction 
 import { firebaseConfig } from './cloudConfig';
 
 const app = initializeApp(firebaseConfig);
-// App Check on this app before the first request of the sync: once enforced, a request without its token is refused
-await (await import('./appCheck')).startAppCheck();
+/**
+ * App Check on this app before a request to Firestore (once enforced, one without its token is refused). Started
+ * there, not when this file loads: the account panel loads it ahead of a sign-in, and that must not load reCAPTCHA,
+ * nor make the Google window wait (a browser opens it only right after the tap).
+ */
+const appChecked = () => import('./appCheck').then((m) => m.startAppCheck());
 const auth = getAuth(app);
 const db = getFirestore(app);
 
@@ -93,6 +97,7 @@ export async function deleteAccount(uid: string, justSignedIn: boolean): Promise
   if (!user || user.uid !== uid) throw new Error('not signed in as this user');
   const last = Date.parse(user.metadata.lastSignInTime ?? '') || 0;
   if (!justSignedIn && Date.now() - last > RECENT_SIGN_IN && (await signInAgain(user)) === 'redirect') return 'redirect';
+  await appChecked();
   await deleteDoc(doc(db, 'users', uid));
   try {
     await deleteUser(user);
@@ -114,6 +119,7 @@ const NOTHING_TO_WRITE = new Error('nothing to write');
  * writes in between, it starts over from that device's version, so neither overwrites the other.
  */
 export async function mergeDoc(uid: string, merge: (remote: CloudDoc | null) => CloudDoc | null) {
+  await appChecked();
   const ref = doc(db, 'users', uid);
   try {
     await runTransaction(db, async (tx) => {

@@ -16,7 +16,7 @@ const TOKEN_WAIT = 4000;
 
 /**
  * Starts App Check once, on the page's one Firebase app (the one the sign-in and the sync use too: Firestore takes
- * its tokens from it). firebase.ts calls it right after creating the app, before any request.
+ * its tokens from it). firebase.ts calls it before each request to Firestore (the first one starts it).
  */
 export function startAppCheck(): Promise<AppCheck | null> {
   if (!appCheckEnabled) return Promise.resolve(null);
