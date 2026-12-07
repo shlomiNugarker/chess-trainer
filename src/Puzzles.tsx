@@ -29,7 +29,7 @@ import { dayKey } from './statsCore';
 import { hiddenIds, visibleOf } from './hiddenReps';
 import { repName } from './repertoire';
 import { saveMistake } from './mistakes';
-import { DAILY_GOAL, dayStreak, recordPuzzleDay, todayCount, daysLabel } from './daily';
+import { DAILY_GOAL, dayStreak, recordPuzzleDay, usePuzzlesToday, daysLabel } from './daily';
 import { readSession, useStored, writeSession } from './storage';
 import { msg, tr } from './i18n';
 import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, uciToArrow } from './chessUtils';
@@ -84,7 +84,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const [hint, setHint] = useState(0); // 1: the piece to move is marked; 2: and where it goes
   const [usedHint, setUsedHint] = useState(false); // solved after a hint: rated half, like a draw
   const [delta, setDelta] = useState<number | null>(null);
-  const [today, setToday] = useState(() => todayCount());
+  const today = usePuzzlesToday(); // follows every puzzle, and midnight when the app stays open
   const [goalJustMet, setGoalJustMet] = useState(false);
   const [lastMove, setLastMove] = useState<{ uci: string; san: string } | null>(null); // san: announced to a screen reader
   const timers = useRef<number[]>([]);
@@ -170,7 +170,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       setRush(next);
       setStatus('solved');
       // a puzzle solved in a rush is solved: it counts for today's goal (not for the rating; no message in the middle of the rush)
-      setToday(recordPuzzleDay());
+      recordPuzzleDay();
       later(() => rushPuzzle(next), 250);
       return;
     }
@@ -180,7 +180,6 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     if (!failed) rate(p, usedHint ? 0.5 : 1);
     // the daily goal: puzzles solved, also with help or after a wrong try — not one whose solution was shown
     const n = recordPuzzleDay();
-    setToday(n);
     setGoalJustMet(n === DAILY_GOAL);
   };
 
