@@ -1,0 +1,52 @@
+// Firebase App Check: a request to Firestore says it comes from this app in a real browser (reCAPTCHA Enterprise),
+// so a script that writes to the open collections (the counts, the feedback; see firestore.rules) without the app can
+// be told apart, and refused once Firestore's App Check is enforced in the Firebase console.
+//
+// Off until VITE_RECAPTCHA_SITE_KEY is set, and always with the emulators: then nothing is loaded and every request
+// goes as before. When on, it is loaded only at the moment something is sent (the counts a few seconds after the
+// app opens, a feedback, the sync of a signed-in user), never with the app itself: the reCAPTCHA script of Google
+// comes with it then (the privacy page says so). A request goes without its token when App Check cannot give one
+// (blocked, offline): while it is not enforced it still counts, and once it is, it is refused like any other.
+
+import type { AppCheck } from 'firebase/app-check';
+import { appCheckEnabled, firebaseConfig, recaptchaSiteKey } from './cloudConfig';
+
+let started: Promise<AppCheck | null> | null = null;
+const TOKEN_WAIT = 4000;
+
+/**
+ * Starts App Check once, on the page's one Firebase app (the one the sign-in and the sync use too: Firestore takes
+ * its tokens from it). firebase.ts calls it right after creating the app, before any request.
+ */
+export function startAppCheck(): Promise<AppCheck | null> {
+  if (!appCheckEnabled) return Promise.resolve(null);
+  started ??= (async () => {
+    const [{ getApps, initializeApp }, { initializeAppCheck, ReCaptchaEnterpriseProvider }] = await Promise.all([
+      import('firebase/app'),
+      import('firebase/app-check'),
+    ]);
+    const app = getApps()[0] ?? initializeApp(firebaseConfig);
+    // a token lasts as long as the console sets (a day): no refresh in the background, one when a request needs it
+    return initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey!), isTokenAutoRefreshEnabled: false });
+  })().catch(() => null);
+  return started;
+}
+
+/** The header that carries the token, for the plain requests of src/stats.ts and src/feedback.ts ({} without one). */
+export async function appCheckHeaders(): Promise<Record<string, string>> {
+  const headers = (async (): Promise<Record<string, string>> => {
+    const appCheck = await startAppCheck();
+    if (!appCheck) return {};
+    try {
+      const { getToken } = await import('firebase/app-check');
+      const { token } = await getToken(appCheck);
+      return token ? { 'X-Firebase-AppCheck': token } : {};
+    } catch {
+      return {};
+    }
+  })();
+  // reCAPTCHA that does not answer (blocked by an extension, a wrong key, a slow network) never holds the request:
+  // it goes without a token after a few seconds
+  const late = new Promise<Record<string, string>>((resolve) => setTimeout(() => resolve({}), TOKEN_WAIT));
+  return Promise.race([headers, late]);
+}

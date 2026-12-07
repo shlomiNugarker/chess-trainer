@@ -74,7 +74,7 @@ export async function flush() {
     const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await (await import('./appCheck')).appCheckHeaders()) },
       body: JSON.stringify(commitBody(id, q)),
       keepalive: true, // also when the page is being hidden or closed
       credentials: 'omit',

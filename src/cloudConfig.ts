@@ -21,3 +21,8 @@ export const firebaseConfig = {
 
 /** Sign-in is offered only when the Firebase project is configured. */
 export const cloudEnabled = !!(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
+
+/** App Check's reCAPTCHA Enterprise key (src/appCheck.ts); none: App Check is off. */
+export const recaptchaSiteKey = env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
+/** App Check is set up here (a site key, the real Firebase project, not the emulators). */
+export const appCheckEnabled = !!recaptchaSiteKey && cloudEnabled && env.VITE_USE_EMULATORS !== '1';

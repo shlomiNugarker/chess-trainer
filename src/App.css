@@ -1966,3 +1966,4 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   :root textarea,
   :root input:not([type='range']):not([type='checkbox']):not([type='radio']) { font-size: 16px; }
 }
+.grecaptcha-badge { visibility: hidden; } /* App Check's reCAPTCHA: its notice is on the privacy page (src/Privacy.tsx) */

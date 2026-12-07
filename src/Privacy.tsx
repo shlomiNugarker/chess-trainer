@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
 import { msg, tr } from './i18n';
+import { appCheckEnabled } from './cloudConfig';
 
 const ISSUES = 'https://github.com/shlomiNugarker/chess-trainer/issues';
 
@@ -43,6 +44,20 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>{tr('We also count, anonymously, what is done in the app, to know whether it helps: the visits of a day, how many devices came back in the week after their first visit, and how many tests, games, puzzles, positions reviewed and games loaded there were, by language and kind of device. Only numbers are sent, as “add one to this counter today”, to this app’s Google Firebase project: no name, no id, no cookie, and nothing that ties two of them to one device. The date of your first visit stays on your device.')}</p>
           <p>{tr('You can turn it off in the settings (“Count my use anonymously”). When your browser asks sites not to track you (Global Privacy Control or Do Not Track), nothing is counted.')}</p>
           <p>{tr('Everything else the app needs (the font, the chess engine, the puzzles) comes from this site.')}</p>
+
+          {appCheckEnabled && (
+            <>
+              <h3>{tr('Protection against misuse')}</h3>
+              <p>{tr('When the app sends something to Firebase (the counts, a feedback, the sync), Google reCAPTCHA checks that it comes from this app in a real browser, so that nobody can fill the counts or the feedback with a script. For that a script of Google is loaded at that moment, which looks at the browser and the device. When nothing is sent (the counting off, a browser that asks not to be tracked, not signed in), it is not loaded.')}</p>
+              {/* reCAPTCHA's badge is hidden (it would cover the tab bar on a phone): its notice is here instead, as Google allows */}
+              <p className="muted">
+                {tr('This site is protected by reCAPTCHA, and Google’s terms apply:')}{' '}
+                <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{tr('Privacy Policy')}</a>
+                {' · '}
+                <a href="https://policies.google.com/terms" target="_blank" rel="noreferrer">{tr('Terms of Service')}</a>
+              </p>
+            </>
+          )}
 
           <h3>{tr('Feedback')}</h3>
           <p>{tr('When you send feedback (“Tell us”), we keep what you wrote, your 👍 or 👎, and where in the app you wrote it, with the language, the kind of device, the app’s version and the date. No name, no id, and not your account even when you are signed in. It is kept in this app’s Google Firebase project, where only we can read it, and it is deleted after a year. The last errors of the device are added only if you tick it. Please do not write your name, phone or email in it. It is sent only when you press “Send”.')}</p>

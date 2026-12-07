@@ -61,7 +61,7 @@ async function post(f: Feedback): Promise<'sent' | 'refused' | 'later'> {
   try {
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents/feedback${key}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(await (await import('./appCheck')).appCheckHeaders()) },
       body: JSON.stringify(feedbackDoc(f)),
       credentials: 'omit',
     });

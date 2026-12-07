@@ -113,3 +113,14 @@ The app is served at `chess.shlomi.dev` (since 1 Dec 2026), and as before at `op
 Another domain of your own (not `*.vercel.app`): add it to `OWN_HOSTS` in `src/cloudConfig.ts` as well (sign-in runs on the page's own host only for those and `*.vercel.app`), then the same three places.
 
 Check: from the new address, Account → Sign in with Google opens the Google window with no error. Progress is saved per address in the browser, so on a new address sign in once to load it from the cloud.
+
+## App Check (optional): only the app may write
+
+The anonymous counts and the feedback are open to anyone who sends the right request (see `firestore.rules`). App Check lets Firestore tell the app's own requests apart from a script's. It runs on the free Spark plan. The code is in `src/appCheck.ts` and stays off until a site key is set.
+
+1. Google Cloud console → **Security → reCAPTCHA** (the same project) → **Create key**: type **Website**, domains `chess.shlomi.dev` (and any other address of the app). Leave "Use checkbox challenge" off. Copy the key ID.
+2. Firebase console → **App Check** → **Apps** → the web app → **reCAPTCHA Enterprise**: paste the key ID. Set the token's time to live to 1 day (fewer reCAPTCHA assessments), and **Save**.
+3. Vercel → Settings → Environment Variables: `VITE_RECAPTCHA_SITE_KEY` = the key ID, then redeploy.
+4. Firebase console → **App Check → APIs → Cloud Firestore**: leave it **unenforced** at first. The metrics there show how many requests come verified. Enforce only once nearly all real requests are verified, since an enforced Firestore refuses every request without a valid token, the sync of signed-in users included.
+
+With the emulators (`VITE_USE_EMULATORS=1`) App Check is never started.

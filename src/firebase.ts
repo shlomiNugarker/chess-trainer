@@ -22,6 +22,8 @@ import { connectFirestoreEmulator, deleteDoc, doc, getFirestore, runTransaction 
 import { firebaseConfig } from './cloudConfig';
 
 const app = initializeApp(firebaseConfig);
+// App Check on this app before the first request of the sync: once enforced, a request without its token is refused
+await (await import('./appCheck')).startAppCheck();
 const auth = getAuth(app);
 const db = getFirestore(app);
 
