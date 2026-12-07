@@ -54,4 +54,5 @@ function replaced(name: 'localStorage' | 'sessionStorage'): boolean {
 
 /** Nothing is saved on this device: progress lasts until the page closes. */
 export const storageLost = typeof window !== 'undefined' && replaced('localStorage');
-if (typeof window !== 'undefined') replaced('sessionStorage');
+/** sessionStorage is the copy in memory: it does not survive a reload (nothing kept in it can stop a reload loop). */
+export const sessionLost = typeof window !== 'undefined' && replaced('sessionStorage');

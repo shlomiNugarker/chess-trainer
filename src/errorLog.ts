@@ -1,4 +1,5 @@
 import { readStored, writeStored } from './storage';
+import { sessionLost } from './memoryStorage';
 
 /**
  * The app's last errors, kept on this device only (never sent anywhere, never synced: see LOCAL_ONLY in syncMerge.ts),
@@ -46,6 +47,7 @@ const OFFLINE_FAILURE = /failed to fetch|load failed|networkerror|network[- ]req
 
 /** Reloads the page, once a minute at most (a second time within it would be a loop, not a new version). */
 function reloadOnce() {
+  if (sessionLost) return; // kept in memory only: the reload would forget it, and could loop
   try {
     const last = Number(sessionStorage.getItem(RELOADED)) || 0;
     if (Date.now() - last < 60_000) return;
