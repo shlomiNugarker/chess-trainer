@@ -308,6 +308,14 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
           </button>
         </form>
 
+        {/* for a screen reader: the load starting and its result, said once each (the count while loading is not) */}
+        <p className="sr-only" role="status">
+          {loading
+            ? site === 'lichess' ? tr('Connecting to Lichess…') : tr('Connecting to Chess.com…')
+            : games
+              ? games.length ? tr(msg`${games.length.toLocaleString(locale())} games`) : tr('No standard chess games found for this user.')
+              : ''}
+        </p>
         {loading && (
           <div className="card">
             {loading.count
