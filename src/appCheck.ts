@@ -21,6 +21,10 @@ const TOKEN_WAIT = 4000;
 export function startAppCheck(): Promise<AppCheck | null> {
   if (!appCheckEnabled) return Promise.resolve(null);
   started ??= (async () => {
+    // reCAPTCHA's script is loaded here first: when it cannot come (an ad blocker, a network that blocks Google),
+    // App Check is not started at all. Firebase's own loader only waits for it to load, never for it to fail, and
+    // Firestore waits for App Check's token before each request: a blocked script would hold the sync forever.
+    if (!(await recaptchaLoaded())) return null;
     const [{ getApps, initializeApp }, { initializeAppCheck, ReCaptchaEnterpriseProvider }] = await Promise.all([
       import('firebase/app'),
       import('firebase/app-check'),
@@ -30,6 +34,28 @@ export function startAppCheck(): Promise<AppCheck | null> {
     return initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(recaptchaSiteKey!), isTokenAutoRefreshEnabled: false });
   })().catch(() => null);
   return started;
+}
+
+/** reCAPTCHA Enterprise's script, here (true), or not coming (an error, or not here in a few seconds). */
+function recaptchaLoaded(): Promise<boolean> {
+  const ready = () => !!(window as { grecaptcha?: { enterprise?: unknown } }).grecaptcha?.enterprise;
+  if (ready()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    // the address Firebase would load (render=explicit: App Check draws its own invisible widget); it finds it here
+    script.src = 'https://www.google.com/recaptcha/enterprise.js?render=explicit';
+    script.async = true;
+    const timer = setTimeout(() => resolve(false), TOKEN_WAIT);
+    script.onload = () => {
+      clearTimeout(timer);
+      resolve(ready());
+    };
+    script.onerror = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
 }
 
 /** The header that carries the token, for the plain requests of src/stats.ts and src/feedback.ts ({} without one). */
