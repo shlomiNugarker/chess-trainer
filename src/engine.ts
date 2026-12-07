@@ -47,11 +47,19 @@ export class Engine {
   private listener: ((line: string) => void) | null = null;
   /** Settles once the engine has started (cancel() does not touch it). Everything else waits for it. */
   readonly ready: Promise<void>;
+  /** Settles if the engine could not start: a caller that must not wait forever (an answer to judge) gives up then. */
+  readonly gaveUp: Promise<void>;
   private round = 0; // cancel() starts a new one: searches of an older round are dropped
   private searching = false;
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   constructor() {
+    let giveUp = () => {};
+    this.gaveUp = new Promise<void>((r) => (giveUp = r));
+    const fail = () => {
+      announce(false);
+      giveUp();
+    };
     this.ready = new Promise<void>((resolve) => {
       let failed = 0;
       const start = () => {
@@ -63,7 +71,7 @@ export class Engine {
           failed++;
           if (this.worker) return;
           if (this.starting.length < 2) start();
-          else if (failed === this.starting.length) announce(false);
+          else if (failed === this.starting.length) fail();
         };
         w.onmessage = (e: MessageEvent) => {
           const line = typeof e.data === 'string' ? e.data : String(e.data);
@@ -80,7 +88,7 @@ export class Engine {
       };
       this.timers = [
         setTimeout(() => this.starting.length < 2 && start(), SECOND_TRY),
-        setTimeout(() => announce(false), START_TIMEOUT), // e.g. the .wasm file did not arrive
+        setTimeout(fail, START_TIMEOUT), // e.g. the .wasm file did not arrive
       ];
       start();
     });

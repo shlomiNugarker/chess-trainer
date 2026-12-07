@@ -49,9 +49,12 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
       return meets(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
     }
     if (m.source !== 'engine') return { ok: false, text: () => '' };
-    engine.current ??= new Engine();
-    const pre = await engine.current.analyze(m.fen, 'movetime 300');
-    const post = await engine.current.analyze(after, 'movetime 300');
+    const e = (engine.current ??= new Engine());
+    // no engine (it did not load): the move is judged by the answer kept, not left "checking" forever
+    const judged = Promise.all([e.analyze(m.fen, 'movetime 300'), e.analyze(after, 'movetime 300')]);
+    const both = await Promise.race([judged, e.gaveUp.then(() => null)]);
+    if (!both) return { ok: false, text: () => '' };
+    const [pre, post] = both;
     const drop = winPercent(pre) - (100 - winPercent(post));
     return drop < ALT_TOLERANCE
       ? { ok: true, text: () => tr(msg`${san} is good too! The engine's move was ${m.correct}.`) }
