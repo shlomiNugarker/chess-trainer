@@ -187,4 +187,5 @@ export const dir = () => info(lang).dir;
 /** For dates and numbers. */
 export const locale = () => info(lang).locale;
 
-export const formatDate = (t: number) => new Date(t).toLocaleDateString(locale());
+// with the month's name ("8 Dec 2026"): "08/12/2026" reads as August 12 to some and as December 8 to others
+export const formatDate = (t: number) => new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
