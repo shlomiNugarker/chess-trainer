@@ -199,6 +199,7 @@ const es: Record<string, string> = {
   'play the line yourself until there are no mistakes (✓).': 'juega tú la línea hasta no cometer errores (✓).',
   'train against the computer; every step off the line is stopped and corrected.': 'entrena contra el ordenador; cada vez que te sales de la línea se detiene y se corrige.',
   'daily puzzles, and a few minutes a day on the positions you got wrong.': 'problemas diarios, y unos minutos al día con las posiciones en las que fallaste.',
+  'This browser does not let the app save anything (are cookies and site data blocked?): your progress lasts only until you close the page.': 'Este navegador no deja que la app guarde nada (¿están bloqueadas las cookies y los datos de sitios?): tu progreso dura solo hasta que cierres la página.',
   'Got it': 'Entendido',
   'Today': 'Hoy',
   'Review 1 position': 'Repasar 1 posición',

@@ -206,6 +206,7 @@ const he: Record<string, string> = {
   'play the line yourself until there are no mistakes (✓).': 'שחקו את הקו בעצמכם עד שאין טעויות (✓).',
   'train against the computer; every step off the line is stopped and corrected.': 'באימון מול המחשב; כל סטייה מהקו נעצרת ומתוקנת.',
   'daily puzzles, and a few minutes a day on the positions you got wrong.': 'פאזלים יומיים, וכמה דקות ביום על העמדות שטעיתם בהן.',
+  'This browser does not let the app save anything (are cookies and site data blocked?): your progress lasts only until you close the page.': 'הדפדפן הזה לא מאפשר לאפליקציה לשמור כלום (אולי עוגיות ונתוני אתרים חסומים?): ההתקדמות שלכם נשמרת רק עד שתסגרו את הדף.',
   'Got it': 'הבנתי',
   'Today': 'היום',
   'Review 1 position': 'חזרה על עמדה אחת',

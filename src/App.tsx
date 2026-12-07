@@ -19,6 +19,7 @@ import { useCloud } from './cloud';
 import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
 import { useEngineFailed } from './useEngineFailed';
+import { storageLost } from './memoryStorage';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
 import { startStats } from './stats';
@@ -109,6 +110,7 @@ export default function App() {
   const cloud = useCloud();
 
   const engineFailed = useEngineFailed();
+  const [lostSeen, setLostSeen] = useState(false); // "Got it": for this visit (nothing can remember it longer)
 
   // today's puzzles not done yet: a dot on Practice (the number there is for positions to review); only once puzzles
   // were played at all (someone here to learn from zero has not opened Practice: nothing waits there for them)
@@ -174,6 +176,12 @@ export default function App() {
         </div>
       </nav>
 
+      {storageLost && !lostSeen && (
+        <div className="card engine-failed" role="alert">
+          <span>{tr('This browser does not let the app save anything (are cookies and site data blocked?): your progress lasts only until you close the page.')}</span>
+          <button onClick={() => setLostSeen(true)}>{tr('Got it')}</button>
+        </div>
+      )}
       {engineFailed && (
         <div className="card engine-failed" role="alert">
           <span>{tr('The chess engine did not load. Check your internet connection and try again.')}</span>
