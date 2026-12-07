@@ -27,7 +27,24 @@ function keep(pressed: HTMLElement) {
   for (const ms of [0, 50, 150, 400, 900]) setTimeout(() => requestAnimationFrame(place), ms);
 }
 
+// Tabs (the app's tabs, Basics / Openings, Puzzles / My mistakes): the arrows go from one to the next, as a screen
+// reader says they do ("tab, 2 of 5"); Home and End to the first and the last. Enter or Space opens the one reached.
+function tabArrows(e: KeyboardEvent) {
+  const tab = (e.target as HTMLElement | null)?.closest<HTMLElement>('[role=tab]');
+  const list = tab?.closest('[role=tablist]');
+  if (!tab || !list) return;
+  const tabs = [...list.querySelectorAll<HTMLElement>('[role=tab]')].filter((t) => t.offsetParent !== null && !(t as HTMLButtonElement).disabled);
+  const i = tabs.indexOf(tab);
+  const rtl = getComputedStyle(list).direction === 'rtl';
+  const step = e.key === 'ArrowRight' ? (rtl ? -1 : 1) : e.key === 'ArrowLeft' ? (rtl ? 1 : -1) : 0;
+  const to = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : step ? (i + step + tabs.length) % tabs.length : -1;
+  if (to < 0 || i < 0) return;
+  e.preventDefault();
+  tabs[to].focus();
+}
+
 export function startFocusKeeper() {
+  document.addEventListener('keydown', tabArrows);
   // only what the keyboard pressed: a mouse or a finger has no place on the page to lose
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
