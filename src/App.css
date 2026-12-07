@@ -1340,7 +1340,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   }
 
   .controls.open > label { min-width: 0; font-size: 13px; }
-  .controls.open select { padding: 10px 12px; font-size: 15px; }
+  .controls.open select { padding: 10px 12px; font-size: 16px; } /* 16: under it an iPhone zooms in on the tap */
   .toggles { flex-direction: column; gap: 14px; padding: 4px 0; }
   .more-settings { align-self: stretch; }
   .more-settings summary { padding: 8px 0; font-size: 14px; }
@@ -1958,3 +1958,11 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* an error report the clipboard refused: shown, to copy by hand */
 .error-report { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; resize: vertical; }
 .error-log-row { flex-wrap: wrap; }
+
+/* iPhone: tapping a field whose text is under 16px zooms the page in, and it stays zoomed. On touch screens fields
+   are 16px (:root: above the rules of each field, as .import-card textarea) */
+@media (pointer: coarse) {
+  :root select,
+  :root textarea,
+  :root input:not([type='range']):not([type='checkbox']):not([type='radio']) { font-size: 16px; }
+}
