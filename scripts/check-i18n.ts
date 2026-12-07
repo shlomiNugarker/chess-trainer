@@ -97,6 +97,9 @@ for (const p of ['src', 'scripts', 'docs', '.github', 'index.html', 'public/mani
     ['?utm_source=facebook&lang=es', 'es', '?utm_source=facebook'],
     ['?lang=en', 'en', ''],
     ['?lang=fr&utm_source=x', null, '?utm_source=x'],
+    ['?lang=HE', 'he', ''],
+    ['?lang=he-IL', 'he', ''],
+    ['?lang=es_ES&x=1', 'es', '?x=1'],
     ['?utm_source=x', null, '?utm_source=x'],
     ['', null, ''],
   ];

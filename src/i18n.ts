@@ -49,7 +49,8 @@ const isLang = (x: unknown): x is Lang => LANGS.some((l) => l.id === x);
  */
 export function langFromSearch(search: string): { lang: Lang | null; rest: string } {
   const q = new URLSearchParams(search);
-  const asked = q.get('lang');
+  // "he", "HE", "he-IL" (a locale, as some sites write it): the language
+  const asked = q.get('lang')?.trim().toLowerCase().split(/[-_]/)[0] ?? null;
   if (asked === null) return { lang: null, rest: search };
   q.delete('lang');
   const rest = q.toString();
