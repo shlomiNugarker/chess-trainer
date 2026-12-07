@@ -12,7 +12,10 @@ import type { AppCheck } from 'firebase/app-check';
 import { appCheckEnabled, firebaseConfig, recaptchaSiteKey } from './cloudConfig';
 
 let started: Promise<AppCheck | null> | null = null;
-const TOKEN_WAIT = 4000;
+// reCAPTCHA ready (its two scripts): then the whole first token, which also asks Google and Firebase. A request waits
+// for it without harm: the counts leave their queue only once it is sent
+const READY_WAIT = 6000;
+const TOKEN_WAIT = 10_000;
 const RETRY_AFTER = 60_000;
 
 /**
@@ -52,7 +55,7 @@ const enterprise = () => (window as { grecaptcha?: { enterprise?: Enterprise } }
  */
 function recaptchaLoaded(): Promise<boolean> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve(false), TOKEN_WAIT);
+    const timer = setTimeout(() => resolve(false), READY_WAIT);
     const whenReady = () => {
       const e = enterprise();
       if (!e) return resolve(false);
