@@ -1954,3 +1954,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .learn-header .learn-switch button.active { display: none; }
   .learn-header .learn-switch { padding: 2px; }
 }
+
+/* an error report the clipboard refused: shown, to copy by hand */
+.error-report { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; resize: vertical; }
+.error-log-row { flex-wrap: wrap; }

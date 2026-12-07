@@ -207,6 +207,7 @@ function StatsRow() {
 function ErrorLogRow() {
   const [count, setCount] = useState(() => readErrorLog().length);
   const [copied, setCopied] = useState(false);
+  const [byHand, setByHand] = useState<string | null>(null); // the clipboard refused: the text, to copy by hand
   useEffect(() => {
     const on = () => setCount(readErrorLog().length);
     window.addEventListener(ERROR_LOG_CHANGED, on);
@@ -219,12 +220,17 @@ function ErrorLogRow() {
       <div className="chips">
         <button
           className="chip"
-          onClick={() => void navigator.clipboard?.writeText(errorReport()).then(() => setCopied(true), () => {})}
+          onClick={() => {
+            const text = errorReport();
+            if (!navigator.clipboard) return setByHand(text);
+            void navigator.clipboard.writeText(text).then(() => setCopied(true), () => setByHand(text));
+          }}
         >
           {copied ? tr('Copied ✓') : tr('Copy for a bug report')}
         </button>
-        <button className="chip" onClick={() => { clearErrorLog(); setCopied(false); }}>{tr('Clear')}</button>
+        <button className="chip" onClick={() => { clearErrorLog(); setCopied(false); setByHand(null); }}>{tr('Clear')}</button>
       </div>
+      {byHand && <textarea className="error-report" readOnly rows={6} dir="ltr" value={byHand} onFocus={(e) => e.currentTarget.select()} aria-label={tr('Copy for a bug report')} />}
     </div>
   );
 }

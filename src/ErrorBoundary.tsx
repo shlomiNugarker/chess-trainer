@@ -6,7 +6,7 @@ import { tr } from './i18n';
 const MISSING_CODE = /dynamically imported module|importing a module script failed|error loading dynamically imported module/i;
 
 type Props = { where: string; children: ReactNode; onClose?: () => void };
-type State = { error: Error | null; attempt: number; copied: boolean };
+type State = { error: Error | null; attempt: number; copied: boolean; byHand?: string };
 
 /** QA: sessionStorage "chess-trainer:qa-crash" set to a screen's name makes that screen throw (scripts/qa/screens.py). */
 function Probe({ where }: { where: string }) {
@@ -48,9 +48,11 @@ export default class ErrorBoundary extends Component<Props, State> {
   private copy = () => {
     const { error } = this.state;
     const text = errorReport([{ at: Date.now(), where: this.props.where, message: error?.message ?? '', stack: error?.stack }]);
-    void navigator.clipboard?.writeText(text).then(
+    // the clipboard refused (or there is none): the text is shown, to copy by hand
+    if (!navigator.clipboard) return this.setState({ byHand: text });
+    void navigator.clipboard.writeText(text).then(
       () => this.setState({ copied: true }),
-      () => {},
+      () => this.setState({ byHand: text }),
     );
   };
 
@@ -93,6 +95,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           {this.props.onClose && <button className="ghost" onClick={this.props.onClose}>{tr('Close')}</button>}
           <button className="link" onClick={this.copy}>{copied ? tr('Copied ✓') : tr('Copy the details')}</button>
         </div>
+        {this.state.byHand && <textarea className="error-report" readOnly rows={6} dir="ltr" value={this.state.byHand} onFocus={(e) => e.currentTarget.select()} aria-label={tr('Copy the details')} />}
       </div>
     );
   }
