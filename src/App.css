@@ -1210,7 +1210,9 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
 @media (max-width: 900px) {
   main { flex-direction: column; gap: 14px; }
-  .board-wrap { width: min(640px, 100%); margin-inline: auto; }
+  /* never taller than the room under its top edge (a short window: a laptop's browser at half the screen, or zoomed):
+     the bottom ranks stayed below the screen's edge */
+  .board-wrap { width: min(640px, 100%, calc(max(var(--fit-h, 100dvh), 320px) + var(--bar-w))); margin-inline: auto; }
   aside { width: 100%; min-width: 0; }
 }
 
