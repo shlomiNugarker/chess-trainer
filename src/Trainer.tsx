@@ -108,6 +108,15 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   const book = useMemo(() => buildBook(rep), [rep]);
   const [learnedVersion, setLearnedVersion] = useState(0); // bump to re-read the learned store
   const [resetAsked, setResetAsked] = useState<string | null>(null); // the repertoire whose reset waits for a "yes"
+  // the button pressed goes away (Reset → the question → back): the keyboard stays there, on its last button ("Cancel"
+  // after Reset, not the reset itself; Reset after Cancel), or on the count when there is none; it fell to the top of
+  // the page
+  const learnedStat = useRef<HTMLSpanElement>(null);
+  const keepFocus = () =>
+    requestAnimationFrame(() => {
+      const el = learnedStat.current;
+      ([...(el?.querySelectorAll('button') ?? [])].pop() ?? el)?.focus();
+    });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const learned = useMemo(() => loadLearned(repId), [repId, learnedVersion]);
 
@@ -1091,7 +1100,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
 
           {mode === 'train' && (
             <div className="stats">
-              <span className="chip-stat" title={tr('Moves you learned in this opening, beyond the book')}>
+              <span ref={learnedStat} tabIndex={-1} className="chip-stat" title={tr('Moves you learned in this opening, beyond the book')}>
                 {tr('Moves learned')} <b>{learnedCount}</b>
                 {learnedCount > 0 &&
                   (resetAsked === repId ? (
@@ -1103,14 +1112,31 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
                           clearLearned(repId);
                           setLearnedVersion((v) => v + 1);
                           setResetAsked(null);
+                          keepFocus();
                         }}
                       >
                         {tr(msg`Yes, reset (${learnedCount})`)}
                       </button>{' '}
-                      <button className="link" onClick={() => setResetAsked(null)}>{tr('Cancel')}</button>
+                      <button
+                        className="link"
+                        onClick={() => {
+                          setResetAsked(null);
+                          keepFocus();
+                        }}
+                      >
+                        {tr('Cancel')}
+                      </button>
                     </>
                   ) : (
-                    <button className="link" onClick={() => setResetAsked(repId)}>{tr('Reset')}</button>
+                    <button
+                      className="link"
+                      onClick={() => {
+                        setResetAsked(repId);
+                        keepFocus();
+                      }}
+                    >
+                      {tr('Reset')}
+                    </button>
                   ))}
               </span>
               <span className="chip-stat" title={tr('Mistakes saved for review')}>
