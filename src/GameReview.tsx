@@ -382,7 +382,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const keyMoments = review.moves.filter((m) => MISTAKE_CLASSES.includes(m.cls));
   const save = (ms: ReviewedMove[]) => {
     const next = new Set(saved);
-    for (const m of ms) {
+    // only the new ones: saving one again starts its practice over (one added by its own button, practiced since)
+    for (const m of ms.filter((x) => !saved.has(x.ply))) {
       saveMistake({ fen: parsed.fens[m.ply], played: m.san, correct: m.best, source: 'engine', repertoire: 'chesscom', drop: m.drop, gameUrl: game.url });
       next.add(m.ply);
     }
