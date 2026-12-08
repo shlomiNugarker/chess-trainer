@@ -1967,3 +1967,24 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   :root input:not([type='range']):not([type='checkbox']):not([type='radio']) { font-size: 16px; }
 }
 .grecaptcha-badge { visibility: hidden; } /* App Check's reCAPTCHA: its notice is on the privacy page (src/Privacy.tsx) */
+
+/* Windows' contrast themes (forced colors): they replace every color with a few of the system's. The board keeps its
+   own: without them the squares were one color and black's pieces only outlines, hard to tell from white's. What is
+   chosen (a tab, a chip, a switch that is on) is shown by color alone, so it takes the system's highlight */
+@media (forced-colors: active) {
+  .board-wrap { forced-color-adjust: none; }
+  .tab.active,
+  .tab.active:hover:not(:disabled),
+  .chip.active,
+  .chip.active:hover:not(:disabled),
+  .segmented button.active,
+  .segmented button.active:hover:not(:disabled),
+  .sheet-row.active,
+  .rush-chip.active,
+  .feedback-vote button.active { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .toggle-track { border: 1px solid CanvasText; }
+  .toggle-track::after { background: CanvasText; forced-color-adjust: none; }
+  .toggle input:checked + .toggle-track { forced-color-adjust: none; background: Highlight; }
+  .toggle input:checked + .toggle-track::after { background: HighlightText; }
+  .stars-off { color: GrayText; }
+}
