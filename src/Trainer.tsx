@@ -468,7 +468,8 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           const seen = Object.keys(tally).length;
           setNotice(
             !learnedMove ? null
-              : () => fresh
+              // just taught, or right on a second try after forgetting it (not "remembered": the count says 0)
+              : () => fresh || tally[key] === false
                 ? tr(msg`✓ ${move.san} — correct. Next time you get here you will need to remember it.`)
                 : tr(msg`You remembered! ✓ ${move.san} is the move you learned here. (${hits} of ${seen} learned positions remembered this game)`),
           );
