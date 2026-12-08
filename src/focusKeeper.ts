@@ -5,8 +5,12 @@
 
 const AREA = '.buttons, .actions, .stepper, .panel-buttons, .card, aside';
 
+/** The class of the tab list `el` is a tab of (it is found again by it when the screen is drawn anew), or null. */
+const tabList = (el: HTMLElement) => (el.getAttribute('role') === 'tab' ? (el.closest('[role=tablist]')?.className ?? null) : null);
+
 function keep(pressed: HTMLElement) {
   const label = pressed.textContent;
+  const list = tabList(pressed);
   const area = pressed.parentElement?.closest<HTMLElement>(AREA) ?? null;
   const visible = (e: HTMLElement) => e.offsetParent !== null;
   const place = () => {
@@ -17,8 +21,14 @@ function keep(pressed: HTMLElement) {
     // a button that became another one ("Next puzzle" is now "Skip"): not there, or the next Enter would do something
     // else than what was pressed; then what the screen asks now
     const inArea = !pressed.isConnected && area?.isConnected ? [...area.querySelectorAll<HTMLElement>('button:not([disabled])')].find(visible) : undefined;
+    // a tab whose screen came with its own tabs (Basics / Openings: each view draws the switch anew): the chosen one,
+    // or the one shown (on a phone Openings shows only the other one)
+    const tabs = list
+      ? [...([...document.querySelectorAll<HTMLElement>('[role=tablist]')].find((l) => l.className === list && visible(l))?.querySelectorAll<HTMLElement>('[role=tab]') ?? [])].filter(visible)
+      : [];
+    const sameTab = tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
     const status = [...document.querySelectorAll<HTMLElement>('.status-text')].find(visible);
-    const target = inArea ?? status;
+    const target = sameTab ?? inArea ?? status;
     if (!target) return;
     if (!target.hasAttribute('tabindex') && target.tagName !== 'BUTTON') target.tabIndex = -1;
     target.focus({ preventScroll: true });
