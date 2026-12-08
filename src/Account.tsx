@@ -4,6 +4,7 @@ import { useSheetSwipe } from './useSheetSwipe';
 import { deleteCloudData, preloadCloud, signIn, signOut, useCloud } from './cloud';
 import { go } from './nav';
 import { InstallRow } from './InstallCard';
+import { inAppBrowser } from './install';
 import { ERROR_LOG_CHANGED, clearErrorLog, errorReport, readErrorLog } from './errorLog';
 import { feedbackPossible, openFeedback } from './feedback';
 import { explanationsNote } from './repertoire';
@@ -21,6 +22,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
   useEffect(preloadCloud, []);
 
   const [askDelete, setAskDelete] = useState(false);
+  const [inApp] = useState(inAppBrowser);
   const panel = useRef<HTMLDivElement>(null);
   useDialog(panel, !askDelete, onClose); // while the question is open, Escape and Tab belong to it
   useSheetSwipe(panel, onClose, !askDelete); // and a swipe does not close the panel behind it
@@ -75,10 +77,15 @@ export default function Account({ onClose }: { onClose: () => void }) {
             </div>
           ) : (
             <div className="account-signin">
-              <button className="google-btn" onClick={() => void signIn()} disabled={cloud.status === 'signing-in'}>
-                <GoogleMark />
-                {cloud.status === 'signing-in' ? tr('Signing in…') : tr('Sign in with Google')}
-              </button>
+              {inApp ? (
+                // Google's page would only say "Access blocked" there, and the sign-in could not come back
+                <p className="sync-status warn">{tr('Google does not allow signing in inside this app’s browser. To sign in, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.')}</p>
+              ) : (
+                <button className="google-btn" onClick={() => void signIn()} disabled={cloud.status === 'signing-in'}>
+                  <GoogleMark />
+                  {cloud.status === 'signing-in' ? tr('Signing in…') : tr('Sign in with Google')}
+                </button>
+              )}
               <p className="muted">
                 {tr('Your progress (lines, puzzles, rating, mistakes and streak) syncs between phone and computer, and is kept even if the browser is cleared.')}
               </p>

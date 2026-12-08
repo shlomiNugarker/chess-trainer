@@ -8,10 +8,14 @@ import { readStored, writeStored } from './storage';
 type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
 
 const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-/** An iPad says it is a Mac. The browsers inside other apps have no "Add to Home Screen". */
+/**
+ * The browser inside another app (Facebook, Instagram, Messenger, TikTok, LinkedIn, Snapchat, LINE): no "Add to Home
+ * Screen", and Google refuses to sign in there ("disallowed_useragent").
+ */
+export const inAppBrowser = () => /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Line\/|LinkedInApp|musical_ly|TikTok|Snapchat/.test(navigator.userAgent);
+/** An iPad says it is a Mac. */
 const ios = () =>
-  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) &&
-  !/FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent);
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !inAppBrowser();
 
 let event: InstallPrompt | null = null;
 /** How the app can be installed here: null — it cannot, or it already is. */
