@@ -6,7 +6,7 @@ positions and screens (`states`).
 """
 import json, re, time
 from playwright.sync_api import sync_playwright
-from common import Report, args, lines, manage_openings, wait_until
+from common import Report, args, confirm_change, lines, manage_openings, wait_until
 
 a = args('Play screen QA')
 r = Report('play')
@@ -75,9 +75,9 @@ def first_turn(pg, color):
 def settings(pg, mode=None, rep=None, color=None):
     if pg.locator('.settings-toggle').is_visible(): pg.click('.settings-toggle')  # phone: a bottom sheet
     sels = pg.locator('.controls select')
-    if mode: sels.nth(0).select_option(mode)
-    if rep: sels.nth(1).select_option(rep)
-    if color: sels.nth(1).select_option(color)
+    if mode: sels.nth(0).select_option(mode); confirm_change(pg)
+    if rep: sels.nth(1).select_option(rep); confirm_change(pg)
+    if color: sels.nth(1).select_option(color); confirm_change(pg)
     if pg.locator('.sheet-done').is_visible(): pg.click('.sheet-done')
 
 
@@ -154,7 +154,7 @@ with sync_playwright() as p:
                     'new game: in a game under way, the first tap only asks')
             time.sleep(3.3)
             r.check(pg.locator('.trainer button.confirm-new').count() == 0, 'and the question goes away by itself')
-            pg.click('.trainer button:has-text("New game")'); time.sleep(0.3); pg.click('.trainer button:has-text("New game?")')
+            pg.click('.trainer button:has-text("New game")'); time.sleep(0.6); pg.click('.trainer button:has-text("New game?")')
             r.check(first_turn(pg, 'w'), 'new game')
             settings(pg, mode='play', color='b')
             r.check(first_turn(pg, 'b'), 'regular game as Black: the engine opens')

@@ -969,7 +969,7 @@ def languages(b):
         tab(pg, 1); time.sleep(0.5)
         r.check('están en inglés' in pg.locator('.learn').inner_text(), f'{tag}: Learn says the explanations are in English')
         tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.5)
-        r.check('Nada que repasar' in pg.inner_text('body') and not left(pg), f'{tag}: my mistakes', str(left(pg)[:4]))
+        r.check('Aún no hay errores guardados' in pg.inner_text('body') and not left(pg), f'{tag}: my mistakes (a first visit)', str(left(pg)[:4]))
         if tag == 'es-desktop':
             tab(pg, 2); pg.fill('.review input', a.chesscom); pg.locator('.review button.primary').first.click()
             pg.wait_for_selector('.recent-game', timeout=180000); time.sleep(2)
@@ -1570,6 +1570,9 @@ def feedback(b):
             if fail and '/documents/feedback' in route.request.url: return route.abort()
             route.fulfill(status=200, body='{"name": "projects/demo-chess/databases/(default)/documents/feedback/x"}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
         ctx.route('https://firestore.googleapis.com/**', handle)
+        # App Check (on in a build with its site key): reCAPTCHA blocked, as by an ad blocker, so a send goes at once
+        # without its token; with it, a send waits for Google's answer, longer than these checks wait
+        ctx.route('https://www.google.com/recaptcha/**', lambda route: route.abort())
         pg = ctx.new_page()
         if not fail: r.watch(pg, 'feedback')  # offline on purpose: the browser logs the request that failed
         pg.goto(a.url); pg.wait_for_selector('.learn-header', timeout=60000)
@@ -1585,7 +1588,8 @@ def feedback(b):
     pg.click('.feedback-vote button >> nth=1')
     pg.fill('.feedback-sheet textarea', 'The rook lesson was unclear')
     send.click()
-    r.check(wait_until(lambda: len(sent) == 1 and pg.locator('.feedback-thanks').count() == 1, 10), 'feedback: sent, and thanked', str(len(sent)))
+    # the page asked first: the route's handler runs only while Playwright is called (the send leaves after App Check)
+    r.check(wait_until(lambda: pg.locator('.feedback-thanks').count() == 1 and len(sent) == 1, 10), 'feedback: sent, and thanked', str(len(sent)))
     body = _json.loads(sent[0]) if sent else {'fields': {}}
     f = {k: list(v.values())[0] for k, v in body['fields'].items()}
     r.check(f.get('text') == 'The rook lesson was unclear' and f.get('vote') == 'down' and f.get('where') == 'settings' and f.get('lang') == 'en'
@@ -1601,7 +1605,7 @@ def feedback(b):
     ctx, pg, sent = open_ctx(fail=True)
     settings_feedback(pg)
     pg.fill('.feedback-sheet textarea', 'sent later')
-    pg.click('.feedback-sheet button.primary'); time.sleep(1)
+    pg.click('.feedback-sheet button.primary'); wait_until(lambda: 'online' in text(pg, '.feedback-sheet'), 10)
     queued = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:feedback-queue') || '[]').length")
     r.check(queued == 1 and 'online' in text(pg, '.feedback-sheet'), 'feedback: offline, it waits on the device', str(queued))
     ctx.unroute('https://firestore.googleapis.com/**')

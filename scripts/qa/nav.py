@@ -5,7 +5,7 @@ when it is slow or cannot load (English, ~3 min).
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from common import ROOT, Report, args, play_settings, wait_until
+from common import ROOT, Report, args, confirm_change, play_settings, wait_until
 
 a = args('Back button and reload QA', lambda p: (p.add_argument('--chesscom', default=os.environ.get('CHESSCOM_USER', ''), help='Chess.com username for the review (or CHESSCOM_USER)'),
                                                      p.add_argument('--channel', default='', help="'chrome': the installed Chrome instead of Playwright's Chromium")))
@@ -36,7 +36,7 @@ def mine(u):
 
 def settings(*pairs):
     pg.click('.settings-toggle'); wait(200)
-    for i, v in pairs: pg.locator('.trainer .controls select').nth(i).select_option(v); wait(300)
+    for i, v in pairs: pg.locator('.trainer .controls select').nth(i).select_option(v); confirm_change(pg)
     pg.click('.sheet-done'); wait(1200)
 
 
@@ -355,7 +355,8 @@ with sync_playwright() as p:
                 r.check(pg.inner_text('.learn-move-head') == at, f'{name}: arrow keys do not step the line behind it')
             pg.keyboard.press('Escape'); wait(500)
             r.check(not pg.locator('[aria-modal=true]').count() and pg.evaluate('s => document.activeElement === document.querySelector(s)', opener), f'{name}: Escape closes it and the focus is back')
-        tab(1); wait(300); head = pg.inner_text('.learn-move-head'); pg.keyboard.press('ArrowRight'); wait(300)
+        # the focus off the tab bar: on a tab the arrows move between tabs
+        tab(1); wait(300); pg.evaluate('document.activeElement.blur()'); head = pg.inner_text('.learn-move-head'); pg.keyboard.press('ArrowRight'); wait(300)
         r.check(pg.inner_text('.learn-move-head') != head, 'arrow keys step the line when nothing is open', f"{head[:20]} -> {pg.inner_text('.learn-move-head')[:20]}")
         roles = pg.evaluate("[...document.querySelectorAll('[role=tablist]')].map(l => [...l.children].every(c => c.getAttribute('role') === 'tab'))")
         pg.click('.opening-btn')

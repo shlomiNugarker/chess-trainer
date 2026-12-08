@@ -176,9 +176,15 @@ def wait_until(fn, timeout=30, step=0.25):
     return False
 
 
+def confirm_change(pg):
+    """A change of mode / opening / color in a game under way (6 moves or more) asks first: start the new game."""
+    time.sleep(0.2)
+    if pg.locator('.trainer .change-confirm').is_visible(): pg.click('.trainer .change-confirm button.primary'); time.sleep(0.3)
+
+
 def play_settings(pg, *pairs):
     """Play's settings open in a window (a bottom sheet on a phone): open it, choose (select index, value), close it."""
     pg.click('.trainer .settings-toggle'); pg.wait_for_selector('.trainer .controls.open', timeout=10000)
     sel = pg.locator('.trainer .controls select')
-    for i, v in pairs: sel.nth(i).select_option(v); time.sleep(0.3)
+    for i, v in pairs: sel.nth(i).select_option(v); confirm_change(pg)
     pg.click('.trainer .sheet-done'); time.sleep(0.3)

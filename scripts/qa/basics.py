@@ -57,6 +57,12 @@ def move(pg, uci, wait=0.45):
     tap(pg, uci[:2], 0.25); tap(pg, uci[2:4], wait)
 
 
+def resign(pg):
+    """'Resign' asks first ('Resign?' for 3 seconds): the second tap, past the double-tap guard (450ms), resigns."""
+    pg.locator('.basics-resign').click(); time.sleep(0.6)
+    pg.locator('.basics-resign').click(); time.sleep(0.3)
+
+
 def info(pg):
     return pg.locator('.basics .panel-info').inner_text().replace('\n', ' | ')
 
@@ -71,9 +77,11 @@ def exercise(pg):
 
 def next_exercise(pg, before):
     """Goes on to the next exercise (by itself after three stars, or with "Next")."""
-    if not wait_until(lambda: exercise(pg) != before, 2.5):
-        pg.locator('.basics .panel-buttons button.primary').first.click()
-        wait_until(lambda: exercise(pg) != before, 3)
+    nxt = pg.locator('.basics .panel-buttons button.primary')
+    if not wait_until(lambda: exercise(pg) != before, 2.5) and nxt.count():  # it may go on by itself just after
+        try: nxt.first.click(timeout=2000)
+        except Exception: pass
+    wait_until(lambda: exercise(pg) != before, 4)
     time.sleep(0.3)
 
 
@@ -87,7 +95,7 @@ def lessons(b, phone=False):
             before = exercise(pg)
             if ex.get('pre'): time.sleep(1.0)  # a puzzle: the opponent's first move is played first
             for s in ex['steps']:
-                if s == 'resign': pg.locator('.basics-resign').click(); time.sleep(0.5)
+                if s == 'resign': resign(pg); time.sleep(0.2)
                 elif s.startswith('tap:'): tap(pg, s[4:])
                 elif s.startswith('choose:'):
                     pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
@@ -380,7 +388,7 @@ def moments(b):
         wait_until(lambda: status() == 'Your move' and pg.locator('.basics .status .pill').inner_text() == 'Move 2', 15)
         time.sleep(0.8)  # the bot's piece is on its square once it has moved there
         if pg.locator('#basics-board [data-square=e5] [data-piece=bP], #basics-board [data-square=e6] [data-piece=bP]').count(): break
-        pg.locator('.basics-resign').click(); time.sleep(0.3)
+        resign(pg)
         pg.locator('.basics .panel-buttons button', has_text='Play again').click(); time.sleep(0.6)
     r.check(pg.locator('#basics-board [data-square=f3] [data-piece=wP]').count() == 1, 'moments: a game with f3 and e5 (or e6)')
     move(pg, 'g2g4', 0.5)
@@ -388,7 +396,7 @@ def moments(b):
         pg.locator('.basics .panel-buttons button', has_text='Play it anyway').click(); time.sleep(0.3)
     wait_until(lambda: status() != 'The bot is thinking…', 15)
     if not pg.locator('.basics .panel-buttons button.primary', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
-        pg.locator('.basics-resign').click()
+        resign(pg)
     r.check(wait_until(lambda: pg.locator('.basics-moments-go').count() > 0, 60), 'moments: "Find it yourself" after the game', info(pg))
     r.check('1 moment to look at again' in info(pg), 'moments: one moment, counted on the end card', info(pg))
     pg.locator('.basics-moments-go').click(); time.sleep(0.5)
@@ -397,7 +405,7 @@ def moments(b):
     move(pg, 'g2g4', 1.4)  # the move played: the bot's answer on the board, then why
     r.check('checkmate' in info(pg).lower() and pg.locator('#basics-board [data-square=h4] [data-piece=bQ]').count() == 1, 'moments: the move played is answered by the mate, and said why', info(pg))
     pg.locator('.basics .panel-buttons button.primary').click(); time.sleep(0.3)
-    hint = lambda: pg.locator('.basics .panel-buttons button', has_text='Hint').click()
+    hint = lambda: (time.sleep(0.4), pg.locator('.basics .panel-buttons button', has_text='Hint').click())  # past the double-tap guard
     hint(); time.sleep(0.3)
     r.check('Defend first' in info(pg), 'moments: hint 1, a sentence', info(pg))
     hint(); time.sleep(0.3)
