@@ -250,7 +250,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   useEffect(() => {
     if (!explore || explore.retry || bothSides || explore.at !== explore.moves.length) return;
     const last = explore.moves[explore.at - 1];
-    const a = last?.by === 'user' ? live[last.fen] : undefined;
+    // only when the other side is to move: after "I play both sides" is turned off, the user's last move may have been
+    // one for the other side, and the engine then played the user's own side
+    const theirs = last && last.fen.split(' ')[1] !== explore.fen.split(' ')[1];
+    const a = last?.by === 'user' && theirs ? live[last.fen] : undefined;
     const reply = a?.bestMove && a.bestMove !== '(none)' ? engineMove(last.fen, a.bestMove) : null;
     if (reply) setExplore({ ...explore, moves: [...explore.moves, reply], at: explore.at + 1 });
   }, [explore, live, bothSides]);
