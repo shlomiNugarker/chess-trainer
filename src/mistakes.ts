@@ -91,7 +91,7 @@ const startOfDay = (now: number) => new Date(now).setHours(0, 0, 0, 0);
  * Today's practice: positions answered wrong today come back, and new ones as long as fewer than DAILY_REVIEWS (plus
  * `extra`, after "Keep going") positions were practiced today.
  */
-export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a game's URL or a position's FEN */): Mistake[] {
+export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a game's URL, a position's FEN or 'basics' */): Mistake[] {
   const today = startOfDay(now);
   const doneToday = practiceMistakes().filter((m) => (m.reviewed ?? 0) >= today).length;
   const due = dueMistakes(now);
@@ -101,6 +101,8 @@ export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a 
   if (!first) return day;
   // "Practice ›" from a game's review: that game's positions first (all of them, even past the day's limit), then the rest.
   // `first` can also be a position (FEN, from "Where your games leave your lines"): that one first, even if not due yet.
+  // 'basics' ("Review N positions" in Basics): the day's positions of Basics first, then the openings'.
+  if (first === 'basics') return [...day.filter((m) => m.repertoire === first), ...day.filter((m) => m.repertoire !== first)];
   const isFirst = (m: Mistake) => m.gameUrl === first || m.fen === first;
   const fromFirst = [...practiceMistakes().filter((m) => m.fen === first), ...due.filter((m) => m.gameUrl === first && m.fen !== first)];
   return [...fromFirst, ...day.filter((m) => !isFirst(m))];

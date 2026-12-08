@@ -219,7 +219,7 @@ export default function App() {
       {screen === 'learn' && learnView === 'basics' && (
         <ErrorBoundary where="basics">
           <Suspense fallback={null}>
-            <Basics head={learnSwitch} onDrill={() => openPractice('mistakes')} onOpenings={() => setLearnView('openings')} />
+            <Basics head={learnSwitch} onDrill={(first) => openPractice('mistakes', first)} onOpenings={() => setLearnView('openings')} />
           </Suspense>
         </ErrorBoundary>
       )}

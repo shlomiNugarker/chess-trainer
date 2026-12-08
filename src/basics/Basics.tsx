@@ -51,7 +51,7 @@ const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics'
  * "Basics": learning chess from zero. The map of the lessons, and the lesson that is open (or the placement test).
  * `onDrill` opens My mistakes; `onOpenings` the openings (after a placement test that found them the right place).
  */
-export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: () => void; onOpenings: () => void }) {
+export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: (first?: string) => void; onOpenings: () => void }) {
   const [lessonId, setLessonId] = useState<string | null>(() => readSession<string | null>('basics-lesson', null));
   useEffect(() => {
     writeSession('basics-lesson', lessonId);
@@ -157,7 +157,8 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
             </button>
           )}
           {due > 0 && (
-            <button className="basics-today-row" onClick={onDrill}>
+            // the positions of Basics first (My mistakes has the openings' too, oldest first)
+            <button className="basics-today-row" onClick={() => onDrill('basics')}>
               🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
             </button>
           )}
