@@ -66,8 +66,17 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const download = useRef(new AbortController());
   const { review: reviewUrl } = useNav();
   const listScroll = useRef(0); // where the list was when a game was opened
+  // the button that opened it (the list stays, hidden, under the review): the keyboard goes back to it, and into the
+  // review on its first button; both fell to the top of the page
+  const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (reviewUrl || !listScroll.current) return;
+    if (reviewUrl) {
+      if (opener.current) requestAnimationFrame(() => document.querySelector<HTMLElement>('.game-review-head button')?.focus({ preventScroll: true }));
+      return;
+    }
+    if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
+    opener.current = null;
+    if (!listScroll.current) return;
     window.scrollTo({ top: listScroll.current });
     listScroll.current = 0;
   }, [reviewUrl]);
@@ -262,6 +271,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const openReview = (g: GameSummary) => {
     stopDeep(); // one engine at a time — both would compete for the CPU (the games done so far are kept)
     listScroll.current = window.scrollY;
+    const pressed = document.activeElement;
+    opener.current = pressed instanceof HTMLElement && pressed !== document.body ? pressed : null;
     writeSession('review-game', g);
     go({ review: g.url });
     window.scrollTo({ top: 0 });
