@@ -75,7 +75,9 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     try {
       return (await res.json()) as T;
     } catch {
-      throw failed(); // not JSON, or cut in the middle
+      // not JSON, or cut in the middle: a page that came instead (a Wi-Fi that wants a sign-in first, a proxy) is the
+      // network, not Chess.com; it said "Chess.com returned an error (200)"
+      throw new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
     }
   }
 }

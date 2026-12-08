@@ -89,7 +89,10 @@ async function gameCount(user: string, signal: AbortSignal): Promise<number> {
   }
   if (res.status === 404) throw noSuchUser();
   if (!res.ok) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
-  const u = (await res.json().catch(() => null)) as { count?: { all?: number }; disabled?: boolean } | null;
+  // a page that came instead of the answer (a Wi-Fi that wants a sign-in first, a proxy): the network, not the name;
+  // it said there is no such user
+  const u = (await res.json().catch(() => undefined)) as { count?: { all?: number }; disabled?: boolean } | null | undefined;
+  if (u === undefined) throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   if (!u || u.disabled) throw noSuchUser();
   return u.count?.all ?? 0;
 }
@@ -185,6 +188,7 @@ export async function fetchLichessGames(
   } catch (e) {
     stop.abort();
     if (cancel?.aborted) throw e;
+    if (kept.games.length) return { games: kept.games, partial: kept.older, stale: true }; // cut, or not games: what was kept
     throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
   const seen = new Set(fresh.map((g) => g.url));
