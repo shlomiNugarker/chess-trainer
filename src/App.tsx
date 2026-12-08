@@ -11,6 +11,7 @@ const Basics = lazy(() => import('./basics/Basics'));
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { useStored, writeSession, writeStored } from './storage';
+import { linkMissing, openedFromLink } from './sharedLine';
 import { dir, msg, tr, useLang } from './i18n';
 import { DAILY_GOAL, daysPlayed, usePuzzlesToday } from './daily';
 import Account from './Account';
@@ -78,6 +79,7 @@ export default function App() {
     const rep = withCustom(REPERTOIRES.find((r) => r.id === repertoireId)!);
     writeStored('learn-repertoire', repertoireId);
     writeStored('learn-line', Math.max(0, rep.lines.findIndex((l) => l.moves === moves)));
+    setLearnView('openings'); // the line, not Basics when it was open there last
     goTo('learn');
   };
   const openPractice = (v: PracticeView, first?: string) => {
@@ -91,6 +93,8 @@ export default function App() {
   const [learnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
   useEffect(() => {
     if (basicsLinked()) setLearnView('basics');
+    // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
+    else if (openedFromLink || linkMissing) setLearnView('openings');
   }, [setLearnView]);
   const learnSwitch = <LearnSwitch view={learnView} onView={setLearnView} />;
   useLang(); // re-renders the whole app when the language changes
