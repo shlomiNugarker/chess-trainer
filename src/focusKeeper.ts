@@ -28,7 +28,10 @@ function keep(pressed: HTMLElement) {
       : [];
     const sameTab = tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
     const status = [...document.querySelectorAll<HTMLElement>('.status-text')].find(visible);
-    const target = sameTab ?? inArea ?? status;
+    // a whole new screen in its place (the welcome's "I already play" opens the choice of openings): its title
+    const main = !status ? [...document.querySelectorAll<HTMLElement>('[role=main]')].find(visible) : undefined;
+    const title = main?.querySelector<HTMLElement>('h1, h2, h3, :scope > strong') ?? main;
+    const target = sameTab ?? inArea ?? status ?? title;
     if (!target) return;
     if (!target.hasAttribute('tabindex') && target.tagName !== 'BUTTON') target.tabIndex = -1;
     target.focus({ preventScroll: true });
