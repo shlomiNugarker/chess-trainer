@@ -1061,7 +1061,8 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
             <button onClick={showHint} disabled={!myTurn}>
               <span className="icon" aria-hidden>💡</span>{tr('Hint')}
             </button>
-            <button onClick={takeBack} disabled={status !== 'user' && status !== 'over'}>
+            {/* nothing to take back: no move of yours yet (as Black, only the computer's first move) */}
+            <button onClick={takeBack} disabled={(status !== 'user' && status !== 'over') || history.length < (fen.split(' ')[1] === userColor ? 2 : 1)}>
               <span className="icon" aria-hidden>↶</span>{tr('Take back')}
             </button>
             <button className={confirmNew ? 'confirm-new' : undefined} onClick={askNewGame}>
