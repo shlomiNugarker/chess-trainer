@@ -67,9 +67,12 @@ export class Engine {
         // the address is resolved here, not at module load, so pure helpers in this file also run under Node (scripts/)
         const w = new Worker(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`);
         this.starting.push(w);
-        w.onerror = () => {
+        w.onerror = (e) => {
           failed++;
           if (this.worker) return;
+          // not started (its file did not come, or a page came instead: a Wi-Fi that wants a sign-in): the screen says
+          // the engine did not load; not a bug for the device's error log, where it went as "Unexpected token '<'"
+          e.preventDefault();
           if (this.starting.length < 2) start();
           else if (failed === this.starting.length) fail();
         };
