@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
@@ -30,6 +30,13 @@ import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
 import StepIcon from './StepIcon';
 
 const START = new Chess().fen();
+
+/**
+ * A button that goes away when pressed ("Got it" on a card, "Back to study"): the keyboard goes on from `to` (the
+ * button the screen comes back with, or the next step), after the screen changed; it fell to the top of the page.
+ */
+const focusLater = (...to: RefObject<HTMLButtonElement | null>[]) =>
+  requestAnimationFrame(() => to.map((r) => r.current).find((b) => b && !b.disabled)?.focus());
 
 /** In "test me" mode: what happened on the user's last try. */
 type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mistakes: number };
@@ -74,6 +81,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   });
   const [ply, setPly] = useState(() => (kept ? Math.max(0, Math.min(kept.ply, moves.length)) : 0));
   const [quiz, setQuiz] = useState<QuizState | null>(() => (kept && typeof kept.test === 'number' && kept.ply < moves.length ? { mistakes: kept.test } : null));
+  const nextBtn = useRef<HTMLButtonElement>(null);
+  const testBtn = useRef<HTMLButtonElement>(null);
   useEffect(
     () => writeSession('learn-ply', { rep: rep.id, line: line.id, ply, ...(quiz && ply < moves.length && { test: quiz.mistakes }) }),
     [rep.id, line.id, ply, quiz, moves.length],
@@ -476,7 +485,12 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
           <div className="panel-buttons">
           {quiz ? (
             <div className="actions actions-2">
-              <button onClick={() => setQuiz(null)}>
+              <button
+                onClick={() => {
+                  setQuiz(null);
+                  focusLater(testBtn);
+                }}
+              >
                 <span className="icon" aria-hidden>📖</span>{tr('Back to study')}
               </button>
               <button onClick={() => onTrain(rep.id, lineFocus)}>
@@ -488,11 +502,11 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               <div className="stepper">
                 <button onClick={() => go(0)} disabled={ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
                 <button onClick={() => go(ply - 1)} disabled={ply === 0}>‹ {tr('Previous')}</button>
-                <button className="primary" onClick={() => go(ply + 1)} disabled={!next}>{tr('Next')} ›</button>
+                <button ref={nextBtn} className="primary" onClick={() => go(ply + 1)} disabled={!next}>{tr('Next')} ›</button>
                 <button onClick={() => go(moves.length)} disabled={!next} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
               </div>
               <div className="actions actions-2">
-                <button onClick={startQuiz}>
+                <button ref={testBtn} onClick={startQuiz}>
                   <span className="icon" aria-hidden>🎯</span>{tr('Test me on this line')}
                 </button>
                 <button onClick={() => onTrain(rep.id, lineFocus)}>
@@ -523,19 +537,19 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
           {pickedForYou && !showGuide && (
             <div className="card picked-note" role="status">
               <p>{pickedText()}</p>
-              <button className="ghost small" onClick={() => setPickedForYou(false)}>{tr('Got it')}</button>
+              <button className="ghost small" onClick={() => { setPickedForYou(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
           {missingNote && (
             <div className="card picked-note" role="status">
               <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
-              <button className="ghost small" onClick={() => setMissingNote(false)}>{tr('Got it')}</button>
+              <button className="ghost small" onClick={() => { setMissingNote(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
           {fromLink && !showGuide && (
             <div className="card picked-note" role="status">
               <p>{sharedText}</p>
-              <button className="ghost small" onClick={() => setFromLink(false)}>{tr('Got it')}</button>
+              <button className="ghost small" onClick={() => { setFromLink(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
           {showGuide && (
@@ -543,7 +557,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
               <div className="guide-head">
                 <strong>{tr('How to learn here')}</strong>
-                <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); }}>{tr('Got it')}</button>
+                <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
               </div>
               {fromLink && <p className="guide-picked" role="status">{sharedText}</p>}
               {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
