@@ -26,6 +26,7 @@ import type { Exercise, Lesson } from './lessons';
 import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
 import { readSession, useStored, writeSession } from '../storage';
 import { LESSONS } from './lessons';
+import { useBackCloses } from '../nav';
 import { lessonState, useProgress } from './progress';
 import { OPENING_MOVES, developed, openingChecklist, openingNote } from './opening';
 
@@ -392,16 +393,19 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   // "find it yourself": the moments of the game, one after the other (back: to the end of the game)
   if (reviewing && momentLesson)
     return (
-      <LessonPlayer
-        key={momentLesson.exercises[0].id}
-        lesson={momentLesson}
-        head={head}
-        backLabel={trKey('The game')}
-        onBack={() => setReviewing(false)}
-        onExercise={() => {}}
-        onSkip={() => {}}
-        onLesson={onLesson}
-      />
+      <>
+        <BackToGame onBack={() => setReviewing(false)} />
+        <LessonPlayer
+          key={momentLesson.exercises[0].id}
+          lesson={momentLesson}
+          head={head}
+          backLabel={trKey('The game')}
+          onBack={() => setReviewing(false)}
+          onExercise={() => {}}
+          onSkip={() => {}}
+          onLesson={onLesson}
+        />
+      </>
     );
 
   return (
@@ -536,4 +540,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
       </main>
     </div>
   );
+}
+
+/** "Find it yourself" in the history: the phone's Back returns to the end of the game, like the button on the screen
+ *  (the game over is not kept, so going on to the lessons lost it). */
+function BackToGame({ onBack }: { onBack: () => void }) {
+  useBackCloses(onBack);
+  return null;
 }
