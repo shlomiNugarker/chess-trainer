@@ -149,10 +149,17 @@ function cleanPgn(text: string): string {
  * different move of yours in a position the repertoire already answers) or adds nothing new.
  */
 export function importPgn(repId: string, text: string): ImportResult[] {
-  const games = cleanPgn(text)
-    .split(/\n\s*\n(?=\s*\[)/) // games start with their tag section
-    .map((g) => g.trim())
-    .filter(Boolean);
+  const games: string[] = [];
+  // games start with their tag section, or, as bare moves, with move 1 on a new line ("1.d4 d5 2.Bf4" under another
+  // line of moves: they were read as one game, its moves going on from the first one's last). Not "1..." (black's move
+  // after a comment) and not 10., 11.
+  for (const part of cleanPgn(text).split(/\n\s*\n(?=\s*\[)|\n(?=[ \t]*1\.(?![\d.]))/)) {
+    const last = games.length - 1;
+    // a tag section stays with the moves under it
+    if (last >= 0 && /^\s*(\[[^\]]*\]\s*)*$/.test(games[last])) games[last] += '\n' + part;
+    else games.push(part);
+  }
+  for (let i = games.length - 1; i >= 0; i--) if (!(games[i] = games[i].trim())) games.splice(i, 1);
   const results: ImportResult[] = [];
   for (const [n, pgn] of games.entries()) {
     const which = games.length > 1 ? tr(msg`Game ${n + 1}: `) : '';
