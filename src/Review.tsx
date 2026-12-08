@@ -345,7 +345,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
         {games && fetchedAt && !stale && (
           <p className="muted small-print fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</p>
         )}
-        {games && stale && (
+        {/* not with an error: the name typed after them was not found, so Chess.com did answer ('could not be reached' was about them) */}
+        {games && stale && !error && (
           <p className="muted small-print stale-note" role="status">
             {site === 'lichess'
               ? tr('Lichess could not be reached right now: these are the games kept on this device. Refresh later for the new ones.')
