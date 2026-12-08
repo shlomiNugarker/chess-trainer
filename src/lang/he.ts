@@ -1196,6 +1196,7 @@ const he: Record<string, string> = {
   "Take back your move (once a game)": "בטלו את המהלך שלכם (פעם אחת במשחק)",
   "You resigned. Next time, play on: the bot makes mistakes too.": "נכנעתם. בפעם הבאה המשיכו לשחק: גם הבוט טועה.",
   "Resign": "כניעה",
+  "Resign?": "להיכנע?",
   "There was a threat, and now it happens: {0}. Before you move, ask what your opponent wants.": "היה איום, ועכשיו הוא קורה: {0}. לפני שמזיזים, שאלו מה היריב רוצה.",
   "Now your opponent has checkmate in {0} moves. Look at their checks before you move.": "עכשיו ליריב יש מט בעוד {0} מהלכים. לפני שמזיזים, בדקו את השחים שלו.",
   "This move loses about a pawn. Better was {0}.": "המהלך הזה מפסיד בערך רגלי. עדיף היה {0}.",

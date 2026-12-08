@@ -93,6 +93,13 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   const [fen, setFen] = useState(kept?.fen ?? (ex.fen || START));
   const [before, setBefore] = useState<string[]>(kept?.before ?? []); // the position before each move of the game
   const [phase, setPhase] = useState<Phase>('play');
+  // "Resign" ends the game for good: a first tap only asks (for 3 seconds), as "New game" does in Play
+  const [confirmResign, setConfirmResign] = useState(false);
+  useEffect(() => {
+    if (!confirmResign) return;
+    const id = window.setTimeout(() => setConfirmResign(false), 3000);
+    return () => clearTimeout(id);
+  }, [confirmResign]);
   const [result, setResult] = useState<(Result & { change: -1 | 0 | 1 }) | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [last, setLast] = useState<[string, string] | null>(kept?.last ?? null);
@@ -522,8 +529,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
                   <button onClick={hint} disabled={phase !== 'play'} title={tr('Hint')}>💡 {tr('Hint')}</button>
                   <button onClick={showThreat} disabled={phase !== 'play'} title={tr('What does the bot threaten?')}>⚠ {tr('Threat?')}</button>
                   <button className="ghost" onClick={undo} disabled={undos <= 0 || before.length < 2 || phase === 'confirm'} title={undos === Infinity ? tr('Take back your move') : tr('Take back your move (once a game)')}>↶ {tr('Undo')}</button>
-                  <button className="ghost basics-resign" onClick={() => finish({ result: 'loss', reason: () => tr('You resigned. Next time, play on: the bot makes mistakes too.') })}>
-                    🏳 {tr('Resign')}
+                  <button
+                    className={confirmResign ? 'ghost basics-resign confirm-new' : 'ghost basics-resign'}
+                    onClick={() => {
+                      if (!confirmResign) return setConfirmResign(true);
+                      setConfirmResign(false);
+                      finish({ result: 'loss', reason: () => tr('You resigned. Next time, play on: the bot makes mistakes too.') });
+                    }}
+                  >
+                    🏳 {confirmResign ? tr('Resign?') : tr('Resign')}
                   </button>
                 </>
               )}

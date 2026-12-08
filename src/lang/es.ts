@@ -1179,6 +1179,7 @@ const es: Record<string, string> = {
   "Take back your move (once a game)": "Deshaz tu jugada (una vez por partida)",
   "You resigned. Next time, play on: the bot makes mistakes too.": "Te rendiste. La próxima vez, sigue jugando: el bot también se equivoca.",
   "Resign": "Rendirse",
+  "Resign?": "¿Rendirse?",
   "There was a threat, and now it happens: {0}. Before you move, ask what your opponent wants.": "Había una amenaza, y ahora se cumple: {0}. Antes de mover, pregúntate qué quiere tu rival.",
   "Now your opponent has checkmate in {0} moves. Look at their checks before you move.": "Ahora tu rival tiene mate en {0} jugadas. Mira sus jaques antes de mover.",
   "This move loses about a pawn. Better was {0}.": "Esta jugada pierde más o menos un peón. Mejor era {0}.",

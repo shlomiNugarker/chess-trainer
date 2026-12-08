@@ -429,7 +429,7 @@ aside {
 
 .actions .icon { font-size: 16px; line-height: 1; }
 /* "New game" asking before it throws away a game under way */
-.actions button.confirm-new { border-color: var(--warn); color: var(--warn); }
+.actions button.confirm-new, .buttons button.confirm-new { border-color: var(--warn); color: var(--warn); }
 /* beside the board the panel can be narrow (a short window gives the board the width): a label never breaks in
    two; three buttons that do not fit side by side go on two rows instead */
 @media (min-width: 601px) {
