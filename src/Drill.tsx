@@ -67,7 +67,16 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     const g = new Chess(current.fen, { skipValidation: true });
     let san: string;
     try {
-      san = g.move({ from: sourceSquare, to: targetSquare, promotion: 'q' }).san;
+      // the board always promotes to a queen: the answer's own piece when it is the answer's move (a puzzle solved by
+      // promoting to a rook or a knight could never be answered)
+      let right: string | undefined;
+      try {
+        const r = new Chess(current.fen, { skipValidation: true }).move(current.correct);
+        if (r.from === sourceSquare && r.to === targetSquare) right = r.promotion;
+      } catch {
+        // an answer that does not read: judged as before
+      }
+      san = g.move({ from: sourceSquare, to: targetSquare, promotion: right ?? 'q' }).san;
     } catch {
       return false;
     }
