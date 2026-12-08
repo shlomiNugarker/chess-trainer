@@ -71,6 +71,9 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (reviewUrl) {
+      // opened from elsewhere ("Review this game" in Play): its button still has the focus here, before it is hidden
+      const pressed = document.activeElement;
+      if (!opener.current && pressed instanceof HTMLElement && pressed !== document.body) opener.current = pressed;
       if (opener.current) requestAnimationFrame(() => document.querySelector<HTMLElement>('.game-review-head button')?.focus({ preventScroll: true }));
       return;
     }
