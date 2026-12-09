@@ -1781,6 +1781,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* the first visit's guide right under the buttons, before the move's text: seen without scrolling (the board and
      the buttons stay where they are) */
   .screen aside > .card.guide { order: -1; }
+  /* but a test's correction or its result comes first: the guide above it left both cut in half */
+  .screen aside:has(.feedback, .learn-done) > .card.guide { order: 1; }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
   .screen .panel-info:has(> .feedback:not(.puzzle-feedback)) > .status { display: none; } /* a puzzle's card is not shown on a phone: its status line says it */
   /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
