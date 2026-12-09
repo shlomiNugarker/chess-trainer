@@ -132,7 +132,8 @@ function countThemes(was: PuzzleStats['themes'], p: Puzzle, solved: boolean): Pu
 
 /** The theme the user solves least often, among those tried at least `min` times (the broad "any mate" aside). */
 export function weakestTheme(s: PuzzleStats, min = 5): { theme: string; tried: number; solved: number } | null {
-  const tried = Object.entries(s.themes ?? {}).filter(([t, [n]]) => t !== 'mate' && n >= min);
+  // a theme never missed is not weak: with every one at 100%, there is nothing to recommend
+  const tried = Object.entries(s.themes ?? {}).filter(([t, [n, ok]]) => t !== 'mate' && n >= min && ok < n);
   if (!tried.length) return null;
   const [theme, [n, ok]] = tried.sort(([, [a, x]], [, [b, y]]) => x / a - y / b)[0];
   return { theme, tried: n, solved: ok };
