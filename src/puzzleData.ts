@@ -263,10 +263,12 @@ const THEME_NAMES: Record<string, string> = {
 export const themeLabel = (t: string) => (t === 'mate' ? tr('Any mate') : tr(THEME_NAMES[t] ?? t));
 
 /** Named themes of a puzzle, most specific first ("Mate in 2" rather than "Mate"). */
-export function themeNames(p: Puzzle): string[] {
-  // THEME_NAMES lists the specific tactics first and the broad labels (endgame...) last
+export function themeNames(p: Puzzle, chosen?: string): string[] {
+  // THEME_NAMES lists the specific tactics first and the broad labels (endgame...) last; the theme the user chose
+  // comes first, or the three shown could leave it out (a back-rank mate that is also a pin, a deflection...)
   return Object.keys(THEME_NAMES)
     .filter((t) => p.themes.includes(t))
+    .sort((a, b) => Number(b === chosen) - Number(a === chosen))
     .slice(0, 3)
     .map((t) => tr(THEME_NAMES[t]));
 }

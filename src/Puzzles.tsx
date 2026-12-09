@@ -456,7 +456,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const arrows: Arrow[] = wrong ? [uciToArrow(wrong, GREEN_ARROW)] : [];
   const done = finished;
   const missedNow = status === 'solving' && missed > 0;
-  const themes = themeNames(puzzle);
+  const themes = themeNames(puzzle, mode === 'theme' && !rush ? theme : undefined);
   const side = me === 'w' ? tr('White') : tr('Black');
   // "From my openings": which of them the puzzle comes from (one the user plays first)
   const fromRep = mode === 'openings' ? myOpenings().find((r) => puzzle.openings.includes(r.id) && r.userColor === me) : undefined;
