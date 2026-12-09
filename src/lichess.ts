@@ -100,6 +100,10 @@ async function gameCount(user: string, signal: AbortSignal): Promise<number> {
 const CACHE = 'lichess-games-v1';
 const cacheKey = (user: string) => `${SITE}/api/games/user/${encodeURIComponent(user)}#kept`;
 
+/** Tries of a load whose connection dropped, before it stops and says so. */
+const NET_TRIES = 4;
+const pause = (attempt: number) => new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+
 type Kept = { games: GameSummary[]; since: number; older: boolean }; // older: games before the first load were not read
 
 async function readKept(user: string): Promise<Kept> {
@@ -149,47 +153,69 @@ export async function fetchLichessGames(
     }
   const want = kept.since ? 0 : Math.min(total, FIRST_LOAD); // 0: an unknown number of new games
   onProgress(0, 0);
-  const q = new URLSearchParams({ max: String(kept.since ? MAX_KEPT : FIRST_LOAD), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
-  if (kept.since) q.set('since', String(kept.since + 1));
-  let res: Response;
-  try {
-    res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
-  } catch {
-    if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
-    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
-  }
-  // Lichess busy or down (429, 5xx, its export answering 404 for everyone): the games kept from before, if any
-  if ((!res.ok || !res.body) && kept.games.length) return { games: kept.games, partial: kept.older, stale: true };
-  if (res.status === 429) throw new GamesError(() => tr('Lichess asks to wait a minute before loading again.'));
-  if (!res.ok || !res.body) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
+  const max = kept.since ? MAX_KEPT : FIRST_LOAD;
   const fresh: GameSummary[] = [];
   let since = kept.since;
   let read = 0;
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  let rest = '';
-  const take = (line: string) => {
-    if (!line.trim()) return;
-    const g = JSON.parse(line) as LichessGame;
-    read++;
-    since = Math.max(since, g.createdAt);
-    const s = summarizeLichess(g, user);
-    if (s) fresh.push(s);
-  };
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      const parts = (rest + value).split('\n');
-      rest = parts.pop() ?? '';
-      parts.forEach(take);
-      onProgress(want ? Math.min(1, read / want) : 1, kept.games.length + fresh.length);
+  // the games come newest first: a connection cut in the middle (a phone, a weak Wi-Fi) goes on from the oldest one
+  // read, a few times, instead of losing them all (a first load is one long request, about 20 games a second)
+  let oldest = Infinity;
+  for (let attempt = 0; ; attempt++) {
+    const again = () => attempt < NET_TRIES - 1 && !cancel?.aborted && navigator.onLine !== false;
+    const q = new URLSearchParams({ max: String(max - read), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
+    if (kept.since) q.set('since', String(kept.since + 1));
+    if (oldest < Infinity) q.set('until', String(oldest - 1));
+    let res: Response;
+    try {
+      res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
+    } catch {
+      if (again()) {
+        await pause(attempt);
+        continue;
+      }
+      if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
+      throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
     }
-    take(rest);
-  } catch (e) {
-    stop.abort();
-    if (cancel?.aborted) throw e;
-    if (kept.games.length) return { games: kept.games, partial: kept.older, stale: true }; // cut, or not games: what was kept
-    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    // Lichess busy or down (429, 5xx, its export answering 404 for everyone): the games kept from before, if any
+    if ((!res.ok || !res.body) && kept.games.length) return { games: kept.games, partial: kept.older, stale: true };
+    if (res.status === 429) throw new GamesError(() => tr('Lichess asks to wait a minute before loading again.'));
+    if (!res.ok || !res.body) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = '';
+    const take = (line: string) => {
+      if (!line.trim()) return;
+      const g = JSON.parse(line) as LichessGame;
+      read++;
+      since = Math.max(since, g.createdAt);
+      oldest = Math.min(oldest, g.createdAt);
+      const s = summarizeLichess(g, user);
+      if (s) fresh.push(s);
+    };
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const parts = (rest + value).split('\n');
+        rest = parts.pop() ?? '';
+        parts.forEach(take);
+        onProgress(want ? Math.min(1, read / want) : 1, kept.games.length + fresh.length);
+      }
+      take(rest);
+      break;
+    } catch (e) {
+      if (cancel?.aborted) {
+        stop.abort();
+        throw e;
+      }
+      // cut in the middle: the rest, from the oldest game read (a line cut in two is read again whole)
+      if (again() && read < max) {
+        await pause(attempt);
+        continue;
+      }
+      stop.abort();
+      if (kept.games.length) return { games: kept.games, partial: kept.older, stale: true }; // cut, or not games: what was kept
+      throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    }
   }
   const seen = new Set(fresh.map((g) => g.url));
   const games = [...kept.games.filter((g) => !seen.has(g.url)), ...fresh].sort((a, b) => a.endTime - b.endTime).slice(-MAX_KEPT);
