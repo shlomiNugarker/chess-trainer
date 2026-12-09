@@ -2,7 +2,7 @@
 // We load the monthly archives (newest first, up to MAX_GAMES games) and boil each game down to the few fields the review needs.
 
 import { msg, tr, trKey } from './i18n.ts';
-import { inAppBrowser } from './install.ts';
+import { inAppBrowser } from './inApp.ts';
 
 export type Result = 'win' | 'loss' | 'draw';
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'daily';
