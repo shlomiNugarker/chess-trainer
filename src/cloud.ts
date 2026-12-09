@@ -205,6 +205,39 @@ export async function signOut() {
 // ---- deleting the account's cloud data ----
 
 /** Is the signed-in account's cloud data being deleted? Then nothing is uploaded. */
+/** Kept by "Delete the data on this device": the language the app speaks, and a "do not count my use" choice. */
+const KEPT_ON_CLEAR = new Set([PREFIX + 'lang', PREFIX + 'stats-off']);
+
+/**
+ * "Delete the data on this device" (the settings): everything this app keeps in this browser, signed in or not (a
+ * browser inside another app has no way to clear a site's data). Signed in, it signs out first, or the sync would
+ * bring it all back; the cloud data stays (deleteCloudData). Then the app opens again as on a first visit.
+ * False: the sign-out did not work (offline), and nothing was deleted.
+ */
+export async function clearThisDevice(): Promise<boolean> {
+  if (state.user) {
+    await signOut();
+    if (state.user) return false;
+  }
+  clearTimeout(pushTimer);
+  for (const store of [localStorage, sessionStorage]) {
+    try {
+      const keys = Array.from({ length: store.length }, (_, i) => store.key(i)).filter((k): k is string => !!k?.startsWith(PREFIX));
+      for (const k of keys) if (!KEPT_ON_CLEAR.has(k)) store.removeItem(k);
+    } catch {
+      /* storage unavailable: nothing kept there either */
+    }
+  }
+  // the games loaded from Chess.com and Lichess (the app's own files stay: it still works offline)
+  try {
+    for (const name of await caches.keys()) if (/^(chesscom-archives|lichess-games)/.test(name)) await caches.delete(name);
+  } catch {
+    /* no Cache Storage here */
+  }
+  location.replace('/');
+  return true;
+}
+
 const deletingNow = () => !!state.user && get(DELETING) === state.user.uid;
 
 /** After the account's cloud data is gone: this device is no longer anyone's, and its progress stays as it is. */

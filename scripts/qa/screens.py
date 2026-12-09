@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,feedback,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -1555,6 +1555,49 @@ def offline(b):
     ctx.close()
 
 
+@section('cleardevice')
+def cleardevice(b):
+    """"Delete the data on this device" (the settings), for everyone: asked first; then the progress, the settings, the
+    tab's state and the games loaded (Cache Storage) are gone, the language and "do not count my use" stay, and the app
+    opens again as on a first visit."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    pg = ctx.new_page(); r.watch(pg, 'cleardevice')
+    pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000); time.sleep(1)
+    pg.evaluate("""async () => {
+      const set = (k, v) => localStorage.setItem('chess-trainer:' + k, JSON.stringify(v));
+      set('openings-chosen', true); set('guide-dismissed', true); set('lang', 'es'); set('stats-off', true);
+      set('puzzles', { rating: 1400, played: 5, solved: 4, streak: 1, best: 2, seen: [] });
+      set('mistakes', [{ fen: '8/8/8/8/8/8/8/K6k w - - 0 1', played: 'a2', correct: 'b2', box: 0, misses: 1 }]);
+      set('basics', { 'a1.1': { best: 3, at: 1, tries: 1 } });
+      sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('a2'));
+      localStorage.setItem('other-site-key', 'stays');
+      const c = await caches.open('lichess-games-v1'); await c.put('/qa', new Response('[]'));
+      const d = await caches.open('chesscom-archives-v2'); await d.put('/qa', new Response('[]'));
+    }""")
+    pg.reload(); pg.wait_for_selector('.tabs'); time.sleep(0.8)
+    pg.click('.account-tab'); pg.wait_for_selector('.account-panel')
+    pg.locator('.clear-device-row button').click(); pg.wait_for_selector('.confirm-dialog')
+    r.check('no se puede deshacer' in pg.inner_text('.confirm-dialog').lower(), 'clear device: asked first, and it says it cannot be undone (in the language chosen)', pg.inner_text('.confirm-dialog')[:80])
+    pg.locator('.confirm-dialog button.ghost').click(); time.sleep(0.3)
+    kept = pg.evaluate("localStorage.getItem('chess-trainer:puzzles')")
+    r.check(kept is not None and pg.locator('.confirm-dialog').count() == 0, 'clear device: Cancel keeps everything')
+    pg.locator('.clear-device-row button').click(); pg.wait_for_selector('.confirm-dialog')
+    with pg.expect_navigation(timeout=15000):
+        pg.locator('.confirm-dialog button.danger').click()
+    pg.wait_for_selector('.tabs', timeout=30000); time.sleep(1)
+    st = pg.evaluate("""async () => ({
+      keys: Object.keys(localStorage).filter(k => k.startsWith('chess-trainer:')),
+      other: localStorage.getItem('other-site-key'), session: Object.keys(sessionStorage).filter(k => k.startsWith('chess-trainer:')),
+      caches: (await caches.keys()).filter(n => /^(chesscom|lichess)/.test(n)), lang: document.documentElement.lang })""")
+    # (openings-chosen is written again on every page by common.py, for all the checks)
+    gone = [k for k in ('puzzles', 'mistakes', 'basics', 'guide-dismissed') if 'chess-trainer:' + k in st['keys']]
+    r.check(not gone, 'clear device: the progress and the settings are gone', str(gone))
+    r.check('chess-trainer:lang' in st['keys'] and st['lang'] == 'es' and 'chess-trainer:stats-off' in st['keys'], 'clear device: the language and "do not count" stay', str(st['keys']))
+    r.check(not st['caches'] and 'chess-trainer:basics-lesson' not in st['session'], 'clear device: the games loaded and the tab state are gone', str(st))
+    r.check(st['other'] == 'stays', "clear device: only this app's keys")
+    ctx.close()
+
+
 @section('feedback')
 def feedback(b):
     """Feedback (src/feedback.ts): the link in the settings opens the window; nothing goes while it is empty; a send has the
@@ -1631,6 +1674,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); feedback(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

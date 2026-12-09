@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
-import { deleteCloudData, preloadCloud, signIn, signOut, useCloud } from './cloud';
+import { clearThisDevice, deleteCloudData, preloadCloud, signIn, signOut, useCloud } from './cloud';
 import { go } from './nav';
 import { InstallRow } from './InstallCard';
 import { inAppBrowser } from './install';
@@ -22,10 +22,13 @@ export default function Account({ onClose }: { onClose: () => void }) {
   useEffect(preloadCloud, []);
 
   const [askDelete, setAskDelete] = useState(false);
+  const [askClear, setAskClear] = useState(false);
+  const [clearFailed, setClearFailed] = useState(false);
   const [inApp] = useState(inAppBrowser);
   const panel = useRef<HTMLDivElement>(null);
-  useDialog(panel, !askDelete, onClose); // while the question is open, Escape and Tab belong to it
-  useSheetSwipe(panel, onClose, !askDelete); // and a swipe does not close the panel behind it
+  const asking = askDelete || askClear;
+  useDialog(panel, !asking, onClose); // while a question is open, Escape and Tab belong to it
+  useSheetSwipe(panel, onClose, !asking); // and a swipe does not close the panel behind it
 
   const time = cloud.lastSync ? new Date(cloud.lastSync).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : '';
   const statusText = {
@@ -107,6 +110,12 @@ export default function Account({ onClose }: { onClose: () => void }) {
         <InstallRow />
         <StatsRow />
         <ErrorLogRow />
+        {/* for everyone, signed in or not: a browser inside another app has no way to clear a site's data */}
+        <div className="account-row clear-device-row">
+          <span>{tr('Data on this device')}</span>
+          <button className="link delete-data" onClick={() => { setClearFailed(false); setAskClear(true); }}>{tr('Delete the data on this device')}</button>
+        </div>
+        {clearFailed && <p className="sync-status warn" role="status">{tr('Signing out did not work, so nothing was deleted. Check your connection and try again.')}</p>}
         {feedbackPossible() && (
           <div className="account-row feedback-row">
             <span>{tr('Feedback')}</span>
@@ -127,6 +136,8 @@ export default function Account({ onClose }: { onClose: () => void }) {
       </div>
       {askDelete && (
         <DeleteQuestion
+          title={tr('Delete your cloud data?')}
+          text={`${tr('This deletes your synced progress from the cloud and your sign-in to this app. It cannot be undone.')} ${tr('Progress on this device stays, unless you also clear this site’s data in the browser.')}`}
           onCancel={() => setAskDelete(false)}
           onDelete={() => {
             setAskDelete(false);
@@ -134,23 +145,34 @@ export default function Account({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
+      {askClear && (
+        <DeleteQuestion
+          title={tr('Delete the data on this device?')}
+          text={
+            tr('This deletes everything this app keeps in this browser: your progress (lines, puzzles, rating, mistakes, Basics and streak), your settings and the games loaded. It cannot be undone.') +
+            (cloud.user ? ` ${tr('You will be signed out first. Your cloud data stays: to delete it too, use “Delete my cloud data”.')}` : '')
+          }
+          onCancel={() => setAskClear(false)}
+          onDelete={() => {
+            setAskClear(false);
+            void clearThisDevice().then((ok) => !ok && setClearFailed(true));
+          }}
+        />
+      )}
     </>
   );
 }
 
-/** "Delete my cloud data?" — asked in a dialog of its own, above the account panel. */
-function DeleteQuestion({ onCancel, onDelete }: { onCancel: () => void; onDelete: () => void }) {
+/** "Delete…?" (the cloud data, or this device's) — asked in a dialog of its own, above the account panel. */
+function DeleteQuestion({ title, text, onCancel, onDelete }: { title: string; text: string; onCancel: () => void; onDelete: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useDialog(box, true, onCancel);
   return (
     <>
       <div className="account-backdrop confirm-backdrop" onClick={onCancel} />
       <div ref={box} className="confirm-dialog card" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-text">
-        <h2 id="delete-title">{tr('Delete your cloud data?')}</h2>
-        <p id="delete-text">
-          {tr('This deletes your synced progress from the cloud and your sign-in to this app. It cannot be undone.')}{' '}
-          {tr('Progress on this device stays, unless you also clear this site’s data in the browser.')}
-        </p>
+        <h2 id="delete-title">{title}</h2>
+        <p id="delete-text">{text}</p>
         <div className="buttons">
           <button className="ghost" onClick={onCancel}>{tr('Cancel')}</button>
           <button className="danger" onClick={onDelete}>{tr('Delete')}</button>

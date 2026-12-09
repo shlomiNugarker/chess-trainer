@@ -68,7 +68,7 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
 
           <h3>{tr('Deleting your data')}</h3>
           <p>
-            {tr(msg`On a device: sign out, then clear this site’s data in the browser settings. In the cloud: in the account panel, “${tr('Delete my cloud data')}” deletes your progress in the cloud and your sign-in to this app.`)}
+            {tr(msg`On this device: in the settings, “${tr('Delete the data on this device')}” deletes everything this app keeps in this browser (signed in, it signs you out first). In the cloud: “${tr('Delete my cloud data')}” deletes your progress in the cloud and your sign-in to this app.`)}
           </p>
           <p>
             <a href={ISSUES} target="_blank" rel="noreferrer">{tr('For anything else, write to us in a GitHub issue.')}</a>
