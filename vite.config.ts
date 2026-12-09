@@ -39,6 +39,9 @@ function englishPage() {
         html = html.replace(re, `$1${attr(value)}$2`)
       }
       html = html.replace('<html lang="he">', '<html lang="en">')
+      const canonical = '<link rel="canonical" href="https://chess.shlomi.dev/" />'
+      if (!html.includes(canonical)) throw new Error('english-page: no canonical link in index.html')
+      html = html.replace(canonical, `<link rel="canonical" href="${EN.url}" />`)
       set('name', 'description', EN.description)
       set('property', 'og:title', EN.title)
       set('property', 'og:description', EN.description)

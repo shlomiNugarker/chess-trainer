@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The app's two pages for search engines: / (Hebrew) and /en (English), each naming the other (hreflang) -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://chess.shlomi.dev/</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://chess.shlomi.dev/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://chess.shlomi.dev/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chess.shlomi.dev/en" />
+  </url>
+  <url>
+    <loc>https://chess.shlomi.dev/en</loc>
+    <xhtml:link rel="alternate" hreflang="he" href="https://chess.shlomi.dev/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://chess.shlomi.dev/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://chess.shlomi.dev/en" />
+  </url>
+</urlset>
