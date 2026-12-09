@@ -2,6 +2,7 @@
 // We load the monthly archives (newest first, up to MAX_GAMES games) and boil each game down to the few fields the review needs.
 
 import { msg, tr, trKey } from './i18n.ts';
+import { inAppBrowser } from './install.ts';
 
 export type Result = 'win' | 'loss' | 'draw';
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'daily';
@@ -55,13 +56,24 @@ export class ChessComError extends Error {
 class NoSuchUser extends ChessComError {}
 const noSuchUser = () => new NoSuchUser(() => tr('No Chess.com user with this name.'));
 
+/**
+ * Chess.com did not answer (no reply, or a page instead of its data). Inside the browser of another app (Facebook,
+ * Instagram…) it is mostly Chess.com refusing that browser, not the connection: there, the way out is said.
+ */
+const cannotReach = () =>
+  new ChessComError(() =>
+    inAppBrowser() && navigator.onLine
+      ? tr('Chess.com does not answer inside this app’s browser. Open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.')
+      : tr('Cannot reach Chess.com. Check your internet connection and try again.'),
+  );
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     let res: Response;
     try {
       res = await fetch(url, { signal });
     } catch {
-      throw new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
+      throw cannotReach();
     }
     // rate limited: 429, or a 403 that Chess.com gives now and then in a burst of requests (about 1 in 25 months of
     // a first load), and that a second try a moment later gets through — back off and ask again
@@ -71,13 +83,14 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     }
     if (res.status === 404) throw noSuchUser();
     const failed = () => new ChessComError(() => tr(msg`Chess.com returned an error (${res.status}). Try again in a moment.`));
+    if (res.status === 403 && inAppBrowser()) throw cannotReach(); // refused there even after waiting
     if (!res.ok) throw failed();
     try {
       return (await res.json()) as T;
     } catch {
       // not JSON, or cut in the middle: a page that came instead (a Wi-Fi that wants a sign-in first, a proxy) is the
       // network, not Chess.com; it said "Chess.com returned an error (200)"
-      throw new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
+      throw cannotReach();
     }
   }
 }

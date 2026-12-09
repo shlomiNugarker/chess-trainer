@@ -67,6 +67,7 @@ const he: Record<string, string> = {
   // chesscom.ts
   'No Chess.com user with this name.': 'לא נמצא משתמש בשם הזה ב-Chess.com.',
   'Cannot reach Chess.com. Check your internet connection and try again.': 'אין חיבור ל-Chess.com. בדקו את החיבור לאינטרנט ונסו שוב.',
+  "Chess.com does not answer inside this app’s browser. Open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.": "Chess.com לא עונה בתוך הדפדפן של האפליקציה הזו. פתחו את הדף בדפדפן: תפריט ⋮ או ⋯, ואז \"פתיחה בדפדפן\".",
   'Chess.com returned an error ({0}). Try again in a moment.': 'Chess.com החזיר שגיאה ({0}). נסו שוב בעוד רגע.',
   'Unknown': 'לא ידוע',
 

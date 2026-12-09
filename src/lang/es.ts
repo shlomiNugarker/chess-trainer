@@ -60,6 +60,7 @@ const es: Record<string, string> = {
 
   // Chess.com
   'Cannot reach Chess.com. Check your internet connection and try again.': 'No se puede conectar con Chess.com. Comprueba tu conexión a internet e inténtalo de nuevo.',
+  "Chess.com does not answer inside this app’s browser. Open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.": "Chess.com no responde dentro del navegador de esta app. Abre la página en tu navegador: el menú ⋮ o ⋯ y luego «Abrir en el navegador».",
   'No Chess.com user with this name.': 'No hay ningún usuario de Chess.com con ese nombre.',
   'Chess.com returned an error ({0}). Try again in a moment.': 'Chess.com devolvió un error ({0}). Inténtalo de nuevo en un momento.',
   'Unknown': 'Desconocida',
