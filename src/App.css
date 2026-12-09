@@ -1870,6 +1870,28 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* Basics (preview): the lessons and the stars on the board */
 .basics-map { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
 .basics-map h2 { margin: 0; }
+.basics-map-head { display: flex; flex-direction: column; gap: 4px; }
+.basics-map-head p { margin: 0; }
+.basics-map-side, .basics-map-tracks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.basics-track-head { display: flex; align-items: baseline; gap: 10px; }
+.basics-track-count { font-size: 12px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); }
+.basics-track-bar { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; max-width: 320px; }
+.basics-track-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+/* the lesson to do next stands out; one finished is marked by its stars, its number turns green */
+.basics-lesson.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.basics-lesson.done .basics-lesson-number { background: var(--accent-soft, rgba(95, 179, 107, 0.18)); color: var(--accent); }
+/* a wide screen: the lessons in a grid of cards, and "today" beside them, in view while they scroll */
+@media (min-width: 901px) {
+  .basics-map { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: 'head side' 'tracks side';
+    gap: 16px 28px; align-items: start; padding: 24px; }
+  .basics-map-head { grid-area: head; }
+  .basics-map-tracks { grid-area: tracks; gap: 20px; }
+  .basics-map-side { grid-area: side; position: sticky; top: 16px; padding: 16px; border-radius: var(--r-md); background: var(--surface-2); }
+  /* under .basics-map: the build may put the base .basics-lessons rule after this one */
+  .basics-map .basics-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .basics-map .basics-lessons > li { display: flex; }
+  .basics-map .basics-lesson { height: 100%; align-content: start; }
+}
 .basics-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .basics-lesson { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: start; padding: 14px; }
 .basics-lesson .muted { grid-column: 1; font-weight: 400; font-size: 14px; }

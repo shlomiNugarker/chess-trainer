@@ -137,82 +137,98 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
     <>
       <header className="stage-head">{head}</header>
       <div className="card basics-map" role="main">
-        <h2>{tr('Learn to play, step by step')}</h2>
-        <p className="muted">{tr('Short exercises, a mini-game at the end of each lesson, and nothing to memorize.')}</p>
-        {trackDone && (
-          <div className="card notice tone-ok basics-ready">
-            <strong>{tr('You finished “Getting better”!')}</strong>
-            <span>{tr('You are ready for the openings: we suggest three to start with, and you learn them line by line.')}</span>
-            <button className="primary" onClick={onOpenings}>{tr('To the openings')}</button>
-          </div>
-        )}
-        {/* after two days of lessons, the suggestion to install the app (as in the openings) */}
-        {offerInstall && <InstallCard />}
-        {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
-        <section className="basics-today" aria-label={tr('Today')}>
-          {go && (
-            <button className="basics-continue" onClick={() => setLessonId(go.lesson.id)}>
-              <span className="basics-continue-label">{go.started ? tr('Continue') : tr('Start here')}</span>
-              <strong>{tr(go.lesson.title)}</strong>
-            </button>
+        <div className="basics-map-head">
+          <h2>{tr('Learn to play, step by step')}</h2>
+          <p className="muted">{tr('Short exercises, a mini-game at the end of each lesson, and nothing to memorize.')}</p>
+        </div>
+        {/* beside the lessons on a wide screen (and in view while they scroll); above them on a phone */}
+        <div className="basics-map-side">
+          {trackDone && (
+            <div className="card notice tone-ok basics-ready">
+              <strong>{tr('You finished “Getting better”!')}</strong>
+              <span>{tr('You are ready for the openings: we suggest three to start with, and you learn them line by line.')}</span>
+              <button className="primary" onClick={onOpenings}>{tr('To the openings')}</button>
+            </div>
           )}
-          {due > 0 && (
-            // the positions of Basics first (My mistakes has the openings' too, oldest first)
-            <button className="basics-today-row" onClick={() => onDrill('basics')}>
-              🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
-            </button>
-          )}
-          {canMix && (
-            <button className="basics-today-row" onClick={() => setLessonId('mix')}>
-              🧩 {tr('Mixed practice: 6 puzzles')}
-            </button>
-          )}
-          {gameDone && (
-            <button className="basics-today-row" onClick={() => setLessonId('a16')}>
-              ♟ {tr('Play a game against the bot')}
-            </button>
-          )}
-          {streak > 0 && <span className="muted basics-streak">🔥 {daysLabel(streak)}</span>}
-          {fresh && (
-            <button className="link basics-skip" onClick={() => setLessonId('placement')}>
-              {tr('Know the rules already? A short test shows where to start')}
-            </button>
-          )}
-        </section>
-        {TRACKS.map((t) => {
-          const lessons = LESSONS.filter((l) => l.track === t.id);
-          const list = (
-            <ol className="basics-lessons">
-              {lessons.map((l) => (
-                <li key={l.id}>
-                  <LessonCard lesson={l} progress={progress} onOpen={() => setLessonId(l.id)} />
-                </li>
-              ))}
-            </ol>
-          );
-          // a track with nothing built yet is folded: its titles are the plan, not things to do
-          return lessons.every((l) => l.soon) ? (
-            <details key={t.id} className="basics-track">
-              <summary>
-                <h3>{tr(t.title)}</h3> <span className="muted">· {tr('Soon')}</span>
-              </summary>
-              <p className="muted">{tr(t.sub)}</p>
-              {list}
-            </details>
-          ) : (
-            <section key={t.id} className="basics-track">
-              <h3>{tr(t.title)}</h3>
-              <p className="muted">{tr(t.sub)}</p>
-              {list}
-            </section>
-          );
-        })}
+          {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
+          <section className="basics-today" aria-label={tr('Today')}>
+            {go && (
+              <button className="basics-continue" onClick={() => setLessonId(go.lesson.id)}>
+                <span className="basics-continue-label">{go.started ? tr('Continue') : tr('Start here')}</span>
+                <strong>{tr(go.lesson.title)}</strong>
+              </button>
+            )}
+            {due > 0 && (
+              // the positions of Basics first (My mistakes has the openings' too, oldest first)
+              <button className="basics-today-row" onClick={() => onDrill('basics')}>
+                🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
+              </button>
+            )}
+            {canMix && (
+              <button className="basics-today-row" onClick={() => setLessonId('mix')}>
+                🧩 {tr('Mixed practice: 6 puzzles')}
+              </button>
+            )}
+            {gameDone && (
+              <button className="basics-today-row" onClick={() => setLessonId('a16')}>
+                ♟ {tr('Play a game against the bot')}
+              </button>
+            )}
+            {streak > 0 && <span className="muted basics-streak">🔥 {daysLabel(streak)}</span>}
+            {fresh && (
+              <button className="link basics-skip" onClick={() => setLessonId('placement')}>
+                {tr('Know the rules already? A short test shows where to start')}
+              </button>
+            )}
+          </section>
+          {/* after two days of lessons, the suggestion to install the app (as in the openings) */}
+          {offerInstall && <InstallCard />}
+        </div>
+        <div className="basics-map-tracks">
+          {TRACKS.map((t) => {
+            const lessons = LESSONS.filter((l) => l.track === t.id);
+            const built = lessons.filter((l) => !l.soon);
+            const finished = built.filter((l) => lessonState(l, progress).stars !== null).length;
+            const list = (
+              <ol className="basics-lessons">
+                {lessons.map((l) => (
+                  <li key={l.id}>
+                    <LessonCard lesson={l} progress={progress} next={go?.lesson.id === l.id} onOpen={() => setLessonId(l.id)} />
+                  </li>
+                ))}
+              </ol>
+            );
+            // a track with nothing built yet is folded: its titles are the plan, not things to do
+            return lessons.every((l) => l.soon) ? (
+              <details key={t.id} className="basics-track">
+                <summary>
+                  <h3>{tr(t.title)}</h3> <span className="muted">· {tr('Soon')}</span>
+                </summary>
+                <p className="muted">{tr(t.sub)}</p>
+                {list}
+              </details>
+            ) : (
+              <section key={t.id} className="basics-track">
+                <div className="basics-track-head">
+                  <h3>{tr(t.title)}</h3>
+                  {/* how far the track is: lessons finished of those built */}
+                  <span className="basics-track-count" aria-hidden>{`${finished}/${built.length}`}</span>
+                </div>
+                <div className="basics-track-bar" aria-hidden>
+                  <span style={{ width: `${built.length ? (100 * finished) / built.length : 0}%` }} />
+                </div>
+                <p className="muted">{tr(t.sub)}</p>
+                {list}
+              </section>
+            );
+          })}
+        </div>
       </div>
     </>
   );
 }
 
-function LessonCard({ lesson, progress, onOpen }: { lesson: Lesson; progress: Progress; onOpen: () => void }) {
+function LessonCard({ lesson, progress, next, onOpen }: { lesson: Lesson; progress: Progress; next?: boolean; onOpen: () => void }) {
   const title = (
     <span className="basics-lesson-title">
       <span className="basics-lesson-number">{lesson.order}</span> {tr(lesson.title)}
@@ -228,7 +244,7 @@ function LessonCard({ lesson, progress, onOpen }: { lesson: Lesson; progress: Pr
     );
   const { done, total, stars, known } = lessonState(lesson, progress);
   return (
-    <button className="basics-lesson" onClick={onOpen}>
+    <button className={`basics-lesson${next ? ' next' : ''}${stars !== null || known ? ' done' : ''}`} onClick={onOpen}>
       {title}
       <span className="muted">{tr(lesson.intro)}</span>
       <span className="basics-lesson-stars">
