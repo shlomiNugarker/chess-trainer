@@ -58,29 +58,55 @@ const noSuchUser = () => new NoSuchUser(() => tr('No Chess.com user with this na
 /** Chess.com did not answer: no reply, or a page instead of its data (a Wi-Fi that wants a sign-in, no data left). */
 const cannotReach = () => new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
 
+/** Tries of a request whose connection dropped or stalled, before the load stops and says so. */
+const NET_TRIES = 4;
+/** A request with no answer by now has stalled (a month is up to ~1.5MB: seconds on a phone): asked again. */
+const STALL_MS = 45_000;
+const pause = (attempt: number) => new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
-    let res: Response;
+    // a connection that drops or stalls in the middle of a month (a phone, a weak Wi-Fi, an app's browser): asked
+    // again a few times; it stopped the whole load, and each "Load" went a few months further
+    const again = () => attempt < NET_TRIES - 1 && !signal?.aborted && (typeof navigator === 'undefined' || navigator.onLine !== false);
+    const ctl = new AbortController();
+    const stop = () => ctl.abort();
+    signal?.addEventListener('abort', stop);
+    const timer = setTimeout(stop, STALL_MS);
     try {
-      res = await fetch(url, { signal });
-    } catch {
-      throw cannotReach();
-    }
-    // rate limited: 429, or a 403 that Chess.com gives now and then in a burst of requests (about 1 in 25 months of
-    // a first load), and that a second try a moment later gets through — back off and ask again
-    if ((res.status === 429 || res.status === 403) && attempt < 3) {
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
-      continue;
-    }
-    if (res.status === 404) throw noSuchUser();
-    const failed = () => new ChessComError(() => tr(msg`Chess.com returned an error (${res.status}). Try again in a moment.`));
-    if (!res.ok) throw failed();
-    try {
-      return (await res.json()) as T;
-    } catch {
-      // not JSON, or cut in the middle: a page that came instead (a Wi-Fi that wants a sign-in first, a proxy) is the
-      // network, not Chess.com; it said "Chess.com returned an error (200)"
-      throw cannotReach();
+      let res: Response;
+      try {
+        res = await fetch(url, { signal: ctl.signal });
+      } catch {
+        if (again()) {
+          await pause(attempt);
+          continue;
+        }
+        throw cannotReach();
+      }
+      // rate limited: 429, or a 403 that Chess.com gives now and then in a burst of requests (about 1 in 25 months of
+      // a first load), and that a second try a moment later gets through — back off and ask again
+      if ((res.status === 429 || res.status === 403) && attempt < 3) {
+        await pause(attempt);
+        continue;
+      }
+      if (res.status === 404) throw noSuchUser();
+      const status = res.status;
+      if (!res.ok) throw new ChessComError(() => tr(msg`Chess.com returned an error (${status}). Try again in a moment.`));
+      try {
+        return (await res.json()) as T;
+      } catch {
+        // cut in the middle: asked again. Not JSON at all (a page that came instead: a Wi-Fi that wants a sign-in, a
+        // phone out of data) is the network, not Chess.com; it said "Chess.com returned an error (200)"
+        if (again()) {
+          await pause(attempt);
+          continue;
+        }
+        throw cannotReach();
+      }
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
     }
   }
 }
