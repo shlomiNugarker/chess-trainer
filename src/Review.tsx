@@ -125,9 +125,12 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     setDeep(null);
     if (!keepReview) go({ review: null });
     setLoading({ fraction: 0, count: 0 });
+    // over (loaded, or failed): months still on the way (fetched side by side) report nothing more; their progress
+    // put the loading card back under the error, where it stayed
+    let over = false;
     try {
       const fetchFrom = from === 'lichess' ? fetchLichessGames : fetchGames;
-      const { games: all, partial, stale, cached } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && setLoading({ fraction, count }), token.signal, { cacheOnly });
+      const { games: all, partial, stale, cached } = await fetchFrom(user, (fraction, count) => !token.signal.aborted && !over && setLoading({ fraction, count }), token.signal, { cacheOnly });
       if (token.signal.aborted) return;
       if (!cached) count(from === 'lichess' ? 'games_lichess' : 'games_chesscom');
       // when the site was last asked (a load that could not reach it keeps the earlier time, and says so instead)
@@ -152,6 +155,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
         setFetchedAt(before.fetchedAt);
       }
     } finally {
+      over = true;
       if (!token.signal.aborted) setLoading(null);
     }
   };

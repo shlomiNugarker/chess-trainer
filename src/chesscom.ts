@@ -2,7 +2,6 @@
 // We load the monthly archives (newest first, up to MAX_GAMES games) and boil each game down to the few fields the review needs.
 
 import { msg, tr, trKey } from './i18n.ts';
-import { inAppBrowser } from './inApp.ts';
 
 export type Result = 'win' | 'loss' | 'draw';
 export type TimeClass = 'bullet' | 'blitz' | 'rapid' | 'daily';
@@ -56,16 +55,8 @@ export class ChessComError extends Error {
 class NoSuchUser extends ChessComError {}
 const noSuchUser = () => new NoSuchUser(() => tr('No Chess.com user with this name.'));
 
-/**
- * Chess.com did not answer (no reply, or a page instead of its data). Inside the browser of another app (Facebook,
- * Instagram…) it is mostly Chess.com refusing that browser, not the connection: there, the way out is said.
- */
-const cannotReach = () =>
-  new ChessComError(() =>
-    inAppBrowser() && navigator.onLine
-      ? tr('Chess.com does not answer inside this app’s browser. Open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.')
-      : tr('Cannot reach Chess.com. Check your internet connection and try again.'),
-  );
+/** Chess.com did not answer: no reply, or a page instead of its data (a Wi-Fi that wants a sign-in, no data left). */
+const cannotReach = () => new ChessComError(() => tr('Cannot reach Chess.com. Check your internet connection and try again.'));
 
 async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   for (let attempt = 0; ; attempt++) {
@@ -83,7 +74,6 @@ async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
     }
     if (res.status === 404) throw noSuchUser();
     const failed = () => new ChessComError(() => tr(msg`Chess.com returned an error (${res.status}). Try again in a moment.`));
-    if (res.status === 403 && inAppBrowser()) throw cannotReach(); // refused there even after waiting
     if (!res.ok) throw failed();
     try {
       return (await res.json()) as T;
@@ -253,6 +243,8 @@ async function loadGames(
     while (next >= 0 && count < MAX_GAMES && !stop.signal.aborted) {
       const i = next--;
       const month = await getMonth(archives[i], i < archives.length - 1, stop.signal, cacheOnly); // the last archive is this month
+      // another month failed while this one was on its way: the load is over, nothing more is reported
+      if (stop.signal.aborted) return;
       const games = month.games;
       if (month.stale) stale = true;
       perMonth[i] = games.map((g) => summarize(g, username)).filter((g): g is GameSummary => g !== null);
