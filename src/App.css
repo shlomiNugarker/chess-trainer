@@ -942,6 +942,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .opening .bar-row { padding: 0; }
 .opening-train { min-width: 76px; display: flex; justify-content: flex-end; }
 .opening-train button { padding: 6px 12px; min-height: 34px; font-size: 13px; }
+@media (max-width: 600px), (pointer: coarse) { .opening-train button { min-height: 44px; } } /* a finger's size, as every button */
 .opening.weak .bar-label { color: var(--error); font-weight: 700; }
 .opening.weak .bar-label::before { content: '▾ '; }
 .opening.weak .bar-fill { background: var(--error); }
@@ -1680,6 +1681,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .account-foot a, .small-link { display: inline-flex; align-items: center; min-height: 44px; }
   .manage-row input { width: 22px; height: 22px; }
   button.link { padding-block: 6px; }
+  /* "Reset" inside a stat chip: as easy to tap (padding past the chip's edge), without making both chips 54px tall */
+  .chip-stat button.link { min-height: 0; padding-block: 12px; margin-block: -12px; }
+  .stats { align-items: center; }
   .moves { padding-block: 4px; }
   .moves button.move, .review-moves button.move { min-width: 34px; padding-inline: 6px; }
 }
