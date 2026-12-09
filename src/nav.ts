@@ -25,12 +25,20 @@ const same = (a: Nav, b: Nav) =>
   a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay && (a.lesson ?? null) === (b.lesson ?? null);
 
 const stored = readStored<Screen>('screen', 'learn'); // first visit starts at Learn; then the last tab
+// a link to a tab: ?tab=drill (the app's shortcuts, manifest.webmanifest), or to Basics (?basics=1), which is in Learn;
+// it opened the last tab used, with Basics behind it
+const linked = (() => {
+  if (typeof location === 'undefined') return null;
+  const q = new URLSearchParams(location.search);
+  const tab = q.get('tab') as Screen | null;
+  return tab && SCREENS.includes(tab) ? tab : q.get('basics') === '1' ? ('learn' as Screen) : null;
+})();
 // after a reload the browser gives back this tab's history entry: the same tab, game review or panel (and Back
 // still goes to the one before); the settings sheet starts closed
 const kept = isEntry(history.state) ? (history.state as Entry) : null;
 let shown: Nav = kept
   ? { ...kept.nav, sheet: false, overlay: false }
-  : { screen: SCREENS.includes(stored) ? stored : 'learn', review: null, account: false, sheet: false, privacy: false, overlay: false };
+  : { screen: linked ?? (SCREENS.includes(stored) ? stored : 'learn'), review: null, account: false, sheet: false, privacy: false, overlay: false };
 let entry: Entry = { nav: shown, prev: kept?.prev ?? null }; // the current history entry
 let sheets = 0; // windows open now (useBackCloses)
 let backing = false; // history.back() was called and has not arrived yet

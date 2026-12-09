@@ -1,7 +1,7 @@
 {
   "name": "Chess Trainer",
   "short_name": "Chess Trainer",
-  "description": "Learn your openings step by step, train them against the computer, solve puzzles and review your Chess.com or Lichess games.",
+  "description": "Learn chess from zero in short lessons, or your openings line by line; train them against the computer, solve puzzles and review your Chess.com or Lichess games. Free, no account, works offline.",
   "id": "/",
   "lang": "en",
   "dir": "ltr",
@@ -12,8 +12,78 @@
   "background_color": "#16181d",
   "theme_color": "#16181d",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "education",
+    "games"
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-learn.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Learn an opening line by line, with the idea of each move"
+    },
+    {
+      "src": "/screenshots/phone-basics.webp",
+      "sizes": "585x1266",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Basics: after a game, find a better move yourself"
+    },
+    {
+      "src": "/screenshots/phone-learn.webp",
+      "sizes": "585x1266",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Openings: every move explained"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Basics",
+      "short_name": "Basics",
+      "description": "Learn chess from zero",
+      "url": "/?basics=1",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Puzzles",
+      "short_name": "Puzzles",
+      "description": "Solve puzzles at your level",
+      "url": "/?tab=drill",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
