@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { go as goNav, replace as replaceNav, useNav } from '../nav';
-import { msg, tr, trKey } from '../i18n';
+import { dir, msg, tr, trKey } from '../i18n';
 import { readSession, readStored, writeSession } from '../storage';
 import { count } from '../stats';
 import { dayStreak, daysLabel, daysUsed, recordActiveDay } from '../daily';
 import { todaysMistakes, useMistakeCount } from '../mistakes';
-import { LESSONS, type Lesson } from './lessons';
+import { LESSONS } from './lessons';
 import LessonPlayer from './LessonPlayer';
 import BotGame from './BotGame';
 import Placement from './Placement';
@@ -13,6 +13,7 @@ import { mixedReview } from './mix';
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, recordExercise, useProgress, type Progress } from './progress';
 import { InstallCard } from '../InstallCard';
+import { useFitBoard } from '../useFitBoard';
 
 const TRACKS = [
   { id: 'a', title: trKey('From zero'), sub: trKey('From the rules to your first full game') },
@@ -127,22 +128,114 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
     );
   }
 
+  return (
+    <LessonMap
+      head={head}
+      progress={progress}
+      due={due}
+      streak={streak}
+      canMix={canMix}
+      onLesson={setLessonId}
+      onDrill={() => onDrill('basics')}
+      onOpenings={onOpenings}
+    />
+  );
+}
+
+/**
+ * The map of the lessons, in the app's layout (the room of a board, and a panel beside it; no page scroll): a track's
+ * lessons as numbered dots, the arrows on its sides to the other track; the panel says what the dot picked is (the
+ * lesson to do next, at first), with the button that opens it, and what there is today.
+ */
+function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onOpenings }: {
+  head: ReactNode; progress: Progress; due: number; streak: number; canMix: boolean;
+  onLesson: (id: string) => void; onDrill: () => void; onOpenings: () => void;
+}) {
   const go = continueWith(progress);
+  const [trackIdx, setTrackIdx] = useState(() => Math.max(0, TRACKS.findIndex((t) => t.id === (go?.lesson.track ?? 'a'))));
+  const [picked, setPicked] = useState<string | null>(go?.lesson.id ?? null);
+  const fit = useFitBoard<HTMLElement>();
   const offerInstall = daysUsed() >= 2;
   const fresh = !Object.keys(progress).length;
   const gameDone = !!progress['a16.1'];
   // track B finished: on to the openings
   const trackDone = LESSONS.filter((l) => l.track === 'b').every((l) => lessonState(l, progress).stars !== null);
+
+  const track = TRACKS[trackIdx];
+  const lessons = LESSONS.filter((l) => l.track === track.id);
+  const built = lessons.filter((l) => !l.soon);
+  const finished = built.filter((l) => lessonState(l, progress).stars !== null).length;
+  const toTrack = (i: number) => {
+    setTrackIdx(i);
+    // the panel follows: the next lesson of that track (its first one not finished)
+    const ls = LESSONS.filter((l) => l.track === TRACKS[i].id && !l.soon);
+    setPicked((go && go.lesson.track === TRACKS[i].id ? go.lesson : ls.find((l) => lessonState(l, progress).stars === null) ?? ls[0])?.id ?? null);
+  };
+  const sel = LESSONS.find((l) => l.id === picked && !l.soon) ?? null;
+  const selState = sel ? lessonState(sel, progress) : null;
+
   return (
     <>
       <header className="stage-head">{head}</header>
-      <div className="card basics-map" role="main">
-        <div className="basics-map-head">
-          <h2>{tr('Learn to play, step by step')}</h2>
-          <p className="muted">{tr('Short exercises, a mini-game at the end of each lesson, and nothing to memorize.')}</p>
-        </div>
-        {/* beside the lessons on a wide screen (and in view while they scroll); above them on a phone */}
-        <div className="basics-map-side">
+      <main className="basics-home">
+        <section className="card basics-path" ref={fit} aria-label={tr(track.title)}>
+          <div className="basics-path-head">
+            <button className="ghost basics-path-arrow" onClick={() => toTrack(trackIdx - 1)} disabled={trackIdx === 0} aria-label={tr('Previous')}><span dir="ltr">{dir() === 'rtl' ? '›' : '‹'}</span></button>
+            <div className="basics-path-title">
+              <h2>
+                {tr(track.title)} <span className="basics-track-count">{`${finished}/${built.length}`}</span>
+              </h2>
+              <p className="muted">{tr(track.sub)}</p>
+              <div className="basics-track-bar" aria-hidden>
+                <span style={{ width: `${built.length ? (100 * finished) / built.length : 0}%` }} />
+              </div>
+            </div>
+            <button className="ghost basics-path-arrow" onClick={() => toTrack(trackIdx + 1)} disabled={trackIdx === TRACKS.length - 1} aria-label={tr('Next')}><span dir="ltr">{dir() === 'rtl' ? '‹' : '›'}</span></button>
+          </div>
+          <ol className="basics-nodes">
+            {lessons.map((l) => {
+              const s = lessonState(l, progress);
+              const cls = ['basics-node', s.stars !== null || s.known ? 'done' : s.done ? 'started' : '', go?.lesson.id === l.id ? 'next' : '', picked === l.id ? 'picked' : '']
+                .filter(Boolean).join(' ');
+              return (
+                <li key={l.id}>
+                  <button className={cls} disabled={l.soon} aria-pressed={picked === l.id} onClick={() => setPicked(l.id)} onDoubleClick={() => !l.soon && onLesson(l.id)}>
+                    <span className="basics-node-dot">{l.order}</span>
+                    <span className="basics-node-name">{tr(l.title)}</span>
+                    {l.soon ? <span className="muted basics-node-stars">{tr('Soon')}</span> : (
+                      <span className="basics-node-stars">{s.known ? <span className="basics-known">✓</span> : <Stars n={s.stars ?? 0} label={s.stars === null ? tr('Not started') : undefined} />}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="basics-path-dots" aria-hidden>
+            {TRACKS.map((t, i) => <span key={t.id} className={i === trackIdx ? 'on' : ''} />)}
+          </div>
+        </section>
+        <aside className="basics-home-side">
+          {sel && selState && (
+            <div className="card basics-pick">
+              <span className="basics-pick-label">
+                {go?.lesson.id === sel.id ? (go.started ? tr('Continue') : tr('Start here')) : tr(msg`Lesson ${sel.order}`)}
+              </span>
+              <strong className="basics-pick-title">
+                {tr(sel.title)}
+                {sel.bonus && <>{' '}<span className="basics-bonus">{tr('Bonus')}</span></>}
+              </strong>
+              <p>{tr(sel.intro)}</p>
+              <span className="basics-pick-state">
+                {selState.known ? <span className="basics-known">✓ {tr('Known')}</span>
+                  : selState.stars !== null ? <Stars n={selState.stars} />
+                  : selState.done ? <span className="muted">{tr(msg`Started · ${`${selState.done}/${selState.total}`}`)}</span>
+                  : <Stars n={0} label={tr('Not started')} />}
+              </span>
+              <button className="primary" onClick={() => onLesson(sel.id)}>
+                {selState.stars !== null || selState.known ? tr('Do it again') : selState.done ? tr('Continue') : tr('Start')}
+              </button>
+            </div>
+          )}
           {trackDone && (
             <div className="card notice tone-ok basics-ready">
               <strong>{tr('You finished “Getting better”!')}</strong>
@@ -150,114 +243,36 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
               <button className="primary" onClick={onOpenings}>{tr('To the openings')}</button>
             </div>
           )}
-          {/* today: the next lesson, the positions to review, a game against the bot; and the streak */}
+          {/* today: the positions to review, a practice, a game against the bot; and the streak */}
           <section className="basics-today" aria-label={tr('Today')}>
-            {go && (
-              <button className="basics-continue" onClick={() => setLessonId(go.lesson.id)}>
-                <span className="basics-continue-label">{go.started ? tr('Continue') : tr('Start here')}</span>
-                <strong>{tr(go.lesson.title)}</strong>
-              </button>
-            )}
             {due > 0 && (
               // the positions of Basics first (My mistakes has the openings' too, oldest first)
-              <button className="basics-today-row" onClick={() => onDrill('basics')}>
+              <button className="basics-today-row" onClick={onDrill}>
                 🔁 {due === 1 ? tr('Review 1 position') : tr(msg`Review ${due} positions`)}
               </button>
             )}
             {canMix && (
-              <button className="basics-today-row" onClick={() => setLessonId('mix')}>
+              <button className="basics-today-row" onClick={() => onLesson('mix')}>
                 🧩 {tr('Mixed practice: 6 puzzles')}
               </button>
             )}
             {gameDone && (
-              <button className="basics-today-row" onClick={() => setLessonId('a16')}>
+              <button className="basics-today-row" onClick={() => onLesson('a16')}>
                 ♟ {tr('Play a game against the bot')}
               </button>
             )}
             {streak > 0 && <span className="muted basics-streak">🔥 {daysLabel(streak)}</span>}
             {fresh && (
-              <button className="link basics-skip" onClick={() => setLessonId('placement')}>
+              <button className="link basics-skip" onClick={() => onLesson('placement')}>
                 {tr('Know the rules already? A short test shows where to start')}
               </button>
             )}
           </section>
           {/* after two days of lessons, the suggestion to install the app (as in the openings) */}
           {offerInstall && <InstallCard />}
-        </div>
-        <div className="basics-map-tracks">
-          {TRACKS.map((t) => {
-            const lessons = LESSONS.filter((l) => l.track === t.id);
-            const built = lessons.filter((l) => !l.soon);
-            const finished = built.filter((l) => lessonState(l, progress).stars !== null).length;
-            const list = (
-              <ol className="basics-lessons">
-                {lessons.map((l) => (
-                  <li key={l.id}>
-                    <LessonCard lesson={l} progress={progress} next={go?.lesson.id === l.id} onOpen={() => setLessonId(l.id)} />
-                  </li>
-                ))}
-              </ol>
-            );
-            // a track with nothing built yet is folded: its titles are the plan, not things to do
-            return lessons.every((l) => l.soon) ? (
-              <details key={t.id} className="basics-track">
-                <summary>
-                  <h3>{tr(t.title)}</h3> <span className="muted">· {tr('Soon')}</span>
-                </summary>
-                <p className="muted">{tr(t.sub)}</p>
-                {list}
-              </details>
-            ) : (
-              <section key={t.id} className="basics-track">
-                <div className="basics-track-head">
-                  <h3>{tr(t.title)}</h3>
-                  {/* how far the track is: lessons finished of those built */}
-                  <span className="basics-track-count" aria-hidden>{`${finished}/${built.length}`}</span>
-                </div>
-                <div className="basics-track-bar" aria-hidden>
-                  <span style={{ width: `${built.length ? (100 * finished) / built.length : 0}%` }} />
-                </div>
-                <p className="muted">{tr(t.sub)}</p>
-                {list}
-              </section>
-            );
-          })}
-        </div>
-      </div>
+        </aside>
+      </main>
     </>
   );
 }
 
-function LessonCard({ lesson, progress, next, onOpen }: { lesson: Lesson; progress: Progress; next?: boolean; onOpen: () => void }) {
-  const title = (
-    <span className="basics-lesson-title">
-      <span className="basics-lesson-number">{lesson.order}</span> {tr(lesson.title)}
-      {lesson.bonus && <>{' '}<span className="basics-bonus">{tr('Bonus')}</span></>}
-    </span>
-  );
-  if (lesson.soon)
-    return (
-      <div className="basics-lesson soon" title={tr(lesson.intro)}>
-        {title}
-        <span className="basics-lesson-stars muted">{tr('Soon')}</span>
-      </div>
-    );
-  const { done, total, stars, known } = lessonState(lesson, progress);
-  return (
-    <button className={`basics-lesson${next ? ' next' : ''}${stars !== null || known ? ' done' : ''}`} onClick={onOpen}>
-      {title}
-      <span className="muted">{tr(lesson.intro)}</span>
-      <span className="basics-lesson-stars">
-        {known ? (
-          <span className="basics-known">✓ {tr('Known')}</span>
-        ) : stars !== null ? (
-          <Stars n={stars} />
-        ) : done ? (
-          <span className="muted">{tr(msg`Started · ${`${done}/${total}`}`)}</span>
-        ) : (
-          <Stars n={0} label={tr('Not started')} />
-        )}
-      </span>
-    </button>
-  );
-}

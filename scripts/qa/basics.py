@@ -37,15 +37,20 @@ def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None):
     pg = ctx.new_page()
     r.watch(pg, tag)
     pg.goto(a.url + '/?basics=1&lang=en')
-    pg.wait_for_selector('.basics-map, .basics', timeout=60000)
+    pg.wait_for_selector('.basics-path, .basics', timeout=60000)
     return ctx, pg
 
 
 def open_lesson(pg, title):
-    """Opens a lesson from the map by its title exactly ("11 Checkmate": a word of a title can be in another lesson's text)."""
-    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click()
-    pg.wait_for_selector('.basics-map')
-    pg.locator('button.basics-lesson').filter(has=pg.locator('.basics-lesson-title', has_text=re.compile(r'^\s*\d+\s+' + re.escape(title) + r'(\s+Bonus)?\s*$'))).first.click()
+    """Opens a lesson from the map by its title exactly: its dot (on its track: the arrows go to the other one), then
+    the button of the panel ("11 Checkmate": a word of a title can be in another lesson's text)."""
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click()
+    pg.wait_for_selector('.basics-path')
+    name = re.compile(r'^\s*' + re.escape(title) + r'\s*$')
+    node = lambda: pg.locator('.basics-node').filter(has=pg.locator('.basics-node-name', has_text=name))
+    if not node().count(): pg.locator('.basics-path-arrow:not([disabled])').first.click(); time.sleep(0.2)
+    node().first.click()
+    pg.locator('.basics-pick button.primary').click()
     pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
 
 
@@ -146,17 +151,17 @@ def keyboard(b):
 @section('progress')
 def progress(b):
     ctx, pg = open_basics(b, 'progress')
-    r.check('Start here' in pg.locator('.basics-continue').inner_text(), 'progress: a first visit is told where to start')
-    r.check('The goal and the board' in pg.locator('.basics-continue').inner_text(), 'progress: and it is the first lesson')
-    pg.locator('.basics-continue').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4)
+    r.check('Start here' in pg.locator('.basics-pick').inner_text(), 'progress: a first visit is told where to start')
+    r.check('The goal and the board' in pg.locator('.basics-pick').inner_text(), 'progress: and it is the first lesson')
+    pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4)
     tap(pg, 'e4'); time.sleep(1.6); tap(pg, 'd5'); time.sleep(0.5)
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.5)
-    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
-    r.check('Continue' in pg.locator('.basics-continue').inner_text(), 'progress: after a reload, "continue" the lesson started')
-    card = pg.locator('button.basics-lesson').first.inner_text()
-    r.check('2/8' in card, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+    r.check('Continue' in pg.locator('.basics-pick').inner_text(), 'progress: after a reload, "continue" the lesson started')
+    card = pg.locator('.basics-pick').inner_text()
+    r.check('2/8' in card and pg.locator('.basics-node.started').count() == 1, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
     soon = 0  # every lesson is built
-    r.check(pg.locator('.basics-lesson.soon').count() == soon, f'progress: the lessons to come are on the map, as "soon" ({soon})')
+    r.check(pg.locator('.basics-node:disabled').count() == soon, f'progress: the lessons to come are on the map, as "soon" ({soon})')
     ctx.close()
 
 
@@ -317,10 +322,10 @@ def placement(b):
     r.check('a9.1' in stored and 'a10.1' not in stored, 'placement: the lessons before it are marked, not the one to learn')
     pg.locator('.basics-placement button.primary').click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
     r.check(exercise(pg) == 'a10.1', 'placement: the button opens that lesson', str(exercise(pg)))
-    pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
-    r.check('out of check' in pg.locator('.basics-continue').inner_text(), 'placement: the map goes on from there')
-    first = pg.locator('button.basics-lesson').first.inner_text()
-    r.check('Known' in first and '★' not in first, 'placement: a lesson known from the test says so, without stars', first.replace(chr(10), ' | ')[-60:])
+    pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+    r.check('out of check' in pg.locator('.basics-pick').inner_text(), 'placement: the map goes on from there')
+    first = pg.locator('.basics-node').first.inner_text()
+    r.check('✓' in first and '★' not in first, 'placement: a lesson known from the test says so, without stars', first.replace(chr(10), ' | ')[-60:])
     ctx.close()
     ctx, pg = placement_run(b, ['p6'], 'placement-fork')
     res = pg.locator('.basics-placement').inner_text()
@@ -346,8 +351,8 @@ def mix(b):
     done[b1['exercises'][-1]['id']]['best'] = 1  # one puzzle missed: it comes back first
     ctx, pg = open_basics(b, 'mix')
     pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", done)
-    pg.reload(); pg.wait_for_selector('.basics-map, .basics'); time.sleep(0.4)
-    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
+    pg.reload(); pg.wait_for_selector('.basics-path, .basics'); time.sleep(0.4)
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
     row = pg.locator('.basics-today-row', has_text='Mixed practice')
     r.check(row.count() == 1, 'mix: after a lesson of track B, the today card offers the mixed practice')
     row.click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.3)
@@ -367,10 +372,10 @@ def mix(b):
     all_b = {e['id']: {'best': 2, 'at': 1, 'tries': 1} for l in LESSONS if l['id'].startswith('b') for e in l['exercises']}
     pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", all_b)
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.4)
-    if not pg.locator('.basics-map').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-map')
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
     r.check(pg.locator('.basics-ready').count() == 1, 'mix: track B done, the card "ready for the openings"')
     pg.locator('.basics-ready button').click(); time.sleep(0.6)
-    r.check(pg.locator('.learn').count() == 1 and pg.locator('.basics-map').count() == 0, 'mix: it opens the openings')
+    r.check(pg.locator('.learn').count() == 1 and pg.locator('.basics-path').count() == 0, 'mix: it opens the openings')
     ctx.close()
 
 

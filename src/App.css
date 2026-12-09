@@ -1870,27 +1870,56 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* Basics (preview): the lessons and the stars on the board */
 .basics-map { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
 .basics-map h2 { margin: 0; }
-.basics-map-head { display: flex; flex-direction: column; gap: 4px; }
-.basics-map-head p { margin: 0; }
-.basics-map-side, .basics-map-tracks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.basics-track-head { display: flex; align-items: baseline; gap: 10px; }
-.basics-track-count { font-size: 12px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); }
-.basics-track-bar { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; max-width: 320px; }
+.basics-track-count { font-size: 12px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); vertical-align: 2px; }
+.basics-track-bar { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; width: min(320px, 100%); margin-inline: auto; }
 .basics-track-bar > span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
-/* the lesson to do next stands out; one finished is marked by its stars, its number turns green */
-.basics-lesson.next { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.basics-lesson.done .basics-lesson-number { background: var(--accent-soft, rgba(95, 179, 107, 0.18)); color: var(--accent); }
-/* a wide screen: the lessons in a grid of cards, and "today" beside them, in view while they scroll */
-@media (min-width: 901px) {
-  .basics-map { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: 'head side' 'tracks side';
-    gap: 16px 28px; align-items: start; padding: 24px; }
-  .basics-map-head { grid-area: head; }
-  .basics-map-tracks { grid-area: tracks; gap: 20px; }
-  .basics-map-side { grid-area: side; position: sticky; top: 16px; padding: 16px; border-radius: var(--r-md); background: var(--surface-2); }
-  /* under .basics-map: the build may put the base .basics-lessons rule after this one */
-  .basics-map .basics-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-  .basics-map .basics-lessons > li { display: flex; }
-  .basics-map .basics-lesson { height: 100%; align-content: start; }
+/* the map of the lessons: the room of a board (as tall as what is left on screen, --fit-h) and a panel beside it */
+.basics-path { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; height: max(var(--fit-h, 100svh), 360px); padding: 18px; }
+.basics-home-side { flex: 0 0 340px; display: flex; flex-direction: column; gap: 12px; }
+.basics-path-head { display: flex; align-items: center; gap: 8px; text-align: center; }
+.basics-path-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.basics-path-title h2 { margin: 0; font-size: 19px; }
+.basics-path-title p { margin: 0; font-size: 13px; }
+.basics-path-arrow { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 26px; line-height: 1; }
+.basics-path-arrow:disabled { visibility: hidden; }
+.basics-nodes { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); align-content: center; gap: 22px 4px; }
+.basics-node { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; background: transparent; border: 1px solid transparent; border-radius: var(--r-md); }
+@media (hover: hover) { .basics-node:hover:not(:disabled) { background: var(--surface-2); } }
+.basics-node.picked { background: var(--surface-2); border-color: var(--border); }
+.basics-node-dot { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-weight: 700; font-size: 16px; border: 2px solid var(--border); background: var(--surface); font-variant-numeric: tabular-nums; }
+.basics-node.done .basics-node-dot { background: var(--accent-soft, rgba(95, 179, 107, 0.18)); border-color: var(--accent); color: var(--accent); }
+.basics-node.started .basics-node-dot { border-color: var(--accent); border-style: dashed; }
+.basics-node.next .basics-node-dot { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft, rgba(95, 179, 107, 0.18)); }
+.basics-node-name { font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; }
+.basics-node-stars { font-size: 12px; line-height: 1; }
+.basics-node-stars .stars { font-size: 13px; }
+.basics-path-dots { display: flex; justify-content: center; gap: 6px; }
+.basics-path-dots > span { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.basics-path-dots > span.on { background: var(--accent); }
+.basics-pick { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border-color: var(--accent); }
+.basics-pick-label { font-size: 13px; color: var(--accent); font-weight: 700; }
+.basics-pick-title { font-size: 18px; }
+.basics-pick p { margin: 0; color: var(--text-2); font-size: 14px; }
+.basics-pick .stars { font-size: 18px; }
+.basics-pick > button.primary { align-self: stretch; margin-top: 4px; }
+@media (max-width: 900px) {
+  .basics-home-side { flex: none; width: 100%; }
+  .basics-path { height: auto; width: 100%; }
+}
+@media (max-width: 600px) {
+  /* a phone: the map, then the lesson picked and its button, on one screen */
+  .basics-path { padding: 10px; gap: 6px; }
+  .basics-path-title p { display: none; }
+  .basics-path-arrow { width: 36px; height: 36px; font-size: 22px; }
+  .basics-nodes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0; align-content: start; }
+  .basics-node { padding: 3px 1px; gap: 1px; }
+  .basics-node-dot { width: 32px; height: 32px; font-size: 13px; }
+  .basics-node-name { font-size: 11px; min-height: 2.5em; }
+  .basics-node-stars .stars { font-size: 10px; }
+  .basics-path-title h2 { font-size: 16px; }
+  .basics-pick { gap: 4px; padding: 12px; }
+  .basics-pick-title { font-size: 16px; }
+  .basics-pick p { font-size: 13px; }
 }
 .basics-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .basics-lesson { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: start; padding: 14px; }

@@ -706,7 +706,6 @@ const es: Record<string, string> = {
   'Clear': 'Borrar',
 
   // Basics (preview)
-  "Learn to play, step by step": "Aprende a jugar, paso a paso",
   "{0} stars of 3": "{0} estrellas de 3",
   "Not started": "Sin empezar",
   "Done, in {0} moves.": "Hecho, en {0} jugadas.",
@@ -847,9 +846,11 @@ const es: Record<string, string> = {
   "From the rules to your first full game": "De las reglas a tu primera partida completa",
   "Getting better": "Mejorar",
   "Staying safe, tactics and mates": "Seguridad, táctica y mates",
-  "Short exercises, a mini-game at the end of each lesson, and nothing to memorize.": "Ejercicios cortos, un minijuego al final de cada lección y nada que memorizar.",
   "Continue": "Continuar",
   "Start here": "Empieza aquí",
+  "Lesson {0}": "Lección {0}",
+  "Do it again": "Repetir",
+  "Start": "Empezar",
   "Soon": "Pronto",
   "Started · {0}": "Empezada · {0}",
   "More lessons are coming soon.": "Pronto habrá más lecciones.",
