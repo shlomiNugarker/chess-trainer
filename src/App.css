@@ -936,8 +936,12 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   font-variant-numeric: tabular-nums;
 }
 
-.opening { display: flex; align-items: center; gap: 8px; }
-.opening .bar-row { flex: 1; }
+/* the openings table: rows apart from each other, and the Train button in a column of its own (empty where there is none) */
+.opening-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.opening { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.opening .bar-row { padding: 0; }
+.opening-train { min-width: 76px; display: flex; justify-content: flex-end; }
+.opening-train button { padding: 6px 12px; min-height: 34px; font-size: 13px; }
 .opening.weak .bar-label { color: var(--error); font-weight: 700; }
 .opening.weak .bar-label::before { content: '▾ '; }
 .opening.weak .bar-fill { background: var(--error); }

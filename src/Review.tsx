@@ -653,14 +653,19 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
     <section className="card">
       <h2>{title}</h2>
       {!shown.length && <p className="muted">{tr('No games.')}</p>}
-      {shown.map((r) => (
-        <div key={r.name} className={mark(r.name)}>
-          <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games.toLocaleString(locale())}`} />
-          {r.repertoireId && (
-            <button className="small" onClick={() => onTrain(r.repertoireId!, r.focus)}>{tr('Train')}</button>
-          )}
-        </div>
-      ))}
+      <div className="opening-list">
+        {shown.map((r) => (
+          <div key={r.name} className={mark(r.name)}>
+            <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games.toLocaleString(locale())}`} />
+            {/* the button's column is kept on every row: the bars of rows without one stay in line */}
+            <span className="opening-train">
+              {r.repertoireId && (
+                <button className="small" onClick={() => onTrain(r.repertoireId!, r.focus)}>{tr('Train')}</button>
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
       <p className="muted">
         {tr(msg`Score % · number of games. In green: the 3 strongest (at least ${MIN_STRONG_GAMES} games, above your average of ${pct(average)}). In red: the 3 that cost you the most (below your average, by how often you play them).`)}
       </p>
