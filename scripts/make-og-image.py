@@ -1,16 +1,16 @@
-"""The picture a shared link shows (Facebook, WhatsApp, X): public/og-image.png, 1200x630.
+"""The picture a shared link shows (Facebook, WhatsApp, X): public/og-image.png (Hebrew), or with --lang en
+public/og-image-en.png (the /en page, see vite.config.ts); 1200x630.
 
 The board is the app's own (a screenshot of Learn, London System after 2.Bf4), next to the logo
 (public/favicon.svg) and a short Hebrew headline. Needs a running build:
 
     npm run build && npx vite preview --port 4173
-    python scripts/make-og-image.py [--url http://localhost:4173]
+    python scripts/make-og-image.py [--url http://localhost:4173] [--lang en]
 """
 import argparse, base64, pathlib, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OUT = ROOT / 'public/og-image.png'
 # "Chess opening trainer" / "Free, on your phone, even offline" / "Learn your lines step by step and train them against Stockfish"
 TITLE = '\u05de\u05d0\u05de\u05df \u05e4\u05ea\u05d9\u05d7\u05d5\u05ea \u05e9\u05d7\u05de\u05d8'
 SUB = '\u05d7\u05d9\u05e0\u05dd, \u05d1\u05d8\u05dc\u05e4\u05d5\u05df, \u05d2\u05dd \u05d1\u05dc\u05d9 \u05d0\u05d9\u05e0\u05d8\u05e8\u05e0\u05d8'
@@ -19,7 +19,12 @@ LINE = ('\u05dc\u05d5\u05de\u05d3\u05d9\u05dd \u05e7\u05d5\u05d5\u05d9\u05dd \u0
 
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 p.add_argument('--url', default='http://localhost:4173', help='a running build of the app')
+p.add_argument('--lang', default='he', choices=['he', 'en'], help='the language of the text')
 a = p.parse_args()
+OUT = ROOT / ('public/og-image.png' if a.lang == 'he' else 'public/og-image-en.png')
+if a.lang == 'en':
+    TITLE, SUB = 'Chess Trainer', 'Free, on your phone, even offline'
+    LINE = 'Learn chess from zero, openings line by line, and review your games without limits'
 
 with sync_playwright() as pw:
     b = pw.chromium.launch()
@@ -34,7 +39,7 @@ with sync_playwright() as pw:
     board = base64.b64encode(pg.locator('.learn .board').screenshot()).decode()
     logo = base64.b64encode((ROOT / 'public/favicon.svg').read_bytes()).decode()
 
-    html = f"""<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8">
+    html = f"""<!doctype html><html lang="{a.lang}" dir="{'rtl' if a.lang == 'he' else 'ltr'}"><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;800&display=block" rel="stylesheet">
 <style>
   * {{ margin: 0; box-sizing: border-box; }}

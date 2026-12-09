@@ -57,11 +57,16 @@ export function langFromSearch(search: string): { lang: Lang | null; rest: strin
   return { lang: isLang(asked) ? asked : null, rest: rest ? `?${rest}` : '' };
 }
 
-/** A link's language wins, and is kept like a choice made in the app; the parameter leaves the address bar. */
+/**
+ * A link's language wins, and is kept like a choice made in the app; the parameter leaves the address bar. /en (the
+ * English link: its page shows English when shared, see vite.config.ts) is ?lang=en, and leaves it too.
+ */
 function fromLink(): Lang | null {
-  const { lang, rest } = langFromSearch(location.search);
-  if (rest === location.search) return null;
-  history.replaceState(history.state, '', location.pathname + rest + location.hash);
+  const en = /^\/en\/?$/.test(location.pathname);
+  const { lang: asked, rest } = langFromSearch(location.search);
+  if (rest === location.search && !en) return null;
+  history.replaceState(history.state, '', (en ? '/' : location.pathname) + rest + location.hash);
+  const lang = asked ?? (en ? 'en' : null);
   if (!lang) return null;
   try {
     localStorage.setItem(KEY, JSON.stringify(lang));
