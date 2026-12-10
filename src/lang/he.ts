@@ -21,6 +21,7 @@ const he: Record<string, string> = {
   'Delete my cloud data': 'מחקו את הנתונים שלכם מהענן',
   "Data on this device": "הנתונים במכשיר הזה",
   "Delete the data on this device": "מחקו את הנתונים מהמכשיר הזה",
+  "Your latest progress is not saved in the cloud yet, so nothing was deleted. Check your connection and try again, or sign out first.": "ההתקדמות האחרונה שלכם עוד לא נשמרה בענן, ולכן שום דבר לא נמחק. בדקו את החיבור ונסו שוב, או צאו קודם מהחשבון.",
   "Signing out did not work, so nothing was deleted. Check your connection and try again.": "היציאה מהחשבון לא הצליחה, ולכן שום דבר לא נמחק. בדקו את החיבור ונסו שוב.",
   "Delete the data on this device?": "למחוק את הנתונים מהמכשיר הזה?",
   "This deletes everything this app keeps in this browser: your progress (lines, puzzles, rating, mistakes, Basics and streak), your settings and the games loaded. It cannot be undone.": "זה מוחק את כל מה שהאפליקציה שומרת בדפדפן הזה: ההתקדמות שלכם (קווים, פאזלים, דירוג, טעויות, יסודות ורצף), ההגדרות והמשחקים שנטענו. אי אפשר לבטל את זה.",

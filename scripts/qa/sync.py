@@ -436,6 +436,33 @@ with sync_playwright() as p:
             'delete: the second device signs out, says why, and keeps its progress', H.page.locator('.account-panel').inner_text()[:200])
     G.ctx.close(); H.ctx.close()
 
+    # "Delete the data on this device" while signed in: signs out first, the cloud keeps everything (also a change made a
+    # moment before), the device stays empty, and signing in again brings it back
+    clearer = 'clearer-' + uuid.uuid4().hex[:6]
+    J = Device(b, 'clear-signed-in', clearer)
+    J.open(); J.set('chesscom-user', 'clearing-player'); J.set('skill', 7)
+    before = set(cloud_users())
+    r.check(J.sign_in(), 'clear: the device is signed in')
+    uid = next(iter(set(cloud_users()) - before), None)
+    J.account(); J.set('skill', 9)
+    J.page.locator('.clear-device-row button').click()
+    said = J.page.locator('.confirm-dialog').inner_text()
+    with J.page.expect_navigation(timeout=30000): J.page.locator('.confirm-dialog button.danger').click()
+    J.page.wait_for_selector('.tabs'); time.sleep(6)
+    left = J.page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('chess-trainer:'))")
+    r.check(J.get('chesscom-user') is None and J.get('cloud-signed-in') is None and J.get('skill') != 9, 'clear: signed out and empty, also some seconds later', f'{said[:160]!r} {left}')
+    cloud = cloud_users().get(uid, {})
+    r.check(cloud.get('chesscom-user') == 'clearing-player' and cloud.get('skill') == 9, 'clear: the cloud keeps it all, with the change made a moment before', str(cloud)[:200])
+    r.check(J.sign_in() and J.get('chesscom-user') == 'clearing-player' and J.get('skill') == 9, 'clear: signing in again brings it back', str(J.get('skill')))
+    # offline, what was done since is nowhere else: nothing is deleted, and it says so
+    J.ctx.set_offline(True); J.set('skill', 11); J.account()
+    J.page.locator('.clear-device-row button').click(); J.page.locator('.confirm-dialog button.danger').click()
+    told = wait_until(lambda: 'not saved in the cloud yet' in J.page.locator('.account-panel').inner_text(), 25)
+    r.check(told and J.get('skill') == 11 and J.get('chesscom-user') == 'clearing-player' and bool(J.get('cloud-signed-in')), 'clear: offline with progress not saved yet, nothing is deleted and it says so', J.page.locator('.account-panel').inner_text()[:300])
+    J.ctx.set_offline(False)
+    r.check(wait_until(lambda: cloud_users().get(uid, {}).get('skill') == 11, 25), 'clear: back online, that progress reaches the cloud')
+    J.ctx.close()
+
     # the aborted download above is the point of that check, not a page error
     r.errors = [e for e in r.errors if not (e.startswith('[retry]') and 'ERR_FAILED' in e)]
     b.close()

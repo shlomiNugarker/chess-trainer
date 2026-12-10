@@ -23,7 +23,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
 
   const [askDelete, setAskDelete] = useState(false);
   const [askClear, setAskClear] = useState(false);
-  const [clearFailed, setClearFailed] = useState(false);
+  const [clearFailed, setClearFailed] = useState<'unsaved' | 'signed-in' | null>(null);
   const [inApp] = useState(inAppBrowser);
   const panel = useRef<HTMLDivElement>(null);
   const asking = askDelete || askClear;
@@ -113,9 +113,15 @@ export default function Account({ onClose }: { onClose: () => void }) {
         {/* for everyone, signed in or not: a browser inside another app has no way to clear a site's data */}
         <div className="account-row clear-device-row">
           <span>{tr('Data on this device')}</span>
-          <button className="link delete-data" onClick={() => { setClearFailed(false); setAskClear(true); }}>{tr('Delete the data on this device')}</button>
+          <button className="link delete-data" onClick={() => { setClearFailed(null); setAskClear(true); }}>{tr('Delete the data on this device')}</button>
         </div>
-        {clearFailed && <p className="sync-status warn" role="status">{tr('Signing out did not work, so nothing was deleted. Check your connection and try again.')}</p>}
+        {clearFailed && (
+          <p className="sync-status warn" role="status">
+            {clearFailed === 'unsaved'
+              ? tr('Your latest progress is not saved in the cloud yet, so nothing was deleted. Check your connection and try again, or sign out first.')
+              : tr('Signing out did not work, so nothing was deleted. Check your connection and try again.')}
+          </p>
+        )}
         {feedbackPossible() && (
           <div className="account-row feedback-row">
             <span>{tr('Feedback')}</span>
@@ -155,7 +161,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
           onCancel={() => setAskClear(false)}
           onDelete={() => {
             setAskClear(false);
-            void clearThisDevice().then((ok) => !ok && setClearFailed(true));
+            void clearThisDevice().then((done) => done !== 'cleared' && setClearFailed(done));
           }}
         />
       )}

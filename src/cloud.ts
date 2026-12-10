@@ -211,13 +211,23 @@ const KEPT_ON_CLEAR = new Set([PREFIX + 'lang', PREFIX + 'stats-off']);
 /**
  * "Delete the data on this device" (the settings): everything this app keeps in this browser, signed in or not (a
  * browser inside another app has no way to clear a site's data). Signed in, it signs out first, or the sync would
- * bring it all back; the cloud data stays (deleteCloudData). Then the app opens again as on a first visit.
- * False: the sign-out did not work (offline), and nothing was deleted.
+ * bring it all back; the cloud data stays (deleteCloudData), so what is not in it yet is sent first: a change waits a
+ * few seconds (PUSH_DELAY), and one made offline waits for the network; they were lost. Then the app opens again as on
+ * a first visit. Not 'cleared': nothing was deleted ('unsaved': the cloud does not have it all; 'signed-in': the
+ * sign-out did not work).
  */
-export async function clearThisDevice(): Promise<boolean> {
+export async function clearThisDevice(): Promise<'cleared' | 'unsaved' | 'signed-in'> {
+  if (!state.user && get(SIGNED_IN)) return 'unsaved'; // signed in, but Firebase did not load (offline) or not yet
+  if (state.user) {
+    clearTimeout(pushTimer);
+    await sync(false);
+    while (running) await running; // one more was asked for meanwhile
+    // (no user: the account was deleted on another device, and this one has just signed out of it)
+    if (state.user && state.status !== 'synced') return 'unsaved';
+  }
   if (state.user) {
     await signOut();
-    if (state.user) return false;
+    if (state.user) return 'signed-in';
   }
   clearTimeout(pushTimer);
   for (const store of [localStorage, sessionStorage]) {
@@ -235,7 +245,7 @@ export async function clearThisDevice(): Promise<boolean> {
     /* no Cache Storage here */
   }
   location.replace('/');
-  return true;
+  return 'cleared';
 }
 
 const deletingNow = () => !!state.user && get(DELETING) === state.user.uid;

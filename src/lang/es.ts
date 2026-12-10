@@ -15,6 +15,7 @@ const es: Record<string, string> = {
   'Delete my cloud data': 'Borrar mis datos de la nube',
   "Data on this device": "Datos en este dispositivo",
   "Delete the data on this device": "Borrar los datos de este dispositivo",
+  "Your latest progress is not saved in the cloud yet, so nothing was deleted. Check your connection and try again, or sign out first.": "Tu último progreso aún no está guardado en la nube, así que no se borró nada. Revisa tu conexión e inténtalo de nuevo, o cierra la sesión antes.",
   "Signing out did not work, so nothing was deleted. Check your connection and try again.": "No se pudo cerrar la sesión, así que no se borró nada. Revisa tu conexión e inténtalo de nuevo.",
   "Delete the data on this device?": "¿Borrar los datos de este dispositivo?",
   "This deletes everything this app keeps in this browser: your progress (lines, puzzles, rating, mistakes, Basics and streak), your settings and the games loaded. It cannot be undone.": "Esto borra todo lo que la app guarda en este navegador: tu progreso (líneas, problemas, puntuación, errores, Fundamentos y racha), tus ajustes y las partidas cargadas. No se puede deshacer.",
