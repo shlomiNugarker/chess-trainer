@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
-import { isLocalGame, openingName, type GameSummary } from './chesscom';
+import { gamePage, isLocalGame, openingName, type GameSummary } from './chesscom';
 import { DRILL_DROP, Engine, whiteWinPercent } from './engine';
 import EvalBar from './EvalBar';
 import { REPERTOIRES } from './repertoire';
@@ -466,7 +466,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             {tr('vs')} <bdi>{game.opponent}</bdi>
             <span className="wide-only"> · {formatDate(game.endTime)}{game.opening && <> · {openingName(game.opening)}</>}</span>
           </span>
-          {!local && <a href={game.url} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} {'↗\uFE0E'}</a>}
+          {gamePage(game.url) && <a href={gamePage(game.url)} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} {'↗\uFE0E'}</a>}
         </div>
       </header>
 

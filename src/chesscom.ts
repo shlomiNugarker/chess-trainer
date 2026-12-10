@@ -26,6 +26,11 @@ export type GameSummary = {
 
 /** A game played against the computer in Play, opened in the game review ("local:<when it ended>"): no site has it. */
 export const isLocalGame = (url?: string) => !!url?.startsWith('local:');
+/**
+ * A game's page, to link to or open: only an https address. The address comes from the site's answer and from what is
+ * kept (and synced), so anything else (javascript:, data:) is not opened.
+ */
+export const gamePage = (url?: string) => (url && /^https:\/\/[^/]/i.test(url) ? url : undefined);
 
 type ApiPlayer = { username: string; rating: number; result: string };
 type ApiGame = {

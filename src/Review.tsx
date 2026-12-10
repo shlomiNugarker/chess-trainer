@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { isLocalGame, openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
+import { gamePage, isLocalGame, openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
@@ -268,7 +268,11 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   /** A mistake from the engine analysis: its game in the review, on that move (its verdict, the better move, Retry). */
   const openAt = (m: GameMistake) => {
     const g = games?.find((x) => x.url === m.gameUrl);
-    if (!g) return void window.open(m.gameUrl, '_blank', 'noreferrer'); // not in the games loaded now: the site's page
+    if (!g) {
+      const page = gamePage(m.gameUrl); // not in the games loaded now: the site's page
+      if (page) window.open(page, '_blank', 'noreferrer');
+      return;
+    }
     const [, side, , , , full] = m.fen.split(' ');
     const ply = (Number(full) - 1) * 2 + (side === 'b' ? 1 : 0);
     writeSession('review-ply', { url: g.url, ply: ply + 1 }); // after the move: the coach speaks of it

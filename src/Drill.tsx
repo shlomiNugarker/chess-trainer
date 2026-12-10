@@ -6,7 +6,7 @@ import { Engine, winPercent } from './engine';
 import { DAILY_REVIEWS, MAX_BOX, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, tr } from './i18n';
-import { isLocalGame } from './chesscom';
+import { gamePage, isLocalGame } from './chesscom';
 import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
@@ -286,10 +286,10 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
               <a href={`https://lichess.org/training/${current.puzzleId}`} target="_blank" rel="noreferrer">Lichess</a>
             </>
           )}
-          {current.gameUrl && !isLocalGame(current.gameUrl) && (
+          {gamePage(current.gameUrl) && (
             <>
               {' · '}
-              <a href={current.gameUrl} target="_blank" rel="noreferrer">{tr('Game')}</a>
+              <a href={gamePage(current.gameUrl)} target="_blank" rel="noreferrer">{tr('Game')}</a>
             </>
           )}
           {' · '}{current.box === 0 ? tr('New position') : tr(msg`Step ${current.box} of ${MAX_BOX}`)}

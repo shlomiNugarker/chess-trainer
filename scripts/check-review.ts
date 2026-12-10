@@ -1,7 +1,7 @@
 // Sanity checks for the review logic: node --experimental-strip-types scripts/check-review.ts
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { countMoves, openingFromEco, openingName, summarize, summarizeAll, type GameSummary } from '../src/chesscom.ts';
+import { countMoves, gamePage, openingFromEco, openingName, summarize, summarizeAll, type GameSummary } from '../src/chesscom.ts';
 import { findDeviations, movesText } from '../src/deviations.ts';
 import { pgnMoves } from '../src/pgnMoves.ts';
 import { chesscomStyle, summarizeLichess, type LichessGame } from '../src/lichess.ts';
@@ -10,6 +10,10 @@ import { REPERTOIRES, lineMoves } from '../src/repertoire.ts';
 import { lineStats } from '../src/lineStats.ts';
 import type { Mistake } from '../src/mistakes.ts';
 import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
+
+// a game's page is opened only when it is an https address
+assert.equal(gamePage('https://www.chess.com/game/live/1'), 'https://www.chess.com/game/live/1');
+for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'local:1', 'http://x.example/', 'https:///x', '', undefined]) assert.equal(gamePage(bad), undefined);
 
 const O = 'https://www.chess.com/openings/';
 assert.deepEqual(openingFromEco(O + 'Italian-Game-Two-Knights-Defense'), { full: 'Italian Game Two Knights Defense', family: 'Italian Game' });
