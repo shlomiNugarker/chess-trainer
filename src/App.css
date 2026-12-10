@@ -1995,6 +1995,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 600px) {
   /* the text slot has one height: a card that comes or goes does not move the buttons under it (it scrolls inside) */
   .screen.basics aside > .panel-info { height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  /* a small phone inside another app's browser (375x548): the buttons were half under the tab bar */
+  @media (max-height: 560px) { .screen.basics aside > .panel-info { height: 146px; } }
   .screen.basics aside > .panel-info > .status { position: sticky; top: 0; z-index: 1; }
   /* a question's answers (up to three) in one row, a long one on two lines: a second row would go under the tab bar */
   .screen.basics .buttons.basics-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }

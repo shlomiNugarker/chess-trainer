@@ -188,8 +188,12 @@ export async function fetchLichessGames(
       read++;
       since = Math.max(since, g.createdAt);
       oldest = Math.min(oldest, g.createdAt);
-      const s = summarizeLichess(g, user);
-      if (s) fresh.push(s);
+      try {
+        const s = summarizeLichess(g, user);
+        if (s && Number.isFinite(s.endTime)) fresh.push(s);
+      } catch {
+        /* a game without what Lichess says each has: left out, the others load (as chesscom.ts) */
+      }
     };
     try {
       for (;;) {

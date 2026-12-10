@@ -1,14 +1,15 @@
 // Sanity checks for the review logic: node --experimental-strip-types scripts/check-review.ts
 import assert from 'node:assert/strict';
 import { Chess } from 'chess.js';
-import { countMoves, openingFromEco, openingName, summarize, type GameSummary } from '../src/chesscom.ts';
+import { countMoves, openingFromEco, openingName, summarize, summarizeAll, type GameSummary } from '../src/chesscom.ts';
 import { findDeviations, movesText } from '../src/deviations.ts';
+import { pgnMoves } from '../src/pgnMoves.ts';
 import { chesscomStyle, summarizeLichess, type LichessGame } from '../src/lichess.ts';
 import { readInfo } from '../src/engine.ts';
 import { REPERTOIRES, lineMoves } from '../src/repertoire.ts';
 import { lineStats } from '../src/lineStats.ts';
 import type { Mistake } from '../src/mistakes.ts';
-import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, pgnMoves, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
+import { accuracyByMonth, accuracyTrend, buildOverview, buildTips, matchRepertoire, phaseOf, strongestOpenings, summarizeDeep, weakestOpenings, type GameAnalysis, type OpeningRow } from '../src/reviewStats.ts';
 
 const O = 'https://www.chess.com/openings/';
 assert.deepEqual(openingFromEco(O + 'Italian-Game-Two-Knights-Defense'), { full: 'Italian Game Two Knights Defense', family: 'Italian Game' });
@@ -38,6 +39,12 @@ assert.equal(summarize(api('Opp', 'timeout', 'ME', 'win'), 'me')!.reason, 'timeo
 assert.equal(summarize(api('Opp', 'agreed', 'me', 'agreed'), 'me')!.result, 'draw');
 assert.equal(summarize({ ...api('me', 'win', 'x', 'resigned'), rules: 'chess960' }, 'me'), null);
 assert.equal(summarize(api('me', 'aborted', 'x', 'win'), 'me'), null); // an aborted game was not played: not a loss
+{
+  // games that cannot be read are left out, the others load
+  const ok = api('me', 'win', 'x', 'resigned');
+  const broken = [{}, null, { ...ok, white: null }, { ...ok, end_time: undefined }, { ...ok, pgn: undefined }] as unknown as (typeof ok)[];
+  assert.equal(summarizeAll([...broken, ok], 'me').length, 1);
+}
 assert.equal(openingName('Queens Gambit Declined'), "Queen's Gambit Declined"); // Chess.com's names have no apostrophes
 assert.equal(openingName('Kings Indian Attack'), "King's Indian Attack");
 

@@ -4,6 +4,7 @@
 import { Chess } from 'chess.js';
 import { bookKey, followBook, moveLabel, pathTo, posKey, type Followed, type Repertoire } from './repertoire.ts';
 import type { GameSummary } from './chesscom.ts';
+import { pgnMoves } from './pgnMoves.ts';
 
 export type OpponentDeviation = {
   repId: string;
@@ -43,14 +44,15 @@ function gameDev(g: GameSummary, reps: Repertoire[], key: string): GameDev {
 function walkGame(g: GameSummary, reps: Repertoire[]): GameDev {
   const own = reps.filter((r) => r.userColor === g.color);
   if (!own.length) return null;
-  let sans: string[];
-  let fens: string[];
+  const sans: string[] = [];
+  const fens: string[] = [];
   try {
+    // the opening only: parsing 400 whole games took a weak phone half a minute
     const c = new Chess();
-    c.loadPgn(g.pgn);
-    const moves = c.history({ verbose: true }).slice(0, MAX_PLIES);
-    sans = moves.map((m) => m.san);
-    fens = moves.map((m) => m.before);
+    for (const san of pgnMoves(g.pgn, MAX_PLIES)) {
+      fens.push(c.fen());
+      sans.push(c.move(san).san);
+    }
   } catch {
     return null;
   }

@@ -165,6 +165,20 @@ export function summarize(g: ApiGame, username: string): GameSummary | null {
   };
 }
 
+/** The games of a month that can be read. One the app cannot read (a field missing) is left out: it stopped the whole load. */
+export function summarizeAll(games: ApiGame[], username: string): GameSummary[] {
+  const out: GameSummary[] = [];
+  for (const g of games) {
+    try {
+      const s = summarize(g, username);
+      if (s && Number.isFinite(s.endTime)) out.push(s);
+    } catch {
+      /* not a game as Chess.com describes one */
+    }
+  }
+  return out;
+}
+
 // Past months never change, so their archives are kept in the browser's Cache Storage (not localStorage:
 // they can be megabytes, and localStorage is synced to the cloud). A copy counts as final only if it was
 // fetched after its month ended — a copy of the current month is refreshed every time, and once the month is
@@ -273,7 +287,7 @@ async function loadGames(
       if (stop.signal.aborted) return;
       const games = month.games;
       if (month.stale) stale = true;
-      perMonth[i] = games.map((g) => summarize(g, username)).filter((g): g is GameSummary => g !== null);
+      perMonth[i] = summarizeAll(games, username);
       count += perMonth[i].length;
       onProgress(Math.min(1, Math.max(++done / archives.length, count / MAX_GAMES)), count);
     }

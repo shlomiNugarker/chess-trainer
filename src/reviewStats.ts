@@ -6,6 +6,7 @@ import { DROP, type Engine } from './engine.ts';
 import { uciToSan } from './chessUtils.ts';
 import { analyzePositions, dropOf, loadReview, parseGame, saveReview, type Eval } from './gameAnalysis.ts';
 import { msg, tr, trKey } from './i18n.ts';
+import { pgnMoves } from './pgnMoves.ts';
 
 export type Score = { games: number; wins: number; draws: number; losses: number; score: number }; // score 0..100
 
@@ -143,19 +144,6 @@ function groupBy<T>(items: T[], key: (t: T) => string) {
   const map = new Map<string, T[]>();
   for (const it of items) map.set(key(it), [...(map.get(key(it)) ?? []), it]);
   return map;
-}
-
-/** The first moves of a PGN in SAN (headers, comments, move numbers and the result left out). */
-export function pgnMoves(pgn: string, n: number): string[] {
-  const body = pgn.replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^()]*\)/g, ' ');
-  const out: string[] = [];
-  for (const t of body.split(/\s+/)) {
-    const san = t.replace(/^\d+\.+/, '').replace(/[!?]+$/, '');
-    if (!san || /^(1-0|0-1|1\/2-1\/2|\*|\$\d+)$/.test(san)) continue;
-    out.push(san);
-    if (out.length === n) break;
-  }
-  return out;
 }
 
 const FOCUS_MOVES = 2;
