@@ -44,9 +44,10 @@ At the end, report back the 3 values listed in step 8.
 ## 4. Allow the app's domain
 
 1. Still in **Authentication**, open the **Settings** tab → **Authorized domains**.
-2. Click **Add domain** and enter `opening-trainer-app.vercel.app` (no `https://`, no slash), then **Add**.
+2. Click **Add domain** and enter the app's own domain, e.g. `chess.shlomi.dev` (no `https://`, no slash), then **Add**.
+3. Remove `localhost` (Firebase adds it by itself): the sign-in is tested against the emulators, not from a local page.
 
-**Check:** the list contains `localhost`, `<projectId>.firebaseapp.com`, and `opening-trainer-app.vercel.app`.
+**Check:** the list contains only `<projectId>.firebaseapp.com`, `<projectId>.web.app` and the app's own domain.
 
 ## 5. Create the database and its security rules
 
@@ -104,9 +105,9 @@ Also mention whether any step showed an error or looked different from these ins
 
 ## Adding another address for the app
 
-The app is served at `chess.shlomi.dev` (since 1 Dec 2026), and as before at `opening-trainer-app.vercel.app` and `chess-trainer-seven-pink.vercel.app` (all are domains of the same Vercel project). On `chess.shlomi.dev` and on any `*.vercel.app` address, sign-in runs on the address the page was opened from (`src/cloudConfig.ts`), so a new address must be allowed in three places, next to the existing ones:
+The app is served at `chess.shlomi.dev` (since 1 Dec 2026), and `opening-trainer-app.vercel.app` and `chess-trainer-seven-pink.vercel.app` redirect to it (all are domains of the same Vercel project; nobody signs in on them, so they are not among the authorized domains). On `chess.shlomi.dev` and on any `*.vercel.app` address, sign-in runs on the address the page was opened from (`src/cloudConfig.ts`), so a new address must be allowed in three places, next to the existing ones:
 
-1. **Firebase → Authentication → Settings → Authorized domains:** add the host, e.g. `opening-trainer-app.vercel.app`.
+1. **Firebase → Authentication → Settings → Authorized domains:** add the host, without `https://`.
 2. **Google Cloud → APIs & Services → Credentials → Browser key (auto created by Firebase) → Website restrictions:** add `https://<host>/*`. Without it every Firebase call from the new address fails with "Requests from referer … are blocked".
 3. **Google Cloud → Credentials → Web client (auto created by Google Service):** add `https://<host>` to Authorized JavaScript origins and `https://<host>/__/auth/handler` to Authorized redirect URIs.
 

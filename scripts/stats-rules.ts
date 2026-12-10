@@ -4,9 +4,24 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { COHORT_COUNTERS, DAY_COUNTERS } from '../src/statsCore.ts';
 
+// Only days and weeks around now (recentDay, recentWeek): any date would let a script make documents without end
+const recent = (id: string) => (id === 'day' ? `recentDay(day)` : `recentWeek(week)`);
+const DATES = `    // A day from 90 days ago (a device that was offline) to 2 days ahead (a time zone, a clock a little fast). A date
+    // that does not exist is an error, which refuses the write.
+    function recentDay(day) {
+      let p = day.split('-');
+      let at = timestamp.date(int(p[0]), int(p[1]), int(p[2]));
+      return at > request.time - duration.value(90, 'd') && at < request.time + duration.value(2, 'd');
+    }
+    function recentWeek(week) {
+      let year = int(week.split('-W')[0]);
+      return year >= request.time.year() - 1 && year <= request.time.year() + 1;
+    }
+`;
+
 const block = (collection: string, id: string, pattern: string, fields: readonly string[]) =>
   `    match /${collection}/{${id}} {\n` +
-  `      allow create, update: if ${id}.matches('${pattern}')\n` +
+  `      allow create, update: if ${id}.matches('${pattern}') && ${recent(id)}\n` +
   `        && request.resource.data.keys().hasOnly([${fields.map((f) => `'${f}'`).join(', ')}])\n` +
   // an update keeps every counter already there: a write may not remove one (grew() alone lets a missing field pass)
   `        && (resource == null || request.resource.data.keys().hasAll(resource.data.keys()))\n` +
@@ -19,7 +34,7 @@ const block = (collection: string, id: string, pattern: string, fields: readonly
 // still cached on devices; they accept the few counters such a version sends at once.
 const counterBlock = (collection: string, id: string, pattern: string, fields: readonly string[]) =>
   `    match /${collection}/{${id}}/n/{counter} {\n` +
-  `      allow create, update: if ${id}.matches('${pattern}')\n` +
+  `      allow create, update: if ${id}.matches('${pattern}') && ${recent(id)}\n` +
   `        && counter in [${fields.map((f) => `'${f}'`).join(', ')}]\n` +
   `        && request.resource.data.keys().hasOnly(['n'])\n` +
   `        && request.resource.data.n is int\n` +
@@ -29,14 +44,16 @@ const counterBlock = (collection: string, id: string, pattern: string, fields: r
   `    }\n`;
 
 export function statsRules(rules: string): string {
-  const start = rules.indexOf('    match /stats/{day} {');
+  const dates = rules.indexOf('    // A day from 90 days ago');
+  const start = dates >= 0 ? dates : rules.indexOf('    match /stats/{day} {');
   const end = rules.indexOf('    // everything else is closed');
   if (start < 0 || end < 0) throw new Error('firestore.rules: the counters blocks are not where expected');
   const made =
+    DATES +
     block('stats', 'day', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', DAY_COUNTERS) +
-    block('cohorts', 'week', '^[0-9]{4}-W[0-9]{2}$', COHORT_COUNTERS) +
+    block('cohorts', 'week', '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$', COHORT_COUNTERS) +
     counterBlock('stats', 'day', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', DAY_COUNTERS) +
-    counterBlock('cohorts', 'week', '^[0-9]{4}-W[0-9]{2}$', COHORT_COUNTERS);
+    counterBlock('cohorts', 'week', '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$', COHORT_COUNTERS);
   return rules.slice(0, start) + made + rules.slice(end);
 }
 

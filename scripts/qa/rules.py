@@ -22,34 +22,49 @@ def counters(day, counts, coll='stats'):
     body = {'writes': [{'transform': {'document': f'projects/demo-chess/databases/(default)/documents/{coll}/{day}/n/{c}',
         'fieldTransforms': [{'fieldPath': 'n', 'increment': {'integerValue': str(n)}}]}} for c, n in counts.items()]}
     return commit(None, None, body)
+# the rules take only days around now: the days of the checks are the last ones (DAY[5] is today)
+import datetime
+TODAY = datetime.datetime.now(datetime.timezone.utc).date()
+DAY = {n: (TODAY - datetime.timedelta(days=5 - n)).isoformat() for n in range(1, 6)}
+WEEK = '%d-W%02d' % TODAY.isocalendar()[:2]
+day = lambda n: (TODAY + datetime.timedelta(days=n)).isoformat()
 res = {}
-res['create +1'] = commit('stats/2026-12-02', {'visit': 1, 'new': 1})
-res['update +1'] = commit('stats/2026-12-02', {'visit': 1, 'puzzle_solved': 100})
-res['decrement'] = commit('stats/2026-12-02', {'visit': -1})
-res['too big'] = commit('stats/2026-12-02', {'visit': 101})
-res['unknown field'] = commit('stats/2026-12-02', {'uid': 1})
+res['create +1'] = commit(f'stats/{DAY[2]}', {'visit': 1, 'new': 1})
+res['update +1'] = commit(f'stats/{DAY[2]}', {'visit': 1, 'puzzle_solved': 100})
+res['decrement'] = commit(f'stats/{DAY[2]}', {'visit': -1})
+res['too big'] = commit(f'stats/{DAY[2]}', {'visit': 101})
+res['unknown field'] = commit(f'stats/{DAY[2]}', {'uid': 1})
 res['bad day'] = commit('stats/hello', {'visit': 1})
-res['cohort +1'] = commit('cohorts/2026-W49', {'new': 1, 'returned': 1})
-res['cohort unknown'] = commit('cohorts/2026-W49', {'visit': 1})
+res['cohort +1'] = commit(f'cohorts/{WEEK}', {'new': 1, 'returned': 1})
+res['cohort unknown'] = commit(f'cohorts/{WEEK}', {'visit': 1})
 res['cohort bad week'] = commit('cohorts/2026-49', {'new': 1})
-res['set (not increment)'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-03', 'fields': {'visit': {'integerValue': '5000'}}}}]})
-res['set string'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-04', 'fields': {'visit': {'stringValue': 'x'}}}}]})
-res['remove a counter (mask)'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-02', 'fields': {}}, 'updateMask': {'fieldPaths': ['visit']}}]})
-res['empty the day (set)'] = commit(None, None, {'writes': [{'update': {'name': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-02', 'fields': {}}}]})
+res['set (not increment)'] = commit(None, None, {'writes': [{'update': {'name': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[3]}', 'fields': {'visit': {'integerValue': '5000'}}}}]})
+res['set string'] = commit(None, None, {'writes': [{'update': {'name': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[4]}', 'fields': {'visit': {'stringValue': 'x'}}}}]})
+res['remove a counter (mask)'] = commit(None, None, {'writes': [{'update': {'name': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[2]}', 'fields': {}}, 'updateMask': {'fieldPaths': ['visit']}}]})
+res['empty the day (set)'] = commit(None, None, {'writes': [{'update': {'name': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[2]}', 'fields': {}}}]})
 # the worst case for Firestore's limit of 1000 expressions a request: every counter of the day at once, twice (the
 # second time every one is checked against what is there); the counters are read from the rules themselves
 import re, pathlib
 every = re.search(r"match /stats/\{day\}.*?hasOnly\(\[([^\]]*)\]", pathlib.Path(__file__).resolve().parents[2].joinpath('firestore.rules').read_text(), re.S).group(1)
 every = [x.strip().strip("'") for x in every.split(',')]
-res['every counter at once'] = counters('2026-12-05', {f: 1 for f in every})
-res['every counter again'] = counters('2026-12-05', {f: 1 for f in every})
-res['counter: too big'] = counters('2026-12-05', {'visit': 101})
-res['counter: down'] = counters('2026-12-05', {'visit': -1})
-res['counter: unknown'] = counters('2026-12-05', {'uid': 1})
-res['counter: cohort'] = counters('2026-W49', {'new': 1, 'returned': 1}, 'cohorts')
-res['counter: other field'] = commit(None, None, {'writes': [{'transform': {'document': 'projects/demo-chess/databases/(default)/documents/stats/2026-12-05/n/visit', 'fieldTransforms': [{'fieldPath': 'x', 'increment': {'integerValue': '1'}}]}}]})
-res['counter: read'] = get('stats/2026-12-05/n/visit')
-res['read'] = get('stats/2026-12-02')
+res['every counter at once'] = counters(f'{DAY[5]}', {f: 1 for f in every})
+res['every counter again'] = counters(f'{DAY[5]}', {f: 1 for f in every})
+res['counter: too big'] = counters(f'{DAY[5]}', {'visit': 101})
+res['counter: down'] = counters(f'{DAY[5]}', {'visit': -1})
+res['counter: unknown'] = counters(f'{DAY[5]}', {'uid': 1})
+res['counter: cohort'] = counters(f'{WEEK}', {'new': 1, 'returned': 1}, 'cohorts')
+res['counter: other field'] = commit(None, None, {'writes': [{'transform': {'document': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[5]}/n/visit', 'fieldTransforms': [{'fieldPath': 'x', 'increment': {'integerValue': '1'}}]}}]})
+res['counter: read'] = get(f'stats/{DAY[5]}/n/visit')
+res['read'] = get(f'stats/{DAY[2]}')
+# only days around now: a script cannot make documents without end
+import itertools
+YEAR = TODAY.isocalendar()[0]
+for n in itertools.chain(range(-12, 2), (-40, -80)): res[f'day {n:+d}: taken'] = counters(day(n), {'phone': 1})
+for d in (day(-95), day(4), '9999-12-31', '0001-01-01', f'{TODAY.year}-99-99', f'{TODAY.year}-00-10', f'{TODAY.year}-02-31'):
+    res[f'day {d}: refused'] = counters(d, {'phone': 1})
+    res[f'day {d} (old layout): refused'] = commit(f'stats/{d}', {'phone': 1})
+for w in (f'{YEAR}-W01', f'{YEAR}-W53', f'{YEAR - 1}-W52', f'{YEAR + 1}-W01'): res[f'week {w}: taken'] = counters(w, {'new': 1}, 'cohorts')
+for w in ('9999-W01', f'{YEAR - 2}-W10', f'{YEAR}-W00', f'{YEAR}-W54', f'{YEAR}-W99'): res[f'week {w}: refused'] = counters(w, {'new': 1}, 'cohorts')
 res['users still closed'] = get('users/abc')
 # feedback (src/feedback.ts): created with its context, never read, changed or deleted; no other fields; size limits
 import datetime as _dt
@@ -62,7 +77,7 @@ def send(name, **over):
     exp = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=365)).strftime('%Y-%m-%dT%H:%M:%SZ')
     f = {'text': {'stringValue': 'The rook lesson was unclear'}, 'vote': {'stringValue': 'down'}, 'where': {'stringValue': 'basics:a2'},
          'lang': {'stringValue': 'he'}, 'device': {'stringValue': 'phone'}, 'version': {'stringValue': '77910fc'},
-         'day': {'stringValue': '2026-12-05'}, 'expireAt': {'timestampValue': exp}}
+         'day': {'stringValue': f'{DAY[5]}'}, 'expireAt': {'timestampValue': exp}}
     for k, v in over.items():
         if v is None: f.pop(k, None)
         else: f[k] = v
@@ -99,6 +114,7 @@ expect = {'create +1': 200, 'update +1': 200, 'decrement': 403, 'too big': 403, 
           'feedback: sent': 200, 'feedback: a vote only': 200, 'feedback: empty': 403, 'feedback: too long': 403, 'feedback: an id in it': 403,
           'feedback: a strange vote': 403, 'feedback: no expiry': 403, 'feedback: kept for ever': 403, 'feedback: errors too long': 403,
           'feedback: read': 403, 'feedback: list': 403, 'feedback: change': 403, 'feedback: delete': 403}
+expect |= {k: 200 if k.endswith(': taken') else 403 for k in res if k.endswith((': taken', ': refused'))}
 bad = {k: (res[k], v) for k, v in expect.items() if res[k] != v}
 print('rules: all good' if not bad else f'rules: FAILED {bad}')
 sys.exit(1 if bad else 0)
