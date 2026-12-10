@@ -6,7 +6,7 @@
 import { Chess, type Move } from 'chess.js';
 import { DROP, winPercent, type Analysis } from './engine.ts';
 import { uciToSan } from './chessUtils.ts';
-import { bookKey, buildBook, posKey, type Repertoire } from './repertoire.ts';
+import { bookKey, followBook, pathTo, posKey, type Repertoire } from './repertoire.ts';
 
 // side-to-move perspective; `second`: the score of the engine's second-best move, searched only where the move
 // played was the engine's (to find a "great" move, the only good one); reviews stored before it have none
@@ -83,26 +83,31 @@ export type BookInfo = {
   lineMoves: string; // the repertoire line that follows the game longest (to open in Learn)
 };
 
+/** Past the longest line: a game that comes back to a known position later than that is not in the opening. */
+const BOOK_PLIES = 50;
+
 /** How far the game followed the user's repertoire for that color (the one it followed longest). */
 export function bookInfo(sans: string[], color: 'w' | 'b', reps: Repertoire[]): BookInfo | null {
+  const c = new Chess();
+  const fens: string[] = [];
+  try {
+    for (const san of sans.slice(0, BOOK_PLIES)) {
+      const before = c.fen();
+      c.move(san);
+      fens.push(before);
+    }
+  } catch {
+    /* a game from a set-up position: its moves do not fit the start */
+  }
+  const start = sans.slice(0, fens.length);
   let best: BookInfo | null = null;
   for (const rep of reps.filter((r) => r.userColor === color)) {
-    const book = buildBook(rep);
-    const c = new Chess();
-    let plies = 0;
-    let left: BookInfo['left'] = null;
-    for (; plies < sans.length; plies++) {
-      const moves = book.get(posKey(c.fen()));
-      if (!moves?.length) break;
-      if (!moves.includes(sans[plies])) {
-        left = { ply: plies, mine: c.turn() === color, expected: moves };
-        break;
-      }
-      c.move(sans[plies]);
-    }
-    if (plies && (!best || plies > best.plies)) {
-      // the line that shares the longest start with the game
-      let lineMoves = rep.lines[0]?.moves ?? '';
+    const f = followBook(start, fens, rep);
+    if (!f || !f.plies || (best && f.plies <= best.plies)) continue;
+    // the line that shares the longest start with the game; a game in another order of moves: the line it came to
+    let lineMoves = rep.lines[0]?.moves ?? '';
+    if (f.reordered) lineMoves = pathTo(rep, posKey(fens[f.left ? f.left.ply : f.plies - 1]))!.line;
+    else {
       let shared = -1;
       for (const l of rep.lines) {
         const ls = l.moves.split(/\s+/);
@@ -110,8 +115,8 @@ export function bookInfo(sans: string[], color: 'w' | 'b', reps: Repertoire[]): 
         while (k < ls.length && k < sans.length && ls[k] === sans[k]) k++;
         if (k > shared) [shared, lineMoves] = [k, l.moves];
       }
-      best = { repId: rep.id, plies, left, lineMoves };
     }
+    best = { repId: rep.id, plies: f.plies, left: f.left, lineMoves };
   }
   return best;
 }

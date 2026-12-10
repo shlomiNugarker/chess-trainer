@@ -103,6 +103,13 @@ assert.equal(matchRepertoire('Italian Game Two Knights Defense', 'b'), undefined
 assert.equal(matchRepertoire('Petrovs Defense', 'b'), 'petrov');
 assert.equal(matchRepertoire('Modern Defense Standard Line', 'b'), 'modern');
 assert.equal(matchRepertoire('Pirc Defense', 'b'), 'pirc'); // its own repertoire now
+// Chess.com's own spellings (from real games)
+assert.equal(matchRepertoire('Alekhines Defense Modern Variation', 'b'), 'alekhine');
+assert.equal(matchRepertoire('Alekhine Defense', 'b'), 'alekhine'); // Lichess
+assert.equal(matchRepertoire('Alapin Sicilian Defense', 'w'), 'italian');
+assert.equal(matchRepertoire('Alapin Sicilian Defense', 'b'), 'sicilian');
+assert.equal(matchRepertoire('Closed Sicilian Defense', 'b'), 'sicilian');
+assert.equal(matchRepertoire('Closed Sicilian Defense', 'w'), undefined);
 
 assert.equal(phaseOf(new Chess().fen(), 5), 'opening');
 assert.equal(phaseOf(new Chess().fen(), 20), 'middlegame');
@@ -127,6 +134,15 @@ assert.equal(o.byTimeClass[0].rating, 1039);
 assert.equal(o.ratingSeries?.points.length, 40);
 assert.equal(o.openings.w.find((r) => r.name === 'Italian Game')?.repertoireId, 'italian');
 const tips = buildTips(o, null);
+// an opening whose games fit two repertoires goes with the most of them, whatever the first game was; one odd game of
+// many does not give the others a "Train"
+{
+  const g = (i: number, opening: string, openingFull: string): GameSummary => ({ ...games[0], url: `m${i}`, color: 'b', opening, openingFull });
+  const qg = [g(0, 'Queens Gambit', 'Queens Gambit Accepted'), ...[1, 2, 3].map((i) => g(i, 'Queens Gambit', 'Queens Gambit Declined'))];
+  assert.equal(buildOverview(qg).openings.b[0].repertoireId, 'qgd');
+  const indian = [g(0, 'Indian Game', 'Indian Game London System'), ...Array.from({ length: 30 }, (_, i) => g(i + 1, 'Indian Game', 'Indian Game Anti Grunfeld'))];
+  assert.equal(buildOverview(indian).openings.b[0].repertoireId, undefined);
+}
 // the weakest opening is the one that costs the most (points under the average × games), not the lowest score of a few
 {
   const row = (name: string, score: number, n: number): OpeningRow => ({ name, score, games: n, wins: 0, draws: 0, losses: n });
@@ -199,6 +215,16 @@ assert.deepEqual([dv.opp[1].repId, dv.opp[1].label], ['caro', '2.Bc4']);
 assert.equal(dv.mine.length, 1);
 assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.mine[0].label], ['london', 'Nf3', ['e3'], '3.e3']);
 
+// the Italian in its usual order (2.Nf3, 3.Bc4; our lines start with 2.Bc4) is the Italian, not a Ruy Lopez left at 3.Bc4;
+// what it lacks is shown in the lines' order, so a branch added from it does not bring 2.Nf3 in
+{
+  const at = (pgn: string, n: number) => findDeviations([game(pgn, 'w', n)], REPERTOIRES.filter((r) => ['italian', 'ruy'].includes(r.id)));
+  assert.deepEqual(at('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 1-0', 20), { opp: [], mine: [] });
+  const d6 = at('1. e4 e5 2. Nf3 Nc6 3. Bc4 d6 1-0', 21);
+  assert.equal(d6.mine.length, 0);
+  assert.deepEqual(d6.opp.map((x) => [x.repId, movesText(x.prefix), x.label]), [['italian', '1.e4 e5 2.Bc4 Nc6 3.Nf3 d6', '3...d6']]);
+}
+
 // ---- accuracy over time ----
 {
   const at = (y: number, m: number, d: number) => new Date(y, m - 1, d).getTime();
@@ -264,6 +290,11 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.deepEqual([b.repId, b.plies, b.left?.ply, b.left?.mine, b.left?.expected], ['london', 4, 4, true, ['e3']]);
   assert.ok(b.lineMoves.startsWith('d4 d5 Bf4 Nf6'));
   assert.equal(bookInfo(['a4'], 'w', REPERTOIRES), null); // not a repertoire opening at all
+  // the same Italian in its usual order of moves: in the lines, and they open on one of its own
+  const it = bookInfo(['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'd6'], 'w', REPERTOIRES)!;
+  assert.deepEqual([it.repId, it.plies, it.left?.mine], ['italian', 5, false]);
+  assert.ok(it.lineMoves.startsWith('e4 e5 Bc4 Nc6 Nf3'));
+  assert.equal(bookInfo(['Qh7#'], 'w', REPERTOIRES), null); // a game from a set-up position
   // the review from evals: 3...Qh4?? hangs the queen (Black's eval goes from 0 to -900)
   const ev = (cp: number, best: string) => ({ cp, mate: null, bestMove: best, pv: [best] });
   const evals = [ev(30, 'e2e4'), ev(-30, 'g1f3'), ev(30, 'b1c3'), ev(-30, 'd2d4'), ev(30, 'g8f6'), ev(-30, 'b8c6'), ev(900, 'f3h4'), ev(-900, 'e8d8')];

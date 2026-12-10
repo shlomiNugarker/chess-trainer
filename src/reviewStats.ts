@@ -107,15 +107,16 @@ export function matchRepertoire(openingFull: string, color: 'w' | 'b'): string |
   if (color === 'w' && /^Scotch Game/.test(openingFull)) return 'scotch';
   if (color === 'w' && /^Kings Gambit/.test(openingFull)) return 'kingsgambit';
   if (color === 'w' && /^Vienna Game/.test(openingFull)) return 'vienna';
+  // Chess.com's own name for 2.c3 is "Alapin Sicilian Defense" (Lichess: "Sicilian Defense Alapin Variation")
   // the 1.e4 repertoire also answers the Scandinavian, the Sicilian (Alapin), the French and Caro-Kann (Advance), the Modern,
   // the Pirc, the Philidor, the Owen and the Nimzowitsch
-  if (color === 'w' && /^(Scandinavian Defense|Sicilian Defense Alapin|French Defense Advance|Caro Kann Defense Advance|Modern Defense|Pirc Defense|Philidor Defense|Owens Defense|Nimzowitsch Defense)/.test(openingFull)) return 'italian';
+  if (color === 'w' && /^(Scandinavian Defense|Sicilian Defense Alapin|Alapin Sicilian Defense|French Defense Advance|Caro Kann Defense Advance|Modern Defense|Pirc Defense|Philidor Defense|Owens Defense|Nimzowitsch Defense)/.test(openingFull)) return 'italian';
   // the other Sicilians as White: the Open Sicilian (2.Nf3 and 3.d4), not the ones White plays without d4
   if (color === 'w' && /^Sicilian Defense/.test(openingFull) && !/(Closed|Smith Morra|Grand Prix|Rossolimo|Moscow|Bowdler|Wing Gambit)/.test(openingFull)) return 'opensic';
   // 1...e5 with 2...Nc6 and 3...Bc5: not the Two Knights (3...Nf6), the Petrov or the Philidor
   if (color === 'b' && !/Two Knights Defense/.test(openingFull) && /^(Italian Game|Giuoco|Evans Gambit|Ruy Lopez|Scotch Game|Four Knights Game|Ponziani Opening|Vienna Game|Bishops Opening|Kings Gambit|Center Game|Kings Pawn Opening Wayward Queen)/.test(openingFull)) return 'e5';
   if (color === 'b' && /^Scandinavian Defense/.test(openingFull)) return 'scandinavian';
-  if (color === 'b' && /^Alekhine Defense/.test(openingFull)) return 'alekhine';
+  if (color === 'b' && /^Alekhines? Defense/.test(openingFull)) return 'alekhine';
   if (color === 'b' && /^(Petrovs Defense|Russian Game)/.test(openingFull)) return 'petrov';
   if (color === 'b' && /^French Defense/.test(openingFull)) return 'french';
   if (color === 'b' && /^Kings Indian Defense/.test(openingFull)) return 'kid';
@@ -126,7 +127,7 @@ export function matchRepertoire(openingFull: string, color: 'w' | 'b'): string |
   if (color === 'b' && /^Modern Defense/.test(openingFull)) return 'modern';
   if (color === 'b' && /^Caro Kann Defense/.test(openingFull)) return 'caro';
   if (color === 'b' && /^Sicilian Defense.*Najdorf/.test(openingFull)) return 'najdorf';
-  if (color === 'b' && /^Sicilian Defense/.test(openingFull)) return 'sicilian';
+  if (color === 'b' && /^(Alapin |Closed )?Sicilian Defense/.test(openingFull)) return 'sicilian';
   if (color === 'b' && /^Queens Gambit Accepted/.test(openingFull)) return 'qga';
   // the Slav repertoire also has lines against the London and the Colle
   if (color === 'b' && /^(Slav Defense|Queens Gambit Declined Slav)|London System|Colle System/.test(openingFull)) return 'slav';
@@ -171,11 +172,28 @@ function focusOf(gs: GameSummary[], color: 'w' | 'b'): string[] | undefined {
   return top ? top.split(' ') : undefined;
 }
 
+/** An opening's games are trained by a repertoire that fits at least this share of them. */
+const MIN_MATCH = 0.1;
+
+/**
+ * The repertoire that fits most of these games of one opening (its variations may belong to different ones: the Queen's
+ * Gambit declined and accepted). One odd game of a hundred does not decide: the Indian Game's "Train" opened the Slav.
+ */
+function repertoireOf(gs: GameSummary[], color: 'w' | 'b'): string | undefined {
+  const count = new Map<string, number>();
+  for (const g of gs) {
+    const id = matchRepertoire(g.openingFull, color);
+    if (id) count.set(id, (count.get(id) ?? 0) + 1);
+  }
+  const top = [...count].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] >= gs.length * MIN_MATCH ? top[0] : undefined;
+}
+
 function openingRows(games: GameSummary[], color: 'w' | 'b'): OpeningRow[] {
   const mine = games.filter((g) => g.color === color);
   return [...groupBy(mine, (g) => g.opening)]
     .map(([name, gs]) => {
-      const repertoireId = gs.map((g) => matchRepertoire(g.openingFull, color)).find(Boolean);
+      const repertoireId = repertoireOf(gs, color);
       return { name, ...score(gs), repertoireId, focus: repertoireId ? focusOf(gs, color) : undefined };
     })
     .sort((a, b) => b.games - a.games);

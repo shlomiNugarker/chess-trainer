@@ -8525,3 +8525,50 @@ function makeBook(rep: Repertoire): Book {
   }
   return book;
 }
+
+const paths = new Map<string, Map<string, { prefix: string[]; line: string }>>();
+
+/** The lines' own way to a position they know: the moves to it, and the line they are in. */
+export function pathTo(rep: Repertoire, key: string): { prefix: string[]; line: string } | undefined {
+  const id = bookKey(rep);
+  let all = paths.get(id);
+  if (!all) {
+    paths.set(id, (all = new Map()));
+    for (const line of rep.lines) {
+      const c = new Chess();
+      const sans = line.moves.split(/\s+/);
+      for (let i = 0; i < sans.length; i++) {
+        const at = posKey(c.fen());
+        if (!all.has(at)) all.set(at, { prefix: sans.slice(0, i), line: line.moves });
+        c.move(sans[i]);
+      }
+    }
+  }
+  return all.get(key);
+}
+
+export type Followed = {
+  plies: number; // how far the game went with the lines
+  left: { ply: number; mine: boolean; expected: string[] } | null; // where it left them (null: a line ended, or the game)
+  reordered: boolean; // it reached the lines in another order of moves than theirs
+};
+
+/**
+ * Follows a game through a repertoire by its positions (`fens`: before each move). The game may reach the lines in
+ * another order of moves (2.Nf3 and 3.Bc4, for an Italian whose lines start with 2.Bc4), so what counts is the last
+ * position of the game that the lines know, and the move played there. null: not this repertoire.
+ */
+export function followBook(sans: string[], fens: string[], rep: Repertoire): Followed | null {
+  const book = buildBook(rep);
+  let last = -1;
+  let reordered = false;
+  for (let i = 0; i < sans.length; i++) {
+    if (!book.get(posKey(fens[i]))?.length) continue;
+    if (i && (last !== i - 1 || !book.get(posKey(fens[i - 1]))!.includes(sans[i - 1]))) reordered = true;
+    last = i;
+  }
+  if (last < 0) return null;
+  const expected = book.get(posKey(fens[last]))!;
+  if (expected.includes(sans[last])) return { plies: last + 1, left: null, reordered };
+  return { plies: last, left: { ply: last, mine: (last % 2 === 0 ? 'w' : 'b') === rep.userColor, expected }, reordered };
+}

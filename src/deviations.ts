@@ -2,7 +2,7 @@
 // user plays something else than the line. Pure (tested by scripts/check-review.ts).
 
 import { Chess } from 'chess.js';
-import { bookKey, buildBook, moveLabel, posKey, type Repertoire } from './repertoire.ts';
+import { bookKey, followBook, moveLabel, pathTo, posKey, type Followed, type Repertoire } from './repertoire.ts';
 import type { GameSummary } from './chesscom.ts';
 
 export type OpponentDeviation = {
@@ -27,21 +27,6 @@ export type UserDeviation = {
 const RECENT_GAMES = 400; // the most recent; enough for a picture and fast to parse
 const MAX_PLIES = 30;
 
-/** Walks one game through one repertoire's book. */
-function walk(sans: string[], rep: Repertoire, book: ReturnType<typeof buildBook>) {
-  const c = new Chess();
-  for (let i = 0; i < sans.length && i < MAX_PLIES; i++) {
-    const fen = c.fen();
-    const moves = book.get(posKey(fen));
-    if (!moves?.length) return { depth: i, dev: null }; // the line ended here: nothing to report
-    if (!moves.includes(sans[i])) {
-      return { depth: i, dev: { ply: i, fen, mine: c.turn() === rep.userColor, expected: moves } };
-    }
-    c.move(sans[i]);
-  }
-  return { depth: sans.length, dev: null };
-}
-
 /** Where one game left the repertoire it followed longest (null: it did not, or it is another opening). */
 type GameDev = { repId: string; prefix: string[]; played: string; fen: string; mine: boolean; expected: string[]; ply: number } | null;
 // per game and set of lines: a game is parsed and walked once, not again every time the list is shown
@@ -59,24 +44,32 @@ function walkGame(g: GameSummary, reps: Repertoire[]): GameDev {
   const own = reps.filter((r) => r.userColor === g.color);
   if (!own.length) return null;
   let sans: string[];
+  let fens: string[];
   try {
     const c = new Chess();
     c.loadPgn(g.pgn);
-    sans = c.history();
+    const moves = c.history({ verbose: true }).slice(0, MAX_PLIES);
+    sans = moves.map((m) => m.san);
+    fens = moves.map((m) => m.before);
   } catch {
     return null;
   }
   // the repertoire this game followed longest is the one it belongs to
-  let best: { rep: Repertoire; res: ReturnType<typeof walk> } | null = null;
+  let best: { rep: Repertoire; res: Followed } | null = null;
   for (const rep of own) {
-    const res = walk(sans, rep, buildBook(rep));
-    if (!best || res.depth > best.res.depth) best = { rep, res };
+    const res = followBook(sans, fens, rep);
+    if (res && (!best || res.plies > best.res.plies)) best = { rep, res };
   }
-  const dev = best?.res.dev;
+  const left = best?.res.left;
+  if (!best || !left) return null;
+  const fen = fens[left.ply];
+  // a game that came to the lines in its own order of moves is shown, and added as a branch, in the lines' order: its
+  // own would bring the user's other moves into the repertoire
+  const prefix = best.res.reordered ? pathTo(best.rep, posKey(fen))!.prefix : sans.slice(0, left.ply);
   // a different first move (1.c4 against a 1.d4 repertoire, or the user's own 1...e5 instead of the
   // Caro-Kann's 1...c6) is another opening, not a branch
-  if (!best || !dev || dev.ply === 0 || (dev.mine && dev.ply === 1)) return null;
-  return { repId: best.rep.id, prefix: sans.slice(0, dev.ply), played: sans[dev.ply], fen: dev.fen, mine: dev.mine, expected: dev.expected, ply: dev.ply };
+  if (prefix.length === 0 || (left.mine && prefix.length === 1)) return null;
+  return { repId: best.rep.id, prefix, played: sans[left.ply], fen, mine: left.mine, expected: left.expected, ply: prefix.length };
 }
 
 type Deviations = { opp: OpponentDeviation[]; mine: UserDeviation[] };
