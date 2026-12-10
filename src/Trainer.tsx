@@ -136,6 +136,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   const [outside, setOutside] = useState<{ moves: string[]; san: string; share: number } | null>(null);
   const [branch, setBranch] = useState<'adding' | 'added' | 'failed' | null>(null);
   const [branchLine, setBranchLine] = useState<string | null>(null); // the ★ line added, for "Learn it"
+  const counted = useRef(false); // this game is in the anonymous counts: from the learner's first move (opening Play starts a game by itself)
   const leftBook = useRef(false); // the opponent already left the book once in this game ("like real players")
   useEffect(() => void loadHumanMoves(), []);
   const lang = useLang(); // notes and line names follow the language
@@ -333,7 +334,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
       focus: f,
     }: { repertoireId?: string; mode?: Mode; color?: ColorChoice; focus?: string[] } = {}) => {
       moveOn();
-      count(m === 'play' ? 'game_play' : 'game_train');
+      counted.current = false;
       // "Train" from My games aims at one opening: its next games too, until another opening or mode is chosen
       focus.current = f ?? (repertoireId === repId && m === mode ? focus.current : null);
       modeRef.current = m;
@@ -401,6 +402,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     const g = saved.board;
     moveOn();
     gameRef.current = g;
+    counted.current = g.history().length > (userColor === 'b' ? 1 : 0); // the learner's first move was before the reload
     const myTurn = g.turn() === userColor;
     const p: Phase = saved.phase === 'book' && (!myTurn || book.get(posKey(g.fen()))?.length) ? 'book' : 'free';
     setPhase(p);
@@ -575,6 +577,8 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     } catch {
       return false;
     }
+    if (!counted.current) count(mode === 'play' ? 'game_play' : 'game_train');
+    counted.current = true;
     setHint(null);
     setUndoable(null);
     sync();

@@ -39,12 +39,17 @@
     <meta name="twitter:description" content="לומדים שחמט מאפס בתרגילים קצרים, או רפרטואר פתיחות צעד אחר צעד, מתאמנים מול Stockfish עד שזה בראש, פותרים פאזלים ומנתחים את המשחקים שלכם מ-Chess.com או מ-Lichess. חינם, בטלפון, גם בלי אינטרנט." />
     <meta name="twitter:image" content="https://chess.shlomi.dev/og-image.png?v=2" />
     <!-- until the app's code is here (2 to 5 seconds on a phone's network) the page was black: the logo and a moving bar,
-         with no file of their own; the app takes their place (main.tsx renders into #root) -->
+         with no file of their own; the app takes their place (main.tsx renders into #root). A file that never comes, or a
+         browser too old to run it: after 12 seconds, what to do (in CSS alone, as no code of ours runs then) -->
     <style>
       .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #16181d; }
       .boot-bar { width: 120px; height: 4px; border-radius: 4px; background: #2f343d; overflow: hidden; }
       .boot-bar::before { content: ''; display: block; width: 40%; height: 100%; border-radius: 4px; background: #5fb36b; animation: boot 1.1s ease-in-out infinite alternate; }
       @keyframes boot { from { transform: translateX(0); } to { transform: translateX(150%); } }
+      .boot-late { visibility: hidden; max-width: 300px; min-height: 150px; text-align: center; font: 15px/1.5 system-ui, sans-serif; color: #c9cdd4; animation: boot-late 0s 12s forwards; }
+      .boot-late p { margin: 0 0 12px; }
+      .boot-late a { display: inline-block; padding: 11px 22px; border-radius: 8px; background: #2f343d; color: #fff; text-decoration: none; }
+      @keyframes boot-late { to { visibility: visible; } }
       @media (prefers-reduced-motion: reduce) { .boot-bar::before { animation: none; width: 100%; opacity: 0.5; } }
     </style>
   </head>
@@ -53,6 +58,11 @@
       <div class="boot" role="status" aria-label="Chess Trainer" dir="ltr">
         <svg width="72" height="72" aria-hidden="true" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" rx="22" fill="#16181d"/><g transform="translate(0.0 0.0) scale(1.0)"><g transform="translate(-5 1) scale(0.92)"><path d="M27 86 H73 V79 C73 76 71 74 68 74 H66 C63 63 65 54 70 46 C76 36 75 24 66 17 L62 9 L56 16 C45 16 35 23 29 34 L23 46 C20 52 24 57 30 55 L37 51 C40 54 44 54 47 51 L49 48 C50 58 44 66 36 74 H32 C29 74 27 76 27 79 Z" fill="#eeeed2"/><circle cx="47" cy="28" r="3.2" fill="#16181d"/><path d="M60 21 C66 27 67 36 63 44" fill="none" stroke="#16181d" stroke-width="2.6" stroke-linecap="round" opacity=".35"/></g><circle cx="73" cy="71" r="17" fill="#5fb36b" stroke="#16181d" stroke-width="4.5"/><polyline points="65,71.5 71,77.5 81.5,65.5" fill="none" stroke="#16181d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
         <div class="boot-bar"></div>
+        <div class="boot-late">
+          <p lang="he" dir="rtl" data-he>הטעינה נמשכת יותר מהרגיל. בדקו את החיבור וטענו שוב, או פתחו בדפדפן אחר.</p>
+          <p>This is taking longer than usual. Check your connection and reload, or open it in another browser.</p>
+          <a href=""><span data-he>טעינה מחדש · </span>Reload</a>
+        </div>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

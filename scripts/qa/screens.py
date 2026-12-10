@@ -1518,6 +1518,15 @@ def stats(b):
     r.check(f2.get('test_started') == 1 and 'test_done' not in f2, 'stats: a test started is counted, and not as done', str(f2))
     r.check(f2.get('line_viewed') == 1 and 'visit' not in f2, 'stats: the first line looked at, and no second visit that day', str(f2))
     pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
+    # a training game counts from the learner's first move, once: opening Play starts a game by itself
+    waiting = lambda: pg.evaluate("Object.values(JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}').day || {}).reduce((n, d) => n + (d.game_train || 0), 0)")
+    pg.click('.tabs .tab:has-text("Play")')
+    wait_until(lambda: 'Your move' in text(pg, '.trainer .status-text'), 40); opened = waiting()
+    for x, y in (('a2', 'a3'), ('d2', 'd4')):  # off the line, "Try again", then the line's move
+        pg.click(f'.trainer [data-square="{x}"]'); pg.click(f'.trainer [data-square="{y}"]'); time.sleep(0.8)
+        if pg.locator('.trainer button:has-text("Try again"):visible').count(): pg.click('.trainer button:has-text("Try again"):visible'); time.sleep(0.8)
+    r.check(opened == 0 and waiting() == 1, "stats: a game counts from the learner's first move, once", f'{opened} -> {waiting()}')
+    pg.click('.tabs .tab:has-text("Learn")'); pg.wait_for_selector('.learn-header')
     # the switch in the settings: off, and nothing more is sent
     pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]')
     r.check(sw.count() == 1 and sw.is_checked(), 'stats: the switch in the settings, on')
@@ -1549,6 +1558,18 @@ def offline(b):
         for route in held: route.continue_()
         pb.wait_for_selector('.tabs', timeout=30000)
         r.check(bool(seen) and pb.locator('.boot').count() == 0, f'boot {path}: the logo shows while the code is on its way, then the app')
+        cx.close()
+    # code that never comes (a bad connection, an old browser): after 12 seconds the page says so, with a reload
+    for path, in_hebrew in (('/', True), ('/en/', False)):  # /en/: the preview server has no rewrites
+        cx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 780}, service_workers='block'); pb = cx.new_page(); lost = [True]
+        pb.route('**/assets/*.js', lambda route: route.abort() if lost else route.continue_())
+        pb.goto(a.url.rstrip('/') + path, wait_until='commit'); pb.wait_for_selector('.boot svg', timeout=15000)
+        early = pb.locator('.boot-late a').is_visible()
+        pb.wait_for_selector('.boot-late a', timeout=20000)
+        said = pb.locator('.boot-late').inner_text(); hebrew = any(0x5d0 <= ord(c) <= 0x5ea for c in said)
+        pb.screenshot(path=str(SHOTS / f'boot-late{"" if in_hebrew else "-en"}.png'))
+        lost.clear(); pb.click('.boot-late a'); pb.wait_for_selector('.tabs', timeout=30000)
+        r.check(not early and 'Reload' in said and hebrew == in_hebrew, f'boot {path}: code that does not come is said after a while, and "Reload" brings the app', said)
         cx.close()
     ctx, pg = open_page(b, 'offline', 'en-US', 1280, 900)
     pg.evaluate('navigator.serviceWorker ? navigator.serviceWorker.ready.then(() => true) : false')

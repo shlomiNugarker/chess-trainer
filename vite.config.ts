@@ -38,7 +38,7 @@ function englishPage() {
         if (!re.test(html)) throw new Error(`english-page: no <meta ${key}="${id}"> in index.html`)
         html = html.replace(re, `$1${attr(value)}$2`)
       }
-      html = html.replace('<html lang="he">', '<html lang="en">').replace(/ *<link [^>]*data-he>\n/g, '')
+      html = html.replace('<html lang="he">', '<html lang="en">').replace(/ *<link [^>]*data-he>\r?\n/g, '').replace(/ *<(p|span)[^>]* data-he>[^<]*<\/\1>/g, '')
       const canonical = '<link rel="canonical" href="https://chess.shlomi.dev/" />'
       if (!html.includes(canonical)) throw new Error('english-page: no canonical link in index.html')
       html = html.replace(canonical, `<link rel="canonical" href="${EN.url}" />`)
