@@ -1435,7 +1435,7 @@ def layout(b):
         bottom: pb ? Math.round(pb.getBoundingClientRect().bottom) : null, bar: Math.round(bar.top), page: document.documentElement.scrollHeight - innerHeight,
         side: document.documentElement.scrollWidth - innerWidth } }"""
     def sq(pg, board, x): pg.click(f'#{board}-board [data-square={x}]')
-    for w, h, locale in [(1280, 900, 'en-US'), (1440, 800, 'he-IL'), (768, 1024, 'he-IL'), (375, 812, 'he-IL'), (375, 667, 'en-US')]:
+    for w, h, locale in [(1280, 900, 'en-US'), (1440, 800, 'he-IL'), (768, 954, 'he-IL'), (683, 650, 'en-US'), (601, 900, 'es-ES'), (375, 812, 'he-IL'), (375, 667, 'en-US')]:
         tag = f'layout {w}x{h} {locale[:2]}'
         phone = w <= 600
         ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, has_touch=phone, is_mobile=phone)
@@ -1444,6 +1444,8 @@ def layout(b):
         seen = {}
         def at(name):
             box = pg.evaluate(BOX); seen[name] = box
+            # between a phone and a computer (half a laptop's screen, a tablet): the buttons were below the screen's edge
+            if 600 < w <= 900: r.check((box['bottom'] or 0) <= h, f'{tag}: {name}: the buttons are on the screen', str(box))
             r.check(box['side'] <= 0 and (not phone or (box['page'] <= 0 and (box['bottom'] or 0) <= box['bar'])),
                     f'{tag}: {name}: no sideways scroll' + (', the page does not scroll, the buttons above the tab bar' if phone else ''), str(box))
         at('Learn')
@@ -1456,7 +1458,7 @@ def layout(b):
         play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1.5); at('Play, a regular game with the win-chance bar')
         pg.click('[data-tab=drill]'); time.sleep(0.5)
         pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
-        pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2")'); time.sleep(1.5); at('Puzzles, the next one')
+        pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2"), aside button:has-text("Saltar")'); time.sleep(1.5); at('Puzzles, the next one')
         pg.click('.rush-chip:visible'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
         pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)

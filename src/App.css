@@ -1221,6 +1221,33 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   aside { width: 100%; min-width: 0; }
 }
 
+/* the five tabs take the top row (Spanish has the longest names): the app's name was cut beside them, up to about 885px,
+   so the logo stands for it (the name stays for a screen reader). Just above a phone's width even the tabs did not fit,
+   and the page scrolled sideways */
+@media (min-width: 601px) and (max-width: 900px) {
+  .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media (min-width: 601px) and (max-width: 700px) { .tab { padding-inline: 10px; } }
+
+/* upright (a tablet): the buttons right under the board, as on a phone, and the board leaves them their two rows; they
+   were under the text, below the screen's edge, and scrolling to them took the board away */
+@media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
+  .board-wrap { width: min(640px, 100%, calc(max(var(--fit-h, 100dvh) - 114px, 320px) + var(--bar-w))); }
+  aside > .panel-buttons { order: -1; }
+}
+/* wider than tall (a laptop's browser at half the screen): the panel beside the board, as on a wide screen (a window
+   under 500px has its own layout: a phone on its side) */
+@media (min-width: 601px) and (max-width: 900px) and (orientation: landscape) and (min-height: 501px) {
+  main:not(.basics-home) { flex-direction: row; align-items: flex-start; }
+  .board-wrap { width: min(calc(100% - clamp(274px, 38%, 384px)), calc(max(var(--fit-h, 100dvh), 320px) + var(--bar-w))); margin-inline: 0; }
+  main:not(.basics-home) > aside { width: auto; max-height: max(var(--fit-h, 100dvh), 320px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  main:not(.basics-home) > aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
+  /* a narrow panel: the buttons' names whole, in two lines where they need them */
+  .panel-buttons .actions button { flex-direction: column; gap: 2px; min-height: 60px; padding: 6px 4px; font-size: 12.5px; line-height: 1.25; white-space: normal; }
+  .panel-buttons .stepper button { padding-inline: 6px; font-size: 14px; }
+  .panel-buttons > .buttons > button { padding-inline: 6px; font-size: 13px; }
+}
+
 /* ---------- phone: app layout ----------
    Bottom tab bar, settings in a bottom sheet, the board full width, and status / feedback / actions
    right under the board so a move can be confirmed (retry / continue / next) without scrolling. */
