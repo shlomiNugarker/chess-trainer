@@ -49,6 +49,20 @@ assert.equal(queue.day['2026-12-05'].active_w1, 1);
 assert.deepEqual(queue.cohort['2026-W49'], { returned: 1, active: 1 });
 assert.equal(queue.day['2026-12-06'].active_w1, undefined);
 
+// a first evening that goes on past midnight: a visit on the new day, but not a coming back, and learning in it is not
+// either; the next morning is
+const nq = q();
+let night = record({}, nq, 'puzzle_solved', Date.parse('2026-12-09T23:50:00'));
+night = record(night, nq, 'puzzle_solved', Date.parse('2026-12-10T00:10:00'));
+assert.equal(nq.day['2026-12-10'].visit, 1);
+assert.equal(nq.day['2026-12-10'].returned_w1, undefined);
+assert.equal(nq.day['2026-12-10'].active_w1, undefined);
+night = record(night, nq, null, Date.parse('2026-12-10T09:00:00'));
+assert.equal(nq.day['2026-12-10'].returned_w1, 1);
+record(night, nq, 'puzzle_solved', Date.parse('2026-12-10T09:05:00'));
+assert.equal(nq.day['2026-12-10'].active_w1, 1);
+assert.deepEqual(nq.cohort['2026-W50'], { new: 1, returned: 1, active: 1 });
+
 // a first step is counted once per device
 dev = record(dev, queue, 'line_viewed', at('2026-12-06'));
 assert.equal(queue.day['2026-12-06'].line_viewed, undefined);

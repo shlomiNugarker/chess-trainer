@@ -4,7 +4,7 @@
 /** The counters of a day (stats/{YYYY-MM-DD}); firestore.rules lists the same ones. */
 export const DAY_COUNTERS = [
   'visit', 'new', 'returned_w1', 'active_w1',
-  'openings_chosen', 'line_viewed', 'test_done', 'test_clean', 'refresh_done',
+  'openings_chosen', 'line_viewed', 'test_started', 'test_done', 'test_clean', 'refresh_done',
   'game_train', 'game_play', 'game_finished', 'correction',
   'puzzle_solved', 'puzzle_missed', 'mistake_reviewed',
   'games_chesscom', 'games_lichess', 'game_reviewed',
@@ -33,10 +33,13 @@ const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved'
 /** Counted once per device ever: the first steps of a new user. */
 const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
 
-export type Device = { first?: string; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
+/** `last`: when something was last counted on this device (kept on it, never sent). */
+export type Device = { first?: string; last?: number; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
 export type Queue = { day: Record<string, Record<string, number>>; cohort: Record<string, Record<string, number>> };
 
 const DAY = 24 * 3600 * 1000;
+/** Less than this since the last thing counted: the same sitting, also past midnight, and not a coming back. */
+const SITTING = 3 * 3600 * 1000;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** The local calendar day, YYYY-MM-DD. */
@@ -83,7 +86,10 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
   }
   const since = daysBetween(dev.first, today);
   const firstWeek = since >= 1 && since <= 7;
-  if (firstWeek && !dev.returned) {
+  const sameSitting = !!dev.last && now - dev.last < SITTING;
+  dev.last = now;
+  // a first evening that goes on past midnight is a new day, but nobody came back (found 10 Dec 2026)
+  if (firstWeek && !dev.returned && !sameSitting) {
     dev.returned = true;
     add(q, 'day', today, 'returned_w1');
     add(q, 'cohort', weekKey(dev.first), 'returned');
@@ -94,7 +100,7 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
       dev.once = [...dev.once!, event];
     }
     add(q, 'day', today, event);
-    if (firstWeek && LEARNING.has(event) && !dev.active) {
+    if (firstWeek && dev.returned && LEARNING.has(event) && !dev.active) {
       dev.active = true;
       add(q, 'day', today, 'active_w1');
       add(q, 'cohort', weekKey(dev.first), 'active');

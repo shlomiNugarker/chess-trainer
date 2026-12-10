@@ -245,6 +245,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   }, [isWrong]);
 
   const startQuiz = () => {
+    count('test_started');
     setPly(0);
     setQuiz({ mistakes: 0 });
   };
@@ -265,6 +266,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   };
   /** Opens a line to refresh and starts its test at once. */
   const startRefresh = (x: { repId: string; lineIdx: number }) => {
+    count('test_started');
     pickLine(x.repId, x.lineIdx);
     setQuiz({ mistakes: 0 });
   };
@@ -502,11 +504,12 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               <div className="stepper">
                 <button onClick={() => go(0)} disabled={ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
                 <button onClick={() => go(ply - 1)} disabled={ply === 0}>‹ {tr('Previous')}</button>
-                <button ref={nextBtn} className="primary" onClick={() => go(ply + 1)} disabled={!next}>{tr('Next')} ›</button>
+                <button ref={nextBtn} className={next ? 'primary' : undefined} onClick={() => go(ply + 1)} disabled={!next}>{tr('Next')} ›</button>
                 <button onClick={() => go(moves.length)} disabled={!next} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
               </div>
               <div className="actions actions-2">
-                <button ref={testBtn} onClick={startQuiz}>
+                {/* at the end of the line "Next" has nowhere to go: the test is the next step, so it is the main button */}
+                <button ref={testBtn} className={next ? undefined : 'primary'} onClick={startQuiz}>
                   <span className="icon" aria-hidden>🎯</span>{tr('Test me on this line')}
                 </button>
                 <button onClick={() => onTrain(rep.id, lineFocus)}>

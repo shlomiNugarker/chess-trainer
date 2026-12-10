@@ -26,7 +26,8 @@ def _chesscom(route):
                 status, body, ctype = res.status, res.read(), res.headers.get('content-type', 'application/json')
         except urllib.error.HTTPError as e:
             status, body, ctype = e.code, e.read(), e.headers.get('content-type', 'application/json')
-        except Exception:
+        except Exception as e:
+            print(f'  (chess.com not reached from the checks: {e}: {req.url})', flush=True)  # the page logs ERR_FAILED
             return route.abort()
         if status not in (403, 429): break
         time.sleep(1 + attempt)

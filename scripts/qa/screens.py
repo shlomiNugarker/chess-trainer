@@ -1503,11 +1503,19 @@ def stats(b):
     r.check(not re.search(r'(uid|user|email|fen|url|chess\.com|lichess\.org|[a-h][1-8][a-h][1-8])', raw.replace('fieldTransforms', '').replace('fieldPath', '')), 'stats: nothing about the user in the request', raw[:200])
     # a first step, sent on the next start; the visit is not counted twice the same day
     pg.click('.stepper button.primary'); time.sleep(0.3)
+    # at the end of the line the main button is the test, not the "Next" that has nowhere to go
+    main = lambda: pg.evaluate("[...document.querySelectorAll('.learn .panel-buttons button.primary')].map(b => b.innerText)")
+    before = main(); pg.click('.stepper button[aria-label="To the end"]'); time.sleep(0.5); at_end = main()
+    r.check(len(before) == 1 and 'Next' in before[0] and len(at_end) == 1 and 'Test me' in at_end[0], 'learn: at the end of a line the main button is the test', f'{before} -> {at_end}')
+    r.shot(pg, 'learn-end')
+    pg.click('.actions button:has-text("Test me on this line")'); time.sleep(0.6)
     n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header')
     r.check(wait(pg, lambda: len(sent) > n, 12), 'stats: what was done is sent on the next start')
     later = _json.loads(sent[-1]) if len(sent) > n else {'writes': []}
     f2 = counted(later, '')
+    r.check(f2.get('test_started') == 1 and 'test_done' not in f2, 'stats: a test started is counted, and not as done', str(f2))
     r.check(f2.get('line_viewed') == 1 and 'visit' not in f2, 'stats: the first line looked at, and no second visit that day', str(f2))
+    pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
     # the switch in the settings: off, and nothing more is sent
     pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]')
     r.check(sw.count() == 1 and sw.is_checked(), 'stats: the switch in the settings, on')
