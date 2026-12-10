@@ -68,7 +68,10 @@ rows.splice(0, rows.length, ...rows.filter((r) => !expired.includes(r)));
 
 const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
 const since = flag('--since') ?? weekAgo;
-const shown = rows.filter((r) => r.day >= since).sort((a, b) => b.day.localeCompare(a.day));
+// what anyone could write is printed in a terminal: its control characters (colours, cursor moves, a fake line) go
+const plain = (t: string) => t.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '?');
+const clean = (r: Row): Row => ({ ...r, text: plain(r.text ?? ''), where: plain(r.where ?? ''), day: plain(r.day ?? ''), errors: r.errors && plain(r.errors), version: r.version && plain(r.version) });
+const shown = rows.filter((r) => r.day >= since).sort((a, b) => b.day.localeCompare(a.day)).map(clean);
 console.log(`Feedback since ${since}: ${shown.length} (${rows.length} kept in all)\n`);
 for (const r of shown) {
   const vote = r.vote === 'up' ? '👍' : r.vote === 'down' ? '👎' : '  ';
