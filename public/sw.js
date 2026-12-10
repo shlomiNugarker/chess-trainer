@@ -90,6 +90,10 @@ self.addEventListener('fetch', (event) => {
   // Web Analytics (its script and its counts): never from the cache, and never cached
   if (url.origin === location.origin && url.pathname.startsWith('/_vercel/')) return;
 
+  // a file opened by its address (a picture, sitemap.xml) is not the app: it was kept as the app's page, and opened
+  // in its place offline
+  if (req.mode === 'navigate' && /\.\w+$/.test(url.pathname)) return;
+
   if (req.mode === 'navigate' && url.origin === location.origin) {
     event.respondWith(
       (async () => {

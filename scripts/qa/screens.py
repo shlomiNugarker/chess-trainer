@@ -357,6 +357,12 @@ def mistakes(pg):
     r.check(pg.locator('.tabs .badge:not(.badge-dot)').count() == 0 and '5 more positions are waiting' in text(pg, '.drill-empty'), 'after 20 positions today the practice is done for the day', text(pg, '.drill-empty'))
     pg.click('.drill-empty button:has-text("Keep going")'); time.sleep(0.8)
     r.check('5 left' in text(pg, '.status:visible'), '"Keep going" brings the ones that wait', text(pg, '.status:visible'))
+    # a puzzle's position takes any mate, as the puzzle did (9fULa: Rxf8# is the solution, Qxf8# mates too)
+    pg.evaluate('''() => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: '4Rrk1/6pp/p7/7P/8/QPp5/K1P5/3q4 w - - 1 45', played: 'Qa4', correct: 'Rxf8#',
+      source: 'puzzle', repertoire: 'puzzle', puzzleId: '9fULa', at: 1, box: 0, due: 1 }]))''')
+    pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
+    pg.click('[data-square="a3"]:visible'); pg.click('[data-square="f8"]:visible'); time.sleep(1.5)
+    r.check(text(pg, '.status:visible').startswith('Solved'), 'a puzzle in "My mistakes": another move that mates is right', text(pg, '.status:visible'))
 
 
 @section('review')
@@ -1579,6 +1585,10 @@ def offline(b):
     engine = r"caches.keys().then(ks => Promise.all(ks.map(k => caches.open(k).then(c => c.keys())))).then(l => l.flat().map(q => q.url)).then(u => u.some(x => x.endsWith('.wasm')) && u.some(x => x.endsWith('stockfish-19-lite-single.js')))"
     r.check(wait_until(lambda: pg.evaluate(engine), 40), 'offline: the engine is kept after the first visit too, without opening Play')
     pg.reload(); pg.wait_for_selector('.tabs'); time.sleep(2)
+    # a picture opened by its address is not kept as the app's page
+    po = ctx.new_page(); po.goto(a.url.rstrip('/') + '/og-image.png'); time.sleep(1.5); po.close()
+    home = pg.evaluate("caches.match('/').then(x => x.headers.get('content-type'))")
+    r.check('text/html' in (home or ''), "offline: a file opened by its address does not take the app's place", str(home))
     ctx.set_offline(True)
     pg.reload()
     r.check(pg.wait_for_selector('.tabs', timeout=15000) is not None, 'offline: the app loads')

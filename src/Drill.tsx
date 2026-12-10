@@ -41,6 +41,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   /** Is `san` as good as the stored answer? Only engine-found mistakes accept alternatives. */
   const acceptable = async (m: Mistake, san: string, after: string) => {
     if (san === m.correct) return { ok: true, text: () => tr('Correct!') };
+    // a puzzle takes any move that mates (puzzleData.ts, isCorrect), and so does its position here
+    if (m.source === 'puzzle' && san.endsWith('#')) return { ok: true, text: () => tr('Correct!') };
     // a Basics exercise answered by a rule: any move that meets it (another mate, another way out of check)
     if (m.source === 'basics' && m.rule) {
       const g = new Chess(m.fen, { skipValidation: true });

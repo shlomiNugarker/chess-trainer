@@ -148,7 +148,10 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || quiz || dialogOpen() || (e.target as HTMLElement).closest?.('input, select, textarea')) return; // defaultPrevented: the arrows between tabs (focusKeeper)
-      if (e.key === 'ArrowRight') setPly((p) => Math.min(moves.length, p + 1));
+      if (e.key === 'ArrowRight') {
+        count('line_viewed'); // as `go` does
+        setPly((p) => Math.min(moves.length, p + 1));
+      }
       if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
     };
     window.addEventListener('keydown', onKey);
