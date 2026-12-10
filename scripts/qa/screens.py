@@ -1079,6 +1079,13 @@ def refresh(b):
     pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
     rec = pg.evaluate(f"JSON.parse(localStorage.getItem('chess-trainer:mastery'))[{json.dumps(lon['id'])}][{json.dumps(lon['lines'][1]['id'])}]")
     r.check(pg.locator('.today:visible .refresh-lines').count() == 0 and rec['streak'] == 2, 'refresh: a clean test sends it away, two clean in a row', str(rec))
+    # the same line passed again on the same day: the wait stays 7 days
+    pg.click('button:visible:has-text("Test me")'); time.sleep(0.8)  # the pieces go back to the start
+    for k, u in enumerate(lon['lines'][1]['uci']):
+        if k % 2: continue
+        pg.wait_for_selector(f'.pill:text-is("Test · {k}/{n}")', timeout=8000)
+        pg.click(f'.learn .board [data-square="{u[:2]}"]'); pg.click(f'.learn .board [data-square="{u[2:4]}"]')
+    r.check(wait_until(lambda: 'comes back for a test in 7 days' in text(pg, '.learn-done'), 10), 'refresh: passed again on the same day, it still comes back in 7 days', text(pg, '.learn-done'))
     ctx.close()
 
 

@@ -263,7 +263,7 @@ const es: Record<string, string> = {
   'The line plays {0} here. The green arrow shows it. The position was saved for review.':
     'La línea juega aquí {0}. La flecha verde la muestra. La posición se guardó para repasarla.',
   'Almost! Go through the line once more without mistakes to mark it ✓': '¡Casi! Recorre la línea una vez más sin errores para marcarla ✓',
-  'It comes back for a test in {0}: each clean run makes the wait longer.': 'Vuelve para una prueba en {0}: cada vuelta sin errores alarga la espera.',
+  'It comes back for a test in {0}: a clean run on another day makes the wait longer.': 'Vuelve para una prueba en {0}: una vuelta sin errores otro día alarga la espera.',
   'Line mastered ✓': 'Línea dominada ✓',
   'You master all lines of {0} 🎉 — now practice them in a game.': 'Dominas todas las líneas de {0} 🎉. Ahora practícalas en una partida.',
   'Again': 'Otra vez',

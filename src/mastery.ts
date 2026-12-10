@@ -3,16 +3,16 @@
 // a few days, and then less and less often, as long as each refresh is clean (spaced repetition, like My mistakes).
 
 import type { Repertoire } from './repertoire';
-import { dueToday } from './days.ts';
+import { dueToday, nextMidnight } from './days.ts';
 import { entriesOk, isObject, readJson } from './storage.ts';
 
 /**
- * last = mistakes in the latest run; streak = clean runs in a row (missing in records from before it existed:
- * then 1 if the latest run was clean).
+ * last = mistakes in the latest run; streak = days with a clean run, in a row (missing in records from before it
+ * existed: then 1 if the latest run was clean).
  */
 export type LineRecord = { tries: number; clean: number; last: number; at: number; streak?: number };
 
-/** Days until a mastered line is tested again, by its clean runs in a row: 1 → 3 days, 2 → 7, … */
+/** Days until a mastered line is tested again, by its streak: 1 → 3 days, 2 → 7, … */
 export const REFRESH_DAYS = [3, 7, 14, 30, 60];
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -32,12 +32,21 @@ export function hasAnyMastery(): boolean {
   return Object.values(read()).some((lines) => Object.keys(lines).length > 0);
 }
 
+/**
+ * The record after one more run. Clean runs on the same day count once for the streak: passing a line five times in an
+ * evening does not show that it will be remembered for 60 days.
+ */
+export function afterRun(r: LineRecord | undefined, mistakes: number, now = Date.now()): LineRecord {
+  const { tries, clean, at } = r ?? { tries: 0, clean: 0, at: 0 };
+  const streak = streakOf(r);
+  const again = streak > 0 && nextMidnight(at) === nextMidnight(now); // already passed today
+  return { tries: tries + 1, clean: clean + (mistakes ? 0 : 1), last: mistakes, at: now, streak: mistakes ? 0 : again ? streak : streak + 1 };
+}
+
 export function recordRun(repertoireId: string, lineId: string, mistakes: number) {
   const s = read();
   const lines = (s[repertoireId] ??= {});
-  const r = lines[lineId] ?? { tries: 0, clean: 0, last: 0, at: 0 };
-  const streak = mistakes ? 0 : streakOf(r) + 1;
-  lines[lineId] = { tries: r.tries + 1, clean: r.clean + (mistakes ? 0 : 1), last: mistakes, at: Date.now(), streak };
+  lines[lineId] = afterRun(lines[lineId], mistakes);
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
@@ -56,7 +65,7 @@ export const isMastered = (r?: LineRecord) => !!r && r.last === 0;
 
 const streakOf = (r?: LineRecord) => (!r || r.tries === 0 ? 0 : (r.streak ?? (r.last === 0 && r.clean > 0 ? 1 : 0)));
 
-/** Days until a mastered line is tested again: longer with every clean run in a row. */
+/** Days until a mastered line is tested again: longer with every day of a clean run in a row. */
 export const refreshDays = (r?: LineRecord) => REFRESH_DAYS[Math.min(Math.max(streakOf(r), 1), REFRESH_DAYS.length) - 1];
 
 /** A mastered line whose time to be tested again has come. */

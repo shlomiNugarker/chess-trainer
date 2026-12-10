@@ -271,7 +271,7 @@ const he: Record<string, string> = {
     'בקו משחקים כאן {0}. החץ הירוק מראה אותו. העמדה נשמרה לחזרה.',
   'Almost! Go through the line once more without mistakes to mark it ✓': 'כמעט! עברו על הקו פעם נוספת בלי טעויות כדי לסמן אותו ✓',
   'You master all lines of {0} 🎉 — now practice them in a game.': 'שולטים בכל הקווים של {0} 🎉 — עכשיו תרגלו אותם במשחק.',
-  'It comes back for a test in {0}: each clean run makes the wait longer.': 'הקו יחזור לבחינה בעוד {0}: כל סיבוב נקי מאריך את ההמתנה.',
+  'It comes back for a test in {0}: a clean run on another day makes the wait longer.': 'הקו יחזור לבחינה בעוד {0}: סיבוב נקי ביום אחר מאריך את ההמתנה.',
   'Line mastered ✓': 'שולטים בקו ✓',
   'Again': 'שוב',
   'Next line to learn ›': 'הקו הבא ללמוד ›',

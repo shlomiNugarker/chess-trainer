@@ -461,7 +461,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                     : tr('Line mastered ✓')}
               </strong>
               {!quiz.mistakes && (
-                <p className="muted">{tr(msg`It comes back for a test in ${daysLabel(refreshDays(mastery[line.id]))}: each clean run makes the wait longer.`)}</p>
+                <p className="muted">{tr(msg`It comes back for a test in ${daysLabel(refreshDays(mastery[line.id]))}: a clean run on another day makes the wait longer.`)}</p>
               )}
               <p className="learn-done-idea">{text.idea}</p>
               <FeedbackLink where={`learn:${rep.id}/${line.id}`.slice(0, 60)} label={tr('An explanation unclear? Tell us')} />
