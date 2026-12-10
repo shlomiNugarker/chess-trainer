@@ -1539,6 +1539,17 @@ def stats(b):
 
 @section('offline')
 def offline(b):
+    # before the app's code is here: the logo and a moving bar, not a black page; the app takes their place
+    for path in ('/', '/en'):
+        cx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 780}, service_workers='block'); pb = cx.new_page(); held, hold = [], [True]
+        pb.route('**/assets/*.js', lambda route: held.append(route) if hold else route.continue_())
+        pb.goto(a.url.rstrip('/') + path, wait_until='commit'); pb.wait_for_selector('.boot svg', timeout=15000)
+        seen = pb.evaluate("performance.getEntriesByName('first-contentful-paint').length") or wait_until(lambda: pb.evaluate("performance.getEntriesByName('first-contentful-paint').length") == 1, 5)
+        hold.clear()
+        for route in held: route.continue_()
+        pb.wait_for_selector('.tabs', timeout=30000)
+        r.check(bool(seen) and pb.locator('.boot').count() == 0, f'boot {path}: the logo shows while the code is on its way, then the app')
+        cx.close()
     ctx, pg = open_page(b, 'offline', 'en-US', 1280, 900)
     pg.evaluate('navigator.serviceWorker ? navigator.serviceWorker.ready.then(() => true) : false')
     # Practice is not opened before going offline: the puzzle file is kept by itself a while after the first visit

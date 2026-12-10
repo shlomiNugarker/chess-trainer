@@ -38,7 +38,7 @@ function englishPage() {
         if (!re.test(html)) throw new Error(`english-page: no <meta ${key}="${id}"> in index.html`)
         html = html.replace(re, `$1${attr(value)}$2`)
       }
-      html = html.replace('<html lang="he">', '<html lang="en">')
+      html = html.replace('<html lang="he">', '<html lang="en">').replace(/ *<link [^>]*data-he>\n/g, '')
       const canonical = '<link rel="canonical" href="https://chess.shlomi.dev/" />'
       if (!html.includes(canonical)) throw new Error('english-page: no canonical link in index.html')
       html = html.replace(canonical, `<link rel="canonical" href="${EN.url}" />`)
@@ -59,9 +59,28 @@ function englishPage() {
   }
 }
 
+/**
+ * The Hebrew page (/) asks for the Hebrew texts with the app's code: they were asked for only once that code ran, one
+ * more round trip of an empty screen on a phone. Not on /en.
+ */
+function hebrewFirst() {
+  return {
+    name: 'hebrew-first',
+    apply: 'build' as const,
+    transformIndexHtml: {
+      order: 'post' as const,
+      handler(html: string, ctx: { bundle?: Record<string, { type: string; facadeModuleId?: string | null }> }) {
+        const files = Object.entries(ctx.bundle ?? {}).filter(([, c]) => c.type === 'chunk' && /[\\/]src[\\/]lang[\\/](repertoire\.)?he\.ts$/.test(c.facadeModuleId ?? ''));
+        if (files.length !== 2) throw new Error(`hebrew-first: ${files.length} Hebrew files, not 2`);
+        return html.replace('</head>', files.map(([f]) => `  <link rel="modulepreload" crossorigin href="/${f}" data-he>\n  `).join('') + '</head>');
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), englishPage()],
+  plugins: [react(), hebrewFirst(), englishPage()],
   // built by Vercel (its system variable): only there is Web Analytics served, at /_vercel/insights
   define: {
     'import.meta.env.VITE_ON_VERCEL': JSON.stringify(process.env.VERCEL ? '1' : ''),
