@@ -181,8 +181,14 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   }, [lesson.id]);
   const readAloud = () => {
     if (isSpeaking()) return stopSpeaking();
-    const text = infoRef.current?.innerText.replace(/[★☆]|🔊/gu, ' ').replace(/\s*\n\s*/g, '. ').replace(/\.\s*\./g, '.') ?? '';
-    if (text.trim()) speak(text);
+    let text = infoRef.current?.innerText ?? '';
+    // the links of the card ("Already know this?") are not what is being taught
+    for (const b of infoRef.current?.querySelectorAll('button') ?? []) if (b.innerText.trim()) text = text.replace(b.innerText, ' ');
+    text = text.replace(/[★☆]|🔊/gu, ' ').replace(/\s*\n\s*/g, '. ').replace(/([.?!:])(\s*\.)+/g, '$1').trim();
+    if (!text) return;
+    // a question: its answers are on the buttons, and a child who does not read cannot choose without hearing them
+    const answers = ex?.kind === 'choice' && phase === 'play' ? (ex.options ?? []).map((o) => `${tr(o.label)}.`).join(' ') : '';
+    speak(`${text} ${answers}`.trim());
   };
 
   const clearBoard = () => {

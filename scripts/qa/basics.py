@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,welcome,placement,mix,moments,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,welcome,placement,mix,moments,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -302,6 +302,27 @@ def first_visit(b, tag, w=1280, h=850, mobile=False):
     return ctx, pg
 
 
+# a voice that keeps what it was asked to say
+VOICE_JS = """window.__said = []; const v = { lang: 'he-IL', localService: true, name: 'x' }, en = { lang: 'en-US', localService: true, name: 'y' };
+  Object.defineProperty(window, 'speechSynthesis', { value: { speaking: false, getVoices: () => [v, en], speak(u) { window.__said.push(u.text) }, cancel() {}, addEventListener() {}, removeEventListener() {} } });
+  window.SpeechSynthesisUtterance = function (t) { this.text = t; };"""
+
+
+@section('voice')
+def voice(b):
+    """Read aloud: what is asked, and for a question its answers too (they are on the buttons); not the card's links."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 780}, is_mobile=True, has_touch=True); ctx.add_init_script(VOICE_JS)
+    pg = ctx.new_page(); r.watch(pg, 'voice'); pg.goto(a.url + '/?basics=1&lang=en'); pg.wait_for_selector('.basics-path')
+    said = lambda: (pg.locator('.basics-speak').click(), time.sleep(0.2), pg.evaluate('window.__said.at(-1)'))[2]
+    open_lesson(pg, 'The goal and the board'); s = said()
+    r.check('Tap the square e 4' in s and 'Already know' not in s and 'Hint' not in s, 'voice: the task, in words, without the links', s)
+    open_lesson(pg, 'Stalemate'); s = said()
+    r.check(s.endswith('Checkmate. Stalemate. Neither.') and '?.' not in s, 'voice: a question is read with its answers', s)
+    pg.locator('.basics .panel-buttons button').first.click(); time.sleep(0.5); s = said()
+    r.check('Is the king in check' in s and 'Neither' not in s, 'voice: after a wrong answer, why (the answers are gone)', s)
+    ctx.close()
+
+
 @section('welcome')
 def welcome(b):
     # a beginner: from the first screen to the first star in 30 seconds (here: the first exercise, by tapping)
@@ -511,6 +532,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()
