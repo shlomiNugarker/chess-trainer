@@ -17,9 +17,11 @@ _new_context, _new_page = Browser.new_context, Browser.new_page
 # Chess.com's API turns away a headless Chromium (Cloudflare: no CORS header, so the app sees a network error), but not
 # a plain HTTP client: the checks fetch it from Python and hand the answer to the page, so the review sections run with
 # the real API. A check that mocks Chess.com itself routes it later, and a later route wins.
+_REFUSED = []  # Chess.com turned a request away four times: from then on, what is kept is used after one try
 def _chesscom(route):
     import urllib.request, urllib.error
     req = route.request
+    kept = _CHESSCOM_CACHE / (hashlib.sha1(req.url.encode()).hexdigest() + '.json')
     for attempt in range(4):  # Chess.com turns away 1 request in ~25 of a burst (403); the app's own retry is in check-review
         try:
             with urllib.request.urlopen(urllib.request.Request(req.url, headers={'User-Agent': 'Mozilla/5.0 (chess-trainer QA)'}), timeout=30) as res:
@@ -29,11 +31,12 @@ def _chesscom(route):
         except Exception as e:
             print(f'  (chess.com not reached from the checks: {e}: {req.url})', flush=True)  # the page logs ERR_FAILED
             return route.abort()
-        if status not in (403, 429): break
+        if status not in (403, 429) or (_REFUSED and kept.exists()): break
         time.sleep(1 + attempt)
+    else:
+        _REFUSED.append(req.url)
     # every answer is kept (scripts/qa/out is not in git: the games hold a username), and a refusal is answered from it,
     # so a day when Chess.com turns the checks away does not stop the review sections
-    kept = _CHESSCOM_CACHE / (hashlib.sha1(req.url.encode()).hexdigest() + '.json')
     if status == 200:
         _CHESSCOM_CACHE.mkdir(parents=True, exist_ok=True)
         kept.write_text(json.dumps({'url': req.url, 'type': ctype, 'body': body.decode('utf-8', 'replace'), 'at': time.time()}), encoding='utf-8')

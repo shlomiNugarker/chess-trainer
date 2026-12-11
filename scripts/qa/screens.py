@@ -765,11 +765,20 @@ def touch(b):
     PICKER = """() => [...document.querySelectorAll('.picker-btn-value')].map(e => [e.scrollWidth, e.clientWidth])"""
     def past_welcome(pg):
         """The first visit asks first whether you play (Welcome.tsx): "I already play" leads to the opening picker."""
-        pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_selector('.opening-picker')
+        pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_selector('.picker-start')
+    def to_list(pg):
+        """The picker's first step shows three openings; the whole list is one button away."""
+        pg.click('.choose-own'); pg.wait_for_selector('.opening-picker .chip')
+    # in view without scrolling: both buttons of the first step, above the tab bar
+    START_JS = """() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight;
+      return [...document.querySelectorAll('.picker-start button')].map(e => e.getBoundingClientRect()).every(r => r.top >= 0 && r.bottom <= end); }"""
     # the very first visit: which openings do you play? Only those are shown; "Show all" keeps every one
     for locale, pick in (('en-US', True), ('he-IL', False)):
         ctx = b.new_context(locale=locale, viewport={'width': 375, 'height': 812}, is_mobile=True, has_touch=True, first_visit=True)
         pg = ctx.new_page(); r.watch(pg, f'picker-{locale}'); pg.goto(a.url); past_welcome(pg)
+        r.check(pg.locator('.opening-picker .chip').count() == 0 and pg.locator('.picker-three li').count() == 3 and str(len(data)) in pg.inner_text('.choose-own'), f'first visit, {locale}: three openings first, the list behind a button', pg.inner_text('.choose-own'))
+        to_list(pg)
+        r.check(pg.evaluate("document.activeElement === document.querySelector('.opening-picker > strong') && scrollY === 0"), f'first visit, {locale}: the list opens at its top, with the keyboard there')
         all_chips = pg.locator('.opening-picker .chip').count()
         r.check(all_chips == len(data) and pg.locator('.opening-picker button.primary').is_disabled() and hscroll(pg) <= 0 and not pg.evaluate(SMALL_JS),
                 f'first visit, {locale}: the opening picker, grouped, every opening once', f'{all_chips} of {len(data)}')
@@ -796,9 +805,14 @@ def touch(b):
         for w, h in ((375, 812), (1280, 860)):
             ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
             pg = ctx.new_page(); r.watch(pg, f'recommend-{locale}-{w}'); pg.goto(a.url); past_welcome(pg)
-            rec = pg.locator('.recommend-btn')
-            r.check(rec.is_visible() and rec.bounding_box()['y'] < h * 0.5 and not pg.evaluate(CHIPS_JS) and hscroll(pg) <= 0,
-                    f'first visit, {locale}, {w}px: "recommend for me" near the top, every chip readable', str(pg.evaluate(CHIPS_JS)))
+            three = pg.eval_on_selector_all('.picker-three li', 'e => e.map(x => x.dataset.rep)')
+            r.check(three == ['london', 'caro', 'slav'] and pg.evaluate(START_JS) and hscroll(pg) <= 0 and (w > 600 or not pg.evaluate(SMALL_JS)), f'first visit, {locale}, {w}px: the three openings and both buttons in view', str(three))
+            r.shot(pg, f'start-three-{locale}-{w}')
+            # on a phone from the first step, on a desktop from inside the list: both choose the same three
+            if w > 600: to_list(pg)
+            rec = pg.locator('.recommend-btn' if w > 600 else '.start-three')
+            r.check(rec.is_visible() and rec.bounding_box()['y'] < h * (0.5 if w > 600 else 0.8) and not pg.evaluate(CHIPS_JS) and hscroll(pg) <= 0,
+                    f'first visit, {locale}, {w}px: the recommendation is in view, every chip readable', str(pg.evaluate(CHIPS_JS)))
             r.shot(pg, f'recommend-{locale}-{w}')
             rec.click(); time.sleep(0.5); pg.wait_for_selector('.opening-btn')
             # inside the guide on a first visit (one card): on a phone the board's step buttons stay above the tab bar
