@@ -321,6 +321,17 @@ def welcome(b):
     pg.locator('.welcome-answer').nth(2).click()
     r.check(pg.wait_for_selector('.opening-picker', timeout=5000) is not None, 'welcome: "I already play" leads to the opening picker')
     ctx.close()
+    # a first visit from a link to Basics, on the low windows of a browser inside another app: "Start" is in sight, also
+    # after another lesson was picked on the map
+    for w, h in ((360, 640), (390, 664), (320, 568), (375, 812)):
+        for lang in ('he', 'en', 'es'):
+            ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, first_visit=True)
+            pg = ctx.new_page(); r.watch(pg, f'link-{w}-{lang}'); pg.goto(f'{a.url}/?lang={lang}&basics=1'); pg.wait_for_selector('.basics-pick'); time.sleep(0.4)
+            seen = lambda: pg.evaluate("(() => { const b = document.querySelector('.basics-pick button.primary').getBoundingClientRect(); return b.top >= 0 && b.bottom <= document.querySelector('.tabs').getBoundingClientRect().top; })()")
+            first = seen(); pg.locator('.basics-node').nth(10).click(); time.sleep(0.4)
+            picked = pg.locator('.basics-pick-title').inner_text()
+            r.check(first and (seen() or h > 760) and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), f'link to Basics, {w}x{h} {lang}: "Start" in sight, also for a lesson picked', picked)
+            ctx.close()
     # someone who chose openings before (another device, synced) is not asked
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850})
     pg = ctx.new_page(); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.learn'); time.sleep(0.4)
