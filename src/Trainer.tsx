@@ -201,8 +201,10 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
 
   // the engines start the first time Play is opened, not with the app: a visit that only learns lines does not
   // download and start them (the service worker still keeps them for offline a while later, see src/main.tsx)
+  const stopped = useRef(false); // closed on leaving; React's development mode leaves and comes back at once, and they start again
   useEffect(() => {
-    if (!active || opponent.current) return;
+    if (!active || (opponent.current && !stopped.current)) return;
+    stopped.current = false;
     opponent.current = new Engine();
     coach.current = new Engine();
     coach.current.ready.then(() => setEngineReady(true));
@@ -211,6 +213,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     () => () => {
       opponent.current?.terminate();
       coach.current?.terminate();
+      stopped.current = true;
     },
     [],
   );
@@ -672,6 +675,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   const movesRef = useScrollToMove<HTMLOListElement>(shownPly);
 
   const retry = () => {
+    toGame(); // an earlier move looked at meanwhile: the board goes back to where the move is tried again
     gameRef.current.undo();
     setFeedback(null);
     sync();

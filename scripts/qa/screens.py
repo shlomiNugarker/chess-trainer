@@ -147,6 +147,11 @@ def learn(pg):
     pg.click('.import-card button.primary'); time.sleep(0.5)
     back = text(pg, '.import-results')
     r.check('legal' not in back and 'Could not read' not in back, 'PGN export: the import reads it back', back)
+    # one game with wrapped comments (a row of a comment may start with "1.d4") and a comment before its first move
+    pg.fill('.import-card textarea', '[Event "x"]\n\n{The idea of the line,\n1.d4 and a bishop out}\n1.d4 d5 2.Bf4 {not like\n1.d4 d5 2.c4} *\n\n[Event "y"]\n\n{Another}\n1.d4 d5 2.Bf4 *')
+    pg.click('.import-card button.primary'); time.sleep(0.5)
+    two = pg.locator('.import-results li').all_inner_texts()
+    r.check(len(two) == 2 and all('already' in x for x in two), 'PGN import: wrapped comments and one before the first move do not cut a game', str(two))
     pg.fill('.import-card textarea', '1. d4 d5 2. c4')
     pg.click('.import-card button.primary'); time.sleep(0.5)
     r.check('2.Bf4' in text(pg, '.import-results'), 'an import that contradicts the repertoire is refused', text(pg, '.import-results'))
@@ -185,6 +190,17 @@ def puzzles(pg):
     r.check(one == 1 and pg.locator('button:visible:has-text("Another hint")').is_disabled(), 'puzzle hint in two steps: the piece, then also where it goes', f'{one}')
     pg.click('button:visible:has-text("Show solution")')
     r.check(wait_until(lambda: pg.locator('button:visible:has-text("Next puzzle")').count() > 0, 15), 'show solution, then "Next puzzle"', status(pg))
+    pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
+    # the solution asked for right after a right move, before its answer: it goes on from the answer (an error was thrown)
+    for _ in range(12):
+        wait_until(lambda: solving(status(pg)), 15); p = PUZZLES.get(pg.evaluate(PUZZLE_BOARD_JS))
+        if p and len(p['moves']) >= 3: break
+        pg.click('button:visible:has-text("Skip")'); time.sleep(1)
+    before_errors = len(r.errors); m = p['moves'][0]
+    pg.click(f'[data-square="{m[:2]}"]:visible'); pg.click(f'[data-square="{m[2:4]}"]:visible')
+    pg.click('button:visible:has-text("Show solution")')
+    r.check(wait_until(lambda: pg.locator('button:visible:has-text("Next puzzle")').count() > 0, 15), 'the solution asked for before the answer to a right move')
+    time.sleep(0.5 * len(p['moves'])); r.check(len(r.errors) == before_errors, '  and no error', str(r.errors[before_errors:]))
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
     for m in ['From my openings', 'Mates', 'For my level']:
         puzzle_mode(pg, m); time.sleep(1.5)

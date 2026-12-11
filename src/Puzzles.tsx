@@ -317,13 +317,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     setMissed(0);
     setHint(0);
     let f = fen;
-    puzzle.moves.slice(ply).forEach((m, i) => {
+    const from = status === 'opponent' ? ply + 1 : ply; // the user's own move is on the board already: its answer comes next
+    puzzle.moves.slice(from).forEach((m, i) => {
       later(() => {
         const x = applyUci(f, m);
         f = x.fen;
         setFen(f);
         setLastMove({ uci: m, san: x.san });
-        setPly(ply + i + 1);
+        setPly(from + i + 1);
       }, 500 * (i + 1));
     });
   };

@@ -153,10 +153,13 @@ export function importPgn(repId: string, text: string): ImportResult[] {
   // games start with their tag section, or, as bare moves, with move 1 on a new line ("1.d4 d5 2.Bf4" under another
   // line of moves: they were read as one game, its moves going on from the first one's last). Not "1..." (black's move
   // after a comment) and not 10., 11.
-  for (const part of cleanPgn(text).split(/\n\s*\n(?=\s*\[)|\n(?=[ \t]*1\.(?![\d.]))/)) {
+  // a comment's own line breaks first become spaces: a program wraps long comments, and "1.d4" at the start of such a
+  // row is not a new game
+  const flat = cleanPgn(text).replace(/\{[^}]*\}/g, (c) => c.replace(/\s+/g, ' '));
+  for (const part of flat.split(/\n\s*\n(?=\s*\[)|\n(?=[ \t]*1\.(?![\d.]))/)) {
     const last = games.length - 1;
-    // a tag section stays with the moves under it
-    if (last >= 0 && /^\s*(\[[^\]]*\]\s*)*$/.test(games[last])) games[last] += '\n' + part;
+    // a tag section, and a comment before the first move, stay with the moves under them
+    if (last >= 0 && /^\s*((\[[^\]]*\]|\{[^}]*\})\s*)*$/.test(games[last])) games[last] += '\n' + part;
     else games.push(part);
   }
   for (let i = games.length - 1; i >= 0; i--) if (!(games[i] = games[i].trim())) games.splice(i, 1);
