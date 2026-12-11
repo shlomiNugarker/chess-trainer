@@ -1,8 +1,8 @@
-// Every repertoire line is legal, its notes point at its own moves, every translation of the lines is complete, and
+// Every repertoire line is legal, its notes point at its own moves and their pins and attacks are there on the board, every translation of the lines is complete, and
 // every opening exported as PGN (src/pgnExport.ts) reads back with all of its lines:
 // node --experimental-strip-types scripts/check-lines.ts
 import { readdirSync } from 'node:fs';
-import { Chess } from 'chess.js';
+import { Chess, type Square } from 'chess.js';
 import { REPERTOIRES, buildBook, moveLabel } from '../src/repertoire.ts';
 import type { RepertoireText } from '../src/i18n.ts';
 import { repertoirePgn } from '../src/pgnExport.ts';
@@ -12,6 +12,33 @@ const fail = (text: string) => {
   console.error(text);
   ok = false;
 };
+/**
+ * What a note says of the move just played, checked on the board: "Pins the knight" (nothing of the same color stands
+ * between it and its king, queen or rook but the piece itself), "Hits c4", "Attacks the d5 knight" (the piece moved
+ * really reaches it: one stood in the way). Null: true, or nothing of this kind is said. The Hebrew says the same.
+ */
+const NAMES: Record<string, string> = { pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q' };
+function untrue(text: string, c: Chess, to: string): string | null {
+  const square = (f: number, k: number) => (String.fromCharCode(97 + f) + k) as Square;
+  const [f0, k0] = [to.charCodeAt(0) - 97, Number(to[1])];
+  const pin = text.match(/^Pins the (?:([a-h][1-8]) )?(\w+)/);
+  if (pin) {
+    const found = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([df, dk]) => {
+      const met = [];
+      for (let [f, k] = [f0 + df, k0 + dk]; f >= 0 && f < 8 && k >= 1 && k <= 8; f += df, k += dk) {
+        const piece = c.get(square(f, k));
+        if (piece) met.push({ ...piece, at: square(f, k) });
+      }
+      const [front, behind] = met;
+      return front?.color === c.turn() && front.type === NAMES[pin[2]] && (!pin[1] || front.at === pin[1]) && behind?.color === c.turn() && 'krq'.includes(behind.type);
+    });
+    if (!found) return pin[0];
+  }
+  const hit = text.match(/^(?:Develops and )?(?:hits|attacks)(?: the)? ([a-h][1-8])(?: and ([a-h][1-8]))?/i);
+  for (const s of hit?.slice(1) ?? []) if (s && !c.attackers(s as Square, c.turn() === 'w' ? 'b' : 'w').includes(to as Square)) return `${hit![0]} (${s})`;
+  return null;
+}
+
 for (const r of REPERTOIRES) {
   const ids = r.lines.map((l) => l.id);
   for (const id of ids) if (ids.filter((x) => x === id).length > 1) fail(`TWO LINES with the id ${r.id}/${id}`);
@@ -20,7 +47,11 @@ for (const r of REPERTOIRES) {
     const labels = new Set<string>();
     for (const [ply, san] of l.moves.split(/\s+/).entries()) {
       try {
-        labels.add(moveLabel(ply, c.move(san).san));
+        const m = c.move(san);
+        const label = moveLabel(ply, m.san);
+        labels.add(label);
+        const said = untrue(l.notes?.[label] ?? '', c, m.to);
+        if (said) fail(`NOT TRUE on the board: ${r.id}/${l.id} ${label}: "${said}" at ${c.fen()}`);
       } catch {
         fail(`ILLEGAL in ${r.id}/${l.id}: ${san} at ${c.fen()}`);
         break;
