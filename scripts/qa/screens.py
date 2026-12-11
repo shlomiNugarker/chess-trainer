@@ -1554,6 +1554,25 @@ def stats(b):
     pg.click('.stepper button.primary'); n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header'); pg.wait_for_timeout(7000)
     r.check(len(sent) == n and pg.evaluate("localStorage.getItem('chess-trainer:stats-device')") is None, 'stats: turned off, nothing is sent and the device forgets its first visit', str(len(sent) - n))
     ctx.close()
+    # the first visit's question: seen and answered, each counted once; a page closed at once counts nothing
+    waits = lambda pg: pg.evaluate("Object.values(JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}').day || {})[0] || {}")
+    for nth, name in enumerate(('beginner', 'rules', 'player')):
+        ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 780}, first_visit=True); bodies = []
+        ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+        ctx.route('https://firestore.googleapis.com/**', lambda route: (bodies.append(route.request.post_data or ''), route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})))
+        pg = ctx.new_page(); r.watch(pg, 'stats'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.welcome', timeout=60000)
+        got = {}
+        def take():
+            for x in bodies: got.update(counted(_json.loads(x)))
+            return got
+        if nth == 0:
+            at_once = waits(pg)
+            r.check(at_once == {}, 'stats: the first question: nothing is counted at once', str(at_once))
+            r.check(wait(pg, lambda: take().get('visit') == 1, 12) and (got.get('welcome_seen') or waits(pg).get('welcome_seen')) == 1, 'stats: the first question seen is counted with the visit', f'{got} {waits(pg)}')
+        pg.locator('.welcome-answer').nth(nth).click(); pg.wait_for_timeout(300)
+        have = {**take(), **waits(pg)}
+        r.check(have.get('welcome_seen') == 1 and [k for k in have if k.startswith('welcome_') and k != 'welcome_seen'] == [f'welcome_{name}'] and have[f'welcome_{name}'] == 1, f'stats: the first question answered: {name}', str(have))
+        ctx.close()
     # the browser asks not to be tracked: nothing is sent, and the switch says why
     ctx, pg, sent = open_ctx(gpc=True); pg.wait_for_timeout(7000)
     pg.click('.account-tab')

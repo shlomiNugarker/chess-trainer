@@ -4,6 +4,8 @@
 /** The counters of a day (stats/{YYYY-MM-DD}); firestore.rules lists the same ones. */
 export const DAY_COUNTERS = [
   'visit', 'new', 'returned_w1', 'active_w1',
+  // the first visit's question, "do you already know how to play?": seen, and what was answered
+  'welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player',
   'openings_chosen', 'line_viewed', 'test_started', 'test_done', 'test_clean', 'refresh_done',
   'game_train', 'game_play', 'game_finished', 'correction',
   'puzzle_solved', 'puzzle_missed', 'mistake_reviewed',
@@ -31,7 +33,7 @@ export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w
 /** What counts as coming back to learn (the main measure: back in the first week, and learning). */
 const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done', 'basics_lesson_done', 'bot_game_done']);
 /** Counted once per device ever: the first steps of a new user. */
-const ONCE = new Set<Counter>(['openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
+const ONCE = new Set<Counter>(['welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
 
 /** `last`: when something was last counted on this device (kept on it, never sent). */
 export type Device = { first?: string; last?: number; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };

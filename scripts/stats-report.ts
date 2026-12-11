@@ -99,9 +99,9 @@ console.log('(a week\'s new devices, and how many of them came back: the last we
 const all = [...days.values()];
 const news = sum(all, 'new');
 console.log('First steps of a new device');
-for (const k of ['openings_chosen', 'line_viewed'] as const) console.log(`  ${k.padEnd(18)} ${String(sum(all, k)).padStart(6)}  ${pct(sum(all, k), news)} of new`);
+for (const k of ['welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed'] as const) console.log(`  ${k.padEnd(18)} ${String(sum(all, k)).padStart(6)}  ${pct(sum(all, k), news)} of new`);
 console.log('\nWhat was done (all days)');
-for (const k of DAY_COUNTERS.filter((k) => !['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed'].includes(k)))
+for (const k of DAY_COUNTERS.filter((k) => !['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed'].includes(k) && !k.startsWith('welcome_')))
   console.log(`  ${k.padEnd(18)} ${String(sum(all, k)).padStart(6)}`);
 const unknown = [...days.values(), ...cohorts.values()].flatMap((c) => Object.keys(c)).filter((k) => !(DAY_COUNTERS as readonly string[]).includes(k) && !(COHORT_COUNTERS as readonly string[]).includes(k));
 if (unknown.length) console.log('\nUnknown counters (from an older version?):', [...new Set(unknown)].join(', '));
