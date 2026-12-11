@@ -45,6 +45,14 @@ for (let i = 0; i < 500; i++) {
 }
 assert.ok(mistakes > 30 && mistakes < 220, `bot 200 makes mistakes sometimes, not always (${mistakes}/500)`);
 
+// far ahead (a queen up): at 200 and 400 the mistakes go on, so a beginner can come back; from 600 up it plays it out
+const aheadFen = 'r1b1kbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 4';
+const aheadLines = [line('b1c3', 950), line('f1b5', 940), line('d2d4', 930), line('f1c4', 900), line('f3e5', 700), line('h2h3', 690)];
+const slips = (level: Level) => Array.from({ length: 400 }, (_, i) => decide(aheadFen, aheadLines, level, rng(seedOf('w', i)), mem(12))!.why === 'mistake').filter(Boolean).length;
+assert.ok(slips(200) > 40 && slips(200) < 180, `bot 200 errs when far ahead too (${slips(200)}/400)`);
+assert.ok(slips(400) > 30 && slips(400) < 160, `and bot 400 (${slips(400)}/400)`);
+for (const level of [600, 800, 1000] as const) assert.equal(slips(level), 0, `bot ${level} plays a won game out`);
+
 // never a stalemate: the queen move that stalemates is passed over even when the engine lists it first
 const stale = 'k7/8/1K6/8/8/8/8/2Q5 w - - 0 1';
 const staleLines = [line('c1c7', 900), line('c1c8', null, 1)];

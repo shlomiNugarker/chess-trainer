@@ -77,9 +77,20 @@ export function decide(fen: string, lines: Line[], level: Level, r: () => number
     return r() < style.missMate && other ? { uci: other.uci, why: 'missed mate' } : { uci: mateNow.uci, why: 'mate' };
   }
 
-  // far ahead: plays it out, without wandering or repeating
+  // a mistake people of this level make: not in the opening, not twice in a row
+  const slip = (): Decision | null => {
+    if (mem.ply < 6 || mem.ply - mem.lastMistake < 3 || r() >= style.error) return null;
+    const uci = pickMistake(fen, pool, legal, r);
+    return uci && !game(san(fen, uci)!.fen).isStalemate() ? { uci, why: 'mistake' } : null;
+  };
+
+  // far ahead: plays it out, without wandering or repeating. At the two lowest levels it goes on making mistakes there
+  // too: playing the engine's best move to the end, it gave a beginner who lost a queen no way back (simulated
+  // learners won 30% of the games at 200; 50% with this, the plan's aim)
   const winning = best.mate !== null ? best.mate > 0 : (best.cp ?? 0) >= 500;
   if (winning) {
+    const mistake = level <= 400 ? slip() : null;
+    if (mistake) return mistake;
     const fresh = pool.find((l) => !mem.seen.includes(key(san(fen, l.uci)!.fen)));
     return { uci: (fresh ?? best).uci, why: 'converting' };
   }
@@ -91,11 +102,8 @@ export function decide(fen: string, lines: Line[], level: Level, r: () => number
     if (quiet) return { uci: quiet.uci, why: 'missed piece' };
   }
 
-  // a mistake people of this level make: not in the opening, not twice in a row
-  if (mem.ply >= 6 && mem.ply - mem.lastMistake >= 3 && r() < style.error) {
-    const mistake = pickMistake(fen, pool, legal, r);
-    if (mistake) return { uci: mistake, why: 'mistake' };
-  }
+  const mistake = slip();
+  if (mistake) return mistake;
 
   // an ordinary move: one of the good ones, the better ones likelier (tighter in the opening)
   const opening = mem.ply < 6;
