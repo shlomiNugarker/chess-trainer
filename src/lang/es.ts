@@ -1217,6 +1217,7 @@ const es: Record<string, string> = {
   "To the openings": "A las aperturas",
   "Start with the lesson “{0}”. The lessons before it are marked as known.": "Empieza con la lección «{0}». Las lecciones anteriores quedan marcadas como sabidas.",
   "Welcome! Do you already know how to play?": "¡Bienvenido! ¿Ya sabes jugar?",
+  "Want to play?": "¿Quieres jugar?",
   "I’m just starting": "Estoy empezando",
   "Learn the pieces and the rules, step by step, with short exercises.": "Aprende las piezas y las reglas, paso a paso, con ejercicios cortos.",
   "I know the rules": "Conozco las reglas",

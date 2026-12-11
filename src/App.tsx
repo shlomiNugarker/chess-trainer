@@ -5,12 +5,13 @@ import Review from './Review';
 import Practice, { type PracticeView } from './Practice';
 import Learn from './Learn';
 import { basicsLinked, LearnSwitch, type LearnView } from './basics/switch';
+import PlayChoice from './basics/PlayChoice';
 
 // Basics (learning chess from zero): its code loads only when it is opened
 const Basics = lazy(() => import('./basics/Basics'));
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
-import { useStored, writeSession, writeStored } from './storage';
+import { readStored, useStored, writeSession, writeStored } from './storage';
 import { linkMissing, openedFromLink } from './sharedLine';
 import { dir, msg, tr, useLang } from './i18n';
 import { DAILY_GOAL, daysPlayed, usePuzzlesToday } from './daily';
@@ -25,7 +26,8 @@ import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
 import { startStats } from './stats';
 import './App.css';
-import { MASTERY_CHANGED, linesToRefresh } from './mastery';
+import { MASTERY_CHANGED, hasAnyMastery, linesToRefresh } from './mastery';
+import { loadGame } from './savedGame';
 import { HIDDEN_CHANGED, hiddenIds, visibleOf } from './hiddenReps';
 
 const closeAccount = () => go({ account: false });
@@ -96,6 +98,20 @@ export default function App() {
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
     else if (openedFromLink || linkMissing) setLearnView('openings');
   }, [setLearnView]);
+  // Play: a beginner of Basics who chose no opening is offered the friendly bot first (PlayChoice.tsx). Not once the
+  // training was opened (asked for here, from a line, from My games), nor over a game to go on with
+  const [trainingOpen, setTrainingOpen] = useStored('play-training', false);
+  const [trainerShown, setTrainerShown] = useState(false);
+  const offerBot =
+    !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
+    Object.keys(readStored<object>('basics', {})).length > 0 && !hasAnyMastery() && !loadGame();
+  if (screen === 'play' && !offerBot && !trainerShown) setTrainerShown(true); // it stays: a game under way is not put away
+  /** Opens a lesson of Basics: Basics reads which one when it opens. */
+  const openLesson = (id: string) => {
+    writeSession('basics-lesson', id);
+    setLearnView('basics');
+    goTo('learn');
+  };
   const learnSwitch = <LearnSwitch view={learnView} onView={setLearnView} />;
   useLang(); // re-renders the whole app when the language changes
   // the anonymous counts (stats.ts): a visit a day, sent a few seconds after the app is up and when the page is hidden
@@ -197,7 +213,9 @@ export default function App() {
       {opened.has('play') && (
         <div hidden={screen !== 'play'}>
           <ErrorBoundary where="play">
-            <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />
+            {offerBot
+              ? <PlayChoice onBot={() => openLesson('a16')} onTraining={() => setTrainingOpen(true)} />
+              : <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />}
           </ErrorBoundary>
         </div>
       )}
@@ -247,12 +265,7 @@ export default function App() {
             onView={setPracticeView}
             due={due}
             first={drillFirst}
-            onLesson={(id) => {
-              // a lesson of Basics (the link of a moment from a game against the bot): Basics reads it when it opens
-              writeSession('basics-lesson', id);
-              setLearnView('basics');
-              goTo('learn');
-            }}
+            onLesson={openLesson} // the link of a moment from a game against the bot
           />
         </ErrorBoundary>
       )}

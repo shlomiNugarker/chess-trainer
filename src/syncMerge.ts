@@ -4,7 +4,7 @@
 export const PREFIX = 'chess-trainer:';
 
 /** Keys that belong to this device only (where you are in the app, sync bookkeeping). */
-const LOCAL_ONLY = new Set(['screen', 'learn-view', 'practice-view', 'learn-repertoire', 'learn-line', 'sync-stamps', 'cloud-signed-in', 'cloud-signing-in', 'cloud-last-sync', 'cloud-owner', 'cloud-deleting', 'analyses', 'game-reviews', 'game', 'install-declined', 'games-fetched', 'error-log', 'stats-queue', 'stats-device', 'stats-qa', 'feedback-queue', 'feedback-last']); // the counts (stats.ts) are this device's own
+const LOCAL_ONLY = new Set(['screen', 'learn-view', 'practice-view', 'learn-repertoire', 'learn-line', 'sync-stamps', 'cloud-signed-in', 'cloud-signing-in', 'cloud-last-sync', 'cloud-owner', 'cloud-deleting', 'analyses', 'game-reviews', 'game', 'install-declined', 'play-training', 'games-fetched', 'error-log', 'stats-queue', 'stats-device', 'stats-qa', 'feedback-queue', 'feedback-last']); // the counts (stats.ts) are this device's own
 
 /** Another account's data, kept aside on this device (see switchOwner in cloud.ts); never uploaded. */
 export const ASIDE = PREFIX + 'aside:';

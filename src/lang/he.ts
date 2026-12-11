@@ -1234,6 +1234,7 @@ const he: Record<string, string> = {
   "To the openings": "לפתיחות",
   "Start with the lesson “{0}”. The lessons before it are marked as known.": "התחילו בשיעור „{0}”. השיעורים שלפניו מסומנים כידועים.",
   "Welcome! Do you already know how to play?": "ברוכים הבאים! אתם כבר יודעים לשחק?",
+  "Want to play?": "רוצים לשחק?",
   "I’m just starting": "מתחילים מאפס",
   "Learn the pieces and the rules, step by step, with short exercises.": "לומדים את הכלים ואת החוקים, צעד אחר צעד, בתרגילים קצרים.",
   "I know the rules": "יודעים את החוקים",

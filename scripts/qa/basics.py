@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,welcome,placement,mix,moments,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -323,6 +323,34 @@ def voice(b):
     ctx.close()
 
 
+@section('playtab')
+def playtab(b):
+    """Play for someone of Basics who chose no opening: the friendly bot is offered, not the training of an opening."""
+    for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es')):
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
+        pg = ctx.new_page(); r.watch(pg, f'playtab-{lang}'); pg.goto(f'{a.url}/?lang={lang}&basics=1'); pg.wait_for_selector('.basics-pick')
+        pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4); tap(pg, 'e4')
+        pg.click('.tab[data-tab=play]'); time.sleep(0.5)
+        fits = pg.evaluate("(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight; return [...document.querySelectorAll('.play-choice button')].every(x => x.getBoundingClientRect().bottom <= end) && document.documentElement.scrollWidth <= innerWidth; })()")
+        r.check(pg.locator('.play-choice button').count() == 2 and pg.locator('.trainer').count() == 0 and fits, f'play tab, {w}px {lang}: a beginner is offered the bot', pg.locator('.play-choice').inner_text()[:120])
+        r.shot(pg, f'basics-playtab-{lang}')
+        pg.locator('.play-choice button.primary').click(); pg.wait_for_selector('.basics-level', timeout=10000)
+        r.check(exercise(pg) == 'a16.1', f'play tab, {lang}: the bot opens its game', str(exercise(pg)))
+        pg.go_back(); time.sleep(0.5)
+        pg.click('.tab[data-tab=play]'); time.sleep(0.4); pg.locator('.play-choice button').nth(1).click()
+        r.check(pg.wait_for_selector('.trainer', timeout=10000) is not None and pg.locator('.play-choice').count() == 0, f'play tab, {lang}: the training, when it is asked for')
+        pg.reload(); pg.wait_for_selector('.trainer', timeout=20000)
+        r.check(pg.locator('.play-choice').count() == 0, f'play tab, {lang}: not asked again')
+        ctx.close()
+    # who chose openings, or has no Basics: the training, as before
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850}); pg = ctx.new_page(); pg.goto(a.url + '/?lang=en&tab=play'); pg.wait_for_selector('.trainer')
+    r.check(pg.locator('.play-choice').count() == 0, 'play tab: openings chosen, the training as before')
+    ctx.close()
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850}, first_visit=True); pg = ctx.new_page(); pg.goto(a.url + '/?lang=en&tab=play'); pg.wait_for_selector('.trainer')
+    r.check(pg.locator('.play-choice').count() == 0, 'play tab: a first visit straight to Play, the training as before')
+    ctx.close()
+
+
 @section('welcome')
 def welcome(b):
     # a beginner: from the first screen to the first star in 30 seconds (here: the first exercise, by tapping)
@@ -532,6 +560,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()
