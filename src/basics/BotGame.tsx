@@ -28,7 +28,7 @@ import { readSession, useStored, writeSession } from '../storage';
 import { LESSONS } from './lessons';
 import { useBackCloses } from '../nav';
 import { lessonState, useProgress } from './progress';
-import { OPENING_MOVES, developed, openingChecklist, openingNote } from './opening';
+import { OPENING_MOVES, openingChecklist, openingNote, openingSoFar } from './opening';
 
 /** What the safety question asks about: a move that leaves a piece to be won, or allows mate. */
 const dangerOf = (fen: string, from: string, to: string) =>
@@ -67,7 +67,7 @@ function ending(fen: string, before: string[]): Result | null {
 const GAME_KEY = 'basics-game';
 type KeptGame = {
   id: string; fen: string; before: string[]; last: [string, string] | null; hinted: number; undos: number | null; moves: GameMove[];
-  gameId: string; mem: BotMemory; movedTo: string[]; castled: boolean; queenEarly: boolean;
+  gameId: string; mem: BotMemory;
 };
 /** The game of this lesson kept in this tab, if one was under way. */
 function keptGame(id: string): KeptGame | null {
@@ -118,9 +118,6 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   const asked = useRef(false); // the safety question came up in this game
   // the opening game (lesson b3): ten moves of yours, a word on each, and the principles kept at the end
   const opening = ex.win === 'opening';
-  const movedTo = useRef<string[]>(kept?.movedTo ?? []);
-  const castled = useRef(kept?.castled ?? false);
-  const queenEarly = useRef(kept?.queenEarly ?? false);
   const [checklist, setChecklist] = useState<ReturnType<typeof openingChecklist> | null>(null);
   // "how to think about a move", in every game after the lesson b4 (Checks, captures, threats); it can be hidden
   const progress = useProgress();
@@ -141,7 +138,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   useEffect(() => {
     if (result || !before.length) return writeSession(GAME_KEY, null);
     if (phase !== 'play') return;
-    const g: KeptGame = { id: lesson.id, fen, before, last, hinted, undos: Number.isFinite(undos) ? undos : null, moves: moves.current, gameId: gameId.current, mem: mem.current, movedTo: movedTo.current, castled: castled.current, queenEarly: queenEarly.current };
+    const g: KeptGame = { id: lesson.id, fen, before, last, hinted, undos: Number.isFinite(undos) ? undos : null, moves: moves.current, gameId: gameId.current, mem: mem.current };
     writeSession(GAME_KEY, g);
   }, [fen, before, phase, result, hinted, undos, last, lesson.id]);
   useEffect(
@@ -245,15 +242,13 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     if (end) return finish(end);
     if (opening) {
       const n = before.length / 2 + 1; // your move number
-      const note = openingNote(fen, from, to, n, movedTo.current);
-      if (p.move.piece === 'q' && !p.move.captured && n <= 5 && developed(fen) < 4) queenEarly.current = true;
-      if (p.move.isKingsideCastle() || p.move.isQueensideCastle()) castled.current = true;
-      movedTo.current.push(to);
+      const note = openingNote(fen, from, to, n, openingSoFar(moves.current.slice(0, -1)).movedTo); // the moves before this one
       if (note) setFeedback({ tone: note.tone, text: () => tr(note.text) });
       if (n >= OPENING_MOVES) {
         // ten moves: what was kept of the principles (three stars for all four)
         turn.current++;
-        const c = openingChecklist(p.fen, castled.current, queenEarly.current);
+        const { castled, queenEarly } = openingSoFar(moves.current);
+        const c = openingChecklist(p.fen, castled, queenEarly);
         setChecklist(c);
         setPhase('over');
         onFinish(c.kept === 4 ? 3 : c.kept === 3 ? 2 : 1);
@@ -317,9 +312,6 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     setReviewing(false);
     setHinted(0);
     setUndos(level >= 600 ? 1 : Infinity);
-    movedTo.current = [];
-    castled.current = false;
-    queenEarly.current = false;
     setChecklist(null);
   };
 
@@ -340,9 +332,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     setUndos((u) => u - 1);
   };
 
+  // what is on the board now: an answer of the engine that comes after the next move is about a position that is gone
+  // (on a slow phone its arrow was drawn on the new one)
+  const shownNow = useRef('');
+  shownNow.current = `${phase}|${fen}`;
   const showThreat = async () => {
+    const at = shownNow.current;
     setFeedback({ tone: 'info', text: () => tr('Looking…') });
     const t = await threatOf(coachEngine(), fen);
+    if (shownNow.current !== at) return;
     if (!t) return setFeedback({ tone: 'info', text: () => tr('You are in check: get out of it first.') });
     if (!t.uci) {
       setArrows([]);
@@ -359,13 +357,14 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
   };
 
   const hint = async () => {
+    const at = shownNow.current;
     const level2 = hinted >= 1;
     setHinted((h) => h + 1);
     if (!level2) return setFeedback({ tone: 'info', text: () => tr('Look first for checks, captures and threats: yours and the bot’s.') });
     // the best move the safety question would not ask about (a hint that is then called unsafe confuses): among the
     // engine's best lines, the first one that is safe and close to the best; else the best
     const a = await coachEngine().analyze(fen, 'depth 10', 5);
-    if (!a.bestMove) return;
+    if (!a.bestMove || shownNow.current !== at) return;
     const lines = a.lines?.length ? a.lines : [];
     const top = lines.length ? winPercent(lines[0]) : 0;
     const safe = lines.find((l) => l.uci && top - winPercent(l) <= 10 && !dangerOf(fen, l.uci.slice(0, 2), l.uci.slice(2, 4)));

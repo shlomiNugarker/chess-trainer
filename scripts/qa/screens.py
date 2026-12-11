@@ -1329,9 +1329,14 @@ def lichess(b):
              game(2, opp, me, 'black', 'Caro-Kann Defense: Advance Variation', '1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5', speed='rapid'),
              game(3, me, opp, None, 'Italian Game: Two Knights Defense', '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O')]
     later = [game(4, opp, me, 'white', 'Sicilian Defense: Najdorf Variation', '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6')]
+    # a correspondence game that started before the first load and ended after it; the other one was over by then
+    mail = lambda i, end: {**game(i, me, opp, 'white', 'Scotch Game', '1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6', speed='correspondence'), 'createdAt': now - (30 - i) * day, 'lastMoveAt': end}
+    first.append(mail(5, now - 12 * day)); ended = mail(6, now - 1000)
     asked = []
     def api(route):
         url = route.request.url; asked.append(url)
+        if 'perfType=correspondence' in url:
+            return route.fulfill(status=200, body=''.join(json.dumps(g) + '\n' for g in (ended, first[-1])), headers={'access-control-allow-origin': '*', 'content-type': 'application/x-ndjson'})
         if '/api/user/nobody' in url: return route.fulfill(status=404, body='{"error":"Not found"}', headers={'access-control-allow-origin': '*'})
         if '/api/user/' in url: return route.fulfill(status=200, body=json.dumps({'id': 'qaplayer', 'count': {'all': 3 + (len(asked) > 4)}}), headers={'access-control-allow-origin': '*', 'content-type': 'application/json'})
         games = later if 'since=' in url else first
@@ -1344,7 +1349,7 @@ def lichess(b):
     pg.click('.games-site button:has-text("Lichess")')
     r.check(pg.input_value('.search input') == '' and 'Your Lichess username' in text(pg, '.search label'), 'lichess: the site switch, with its own (empty) username')
     pg.fill('.search input', 'QaPlayer'); pg.click('.search button.primary')
-    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 3, 20), 'lichess: three games loaded', str(pg.locator('.recent-game').count()))
+    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20), 'lichess: four games loaded', str(pg.locator('.recent-game').count()))
     games_q = next((u for u in asked if '/api/games/user/qaplayer' in u), '')
     r.check('pgnInJson=true' in games_q and 'opening=true' in games_q and 'since=' not in games_q, 'lichess: the first load asks for the games with their openings', games_q)
     txt = pg.locator('.review').inner_text()
@@ -1353,10 +1358,12 @@ def lichess(b):
     r.check(pg.input_value('.search input') == '' and pg.locator('.recent-game').count() == 0, 'lichess: Chess.com keeps its own (empty) username')
     n_asked = len(asked)
     pg.click('.games-site button:has-text("Lichess")')
-    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 3, 20) and len(asked) == n_asked,
+    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20) and len(asked) == n_asked,
             'lichess: back on Lichess within minutes, the kept games, and nothing is asked', f'{pg.locator(".recent-game").count()} games, {len(asked) - n_asked} requests')
     pg.click('.search button.primary')  # Refresh: asks, for the new games only
-    r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20), 'lichess: Refresh adds the new one to the kept games', str(pg.locator('.recent-game').count()))
+    r.check(wait_until(lambda: 'More games' in text(pg, '.recent-games'), 20), 'lichess: Refresh adds the new ones to the kept games', str(pg.locator('.recent-game').count()))
+    pg.click('.recent-games button:has-text("More games")'); time.sleep(0.2)
+    r.check(pg.locator('.recent-game').count() == 6 and 'Daily · Scotch' in text(pg, '.recent-game'), 'lichess: and the correspondence game that ended since, though it started before', f"{pg.locator('.recent-game').count()} {text(pg, '.recent-game')}")
     r.check(any('since=' in u for u in asked[n_asked:] if '/api/games/user/' in u), 'lichess: the next load asks only for games since the last one')
     pg.locator('.recent-game').first.click(); time.sleep(2)
     r.check('Lichess' in text(pg, '.game-review-head a'), 'lichess: a game review links to Lichess', text(pg, '.game-review-head a'))

@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,layout,welcome,placement,mix,moments,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,welcome,placement,mix,moments,offline]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -235,6 +235,48 @@ def bot(b):
     pg.close()
 
 
+@section('undo')
+def undo(b):
+    """A game against the bot: a hint or "Threat?" whose answer comes after the next move is not shown on the new position;
+    and in the opening game a move taken back does not count in the checklist (the queen out early, castling)."""
+    ctx, pg = open_basics(b, 'undo', ctx_args=None)
+    status = lambda: pg.locator('.basics .status-text').inner_text()
+    pill = lambda: pg.locator('.basics .status .pill').inner_text()
+    button = lambda name: pg.locator('.basics .panel-buttons button', has_text=name)
+    anyway = lambda: status() == 'Sure?' and (time.sleep(0.5), button('Play it anyway').click())
+    # every message to an engine waits a second, as on a slow phone
+    ctx.add_init_script("const W = Worker; window.Worker = class extends W { postMessage(m) { setTimeout(() => super.postMessage(m), 1000); } };")
+    pg.goto(a.url + '/?basics=1&lang=en'); pg.wait_for_selector('.basics-path')
+    open_lesson(pg, 'Your first full game')
+    for name, late in (('Hint', 'blue arrow'), ('Threat?', 'threat')):
+        if name == 'Hint': button(name).click(); time.sleep(0.6)
+        button(name).click(); time.sleep(0.2)
+        move(pg, 'e2e4' if name == 'Hint' else 'd2d3', 0.1); anyway()
+        seen = wait_until(lambda: late in info(pg), 6)
+        r.check(not seen, f'undo: "{name}" answered after the move: not shown on the new position', info(pg))
+        wait_until(lambda: status() == 'Your move', 20); time.sleep(0.6)
+    ctx.close()
+    # the opening game of b3
+    ctx, pg = open_basics(b, 'undo-opening')
+    pg.evaluate("""() => { sessionStorage.setItem('chess-trainer:basics-lesson', '"b3"');
+                           sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'b3', idx: 5, stars: [3, 3, 3, 3, 3] })); }""")
+    pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+    mine = lambda: wait_until(lambda: status() in ('Your move', 'Sure?') or 'principles kept' in status(), 20)
+    move(pg, 'e2e4', 0.2); anyway(); mine(); time.sleep(0.6)
+    move(pg, 'd1f3', 0.2); anyway(); mine(); time.sleep(0.6)
+    r.check(pill() == 'Move 3/10', 'undo: the queen came out on the second move', pill())
+    button('Undo').click(); time.sleep(0.6)
+    r.check(pill() == 'Move 2/10', 'undo: taken back', pill())
+    quiet = ['g1f3', 'b1c3', 'd2d3', 'f1e2', 'a2a3', 'h2h3', 'c1d2', 'b2b3', 'g2g3', 'a1b1', 'h1g1', 'e1f1', 'a3a4', 'h3h4', 'b1a1', 'c3b1', 'f3g1', 'e1d1', 'f1e1', 'g1h1']
+    while quiet and 'principles kept' not in status():
+        was = pill(); move(pg, quiet.pop(0), 0.2)
+        if status() == 'Sure?': anyway()
+        mine(); time.sleep(0.6)
+    row = pg.locator('.basics-checklist li', has_text='The queen did not come out early')
+    r.check(row.count() == 1 and 'placement-ok' in (row.get_attribute('class') or ''), 'undo: the queen taken back home is not "out early" in the checklist', status())
+    ctx.close()
+
+
 @section('layout')
 def layout(b):
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
@@ -458,6 +500,6 @@ def offline(b):
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); layout(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
+    lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

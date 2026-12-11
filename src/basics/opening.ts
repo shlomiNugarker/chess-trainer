@@ -32,6 +32,19 @@ export function openingNote(fen: string, from: string, to: string, n: number, mo
   return null;
 }
 
+/**
+ * What White's moves so far did: the squares they went to, whether one castled, and whether the queen came out early.
+ * Found again from the moves of the game, so one taken back leaves nothing behind (it stayed in the checklist).
+ */
+export function openingSoFar(moves: { fen: string; from: string; to: string }[]): { movedTo: string[]; castled: boolean; queenEarly: boolean } {
+  const played = moves.map((m) => ({ ...m, move: play(m.fen, m.from, m.to)?.move }));
+  return {
+    movedTo: moves.map((m) => m.to),
+    castled: played.some(({ move }) => !!move && (move.isKingsideCastle() || move.isQueensideCastle())),
+    queenEarly: played.some(({ move, fen }, i) => move?.piece === 'q' && !move.captured && i < 5 && developed(fen) < 4),
+  };
+}
+
 /** The checklist after ten moves: what was kept, out of four. */
 export function openingChecklist(fen: string, castled: boolean, queenEarly: boolean): { center: boolean; pieces: number; castled: boolean; queenHome: boolean; kept: number } {
   const g = game(fen);

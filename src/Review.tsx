@@ -22,6 +22,8 @@ import { formatDate, locale, msg, tr, useLang } from './i18n';
 import { count } from './stats';
 import { useEngineFailed } from './useEngineFailed';
 
+/** The last `n` games to analyze: one lost with no move played has nothing to analyze, and stayed "1 new game" forever. */
+const lastPlayed = (games: GameSummary[], n: number) => games.filter((g) => g.moveCount > 0).slice(-n);
 const pct = (n: number) => ltr(`${Math.round(n)}%`);
 type Site = 'chesscom' | 'lichess';
 const SITE_NAMES: Record<Site, string> = { chesscom: 'Chess.com', lichess: 'Lichess' };
@@ -142,7 +144,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       setStale(!!stale);
       setTimeClass('all');
       // results of an earlier engine pass show at once
-      const known = all.slice(-deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
+      const known = lastPlayed(all, deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
       if (known.length) setDeep(known);
     } catch (e) {
       if (token.signal.aborted) return;
@@ -209,7 +211,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const deepSummary = useMemo(() => (deep?.length ? summarizeDeep(deep) : null), [deep]);
   // recent games without a stored analysis (deep changes whenever one is added)
   const pending = useMemo(
-    () => filtered.slice(-deepCount).filter((g) => !getAnalysis(g.url)).length,
+    () => lastPlayed(filtered, deepCount).filter((g) => !getAnalysis(g.url)).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filtered, deepCount, deep],
   );
@@ -228,7 +230,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
     stopDeep();
     const run = { engine: new Engine(), cancelled: false };
     deepRun.current = run;
-    const recent = filtered.slice(-deepCount).reverse();
+    const recent = lastPlayed(filtered, deepCount).reverse();
     const results: GameAnalysis[] = [];
     setDeep([]);
     for (let i = 0; i < recent.length; i++) {
@@ -499,7 +501,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
                   <button className="primary" onClick={runDeep} disabled={pending === 0 && !!deep?.length}>
                     {pending === 0
                       ? tr('All analyzed ✓')
-                      : pending === Math.min(deepCount, filtered.length)
+                      : pending === lastPlayed(filtered, deepCount).length
                         ? tr('Analyze')
                         : pending === 1
                           ? tr('Analyze 1 new game')

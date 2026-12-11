@@ -124,6 +124,27 @@ async function keep(user: string, data: Kept) {
   }
 }
 
+/** How long before the last load a correspondence game may have started, to be asked for again. */
+const CORRESPONDENCE_MS = 120 * 86_400_000;
+
+/**
+ * Correspondence games that started before the last load (`since`). Lichess gives the games by when they started, and
+ * such a game goes on for weeks: one that ended after that load never came. Nothing when it fails: the next load asks.
+ */
+async function lateCorrespondence(user: string, since: number, signal: AbortSignal): Promise<GameSummary[]> {
+  try {
+    const q = new URLSearchParams({ perfType: 'correspondence', since: String(since - CORRESPONDENCE_MS), until: String(since), max: '100', pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
+    const res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal });
+    if (!res.ok) return [];
+    return (await res.text()).split('\n').flatMap((line) => {
+      const s = line.trim() ? summarizeLichess(JSON.parse(line) as LichessGame, user) : null;
+      return s && Number.isFinite(s.endTime) ? [s] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Load a player's standard-chess games from Lichess, oldest first: the ones kept from earlier loads, and the games
  * played since (the first time, the latest FIRST_LOAD). `partial`: older games were not read.
@@ -220,6 +241,11 @@ export async function fetchLichessGames(
       if (kept.games.length) return { games: kept.games, partial: kept.older, stale: true }; // cut, or not games: what was kept
       throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
     }
+  }
+  // only for a player of such games: one more request
+  if (kept.since && [...kept.games, ...fresh].some((g) => g.timeClass === 'daily')) {
+    const got = new Set(fresh.map((g) => g.url));
+    fresh.push(...(await lateCorrespondence(user, kept.since, stop.signal)).filter((g) => !got.has(g.url)));
   }
   const seen = new Set(fresh.map((g) => g.url));
   const games = [...kept.games.filter((g) => !seen.has(g.url)), ...fresh].sort((a, b) => a.endTime - b.endTime).slice(-MAX_KEPT);
