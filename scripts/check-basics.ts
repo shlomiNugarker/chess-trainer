@@ -35,7 +35,8 @@ for (const lesson of [...LESSONS, PLACEMENT])
     // a beginner learns from what the board shows: no pawn on the first or last row (it cannot stand there)
     { const rows = ex.fen.split(' ')[0].split('/'); if (/p/i.test(rows[0]) || /p/i.test(rows[7])) fail(ex, 'a pawn on the first or last row'); }
     if (ex.fen.split(' ')[1] !== 'w' && ex.kind !== 'choice' && !(ex.kind === 'line' && ex.pre)) fail(ex, 'White must be to move');
-    if (ex.fen.split(' ')[1] === 'b' && boardState(withTurn(ex.fen, 'w')) === 'check') fail(ex, 'the side not to move is in check');
+    // either side: with White to move too, a black king already attacked cannot happen in a game (two lessons had it)
+    { const turn = ex.fen.split(' ')[1], other = turn === 'w' ? 'b' : 'w'; if (ex.fen.split(' ')[0].includes(other === 'w' ? 'K' : 'k') && ['check', 'mate'].includes(boardState(withTurn(ex.fen, other)))) fail(ex, 'the side not to move is in check'); }
 
     if (ex.kind === 'stars') {
       for (const s of ex.stars ?? []) if (g.get(s as Square)) fail(ex, `a star on ${s} stands on a piece`);

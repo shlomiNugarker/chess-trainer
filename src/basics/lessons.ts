@@ -403,7 +403,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('Out of check: move the king, block the line, or capture the piece that gives check.'),
     exercises: [
       { id: 'a10.1', kind: 'find', fen: '4r2k/8/8/8/2B5/8/8/4K3 w - - 0 1', goal: trKey('Your king is in check. Move the king out of it.'), answers: 'escape:move', hint: trKey('Step off the line of the rook.'), praise: trKey('Out of the rook’s line: out of check.') },
-      { id: 'a10.2', kind: 'find', fen: '4r2k/8/8/8/8/8/7R/4K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('Which of your pieces can stand between the rook and the king?'), praise: trKey('Blocked: the rook no longer reaches the king.') },
+      { id: 'a10.2', kind: 'find', fen: '4r1k1/8/8/8/8/8/7R/4K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('Which of your pieces can stand between the rook and the king?'), praise: trKey('Blocked: the rook no longer reaches the king.') },
       { id: 'a10.3', kind: 'find', fen: '7k/8/8/8/4q3/2N5/8/4K3 w - - 0 1', goal: trKey('Your king is in check. Capture the piece that gives check.'), answers: 'escape:capture', hint: trKey('The queen gives check. Who can capture it?'), praise: trKey('Captured: the check is gone, with the queen.') },
       { id: 'a10.4', kind: 'find', fen: '7k/8/8/8/8/3n4/8/4KB2 w - - 0 1', goal: trKey('Your king is in check. Get out of it, any way you like.'), answers: 'escape', hint: trKey('A knight check cannot be blocked: move the king, or capture the knight.'), praise: trKey('Out of check.') },
       { id: 'a10.5', kind: 'find', fen: '7k/8/8/8/1b6/8/2P5/1N2K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('The bishop checks along a diagonal: stand on it.'), praise: trKey('Blocked on the diagonal.') },
@@ -548,7 +548,7 @@ export const LESSONS: Lesson[] = [
     intro: trKey('The mate that happens most in real games: the queen pushes the king to the edge, and your king helps.'),
     learned: trKey('The queen cuts the king off, a knight’s jump away; your king comes close; the queen mates next to the king, protected. Watch out for stalemate.'),
     exercises: [
-      { id: 'a17.1', kind: 'find', fen: '7k/8/6K1/8/8/8/8/Q7 w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', hint: trKey('Check along the back row: your king covers the squares in front.'), praise: trKey('Mate on the edge: the queen gives check, your king covers the rest.') },
+      { id: 'a17.1', kind: 'find', fen: '7k/8/6K1/8/8/8/8/1Q6 w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', hint: trKey('Check along the back row: your king covers the squares in front.'), praise: trKey('Mate on the edge: the queen gives check, your king covers the rest.') },
       { id: 'a17.2', kind: 'find', fen: '4k3/8/4K3/8/8/8/8/7Q w - - 0 1', goal: trKey('Checkmate with the queen.'), answers: 'mate', praise: trKey('The same picture: the kings face to face, the queen on the edge.') },
       {
         id: 'a17.3', kind: 'find', fen: '7k/8/5K2/8/8/8/8/6Q1 w - - 0 1', goal: trKey('Checkmate, and careful: one queen move here is stalemate.'), answers: 'mate',
