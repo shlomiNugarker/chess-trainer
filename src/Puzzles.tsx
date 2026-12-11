@@ -475,7 +475,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       {themePicker}
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
-          <div className="board">
+          <div className="board" translate="no">
             <Chessboard
               options={{
                 id: 'puzzle',

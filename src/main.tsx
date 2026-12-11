@@ -16,6 +16,7 @@ import { PUZZLES_URL } from './puzzleData'
 import { startFocusKeeper } from './focusKeeper'
 import { startClickGuard } from './clickGuard'
 import { installErrorHandlers } from './errorLog'
+import { startTranslated } from './translated'
 
 installErrorHandlers() // first: an error while starting is logged too
 
@@ -23,6 +24,7 @@ startCloud() // Google sign-in + sync (only when configured, see docs/google-log
 
 const migrated = Promise.race([migrateMastery().catch(() => {}), new Promise((r) => setTimeout(r, 3000))])
 startFocusKeeper() // the keyboard's place when the button it pressed goes away
+startTranslated() // a page the browser translates: its texts still change, and no screen falls
 startClickGuard() // a double click does not press the button that took the place of the one clicked
 void Promise.all([langReady, migrated]).then(() =>
   createRoot(document.getElementById('root')!).render(

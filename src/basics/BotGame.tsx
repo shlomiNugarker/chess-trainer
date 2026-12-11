@@ -436,7 +436,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
       </header>
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
-          <div className="board">
+          <div className="board" translate="no">
             <Chessboard
               options={{
                 id: 'basics',

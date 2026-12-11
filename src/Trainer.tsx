@@ -954,7 +954,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
           {showEval && <EvalBar white={evalWhite} orientation={userColor === 'w' ? 'white' : 'black'} />}
-          <div className="board">
+          <div className="board" translate="no">
             <Chessboard
               options={{
                 id: 'trainer',
@@ -1089,7 +1089,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               <button className="nav-next" onClick={() => showPly(shownPly + 1)} disabled={!viewing} aria-label={tr('Next')}>›</button>
               <button className="nav-end" onClick={toGame} disabled={!viewing} aria-label={tr('To the end')}><StepIcon to="end" /></button>
             </div>
-            <ol className="moves" dir="ltr" ref={movesRef}>
+            <ol className="moves" translate="no" dir="ltr" ref={movesRef}>
               {history.map((m, i) =>
                 i % 2 === 0 ? (
                   <li key={i}>

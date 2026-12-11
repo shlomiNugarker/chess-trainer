@@ -382,7 +382,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
 
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
-          <div className="board">
+          <div className="board" translate="no">
             <Chessboard
               options={{
                 id: 'learn',
@@ -649,7 +649,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
 
           {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
 
-          <ol className="moves" dir="ltr" ref={movesRef}>
+          <ol className="moves" translate="no" dir="ltr" ref={movesRef}>
             {moves.map((_, i) =>
               i % 2 === 0 ? (
                 <li key={i}>

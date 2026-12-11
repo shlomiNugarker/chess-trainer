@@ -695,7 +695,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       </header>
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
-          <div className="board">
+          <div className="board" translate="no">
             <Chessboard
               options={{
                 id: 'basics',

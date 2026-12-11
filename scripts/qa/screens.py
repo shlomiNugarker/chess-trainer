@@ -1340,6 +1340,60 @@ def swipe(b):
     ctx.close()
 
 
+# what Chrome's translation (Google Translate) does to a page, as seen with Google's own script on 11 Dec 2026: before
+# each text a <font><font>…</font></font> is put, and the text is taken out; also for what comes later. "~": translated
+TRANSLATE_JS = r"""() => { const mine = new WeakSet();
+  const skip = (p) => !p || p.closest('script, style, textarea, svg, [translate=no]');
+  const wrap = (t) => { if (mine.has(t) || !t.isConnected || !/\p{L}{2}/u.test(t.data) || skip(t.parentElement)) return;
+    const a = document.createElement('font'), b = document.createElement('font'), n = document.createTextNode('~' + t.data);
+    mine.add(n); b.append(n); a.append(b); const p = t.parentNode; p.insertBefore(a, t); p.removeChild(t); };
+  const all = (root) => { if (root.nodeType === 3) return wrap(root); const w = document.createTreeWalker(root, 4), l = []; while (w.nextNode()) l.push(w.currentNode); l.forEach(wrap); };
+  all(document.body);
+  new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach(all); if (m.type === 'characterData') wrap(m.target); })).observe(document.body, { childList: true, subtree: true, characterData: true }); }"""
+
+
+@section('translated')
+def translated(b):
+    """A page translated by the browser (src/translated.ts): the texts go on changing and no screen falls."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}); ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')")
+    pg = ctx.new_page(); r.watch(pg, 'translated'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.learn .stepper'); pg.evaluate(TRANSLATE_JS); time.sleep(0.4)
+    fell = lambda: pg.get_by_text('Something went wrong').count()
+    seen = []
+    for _ in range(4): pg.click('.stepper button.primary'); time.sleep(0.4); seen.append(text(pg, '.learn-move .muted'))
+    want = ['1...d5', '2.Bf4', '2...Nf6', '3.e3']
+    r.check(all(w in x and '~' in x for w, x in zip(want, seen)), 'translated: "Next" follows the line', str(seen))
+    r.check('~' not in text(pg, '.learn .moves') and '~' not in pg.inner_text('.learn .board'), 'translated: moves and the board are left as they are')
+    pg.locator('.learn .actions button').first.click(); time.sleep(1.2)
+    pg.click('[data-square="d2"]:visible'); pg.click('[data-square="d4"]:visible'); time.sleep(1.5)
+    r.check(not fell() and '2/' in text(pg, '.learn .status'), 'translated: a test starts and goes on', text(pg, '.learn .status') if not fell() else 'the screen fell')
+    pg.click('[data-square="a2"]:visible'); pg.click('[data-square="a3"]:visible'); time.sleep(0.8)
+    pg.locator('.learn .feedback button.primary').click(); time.sleep(0.6)
+    r.check(not fell() and pg.locator('.learn .feedback').count() == 0, 'translated: a wrong move, and "Try again"')
+    pg.locator('.learn .actions button').first.click(); time.sleep(0.6)
+    r.check(not fell() and pg.locator('.learn .stepper').count() == 1, 'translated: back to study')
+    pg.click('.tab[data-tab=play]'); wait_until(lambda: 'Your move' in text(pg, '.trainer .status-text'), 40)
+    pg.click('.trainer [data-square="a2"]'); pg.click('.trainer [data-square="a3"]'); pg.wait_for_selector('.trainer .feedback'); time.sleep(0.6)
+    pg.locator('.trainer .feedback button.primary').click(); time.sleep(0.6)
+    pg.click('.trainer [data-square="d2"]'); pg.click('.trainer [data-square="d4"]')
+    r.check(wait_until(lambda: pg.locator('.trainer .moves .move').count() >= 2, 15) and not fell(), 'translated: Play stops off the line, and goes on')
+    pg.click('.tab[data-tab=drill]'); wait_until(lambda: 'Find the best move' in text(pg, '.practice .status-text'), 20)
+    for _ in range(2):
+        pg.locator('.practice .panel-buttons .buttons button').nth(1).click()
+        wait_until(lambda: pg.locator('.practice .buttons button.primary').count() > 0, 15); time.sleep(3)
+        pg.locator('.practice .buttons button.primary').first.click(); wait_until(lambda: 'Find the best move' in text(pg, '.practice .status-text'), 10); time.sleep(0.5)
+    r.check(not fell() and 'Find the best move' in text(pg, '.practice .status-text'), 'translated: puzzles, one after another', text(pg, '.practice .status'))
+    pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
+    for _ in range(2): pg.locator('.practice .panel-buttons .buttons button').first.click(); time.sleep(0.7)
+    r.check(not fell(), 'translated: My mistakes')
+    pg.click('.tab[data-tab=learn]'); time.sleep(0.5); pg.locator('.learn [role=tab]', has_text='Basics').first.click(); pg.wait_for_selector('.basics-path'); time.sleep(0.8)
+    pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.6)
+    for sq in ('a1', 'e4', 'd5', 'c3'): pg.click(f'#basics-board [data-square="{sq}"]'); time.sleep(2)
+    r.check(not fell() and pg.locator('#basics-board').count() == 1, 'translated: an exercise of Basics, missed and solved', text(pg, '.panel-info:visible')[:120])
+    pg.click('.account-tab'); time.sleep(0.5); pg.keyboard.press('Escape'); time.sleep(0.4)
+    r.check(not fell(), 'translated: the settings open and close')
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -1789,6 +1843,6 @@ with sync_playwright() as p:
     learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

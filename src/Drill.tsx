@@ -230,7 +230,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     <header className="stage-head drill-head">{head}</header>
     <main>
       <div className="board-wrap" dir="ltr" ref={boardRef}>
-        <div className="board">
+        <div className="board" translate="no">
         <Chessboard
           options={{
             id: 'drill',

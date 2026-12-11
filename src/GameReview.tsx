@@ -473,7 +473,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
           <EvalBar white={Number.isNaN(white) ? null : white} orientation={orientation} />
-          <div className="board review-board">
+          <div className="board review-board" translate="no">
             <Chessboard
               options={{
                 id: 'game-review',
@@ -669,7 +669,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             )}
           </section>
 
-          <ol className="moves review-moves" dir="ltr" ref={movesRef}>
+          <ol className="moves review-moves" translate="no" dir="ltr" ref={movesRef}>
             {explore && explore.from === 0 && variationRow()}
             {Array.from({ length: Math.ceil(total / 2) }, (_, r) => (
               <Fragment key={r}>
