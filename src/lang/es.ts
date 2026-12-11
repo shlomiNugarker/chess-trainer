@@ -1476,6 +1476,7 @@ const es: Record<string, string> = {
   "{0}: one move, two threats.": "{0}: una jugada, dos amenazas.",
   "{0}: your king is safe, and your rook comes into play.": "{0}: tu rey está a salvo y tu torre entra en juego.",
   "{0}: a piece out, toward the center.": "{0}: una pieza fuera, hacia el centro.",
+  "{0}: a piece out, ready to play.": "{0}: una pieza fuera, lista para jugar.",
   "From a game against the bot": "De una partida contra el bot",
   "Bonus": "Extra",
   "Read aloud": "Leer en voz alta",

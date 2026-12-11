@@ -65,6 +65,10 @@ assert.equal(praiseOfGame(moves(knightOut), [])?.text(), 'Nf3: a piece out, towa
 assert.equal(praiseOfGame(moves(knightOut), [{ ply: 0 }])?.text(), 'Nc3: a piece out, toward the center.'); // a moment: not praised
 assert.equal(praiseOfGame(moves(knightOut, { 0: { drop: 40 } }), [])?.text(), 'Nc3: a piece out, toward the center.'); // it cost: not praised
 assert.equal(praiseOfGame(moves(['a2a3', 'a7a6', 'h2h3', 'h7h6']), []), null);
+// a knight on the edge is not praised (the opening lesson warns of it), and "toward the center" is said only when it is
+assert.equal(praiseOfGame(moves(['g1h3', 'a7a6', 'b1a3', 'h7h6']), []), null);
+assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6']), [])?.text(), 'Ne2: a piece out, ready to play.');
+assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6', 'b1c3', 'b7b6']), [])?.text(), 'Nbc3: a piece out, toward the center.');
 const castle = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1'];
 assert.equal(praiseOfGame(moves(castle), [{ ply: 2 }, { ply: 4 }])?.text(), 'O-O: your king is safe, and your rook comes into play.');
 

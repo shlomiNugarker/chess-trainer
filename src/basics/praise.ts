@@ -38,8 +38,14 @@ function praiseOf(m: GameMove): { rank: number; text: () => string } | null {
   if (move.isKingsideCastle() || move.isQueensideCastle()) return { rank: 3, text: () => tr(msg`${san}: your king is safe, and your rook comes into play.`) };
   // a knight or bishop out from its first row, in the first ten moves
   const first = move.color === 'w' ? '1' : '8';
-  if ((move.piece === 'n' || move.piece === 'b') && m.from[1] === first && m.ply < 20)
-    return { rank: 4, text: () => tr(msg`${san}: a piece out, toward the center.`) };
+  if ((move.piece === 'n' || move.piece === 'b') && m.from[1] === first && m.ply < 20) {
+    const edge = m.to[0] === 'a' || m.to[0] === 'h';
+    // a knight on the edge is what the opening lesson warns of (opening.ts): never praised
+    if (move.piece === 'n' && edge) return null;
+    // "toward the center" only when it is: past the pawns' row, and not on the edge (Ne2, Bg2 and Bh3 are only out)
+    const out = !edge && m.to[1] !== (move.color === 'w' ? '2' : '7');
+    return out ? { rank: 4, text: () => tr(msg`${san}: a piece out, toward the center.`) } : { rank: 5, text: () => tr(msg`${san}: a piece out, ready to play.`) };
+  }
   return null;
 }
 

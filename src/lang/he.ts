@@ -1491,6 +1491,7 @@ const he: Record<string, string> = {
   "{0}: one move, two threats.": "{0}: מהלך אחד, שני איומים.",
   "{0}: your king is safe, and your rook comes into play.": "{0}: המלך שלכם בטוח, והצריח נכנס למשחק.",
   "{0}: a piece out, toward the center.": "{0}: כלי יצא, לכיוון המרכז.",
+  "{0}: a piece out, ready to play.": "{0}: כלי יצא, ומוכן לפעולה.",
   "From a game against the bot": "ממשחק מול הבוט",
   "Bonus": "בונוס",
   "Read aloud": "הקראה",
