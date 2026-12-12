@@ -1241,6 +1241,39 @@ def newversion(b):
     ctx.close()
 
 
+@section('backup')
+def backup(b):
+    """Settings: the progress saved to a file on one device, restored on another: merged, nothing lost."""
+    def mistake(fen, san):
+        return {'fen': fen, 'played': 'h3', 'correct': san, 'source': 'book', 'repertoire': 'london', 'at': 1795000000000, 'box': 0, 'due': 1795000000000}
+    one = mistake('rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', 'Bf4')
+    two = mistake('rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'e3')
+    def device(m):
+        ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, accept_downloads=True); pg = ctx.new_page(); r.watch(pg, 'backup')
+        pg.goto(a.url); pg.wait_for_selector('.tabs')
+        pg.evaluate("m => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([m]))", m); pg.reload(); pg.wait_for_selector('.tabs')
+        pg.click('.account-tab'); pg.wait_for_selector('.backup-row')
+        return ctx, pg
+    c1, p1 = device(one)
+    with p1.expect_download() as dl: p1.click('.save-backup')
+    path = str(pathlib.Path(SHOTS).parent / 'backup-qa.json'); dl.value.save_as(path); saved = json.loads(open(path, encoding='utf-8').read())  # kept past the context
+    keys = sorted(saved.get('data', {}))
+    r.check(saved.get('kind') == 'chess-trainer-backup' and 'chess-trainer:mistakes' in keys and dl.value.suggested_filename.startswith('chess-trainer-backup-'),
+            'backup: the progress is saved to a file', f'{dl.value.suggested_filename} {keys[:6]}')
+    r.check(not any(k.endswith(x) for k in keys for x in ('stats-device', 'stats-queue', 'error-log', 'cloud-owner')), 'backup: not what belongs to this device only (the counts, the error log, sign-in)', str(keys))
+    r.shot(p1, 'backup-settings')
+    c1.close()
+    c2, p2 = device(two)
+    wrong = os.path.join(os.path.dirname(path), 'not-a-backup.json'); open(wrong, 'w').write('{"hello": 1}')
+    p2.set_input_files('.backup-row input[type=file]', wrong); time.sleep(0.5)
+    r.check('not a backup' in text(p2, '.account-panel, .sheet, body'), 'backup: another file is refused, and says so')
+    with p2.expect_navigation(timeout=15000): p2.set_input_files('.backup-row input[type=file]', path)
+    p2.wait_for_selector('.tabs')
+    got = p2.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').map(m => m.correct).sort()")
+    r.check(got == ['Bf4', 'e3'], 'backup: restored on another device, merged with what was there', str(got))
+    c2.close()
+
+
 @section('stale')
 def stale(b):
     """Chess.com / Lichess down after a good load: the games kept on the device show, with a note (simulated: no network)."""
@@ -1943,6 +1976,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

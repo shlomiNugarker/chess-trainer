@@ -12,6 +12,7 @@ import { readStored } from './storage';
 import { count, setStatsOff, statsOffByBrowser, statsPossible } from './stats';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
 import { setSoundOn, useSoundOn } from './sound';
+import { readBackup, restoreBackup, saveBackup } from './backup';
 
 /** The account panel: Google sign-in (to keep progress in sync between devices) and the language. */
 export default function Account({ onClose }: { onClose: () => void }) {
@@ -110,6 +111,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
         <InstallRow />
         <StatsRow />
         <ErrorLogRow />
+        <BackupRow />
         {/* for everyone, signed in or not: a browser inside another app has no way to clear a site's data */}
         <div className="account-row clear-device-row">
           <span>{tr('Data on this device')}</span>
@@ -267,5 +269,37 @@ function ErrorLogRow() {
       </div>
       {byHand && <textarea className="error-report" readOnly rows={6} dir="ltr" value={byHand} onFocus={(e) => e.currentTarget.select()} aria-label={tr('Copy for a bug report')} />}
     </div>
+  );
+}
+
+/** A backup of the progress in a file, and its restore (merged with what is here: nothing is lost). backup.ts */
+function BackupRow() {
+  const file = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const restore = async (f: File | undefined) => {
+    if (!f) return;
+    const backup = readBackup(await f.text().catch(() => ''));
+    if (!backup) return setNote({ ok: false, text: tr('This file is not a backup of this app.') });
+    try {
+      restoreBackup(backup);
+    } catch {
+      return setNote({ ok: false, text: tr('The backup could not be restored: this browser did not let the app save it.') });
+    }
+    setNote({ ok: true, text: tr('Restored. The app opens again with it…') });
+    setTimeout(() => location.reload(), 1200);
+  };
+  return (
+    <>
+      <div className="account-row backup-row">
+        <span>{tr('Backup')}</span>
+        <div className="chips">
+          <button className="chip save-backup" onClick={() => { setNote(null); saveBackup(); }}>💾 {tr('Save to a file')}</button>
+          <button className="chip restore-backup" onClick={() => { setNote(null); file.current?.click(); }}>📂 {tr('Restore')}</button>
+          <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ''; }} />
+        </div>
+      </div>
+      <p className="muted backup-note">{tr('Your progress in a file: to keep it, or to bring it to another device without signing in. A restore adds it to what is here.')}</p>
+      {note && <p className={note.ok ? 'sync-status' : 'sync-status warn'} role="status">{note.text}</p>}
+    </>
   );
 }
