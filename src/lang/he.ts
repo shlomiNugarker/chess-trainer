@@ -438,7 +438,7 @@ const he: Record<string, string> = {
   'As White': 'בלבן',
   'As Black': 'בשחור',
   'Your strengths': 'החוזקות שלכם',
-  '{0} — {1} in {2} games (your average {3}: {4}).': '{0} — {1} ב-{2} משחקים (הממוצע שלכם {3}: {4}).',
+  'In games that opened with the {0}: {1} in {2} games (your average {3}: {4}).': 'במשחקים שנפתחו ב-{0}: {1} ב-{2} משחקים (הממוצע שלכם {3}: {4}).',
   'No opening stands out above your average yet ({0}; it takes at least {1} games in an opening).':
     'עוד אין פתיחה שבולטת מעל הממוצע שלכם ({0}, צריך לפחות {1} משחקים בפתיחה).',
   'No games.': 'אין משחקים.',

@@ -424,7 +424,7 @@ const es: Record<string, string> = {
   'As White': 'Con blancas',
   'As Black': 'Con negras',
   'Your strengths': 'Tus puntos fuertes',
-  '{0} — {1} in {2} games (your average {3}: {4}).': '{0}: {1} en {2} partidas (tu media {3}: {4}).',
+  'In games that opened with the {0}: {1} in {2} games (your average {3}: {4}).': 'En partidas que empezaron con {0}: {1} en {2} partidas (tu media {3}: {4}).',
   'No opening stands out above your average yet ({0}; it takes at least {1} games in an opening).':
     'Ninguna apertura destaca todavía sobre tu media ({0}; hacen falta al menos {1} partidas con una apertura).',
   'No games.': 'No hay partidas.',
