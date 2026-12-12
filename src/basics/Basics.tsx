@@ -26,7 +26,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
   void import('./botLab').then((m) => m.openLab());
 
 /** The lessons whose first completion is counted on their own: where learners stop on the way (the funnel). */
-const FUNNEL = new Set(['a2', 'a6', 'a10', 'a14', 'b1', 'b6', 'b12']);
+const FUNNEL = new Set(['a1', 'a2', 'a4', 'a6', 'a8', 'a10', 'a12', 'a14', 'a17', 'b1', 'b6', 'b12']);
 
 /**
  * An exercise solved: kept (the best stars), and counted (each a "+1 today", nothing else): the first exercise ever,

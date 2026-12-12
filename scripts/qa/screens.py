@@ -1657,6 +1657,25 @@ def stats(b):
         have = {**take(), **waits(pg)}
         r.check(have.get('welcome_seen') == 1 and [k for k in have if k.startswith('welcome_') and k != 'welcome_seen'] == [f'welcome_{name}'] and have[f'welcome_{name}'] == 1, f'stats: the first question answered: {name}', str(have))
         ctx.close()
+    # 12 Dec 2026: where an arrival came from, the time in sight, a test left, help in a puzzle, a screen that fell
+    queued = lambda pg: pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}'); const out = {}; for (const d of Object.values(q.day || {})) for (const [k, v] of Object.entries(d)) out[k] = (out[k] || 0) + v; return out; })()")
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+    ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true'); localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+    ctx.route('https://firestore.googleapis.com/**', lambda route: route.abort())  # nothing goes: what waits is read
+    pg = ctx.new_page(); pg.clock.install()
+    pg.goto(a.url + '/?lang=en&utm_source=fb-homeschool'); pg.wait_for_selector('.learn-header'); pg.clock.run_for(6000)
+    r.check(queued(pg).get('from_fb_homeschool') == 1, 'stats: an arrival from the parents\' post', str(queued(pg)))
+    pg.clock.run_for(125_000)
+    r.check(queued(pg).get('used_2m') == 1 and 'used_5m' not in queued(pg), 'stats: two minutes in sight', str(queued(pg)))
+    pg.click('.actions button:has-text("Test me on this line")'); pg.clock.run_for(1500)
+    pg.click('[data-square="a2"]'); pg.click('[data-square="a3"]'); pg.clock.run_for(800)
+    pg.click('.learn .feedback button.primary'); pg.clock.run_for(500)
+    pg.click('.actions button:has-text("Back to study")'); pg.clock.run_for(500)
+    q = queued(pg)
+    r.check(q.get('test_wrong') == 1 and q.get('test_left') == 1, 'stats: a wrong move in a test, and the test left', str(q))
+    ctx.close()
+
+
     # the browser asks not to be tracked: nothing is sent, and the switch says why
     ctx, pg, sent = open_ctx(gpc=True); pg.wait_for_timeout(7000)
     pg.click('.account-tab')

@@ -45,7 +45,8 @@ res['empty the day (set)'] = commit(None, None, {'writes': [{'update': {'name': 
 # the worst case for Firestore's limit of 1000 expressions a request: every counter of the day at once, twice (the
 # second time every one is checked against what is there); the counters are read from the rules themselves
 import re, pathlib
-every = re.search(r"match /stats/\{day\}.*?hasOnly\(\[([^\]]*)\]", pathlib.Path(__file__).resolve().parents[2].joinpath('firestore.rules').read_text(), re.S).group(1)
+# (the counters of the layout the app sends now: a document per counter; the old layout keeps a shorter list)
+every = re.search(r"match /stats/\{day\}/n/\{counter\}.*?counter in \[([^\]]*)\]", pathlib.Path(__file__).resolve().parents[2].joinpath('firestore.rules').read_text(), re.S).group(1)
 every = [x.strip().strip("'") for x in every.split(',')]
 res['every counter at once'] = counters(f'{DAY[5]}', {f: 1 for f in every})
 res['every counter again'] = counters(f'{DAY[5]}', {f: 1 for f in every})

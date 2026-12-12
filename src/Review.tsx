@@ -148,6 +148,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
       if (known.length) setDeep(known);
     } catch (e) {
       if (token.signal.aborted) return;
+      count('games_load_failed');
       setError({ say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
       if (before?.games) {
         setGames(before.games);

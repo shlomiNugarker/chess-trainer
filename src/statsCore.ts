@@ -23,20 +23,44 @@ export const DAY_COUNTERS = [
   // a feedback sent (its text is not here: feedback.ts)
   'feedback_sent',
   'lang_he', 'lang_en', 'lang_es', 'phone', 'desktop', 'installed',
+  // 12 Dec 2026, to see what people do and where they stop:
+  // a visit from a device that first came on another day; the time the app was in sight in a day (each step once a day)
+  'visit_back', 'used_2m', 'used_5m', 'used_15m', 'used_30m',
+  // where an arrival came from (utm_source of the posts' links, a shared line): each arrival
+  'from_fb_chess', 'from_fb_chess2', 'from_fb_homeschool', 'from_fb_teachers', 'from_fb_en', 'from_link_other', 'from_shared_line',
+  // the first choice of openings: the three recommended, own ones, or all
+  'openings_recommended', 'openings_own', 'openings_all',
+  // a test of a line: a wrong move, left before its end; a line passed clean for the first time
+  'test_wrong', 'test_left', 'line_first_mastered',
+  // Basics: more steps of the funnel, read aloud, the bot's games by level (200-400 low, 600+ high), resigned
+  'basics_done_a1', 'basics_done_a4', 'basics_done_a8', 'basics_done_a12', 'basics_done_a17', 'speak_used',
+  'bot_low_win', 'bot_low_loss', 'bot_low_draw', 'bot_high_win', 'bot_high_loss', 'bot_resign',
+  // Play for a beginner of Basics (PlayChoice.tsx): shown, and what was picked
+  'playchoice_shown', 'playchoice_bot', 'playchoice_training',
+  // help in a puzzle; games that would not load; installed; signed in
+  'puzzle_hint', 'puzzle_solution', 'games_load_failed', 'app_installed', 'signed_in',
+  // trouble: a screen that fell, the engine that did not load, a page translated by the browser; the language changed
+  'screen_error', 'engine_failed', 'page_translated', 'lang_changed',
 ] as const;
+/**
+ * The counters of the old layout (all of a day in one document): versions of the app still cached on devices send
+ * these only. Kept as they were on 12 Dec 2026: the rules check each one at every write, and a longer list would come
+ * near Firestore's limit of expressions for nothing (scripts/stats-rules.ts).
+ */
+export const LEGACY_DAY_COUNTERS = DAY_COUNTERS.slice(0, DAY_COUNTERS.indexOf('visit_back'));
 /** The counters of the week of a first visit (cohorts/{YYYY-Www}). */
 export const COHORT_COUNTERS = ['new', 'returned', 'active'] as const;
 
 export type Counter = (typeof DAY_COUNTERS)[number];
-export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w1' | `lang_${string}` | 'phone' | 'desktop' | 'installed'>;
+export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w1' | 'visit_back' | `used_${string}` | 'lang_he' | 'lang_en' | 'lang_es' | 'phone' | 'desktop' | 'installed'>;
 
 /** What counts as coming back to learn (the main measure: back in the first week, and learning). */
 const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done', 'basics_lesson_done', 'bot_game_done']);
 /** Counted once per device ever: the first steps of a new user. */
-const ONCE = new Set<Counter>(['welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
+const ONCE = new Set<Counter>(['openings_recommended', 'openings_own', 'openings_all', 'line_first_mastered', 'basics_done_a1', 'basics_done_a4', 'basics_done_a8', 'basics_done_a12', 'basics_done_a17', 'welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
 
 /** `last`: when something was last counted on this device (kept on it, never sent). */
-export type Device = { first?: string; last?: number; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string };
+export type Device = { first?: string; last?: number; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string; used?: { day: string; ms: number } };
 export type Queue = { day: Record<string, Record<string, number>>; cohort: Record<string, Record<string, number>> };
 
 const DAY = 24 * 3600 * 1000;
@@ -80,6 +104,7 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
   if (!dev.days!.includes(today)) {
     dev.days = [...dev.days!, today].slice(-8); // a visit a day (the last few days are enough to know)
     add(q, 'day', today, 'visit');
+    if (dev.first !== today) add(q, 'day', today, 'visit_back');
   }
   // the visit's language, device and install: once a day, also when something was counted before they were known
   if (extra.length && dev.described !== today) {
@@ -137,3 +162,17 @@ export function commitBody(projectId: string, q: Queue) {
   return { writes };
 }
 
+/** The time the app was in sight in a day, in steps: each one counted once a day (the steps, in minutes). */
+export const USE_STEPS = [2, 5, 15, 30] as const;
+
+/**
+ * `ms` more of the app in sight at `now`: what it adds to the queue (a step passed today), given what the device
+ * remembers. Pure, for scripts/check-stats.ts.
+ */
+export function addUse(device: Device, q: Queue, ms: number, now: number): Device {
+  const today = dayKey(now);
+  const was = device.used?.day === today ? device.used.ms : 0;
+  const is = was + Math.max(0, Math.min(ms, 60_000)); // one tick at most: a device asleep does not count as in use
+  for (const m of USE_STEPS) if (was < m * 60_000 && is >= m * 60_000) add(q, 'day', today, `used_${m}m`);
+  return { ...device, used: { day: today, ms: is } };
+}

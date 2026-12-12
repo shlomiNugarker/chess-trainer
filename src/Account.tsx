@@ -9,7 +9,7 @@ import { ERROR_LOG_CHANGED, clearErrorLog, errorReport, readErrorLog } from './e
 import { feedbackPossible, openFeedback } from './feedback';
 import { explanationsNote } from './repertoire';
 import { readStored } from './storage';
-import { setStatsOff, statsOffByBrowser, statsPossible } from './stats';
+import { count, setStatsOff, statsOffByBrowser, statsPossible } from './stats';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
 import { setSoundOn, useSoundOn } from './sound';
 
@@ -101,7 +101,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
           <span>{tr('Language')}</span>
           <div className="chips">
             {LANGS.map((l) => (
-              <button key={l.id} className={l.id === lang ? 'chip active' : 'chip'} aria-pressed={l.id === lang} onClick={() => setLang(l.id)} lang={l.id}>{langName(l.id)}</button>
+              <button key={l.id} className={l.id === lang ? 'chip active' : 'chip'} aria-pressed={l.id === lang} onClick={() => { if (l.id !== lang) count('lang_changed'); setLang(l.id); }} lang={l.id}>{langName(l.id)}</button>
             ))}
           </div>
         </div>

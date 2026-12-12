@@ -10,7 +10,9 @@
 import { firebaseConfig } from './cloudConfig';
 import { getLang } from './i18n';
 import { readStored, writeStored } from './storage';
-import { DAY_COUNTERS, MAX_STEP, commitBody, record, type Counter, type Device, type Event, type Queue } from './statsCore';
+import { DAY_COUNTERS, MAX_STEP, addUse, commitBody, record, type Counter, type Device, type Event, type Queue } from './statsCore';
+import { arrivalSource } from './arrival';
+import { ENGINE_STATUS } from './engine';
 
 /** Where the counts may go: the app as served by Vercel, with Firebase configured (QA sets a stand-in project). */
 function project(): string | null {
@@ -34,10 +36,11 @@ const MAX_QUEUED = 200; // events waiting offline: beyond it the oldest days are
 const emptyQueue = (): Queue => ({ day: {}, cohort: {} });
 const size = (q: Queue) => [...Object.values(q.day), ...Object.values(q.cohort)].reduce((n, c) => n + Object.values(c).reduce((a, b) => a + b, 0), 0);
 
-function update(event: Counter | null, extra: Counter[] = []) {
+function update(event: Counter | null, extra: Counter[] = [], used = 0) {
   if (!enabled()) return;
   const q = readStored<Queue>('stats-queue', emptyQueue());
-  const dev = record(readStored<Device>('stats-device', {}), q, event, Date.now(), extra);
+  const was = readStored<Device>('stats-device', {});
+  const dev = used ? addUse(was, q, used, Date.now()) : record(was, q, event, Date.now(), extra);
   // offline for long: the oldest days go first (a count is an estimate, the app must not grow its storage for it)
   while (size(q) > MAX_QUEUED) {
     const oldest = Object.keys(q.day).sort()[0];
@@ -142,9 +145,32 @@ export function startStats() {
   if (!project()) return;
   setTimeout(() => {
     countVisit(getLang());
+    const from = arrivalSource();
+    if (from) count(from); // where this arrival came from (the address it was opened at)
     void flush();
   }, 5000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') void flush();
   });
+  // the time the app is in sight: a tick every 15 seconds while the page is shown (steps of the day: statsCore.ts)
+  const TICK = 15_000;
+  setInterval(() => {
+    if (document.visibilityState === 'visible') update(null, [], TICK);
+  }, TICK);
+  // trouble: the engine that did not load (engine.ts says so); a page the browser translated (its class on <html>)
+  let engineSaid = false;
+  window.addEventListener(ENGINE_STATUS, (e) => {
+    if ((e as CustomEvent<boolean>).detail === false && !engineSaid) {
+      engineSaid = true;
+      count('engine_failed');
+    }
+  });
+  const html = document.documentElement;
+  const translated = () => /\btranslated-(ltr|rtl)\b/.test(html.className);
+  const watch = new MutationObserver(() => {
+    if (!translated()) return;
+    watch.disconnect();
+    count('page_translated');
+  });
+  watch.observe(html, { attributes: true, attributeFilter: ['class'] });
 }

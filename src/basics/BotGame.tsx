@@ -164,6 +164,10 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
       count('bot_game_done');
       count('basics_first_game');
       if (end.result === 'win') count('basics_first_win');
+      // by level, to see how often learners win (the aim at 200 and 400: half the games or more)
+      const band = level <= 400 ? 'low' : 'high';
+      if (end.result !== 'draw') count(`bot_${band}_${end.result}` as 'bot_low_win');
+      else if (band === 'low') count('bot_low_draw'); // at 600 and up a draw is rare: not counted
       recordActiveDay();
       void lookBack();
     }
@@ -533,6 +537,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
                     onClick={() => {
                       if (!confirmResign) return setConfirmResign(true);
                       setConfirmResign(false);
+                      count('bot_resign');
                       finish({ result: 'loss', reason: () => tr('You resigned. Next time, play on: the bot makes mistakes too.') });
                     }}
                   >

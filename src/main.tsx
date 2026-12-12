@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Chess Trainer — Copyright (C) 2026 Shlomi Nugarker. See LICENSE and THIRD_PARTY_NOTICES.md.
 import './memoryStorage' // first: the modules below read the storage as they load
+import './arrival' // the address as it was opened, before the modules below tidy it
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './fonts.css'

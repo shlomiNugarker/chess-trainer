@@ -1,7 +1,7 @@
 // The anonymous counts (src/stats.ts) as a weekly report: visits, new devices, how many came back in their first week,
 // and how many of those came back to learn (the main measure), the first steps, and what was done.
 //
-//   node --experimental-strip-types scripts/stats-report.ts <firebase-project-id>
+//   node --experimental-strip-types scripts/stats-report.ts <firebase-project-id> [--days [--since YYYY-MM-DD]]
 //
 // The counters cannot be read under firestore.rules: the report uses an admin token, which the rules do not apply to.
 // It is taken from STATS_TOKEN, or from `gcloud auth print-access-token` (Google Cloud CLI, signed in as the project's
@@ -94,15 +94,110 @@ for (const [w, rows] of weeks) {
     `${w}  ${String(sum(rows, 'visit')).padStart(6)}  ${String(n).padStart(4)}   ${`${c.returned ?? 0} (${pct(c.returned ?? 0, n)})`.padEnd(22)}  ${c.active ?? 0} (${pct(c.active ?? 0, n)})`,
   );
 }
-console.log('(a week\'s new devices, and how many of them came back: the last week is not over yet)\n');
+console.log('(a week\'s new devices, and how many of them came back: the last week is not over yet)');
 
 const all = [...days.values()];
-const news = sum(all, 'new');
-console.log('First steps of a new device');
-for (const k of ['welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed'] as const) console.log(`  ${k.padEnd(18)} ${String(sum(all, k)).padStart(6)}  ${pct(sum(all, k), news)} of new`);
-console.log('\nWhat was done (all days)');
-for (const k of DAY_COUNTERS.filter((k) => !['visit', 'new', 'returned_w1', 'active_w1', 'openings_chosen', 'line_viewed'].includes(k) && !k.startsWith('welcome_')))
-  console.log(`  ${k.padEnd(18)} ${String(sum(all, k)).padStart(6)}`);
+const n = (k: string) => sum(all, k);
+const news = n('new');
+const row = (label: string, k: string, of?: number, ofLabel = '') =>
+  console.log(`  ${label.padEnd(34)} ${String(n(k)).padStart(6)}${of !== undefined ? `  ${pct(n(k), of)}${ofLabel ? ` ${ofLabel}` : ''}` : ''}`);
+const section = (title: string) => console.log(`\n${title}`);
+
+section('Arrivals: devices, and where they came from (each arrival from a link; the posts by their utm_source)');
+row('visits (a device a day)', 'visit');
+row('new devices', 'new');
+row('visits back (first came another day)', 'visit_back', n('visit'), 'of visits');
+for (const [label, k] of [['Chess Israel post', 'from_fb_chess'], ['second chess group post', 'from_fb_chess2'], ['parents (homeschool) post', 'from_fb_homeschool'], ['teachers post', 'from_fb_teachers'], ['posts in English', 'from_fb_en'], ['another link with utm', 'from_link_other'], ['a shared line', 'from_shared_line']])
+  row(label, k);
+row('phone / desktop', 'phone'); console.log(`  ${''.padEnd(34)} ${String(n('desktop')).padStart(6)}  desktop`);
+row('opened from the installed app', 'installed');
+row('installed now (Android, computers)', 'app_installed');
+row('signed in with Google', 'signed_in');
+
+section('Time in use (devices a day that kept the app in sight at least...)');
+for (const m of [2, 5, 15, 30]) row(`${m} minutes`, `used_${m}m`, n('visit'), 'of visits');
+
+section('First visit (of new devices)');
+row('saw "Do you already know how to play?"', 'welcome_seen', news);
+row('  answered: just starting', 'welcome_beginner', n('welcome_seen'), 'of those who saw it');
+row('  answered: I know the rules', 'welcome_rules', n('welcome_seen'), 'of those who saw it');
+row('  answered: I already play', 'welcome_player', n('welcome_seen'), 'of those who saw it');
+row('chose openings', 'openings_chosen', news);
+row('  the three recommended', 'openings_recommended', n('openings_chosen'), 'of those who chose');
+row('  their own', 'openings_own', n('openings_chosen'), 'of those who chose');
+row('  all of them', 'openings_all', n('openings_chosen'), 'of those who chose');
+
+section('Openings: lines and tests');
+row('looked at a line (devices)', 'line_viewed', news, 'of new');
+row('tests started', 'test_started');
+row('  finished', 'test_done', n('test_started'), 'of started');
+row('  finished clean', 'test_clean', n('test_started'), 'of started');
+row('  left before the end', 'test_left', n('test_started'), 'of started');
+row('  wrong moves in tests', 'test_wrong');
+row('devices that passed a first line', 'line_first_mastered');
+row('lines refreshed', 'refresh_done');
+
+section('Basics (devices, once each: how far they got)');
+row('started', 'basics_started');
+for (const [id, label] of [['a1', 'the goal and the board'], ['a2', 'the rook'], ['a4', 'the queen'], ['a6', 'all the pieces'], ['a8', 'capture and protect'], ['a10', 'out of check'], ['a12', 'stalemate'], ['a14', 'mate with two rooks'], ['a17', 'mate with the queen'], ['b1', 'B1 is it safe?'], ['b6', 'B6 defending'], ['b12', 'B12 the last lesson']])
+  row(`  lesson ${id}: ${label}`, `basics_done_${id}`, n('basics_started'), 'of started');
+row('placement test done', 'placement_done');
+row('lessons finished (all)', 'basics_lesson_done');
+row('read aloud (🔊 pressed)', 'speak_used');
+
+section('The bot of Basics (games; the aim at 200-400: the learner wins half or more)');
+const low = n('bot_low_win') + n('bot_low_loss') + n('bot_low_draw');
+row('games at 200-400', 'bot_low_win', low, 'won'); console.log(`  ${''.padEnd(34)} ${String(low).padStart(6)}  games (lost ${n('bot_low_loss')}, drawn ${n('bot_low_draw')})`);
+const high = n('bot_high_win') + n('bot_high_loss');
+row('games at 600+', 'bot_high_win', high, 'won');
+row('resigned', 'bot_resign');
+row('first game / first win (devices)', 'basics_first_game'); console.log(`  ${''.padEnd(34)} ${String(n('basics_first_win')).padStart(6)}  first win`);
+row('"find it yourself" opened', 'basics_moments_opened');
+row('"sure?" before a bad move', 'safety_nudge');
+
+section('Play');
+row('beginner offered the bot', 'playchoice_shown');
+row('  chose the bot', 'playchoice_bot', n('playchoice_shown'), 'of shown');
+row('  chose the training', 'playchoice_training', n('playchoice_shown'), 'of shown');
+row('training games / regular games', 'game_train'); console.log(`  ${''.padEnd(34)} ${String(n('game_play')).padStart(6)}  regular`);
+row('coach corrections', 'correction');
+row('games ended (mate or draw)', 'game_finished');
+row('branch added in Play', 'branch_added_in_play');
+
+section('Practice');
+const tried = n('puzzle_solved') + n('puzzle_missed');
+row('puzzles solved', 'puzzle_solved', tried, 'of tried');
+row('puzzles with a hint', 'puzzle_hint', tried, 'of tried');
+row('solutions shown', 'puzzle_solution', tried, 'of tried');
+row('rushes / themes chosen', 'rush_done'); console.log(`  ${''.padEnd(34)} ${String(n('puzzle_theme')).padStart(6)}  themes`);
+row('positions practised (My mistakes)', 'mistake_reviewed');
+
+section('My games');
+row('loads from Chess.com', 'games_chesscom');
+row('loads from Lichess', 'games_lichess');
+row('loads that failed', 'games_load_failed');
+row('games reviewed', 'game_reviewed');
+row('PGN exported', 'pgn_exported');
+
+section('Trouble, language, feedback');
+row('a screen fell ("something went wrong")', 'screen_error');
+row('the engine did not load', 'engine_failed');
+row('the page was translated by the browser', 'page_translated');
+row('language changed', 'lang_changed');
+row('visits in he / en / es', 'lang_he'); console.log(`  ${''.padEnd(34)} ${String(n('lang_en')).padStart(6)} en, ${n('lang_es')} es`);
+row('feedback sent', 'feedback_sent');
+
 const unknown = [...days.values(), ...cohorts.values()].flatMap((c) => Object.keys(c)).filter((k) => !(DAY_COUNTERS as readonly string[]).includes(k) && !(COHORT_COUNTERS as readonly string[]).includes(k));
 if (unknown.length) console.log('\nUnknown counters (from an older version?):', [...new Set(unknown)].join(', '));
-console.log('\nA device that clears its storage counts as new again: these are estimates.');
+
+// --days: every counter, a column a day (from --since, default the last 14 days)
+if (process.argv.includes('--days')) {
+  const since = process.argv[process.argv.indexOf('--since') + 1] ?? new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10);
+  const ds = [...days.keys()].filter((d) => d >= (process.argv.includes('--since') ? since : new Date(Date.now() - 13 * 864e5).toISOString().slice(0, 10))).sort();
+  console.log(`\nBy day ${ds.map((d) => d.slice(5)).join(' ').padStart(30)}`);
+  for (const k of DAY_COUNTERS) {
+    const r = ds.map((d) => days.get(d)?.[k] ?? 0);
+    if (r.some(Boolean)) console.log(`  ${k.padEnd(22)} ${r.map((x) => String(x).padStart(5)).join(' ')}   = ${r.reduce((a, b) => a + b, 0)}`);
+  }
+}
+console.log('\nA device that clears its storage counts as new again: these are estimates. Counters added on 12 Dec 2026 start at 0 then.');

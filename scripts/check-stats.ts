@@ -2,7 +2,8 @@
 // the first steps counted once, and a request that holds counters and numbers only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { COHORT_COUNTERS, DAY_COUNTERS, MAX_STEP, commitBody, dayKey, record, weekKey, type Queue } from '../src/statsCore.ts';
+import { COHORT_COUNTERS, DAY_COUNTERS, LEGACY_DAY_COUNTERS, MAX_STEP, addUse, commitBody, dayKey, record, weekKey, type Queue } from '../src/statsCore.ts';
+import { arrivalSource } from '../src/arrival.ts';
 import { statsRules } from './stats-rules.ts';
 
 const q = (): Queue => ({ day: {}, cohort: {} });
@@ -97,6 +98,43 @@ for (const w of body.writes) {
 const solved = body.writes.find((w) => w.transform.document.endsWith('/stats/2026-12-02/n/puzzle_solved'))!;
 assert.equal(solved.transform.fieldTransforms[0].increment.integerValue, String(MAX_STEP));
 assert.ok(!/uid|user|id"|name|url|fen/i.test(json.replace(/"(transform|document|fieldTransforms|fieldPath|increment|integerValue|writes)"/g, '')), json);
+
+// a visit on another day than the first: "back", on the first day: not
+{
+  const vq = q();
+  let d = record({}, vq, null, at('2026-12-02'));
+  d = record(d, vq, null, at('2026-12-02'));
+  assert.equal(vq.day['2026-12-02'].visit_back, undefined);
+  d = record(d, vq, null, at('2026-12-20'));
+  record(d, vq, null, at('2026-12-20'));
+  assert.equal(vq.day['2026-12-20'].visit_back, 1, 'back on another day, once that day');
+}
+// the time in sight: each step once a day, a long gap (asleep) is not use, a new day starts from 0
+{
+  const uq = q();
+  let d = {};
+  const t0 = Date.parse('2026-12-02T10:00:00');
+  for (let i = 0; i < 8; i++) d = addUse(d, uq, 15_000, t0 + i * 15_000); // 2 minutes
+  assert.deepEqual(uq.day['2026-12-02'], { used_2m: 1 });
+  d = addUse(d, uq, 3_600_000, t0 + 3_600_000); // a gap of an hour counts as one tick at most
+  assert.equal((uq.day['2026-12-02'] as Record<string, number>).used_5m, undefined);
+  for (let i = 0; i < 120; i++) d = addUse(d, uq, 15_000, t0 + 4_000_000 + i * 15_000);
+  assert.deepEqual(uq.day['2026-12-02'], { used_2m: 1, used_5m: 1, used_15m: 1, used_30m: 1 });
+  addUse(d, uq, 15_000, Date.parse('2026-12-03T10:00:00'));
+  assert.equal(uq.day['2026-12-03'], undefined, 'a new day starts again');
+}
+// where an arrival came from: the posts' links, anything else, a shared line, nothing
+assert.equal(arrivalSource('?lang=he&basics=1&utm_source=fb-homeschool'), 'from_fb_homeschool');
+assert.equal(arrivalSource('?utm_source=fb-chess-group2&tab=drill'), 'from_fb_chess2');
+assert.equal(arrivalSource('?utm_source=fb-en-group'), 'from_fb_en');
+assert.equal(arrivalSource('?utm_source=reddit'), 'from_link_other');
+assert.equal(arrivalSource('?line=london%2Fmain'), 'from_shared_line');
+assert.equal(arrivalSource(''), null);
+for (const c of ['from_fb_chess', 'from_fb_chess2', 'from_fb_homeschool', 'from_fb_teachers', 'from_fb_en', 'from_link_other', 'from_shared_line'])
+  assert.ok((DAY_COUNTERS as readonly string[]).includes(c), c);
+// the old layout keeps the counters it had: a version cached on a device sends no other
+assert.equal(LEGACY_DAY_COUNTERS.length, 52);
+assert.equal(LEGACY_DAY_COUNTERS.at(-1), 'installed');
 
 // firestore.rules lists exactly these counters (scripts/stats-rules.ts --write makes them so)
 const rules = readFileSync('firestore.rules', 'utf8').split(String.fromCharCode(13)).join(''); // CRLF on Windows checkouts

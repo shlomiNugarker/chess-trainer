@@ -15,6 +15,7 @@ import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
+import { count } from '../stats';
 import { FeedbackLink } from '../FeedbackLink';
 import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
@@ -186,6 +187,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     for (const b of infoRef.current?.querySelectorAll('button') ?? []) if (b.innerText.trim()) text = text.replace(b.innerText, ' ');
     text = text.replace(/[★☆]|🔊/gu, ' ').replace(/\s*\n\s*/g, '. ').replace(/([.?!:])(\s*\.)+/g, '$1').trim();
     if (!text) return;
+    count('speak_used');
     // a question: its answers are on the buttons, and a child who does not read cannot choose without hearing them
     const answers = ex?.kind === 'choice' && phase === 'play' ? (ex.options ?? []).map((o) => `${tr(o.label)}.`).join(' ') : '';
     speak(`${text} ${answers}`.trim());

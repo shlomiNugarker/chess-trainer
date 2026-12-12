@@ -3,6 +3,7 @@
 
 import { createStore } from './createStore';
 import { readStored, writeStored } from './storage';
+import { count } from './stats';
 
 /** Chrome's event; its type is not in TypeScript's DOM. */
 type InstallPrompt = Event & { prompt: () => Promise<unknown>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -34,7 +35,10 @@ window.addEventListener('beforeinstallprompt', (e) => {
   event = e as InstallPrompt;
   how.set('prompt');
 });
-window.addEventListener('appinstalled', () => how.set(null));
+window.addEventListener('appinstalled', () => {
+  how.set(null);
+  count('app_installed');
+});
 
 /** Opens the browser's dialog. An event opens it only once; Chrome sends another one when it may be asked again. */
 export async function install() {

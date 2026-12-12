@@ -2,7 +2,7 @@
 // part: `node --experimental-strip-types scripts/stats-rules.ts --write` rewrites them in firestore.rules (then
 // publish the rules, docs/google-login-setup.md); without --write it fails when they differ (scripts/check-stats.ts).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { COHORT_COUNTERS, DAY_COUNTERS } from '../src/statsCore.ts';
+import { COHORT_COUNTERS, DAY_COUNTERS, LEGACY_DAY_COUNTERS } from '../src/statsCore.ts';
 
 // Only days and weeks around now (recentDay, recentWeek): any date would let a script make documents without end
 const recent = (id: string) => (id === 'day' ? `recentDay(day)` : `recentWeek(week)`);
@@ -50,7 +50,7 @@ export function statsRules(rules: string): string {
   if (start < 0 || end < 0) throw new Error('firestore.rules: the counters blocks are not where expected');
   const made =
     DATES +
-    block('stats', 'day', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', DAY_COUNTERS) +
+    block('stats', 'day', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', LEGACY_DAY_COUNTERS) + // the old layout: its counters as they were
     block('cohorts', 'week', '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$', COHORT_COUNTERS) +
     counterBlock('stats', 'day', '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', DAY_COUNTERS) +
     counterBlock('cohorts', 'week', '^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$', COHORT_COUNTERS);

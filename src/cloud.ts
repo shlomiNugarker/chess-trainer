@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { cloudEnabled } from './cloudConfig';
+import { count } from './stats';
 import { ASIDE, PREFIX, asNewDevice, isSynced, mergeSides, type Side } from './syncMerge';
 import type { CloudUser } from './firebase';
 
@@ -116,6 +117,7 @@ function firebase() {
       fb.watchUser((user) => {
         update({ user });
         if (user) {
+          if (get(SIGNING_IN)) count('signed_in'); // a sign-in just made, not a session kept
           set(SIGNED_IN, '1');
           remove(SIGNING_IN);
           if (get(DELETING) === user.uid) void finishDelete(user.uid, true); // back from Google's page: go on

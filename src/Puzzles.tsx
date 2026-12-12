@@ -302,6 +302,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   /** The first hint marks the piece to move, a second one also where it goes. */
   const showHint = () => {
     if (!puzzle || status !== 'solving' || hint >= 2) return;
+    if (!usedHint) count('puzzle_hint'); // once a puzzle
     setHint(hint + 1);
     setUsedHint(true); // solving it now counts half
   };
@@ -309,6 +310,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   /** Plays the rest of the solution move by move. */
   const showSolution = () => {
     if (!puzzle || (status !== 'solving' && status !== 'opponent')) return;
+    count('puzzle_solution');
     clearTimers();
     clearSelection();
     fail(puzzle);

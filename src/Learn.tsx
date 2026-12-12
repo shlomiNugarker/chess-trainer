@@ -135,6 +135,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
     setPly(Math.max(0, Math.min(moves.length, p)));
   };
   const pickLine = (repertoireId: string, idx: number, atPly = 0) => {
+    if (quiz && !done) count('test_left'); // another line in the middle of a test
     setFromLink(false); // another line: the note was about the shared one
     setRemovedBranch((r) => (r && repertoireId === r.repId && atPly === 0 ? r : null)); // the undo goes with the opening it was for
     setRepId(repertoireId);
@@ -166,6 +167,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
       count('test_done');
       if (!mistakes) count('test_clean');
       if (needsRefresh(mastery[line.id])) count('refresh_done');
+      if (!mistakes && !isMastered(mastery[line.id])) count('line_first_mastered'); // once per device: the first line passed
       recordRun(rep.id, line.id, mistakes);
       if (!mistakes) playSound('success', 0.15);
       setMasteryVersion((v) => v + 1);
@@ -217,6 +219,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
       return true;
     }
     saveMistake({ fen, played: san, correct: next.san, source: 'book', repertoire: rep.id });
+    count('test_wrong');
     playSound('error');
     setQuiz({ ...quiz, mistakes: quiz.mistakes + 1, wrong: { san, to, correctUci: next.from + next.to + (next.promotion ?? '') } });
     return false; // the piece goes back; the right move is shown
@@ -315,6 +318,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
             setHidden(next);
             setOpeningsChosen(true);
             count('openings_chosen');
+            // which way: the three recommended, every one, or the learner's own
+            count(recommended ? 'openings_recommended' : next.length === 0 ? 'openings_all' : 'openings_own');
             setPickedForYou(!!recommended);
             window.scrollTo(0, 0); // the list was long: start the study screen at its top
           }}
@@ -492,6 +497,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
             <div className="actions actions-2">
               <button
                 onClick={() => {
+                  if (!done) count('test_left'); // back to study before the end of the line
                   setQuiz(null);
                   focusLater(testBtn);
                 }}
