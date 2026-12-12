@@ -435,6 +435,19 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal(refused, 2);
   globalThis.fetch = counted;
 
+  // a month on the list that answers 404 (Chess.com, 13 Dec 2026): its kept copy, or no games, not "no such user"
+  globalThis.fetch = (async (url: string) => {
+    if (url.endsWith('/2027/01')) return new Response('{"message":"not found"}', { status: 404 });
+    return counted(url);
+  }) as typeof fetch;
+  assert.equal(await load(), 10); // January's kept copy
+  store.delete('https://api.chess.com/pub/player/me/games/2027/01');
+  const without = await fetchGames('me', () => {});
+  assert.equal(without.games.length, 8); // nothing kept of January: the other months
+  assert.equal(without.stale, false); // not a connection trouble: no "not refreshed"
+  globalThis.fetch = counted;
+  assert.equal(await load(), 10);
+
   // a month that cannot be fetched falls back to its last copy
   const list = globalThis.fetch;
   globalThis.fetch = (async (url: string) => {

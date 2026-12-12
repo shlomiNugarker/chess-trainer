@@ -48,6 +48,13 @@ def _chesscom(route):
     route.fulfill(status=status, body=body, headers={'content-type': ctype, 'access-control-allow-origin': '*'})
 
 
+def _missing_month(m):
+    """A month on a player's Chess.com list that answers 404 (hikaru's 2026/01, 13 Dec 2026): the app skips it, and
+    the browser still logs the failed request."""
+    import re
+    return 'status of 404' in m.text and bool(re.search(r'api\.chess\.com/pub/player/[^/]+/games/\d{4}/\d{2}$', (m.location or {}).get('url', '')))
+
+
 def _context(self, *a, first_visit=False, **k):
     ctx = _new_context(self, *a, **k)
     if not first_visit: ctx.add_init_script(_CHOSEN)
@@ -151,7 +158,7 @@ class Report:
 
     def watch(self, page, tag):
         page.on('pageerror', lambda e: self.errors.append(f'[{tag}] pageerror: {e}'))
-        page.on('console', lambda m: m.type == 'error' and self.errors.append(f'[{tag}] console: {m.text[:300]}'))
+        page.on('console', lambda m: m.type == 'error' and not _missing_month(m) and self.errors.append(f'[{tag}] console: {m.text[:300]}'))
 
     def shot(self, page, name):
         try:

@@ -233,6 +233,9 @@ async function getMonth(url: string, past: boolean, signal: AbortSignal, cacheOn
     // offline, or Chess.com refusing for now: the last copy is better than nothing
     const hit = await cached(false);
     if (hit) return { ...hit, stale: true };
+    // a month on the player's list that Chess.com says is not there (13 Dec 2026: hikaru's 2026/01): no games in it.
+    // It said "No Chess.com user with this name" and stopped the whole load; the user's other months are there
+    if (e instanceof NoSuchUser) return { games: [] };
     throw e;
   }
   const headers = { 'Content-Type': 'application/json', [FETCHED_AT]: String(Date.now()) };
