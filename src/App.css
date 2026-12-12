@@ -1752,6 +1752,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
    and everything else scrolls under the buttons. */
 @media (max-width: 600px) {
   :root { --below-board: 210px; } /* the room kept under the board: two rows of buttons and the start of the text */
+  /* puzzles need one row of buttons and the task's line under the board (the modes and the rating scroll): on a low
+     screen (a link opened inside Facebook: 390x600) the board was 246px with that room left under it */
+  .screen:has(> .puzzle-header) { --below-board: 150px; }
   /* down to the tab bar: the page's own bottom padding (12px above the bar) is taken back, so no strip of text is lost */
   .screen { display: flex; flex-direction: column; height: calc(100dvh - 8px - var(--tabbar-h) - env(safe-area-inset-bottom)); margin-bottom: -12px; }
   .app .screen > .stage-head {

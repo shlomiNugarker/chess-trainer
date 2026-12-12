@@ -1568,9 +1568,16 @@ def layout(b):
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
-        same = {k: v for k, v in seen.items() if v['board'] == ref['board'] and v['buttons'] == ref['buttons']}
-        r.check(len(same) == len(seen), f'{tag}: the board and the first row of buttons in the same place on every screen and step',
-                '; '.join(f'{k}: {v["board"]} / {v["buttons"]}' for k, v in seen.items() if k not in same) or str(ref))
+        # on a phone the puzzles keep less room under the board (one row of buttons and the task): their board may be
+        # larger on a low screen, and is the same on each of their own steps
+        puzzles = {k: v for k, v in seen.items() if phone and k.startswith('Puzzles')}
+        same = {k: v for k, v in seen.items() if k not in puzzles and v['board'] == ref['board'] and v['buttons'] == ref['buttons']}
+        r.check(len(same) + len(puzzles) == len(seen), f'{tag}: the board and the first row of buttons in the same place on every screen and step',
+                '; '.join(f'{k}: {v["board"]} / {v["buttons"]}' for k, v in seen.items() if k not in same and k not in puzzles) or str(ref))
+        if puzzles:
+            p0 = seen['Puzzles']
+            r.check(all(v['board'] == p0['board'] and v['buttons'] == p0['buttons'] for v in puzzles.values()) and p0['board'][2] >= ref['board'][2],
+                    f'{tag}: the puzzles: the same board on each step, not smaller than the others', '; '.join(f'{k}: {v["board"]}' for k, v in puzzles.items()) + f' / {ref["board"]}')
         ctx.close()
 
 
