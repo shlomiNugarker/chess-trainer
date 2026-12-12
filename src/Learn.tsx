@@ -6,7 +6,7 @@ import { explanationsNote, movesOf, REPERTOIRES, lineMoves, lineText, moveLabel,
 import { FeedbackLink } from './FeedbackLink';
 import { addCustomLine, importPgn, loadCustom, removeCustomLine, useRepertoire, withCustom, type CustomLine, type ImportResult } from './customLines';
 import { hasExplanations, msg, tr, useLang } from './i18n';
-import { saveMistake, todaysMistakes, useMistakeCount } from './mistakes';
+import { SOLUTION_SHOWN, saveMistake, todaysMistakes, useMistakeCount } from './mistakes';
 import { dialogOpen } from './useDialog';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, ltr, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
@@ -39,7 +39,13 @@ const focusLater = (...to: RefObject<HTMLButtonElement | null>[]) =>
   requestAnimationFrame(() => to.map((r) => r.current).find((b) => b && !b.disabled)?.focus());
 
 /** In "test me" mode: what happened on the user's last try. */
-type QuizState = { wrong?: { san: string; to: string; correctUci: string }; mistakes: number };
+type QuizState = {
+  wrong?: { san: string; to: string; correctUci: string };
+  mistakes: number;
+  /** A hint at this move of the line: 1 the piece, 2 also where it goes (it counts as a mistake, once a move). */
+  hint?: { ply: number; level: 1 | 2 };
+};
+const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 
 /**
  * Study a repertoire line move by move on a board, with the idea of the line and a note on key moves.
@@ -225,6 +231,17 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
     return false; // the piece goes back; the right move is shown
   };
 
+  /** Test mode: a hint at the user's move (the piece, then where it goes). The line is not passed clean then, and the
+   *  position comes back in "My mistakes", as after a wrong move. */
+  const hintLevel = quiz?.hint && quiz.hint.ply === ply ? quiz.hint.level : 0;
+  const giveHint = () => {
+    if (!quiz || !next || done || quiz.wrong || !userTurn || hintLevel >= 2) return;
+    if (!hintLevel) {
+      saveMistake({ fen, played: SOLUTION_SHOWN, correct: next.san, source: 'book', repertoire: rep.id });
+    }
+    setQuiz({ ...quiz, mistakes: quiz.mistakes + (hintLevel ? 0 : 1), hint: { ply, level: hintLevel ? 2 : 1 } });
+  };
+
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(
     fen,
     (color) => (quiz ? !done && !quiz.wrong && color === rep.userColor : next?.color === color),
@@ -287,6 +304,10 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
     squareStyles[current.to] = { background: LAST_MOVE };
   }
   if (quiz?.wrong) squareStyles[quiz.wrong.to] = { background: WRONG_MOVE };
+  if (hintLevel && next && !quiz?.wrong) {
+    squareStyles[next.from] = { background: HINT_SQUARE };
+    if (hintLevel >= 2) squareStyles[next.to] = { background: HINT_SQUARE };
+  }
 
   const lastPly = ply - 1;
   const whose = (i: number) => (i % 2 === 0 ? 'w' : 'b') === rep.userColor;
@@ -426,6 +447,11 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                       ? tr('Play the next move of the line')
                       : tr('Opponent is moving…')}
               </span>
+              {userTurn && !done && !quiz.wrong && (
+                <button className="ghost small test-hint" onClick={giveHint} disabled={hintLevel >= 2}>
+                  💡 {hintLevel ? tr('Another hint') : tr('Hint')}
+                </button>
+              )}
               <span className="pill">{tr('Test')} · {Math.min(ply, moves.length)}/{moves.length}</span>
             </div>
           ) : (

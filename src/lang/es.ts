@@ -555,6 +555,7 @@ const es: Record<string, string> = {
   "The line ends with the opponent's move {0}: add your answer to it, and import it again.": 'La línea termina con la jugada del rival {0}: añade tu respuesta y vuelve a importarla.',
   'In the puzzle you skipped this position.': 'En el problema te saltaste esta posición.',
   'In the puzzle you asked for the solution here.': 'En el problema pediste aquí la solución.',
+  'In the test you asked for a hint here.': 'En la prueba pediste aquí una pista.',
   'Showing the solution counts as a miss for your rating.': 'Ver la solución cuenta como un fallo para tu puntuación.',
   'Please do not write a name, phone or email: the feedback does not need them.': 'Por favor, no escribas nombre, teléfono ni correo: los comentarios no los necesitan.',
   'That looks like an email or a phone number: it would be sent as written.': 'Parece un correo o un teléfono: se enviaría tal como está escrito.',

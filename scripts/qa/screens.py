@@ -165,6 +165,38 @@ def learn(pg):
     pg.click('.import-card button.ghost')
 
 
+
+@section('testhint')
+def testhint(pg):
+    """A hint in a line's test: the piece, then where it goes; it counts as a mistake and the position is kept."""
+    london = data[0]['id']; u = data[0]['lines'][0]['uci']
+    pg.click('.tabs .tab:has-text("Learn")')
+    if pg.locator('button:has-text("Got it")').count(): pg.click('button:has-text("Got it")')
+    open_opening(pg, london); pick_line(pg, 0)
+    kept = lambda: pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').filter(m => m.source === 'book' && m.played === '?').map(m => m.correct)")
+    k0 = len(kept())
+    lit = lambda: pg.evaluate("[...document.querySelectorAll('#learn-board [data-square]')].filter(e => e.outerHTML.includes('106, 167, 232')).map(e => e.dataset.square).sort()")
+    pg.click('.actions button:has-text("Test me on this line")'); time.sleep(0.6)
+    btn = pg.locator('.test-hint')
+    r.check(btn.count() == 1 and 'Hint' in btn.inner_text() and lit() == [], 'test: a hint button at the user\'s move, nothing lit before', str(lit()))
+    btn.click(); time.sleep(0.3)
+    r.check(lit() == [u[0][:2]] and 'Another hint' in btn.inner_text(), 'test: the first hint lights the piece to move', str(lit()))
+    btn.click(); time.sleep(0.3)
+    r.check(lit() == sorted([u[0][:2], u[0][2:4]]) and btn.is_disabled(), 'test: the second lights where it goes too, and that is all', str(lit()))
+    r.check(len(kept()) == k0 + 1, 'test: the position comes back in "My mistakes" (once for both hints)', str(kept()))
+    pg.click(f'#learn-board [data-square={u[0][:2]}]'); pg.click(f'#learn-board [data-square={u[0][2:4]}]')
+    r.check(wait_until(lambda: pg.locator('.test-hint').count() == 1 and 'Another' not in pg.locator('.test-hint').inner_text(), 6) and lit() == [], 'test: at the next move the hint starts again', str(lit()))
+    for w in (320, 375):
+        pg.set_viewport_size({'width': w, 'height': 640}); time.sleep(0.4)
+        fits = pg.evaluate("(() => { const s = document.querySelector('.learn .status').getBoundingClientRect(); return [...document.querySelectorAll('.learn .status > *')].every(e => { const b = e.getBoundingClientRect(); return b.left >= s.left - 1 && b.right <= s.right + 1; }) && document.documentElement.scrollWidth <= innerWidth; })()")
+        r.check(fits, f'test: the status line with the hint fits at {w}px')
+        r.shot(pg, f'learn-test-hint-{w}')
+    pg.set_viewport_size({'width': 1280, 'height': 850})
+    pg.click('.actions button:has-text("Back to study")'); time.sleep(0.3)
+    # the next sections count "My mistakes" from here: the position the hint kept is taken away again
+    pg.evaluate("localStorage.setItem('chess-trainer:mistakes', JSON.stringify(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').filter(m => !(m.source === 'book' && m.played === '?'))))")
+
+
 def solving(s):
     """The puzzle waits for the user's move ("Mates" says how many moves the mate takes)."""
     return 'Find the best move' in s or 'Find mate in' in s or 'Right! Now the next move' in s
@@ -1870,7 +1902,7 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx, pg = open_page(b, 'desktop-en', 'en-US', 1280, 900)
     if not a.only: tour(pg, 'desktop-en')
-    learn(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
+    learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
     install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)

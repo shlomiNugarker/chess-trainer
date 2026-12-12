@@ -307,6 +307,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
               : tr(msg`In the puzzle you tried ${current.played}.`)
             : current.repertoire === 'basics'
             ? tr(msg`In the game you played ${current.played}.`)
+            : current.played === SOLUTION_SHOWN
+            ? tr('In the test you asked for a hint here.')
             : tr(msg`Last time here you played ${current.played}.`)}
         </div>
 
