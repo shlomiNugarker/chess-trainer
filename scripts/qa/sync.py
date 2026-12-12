@@ -463,6 +463,31 @@ with sync_playwright() as p:
     r.check(wait_until(lambda: cloud_users().get(uid, {}).get('skill') == 11, 25), 'clear: back online, that progress reaches the cloud')
     J.ctx.close()
 
+    # a backup file (Settings, backup.ts) restored on a signed-in device: merged, and it reaches the account and the
+    # other device; what was in the account is kept
+    def mistake(fen, san):
+        return {'fen': fen, 'played': 'h3', 'correct': san, 'source': 'book', 'repertoire': 'london', 'at': 1795000000000, 'box': 0, 'due': 1795000000000}
+    in_account = mistake('rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', 'Bf4')
+    in_file = mistake('rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'e3')
+    person = f'backup-{uuid.uuid4().hex[:6]}'
+    K = Device(b, 'backup-K', person); K.open(); K.set('mistakes', [in_account])
+    before = set(cloud_users())
+    r.check(K.sign_in(), 'backup: the device is signed in')
+    uid = next(iter(set(cloud_users()) - before), None)
+    import os, tempfile
+    path = os.path.join(tempfile.mkdtemp(), 'chess-trainer-backup.json')
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump({'kind': 'chess-trainer-backup', 'version': 1, 'at': 1795000000000, 'data': {P + 'mistakes': json.dumps([in_file])}, 'stamps': {P + 'mistakes': 1795000000000}}, f)
+    K.account()
+    with K.page.expect_navigation(timeout=15000): K.page.set_input_files('.backup-row input[type=file]', path)
+    K.page.wait_for_selector('.tabs')
+    both = lambda xs: sorted(m['correct'] for m in (xs or []))
+    r.check(both(K.get('mistakes')) == ['Bf4', 'e3'], 'backup: restored on a signed-in device, merged with what was there', str(both(K.get('mistakes'))))
+    r.check(wait_until(lambda: both(cloud_users().get(uid, {}).get('mistakes')) == ['Bf4', 'e3'], 30), 'backup: it reaches the account', str(cloud_users().get(uid, {}).get('mistakes'))[:200])
+    M = Device(b, 'backup-M', person); M.open()
+    r.check(M.sign_in() and both(M.get('mistakes')) == ['Bf4', 'e3'], 'backup: the other device gets it with its sign-in', str(both(M.get('mistakes'))))
+    K.ctx.close(); M.ctx.close()
+
     # the aborted download above is the point of that check, not a page error
     r.errors = [e for e in r.errors if not (e.startswith('[retry]') and 'ERR_FAILED' in e)]
     b.close()
