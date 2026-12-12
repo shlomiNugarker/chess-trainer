@@ -608,6 +608,7 @@ const he: Record<string, string> = {
   'Install the app: it opens full screen from its own icon, and works offline.': 'התקנת האפליקציה: היא נפתחת במסך מלא מאייקון משלה, ועובדת גם בלי אינטרנט.',
   'Install': 'התקינו',
   'Not now': 'לא עכשיו',
+  'A new version of the app is ready.': 'גרסה חדשה של האפליקציה מוכנה.',
   'App on this device': 'אפליקציה במכשיר הזה',
   'Install the app': 'התקינו את האפליקציה',
   'To install the app: tap Share, then "Add to Home Screen".': 'כדי להתקין את האפליקציה: שיתוף, ואז "הוספה למסך הבית".',

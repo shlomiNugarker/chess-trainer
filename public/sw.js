@@ -118,6 +118,9 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== location.origin) return;
   if (url.pathname === '/sw.js') return;
+  // the page asks whether a new version is out (src/newVersion.ts): the server's answer, never the kept one (marked by a
+  // header: Chrome does not pass the request's cache mode on to here)
+  if (req.headers.get('x-version-check')) return;
 
   event.respondWith(
     (async () => {

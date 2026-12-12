@@ -1844,6 +1844,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 button.link.danger { color: var(--error); }
 
 .engine-failed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; border-color: var(--error); }
+.new-version { border-color: var(--accent); }
+.new-version .buttons { display: flex; gap: 8px; }
 .install-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; padding: 10px 14px; }
 .install-text { flex: 1 1 240px; }
 .install-card p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; }

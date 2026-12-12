@@ -1203,6 +1203,44 @@ def share(b):
     ctx.close()
 
 
+@section('newversion')
+def newversion(b):
+    """An installed app back on the screen after a while (no page loaded): a new version on the server is offered."""
+    ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    pg = ctx.new_page(); r.watch(pg, 'newversion')
+    pg.clock.install()
+    pg.goto(a.url); pg.wait_for_selector('.tabs')
+    # under the service worker, as an installed app is (it keeps the page: the question must not get the kept one)
+    pg.evaluate("navigator.serviceWorker.ready"); pg.reload(); pg.wait_for_selector('.tabs')
+    r.check(pg.evaluate("!!navigator.serviceWorker.controller"), 'new version: the page is under the service worker')
+    # the server's page, as the app gets it (Playwright's routing does not see a request the service worker lets through):
+    # window.__new swaps its script for another, as a new version would
+    pg.evaluate("""() => { const real = window.fetch; window.__asked = []; window.__new = false;
+      window.fetch = async (u, o) => { const res = await real(u, o); if (u !== '/') return res; window.__asked.push(o && o.cache);
+        const html = await res.text(); return new Response(window.__new ? html.replace(/\\/assets\\/index-[^"]+\\.js/, '/assets/index-NEWVERSION.js') : html, { status: res.status }); }; }""")
+    asked = lambda: pg.evaluate('window.__asked')
+    def away(minutes):
+        pg.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
+        pg.clock.fast_forward(minutes * 60_000)
+        pg.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'))")
+        time.sleep(1.2)
+    banner = lambda: pg.locator('.new-version').count()
+    away(5)
+    r.check(not asked() and not banner(), 'new version: 5 minutes away, nothing asked', str(asked()))
+    away(40)
+    r.check(asked() == ['no-store'] and not banner(), 'new version: 40 minutes away, the server is asked (not the cache); the same version, nothing shown', str(asked()))
+    # the service worker lets that question through to the server: the page it keeps is not the answer
+    got = pg.evaluate("caches.open('chess-trainer-v5').then(c => c.put('/', new Response('KEPT', { headers: { 'content-type': 'text/html' } }))).then(() => window.fetch('/', { cache: 'no-store', headers: { 'x-version-check': '1' } })).then(r => r.text()).then(t => t.slice(0, 40))")
+    r.check('KEPT' not in got and '<!' in got.upper(), 'new version: the question gets the server\'s page under the service worker, not the kept one', got)
+    pg.evaluate('window.__asked = []; window.__new = true'); away(40)
+    r.check(len(asked()) == 1 and banner() == 1 and 'A new version' in text(pg, '.new-version'), 'new version: a new one on the server is offered', str(asked()))
+    r.shot(pg, 'new-version')
+    pg.click('.new-version button:has-text("Not now")'); time.sleep(0.3)
+    r.check(not banner(), 'new version: "Not now" puts it away')
+    pg.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => false })")
+    ctx.close()
+
+
 @section('stale')
 def stale(b):
     """Chess.com / Lichess down after a good load: the games kept on the device show, with a note (simulated: no network)."""
@@ -1905,6 +1943,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

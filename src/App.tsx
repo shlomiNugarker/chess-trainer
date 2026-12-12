@@ -21,6 +21,7 @@ import { useCloud } from './cloud';
 import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
 import { useEngineFailed } from './useEngineFailed';
+import { useNewVersion } from './newVersion';
 import { storageLost } from './memoryStorage';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
@@ -131,6 +132,7 @@ export default function App() {
   const cloud = useCloud();
 
   const engineFailed = useEngineFailed();
+  const [newVersion, laterVersion] = useNewVersion();
   const [lostSeen, setLostSeen] = useState(false); // "Got it": for this visit (nothing can remember it longer)
 
   // today's puzzles not done yet: a dot on Practice (the number there is for positions to review); only once puzzles
@@ -201,6 +203,15 @@ export default function App() {
         <div className="card engine-failed" role="alert">
           <span>{tr('This browser does not let the app save anything (are cookies and site data blocked?): your progress lasts only until you close the page.')}</span>
           <button onClick={() => setLostSeen(true)}>{tr('Got it')}</button>
+        </div>
+      )}
+      {newVersion && (
+        <div className="card engine-failed new-version" role="status">
+          <span>{tr('A new version of the app is ready.')}</span>
+          <span className="buttons">
+            <button onClick={laterVersion}>{tr('Not now')}</button>
+            <button className="primary" onClick={() => location.reload()}>{tr('Refresh')}</button>
+          </span>
         </div>
       )}
       {engineFailed && (
