@@ -28,7 +28,7 @@ import { Sheet } from './LearnSheets';
 import { dayKey } from './statsCore';
 import { hiddenIds, visibleOf } from './hiddenReps';
 import { repName } from './repertoire';
-import { saveMistake } from './mistakes';
+import { SOLUTION_SHOWN, saveMistake } from './mistakes';
 import { DAILY_GOAL, dayStreak, recordPuzzleDay, usePuzzlesToday, daysLabel } from './daily';
 import { readSession, useStored, writeSession } from './storage';
 import { msg, tr } from './i18n';
@@ -311,6 +311,13 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const showSolution = () => {
     if (!puzzle || (status !== 'solving' && status !== 'opponent')) return;
     count('puzzle_solution');
+    if (!failed && !rush) {
+      // the position comes back in "My mistakes", as after a wrong move (one was saved then): the one to find a move in,
+      // after the answer to a right move when that answer has not come yet
+      const at = status === 'opponent' ? applyUci(fen, puzzle.moves[ply + 1]).fen : fen;
+      const right = puzzle.moves[status === 'opponent' ? ply + 2 : ply];
+      if (right) saveMistake({ fen: at, played: SOLUTION_SHOWN, correct: applyUci(at, right).san, source: 'puzzle', repertoire: 'puzzle', puzzleId: puzzle.id });
+    }
     clearTimers();
     clearSelection();
     fail(puzzle);

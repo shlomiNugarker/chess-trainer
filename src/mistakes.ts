@@ -59,6 +59,9 @@ function store(all: Mistake[]) {
   }
 }
 
+/** The move kept for a puzzle's position whose solution was asked for (no move was tried there). */
+export const SOLUTION_SHOWN = '?';
+
 export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
   const all = loadAll();
   const now = Date.now();

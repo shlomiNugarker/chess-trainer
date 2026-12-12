@@ -188,8 +188,12 @@ def puzzles(pg):
     one = pg.locator('button:visible:has-text("Another hint")').count()
     pg.click('button:visible:has-text("Another hint")'); time.sleep(0.4)
     r.check(one == 1 and pg.locator('button:visible:has-text("Another hint")').is_disabled(), 'puzzle hint in two steps: the piece, then also where it goes', f'{one}')
+    shown_fen = pg.evaluate(PUZZLE_BOARD_JS)
     pg.click('button:visible:has-text("Show solution")')
     r.check(wait_until(lambda: pg.locator('button:visible:has-text("Next puzzle")').count() > 0, 15), 'show solution, then "Next puzzle"', status(pg))
+    kept = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').filter(m => m.source === 'puzzle' && m.played === '?').map(m => [m.fen, m.played, m.correct])")
+    r.check(len(kept) == 1 and kept[0][2] and kept[0][0].split(' ')[0] == str(shown_fen).split(' ')[0],
+            'the position whose solution was shown comes back in "My mistakes"', f'{kept} / {shown_fen}')
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
     # the solution asked for right after a right move, before its answer: it goes on from the answer (an error was thrown)
     for _ in range(12):

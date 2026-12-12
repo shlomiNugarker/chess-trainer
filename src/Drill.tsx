@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { Engine, winPercent } from './engine';
-import { DAILY_REVIEWS, MAX_BOX, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
+import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, tr } from './i18n';
 import { gamePage, isLocalGame } from './chesscom';
@@ -302,6 +302,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
             : current.source === 'puzzle'
             ? current.played === '—'
               ? tr('In the puzzle you skipped this position.') // a skip in a rush: no move was tried
+              : current.played === SOLUTION_SHOWN
+              ? tr('In the puzzle you asked for the solution here.')
               : tr(msg`In the puzzle you tried ${current.played}.`)
             : current.repertoire === 'basics'
             ? tr(msg`In the game you played ${current.played}.`)
