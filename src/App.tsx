@@ -98,13 +98,14 @@ export default function App() {
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
     else if (openedFromLink || linkMissing) setLearnView('openings');
   }, [setLearnView]);
-  // Play: a beginner of Basics who chose no opening is offered the friendly bot first (PlayChoice.tsx). Not once the
-  // training was opened (asked for here, from a line, from My games), nor over a game to go on with
+  // Play: someone who chose no opening (a beginner of Basics, or a new visitor who went straight to the tab) is offered
+  // the friendly bot first (PlayChoice.tsx), not the training of an opening never chosen. Not once the training was
+  // opened (asked for here, from a line, from My games), nor over a game to go on or a line learned
   const [trainingOpen, setTrainingOpen] = useStored('play-training', false);
   const [trainerShown, setTrainerShown] = useState(false);
   const offerBot =
     !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
-    Object.keys(readStored<object>('basics', {})).length > 0 && !hasAnyMastery() && !loadGame();
+    !hasAnyMastery() && !loadGame();
   if (screen === 'play' && !offerBot && !trainerShown) setTrainerShown(true); // it stays: a game under way is not put away
   /** Opens a lesson of Basics: Basics reads which one when it opens. */
   const openLesson = (id: string) => {

@@ -342,12 +342,14 @@ def playtab(b):
         pg.reload(); pg.wait_for_selector('.trainer', timeout=20000)
         r.check(pg.locator('.play-choice').count() == 0, f'play tab, {lang}: not asked again')
         ctx.close()
-    # who chose openings, or has no Basics: the training, as before
+    # who chose openings: the training, as before
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850}); pg = ctx.new_page(); pg.goto(a.url + '/?lang=en&tab=play'); pg.wait_for_selector('.trainer')
     r.check(pg.locator('.play-choice').count() == 0, 'play tab: openings chosen, the training as before')
     ctx.close()
-    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850}, first_visit=True); pg = ctx.new_page(); pg.goto(a.url + '/?lang=en&tab=play'); pg.wait_for_selector('.trainer')
-    r.check(pg.locator('.play-choice').count() == 0, 'play tab: a first visit straight to Play, the training as before')
+    # a new visitor who goes straight to the tab (no Basics, no opening chosen): the bot is offered, not the London training
+    ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 664}, is_mobile=True, has_touch=True, first_visit=True)
+    pg = ctx.new_page(); r.watch(pg, 'playtab-new'); pg.goto(a.url + '/?lang=en&tab=play'); pg.wait_for_selector('.play-choice, .trainer', timeout=20000)
+    r.check(pg.locator('.play-choice').count() == 1 and pg.locator('.trainer').count() == 0, 'play tab: a first visit straight to Play, the bot is offered')
     ctx.close()
 
 
