@@ -94,7 +94,9 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   const engineFailed = useEngineFailed(); // the bot cannot answer: said, not "thinking" forever
   const [fen, setFen] = useState(kept?.fen ?? (ex.fen || START));
   const [before, setBefore] = useState<string[]>(kept?.before ?? []); // the position before each move of the game
-  const [phase, setPhase] = useState<Phase>('play');
+  // a game kept while the bot was thinking (the learner left the tab, or reloaded, right after a move): the bot answers
+  const botToMove = !!kept && kept.fen.split(' ')[1] === 'b';
+  const [phase, setPhase] = useState<Phase>(botToMove ? 'bot' : 'play');
   // "Resign" ends the game for good: a first tap only asks (for 3 seconds), as "New game" does in Play
   const [confirmResign, setConfirmResign] = useState(false);
   useEffect(() => {
@@ -136,10 +138,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
     if (!kept || opening) return;
     for (const m of moves.current) if (!m.cost) costs.current.push(moveCost(coachEngine(), m.fen, m.from, m.to).then((c) => { m.cost = c; }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // kept for this tab, on the learner's turn of a game under way; a game over (or a new one) leaves nothing
+  // kept for this tab, on the learner's turn and while the bot thinks (leaving then lost the learner's last move, or
+  // the whole game after the first one); a game over (or a new one) leaves nothing
   useEffect(() => {
     if (result || !before.length) return writeSession(GAME_KEY, null);
-    if (phase !== 'play') return;
+    if (phase !== 'play' && phase !== 'bot') return;
     const g: KeptGame = { id: lesson.id, fen, before, last, hinted, undos: Number.isFinite(undos) ? undos : null, moves: moves.current, gameId: gameId.current, mem: mem.current };
     writeSession(GAME_KEY, g);
   }, [fen, before, phase, result, hinted, undos, last, lesson.id]);
@@ -229,6 +232,10 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
       });
     setPhase('play');
   };
+
+  useEffect(() => {
+    if (botToMove && kept) void botTurn(kept.fen, kept.before);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const apply = (from: string, to: string) => {
     const p = play(fen, from, to)!;

@@ -111,9 +111,10 @@ def lessons(b, phone=False):
                 r.shot(pg, f"basics-{tag}-{ex['id']}"); break
             if n < len(lesson['exercises']) - 1: next_exercise(pg, before)
         r.check(pg.locator('.basics-done').count() == 1, f"{tag} {lesson['id']}: the lesson ends with its card", info(pg))
-        if phone:  # the status row is hidden at the end: the card has the slot, nothing of it out of view (it was "You learned")
-            over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
-            r.check(over <= 1, f"phone {lesson['id']}: the lesson's end card is all in view", f'{over}px hidden')
+        # nothing of the end card out of view ("You learned" was cut): on a phone the status row is hidden at the end, on a
+        # computer Basics' slot is 240px
+        over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+        r.check(over <= 1, f"{tag} {lesson['id']}: the lesson's end card is all in view", f'{over}px hidden')
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     total = sum(len(l['exercises']) for l in LESSONS)
     r.check(len(stored) == total and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all {total} exercises are kept', str(len(stored)))
@@ -359,9 +360,14 @@ def playtab(b):
         r.check(exercise(pg) == 'a16.1' and active == 'play', f'play tab, {lang}: the bot opens its game, in Play (the tab bar said Learn)', f'{exercise(pg)} {active}')
         row = pg.evaluate("(() => { const h = document.querySelector('.basics > .stage-head'), l = document.querySelector('.basics-level').getBoundingClientRect(); return [h.scrollWidth - h.clientWidth, Math.round(l.left), Math.round(l.right), innerWidth]; })()")
         r.check(row[0] <= 0 and row[1] >= 0 and row[2] <= row[3], f'the bot\'s game, {w}px {lang}: its level fits the top row (it went past the edge, cut)', str(row))
-        move(pg, 'e2e4'); time.sleep(2)
-        pg.click('.tab[data-tab=learn]'); time.sleep(0.5); pg.click('.tab[data-tab=play]'); pg.wait_for_selector('.basics-level', timeout=10000); time.sleep(0.5)
-        r.check(pg.locator('#basics-board [data-square=e4] [data-piece=wP]').count() == 1, f'play tab, {lang}: the bot\'s game is still there after another tab')
+        # another tab right after the move, while the bot thinks: the move is kept and the bot answers on coming back (the
+        # game was kept on the learner's turn only: the move, or the whole game after the first one, was lost)
+        move(pg, 'e2e4', 0.1)
+        pg.click('.tab[data-tab=learn]'); time.sleep(0.5); pg.click('.tab[data-tab=play]'); pg.wait_for_selector('.basics-level', timeout=10000)
+        black = "[...document.querySelectorAll('#basics-board [data-piece^=b]')].map(e => e.closest('[data-square]').dataset.square).sort().join()"
+        start = 'a7,a8,b7,b8,c7,c8,d7,d8,e7,e8,f7,f8,g7,g8,h7,h8'
+        answered = wait_until(lambda: pg.evaluate(black) != start, 10)
+        r.check(pg.locator('#basics-board [data-square=e4] [data-piece=wP]').count() == 1 and answered, f'play tab, {lang}: left while the bot thought, the move is kept and the bot answers', pg.evaluate(black))
         pg.locator('.basics-back').click(); time.sleep(0.5)
         r.check(pg.locator('.play-choice').count() == 1, f'play tab, {lang}: "Back" returns to the choice')
         pg.locator('.play-choice button').nth(1).click()

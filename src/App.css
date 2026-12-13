@@ -692,6 +692,9 @@ aside {
 /* ---------- the fixed layout: on every screen with a board, the same header row, the board in the same place and
    size, and the button rows at the same height, whatever the text above them ---------- */
 :root { --head-h: 46px; --info-h: 200px; }
+/* Basics' text slot a little taller: a lesson's first card ("Already know this?") and its end card ("You learned: ...")
+   were cut at the bottom of 200px (by up to 32px, a tablet on its side) */
+.screen.basics { --info-h: 240px; }
 
 /* a tablet or a computer (a phone has its own layout: the buttons right under the board, the tab bar under them) */
 @media (min-width: 601px) {
@@ -1935,7 +1938,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   /* a phone on its side (or a window zoomed to 200%): every pixel of height goes to the board. The top bar is one
      slim row (the logo without the name), and the board is as tall as what is left under its top edge (--fit-h,
      useFitBoard.ts), so it is whole on the screen without scrolling the page; the panel beside it scrolls */
-  :root { --info-h: min(130px, 36svh); } /* the text slot is smaller, so the buttons under it stay beside the board */
+  :root, .screen.basics { --info-h: min(130px, 36svh); } /* the text slot is smaller, so the buttons under it stay beside the board */
   .topbar { padding: 4px 0; margin-bottom: 4px; }
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .brand-mark { width: 28px; height: 28px; }
