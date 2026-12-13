@@ -260,6 +260,7 @@ export default function App() {
           onBasics={(answer) => {
             // Basics opens on the first lesson, or on the placement test (Basics.tsx reads where, once)
             writeSession('basics-lesson', answer === 'beginner' ? 'a1' : 'placement');
+            writeStored('welcome-answer', answer); // the first puzzles' level of a beginner (puzzleStart.ts)
             setLearnView('basics');
           }}
           onTrain={(repertoireId, focus) => {

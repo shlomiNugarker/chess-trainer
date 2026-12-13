@@ -369,6 +369,15 @@ def welcome(b):
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.4)
     r.check(pg.locator('.welcome').count() == 0, 'welcome: not asked again once Basics was started')
     ctx.close()
+    # a beginner who opens Practice before any exercise: a beginner's puzzles (600), not a player's (1200)
+    ctx, pg = first_visit(b, 'welcome-practice', 375, 740, True)
+    pg.locator('.welcome-answer').nth(0).click(); pg.wait_for_selector('#basics-board [data-square=e4]')
+    pg.click('.tab[data-tab=drill]'); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(0.5)
+    rating = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:puzzles') || '{}').rating")
+    level = pg.locator('.pill:has-text("Puzzle")').first.inner_text() if pg.locator('.pill:has-text("Puzzle")').count() else ''
+    num = int(''.join(c for c in level if c.isdigit()) or 0)
+    r.check(rating in (None, 600) and 0 < num <= 950, 'welcome: "just starting", then Practice at once: puzzles of a beginner', f'{rating} {level}')
+    ctx.close()
     # a player: the opening picker, as before
     ctx, pg = first_visit(b, 'welcome-player')
     pg.locator('.welcome-answer').nth(2).click()

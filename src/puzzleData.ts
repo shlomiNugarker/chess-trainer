@@ -57,7 +57,7 @@ export { START_RATING };
 const MAX_SEEN = 2000;
 
 export function loadStats(): PuzzleStats {
-  const start = basicsStart(Object.keys(readStored<Record<string, unknown>>('basics', {})));
+  const start = basicsStart(Object.keys(readStored<Record<string, unknown>>('basics', {})), readStored<string>('welcome-answer', '') === 'beginner');
   return { rating: start, played: 0, solved: 0, streak: 0, best: 0, seen: [], ...readStored<Partial<PuzzleStats>>('puzzles', {}) };
 }
 

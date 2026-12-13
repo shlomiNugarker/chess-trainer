@@ -165,7 +165,9 @@ assert.equal(streak('1101'), 3);
 assert.equal(streak('110'), 2); // missed, and nothing before: not a freeze
 
 // the first puzzles' level, by the progress in Basics (none: the openings' 1200)
-assert.deepEqual([[], ['a1.1'], ['a1.1', 'a16.1'], ['b3.2'], ['b12.1']].map(basicsStart), [1200, 600, 800, 800, 1000]);
+assert.deepEqual([[], ['a1.1'], ['a1.1', 'a16.1'], ['b3.2'], ['b12.1']].map((d) => basicsStart(d)), [1200, 600, 800, 800, 1000]);
+// "I'm just starting" on the first visit, and Practice before any exercise: a beginner's puzzles, not a player's
+assert.deepEqual([[], ['a1.1'], ['b12.1']].map((d) => basicsStart(d, true)), [600, 600, 1000]);
 
 
 // bad data on one side (null, a number, an entry of the wrong kind) never stops the sync: the other side's data stays
