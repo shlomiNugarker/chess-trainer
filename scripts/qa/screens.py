@@ -800,8 +800,10 @@ def phone(b):
                     if dots: pg.click(f'[data-square="{dots[-1]}"]:visible'); break
                     pg.click(f'[data-square="{sq}"]:visible')
                 time.sleep(1.2)
-                if 'Not that move' in status(pg) or 'Solved' not in status(pg): break
-                pg.click('button:visible:has-text("Next puzzle")'); wait_until(lambda: solving(status(pg)), 15); me = 'w' if 'White' in status(pg) else 'b'
+                if 'Not that move' in status(pg): break
+                # the move was right: solved (the next puzzle), or right with more to come ("Right! Now the next move"): skipped
+                pg.click('button:visible:has-text("Next puzzle")' if 'Solved' in status(pg) else 'button:visible:has-text("Skip")')
+                wait_until(lambda: solving(status(pg)), 15); me = 'w' if 'White' in status(pg) else 'b'
             r.check('Not that move' in status(pg), f'{tag}: a wrong move in a puzzle shows in the status line under the board', status(pg) or 'nothing visible')
         ctx.close()
 
