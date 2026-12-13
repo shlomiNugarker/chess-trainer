@@ -1930,6 +1930,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   }
   aside { min-width: 0; max-height: max(var(--fit-h, 100svh), 180px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
+  /* Basics' map and the lesson picked, side by side: each was the screen's whole width (the 900px rules), so the map
+     stood past the right edge and the page scrolled sideways */
+  main.basics-home { flex-direction: row; align-items: flex-start; }
+  main.basics-home > .basics-home-side { flex: 0 0 300px; width: auto; }
+  .basics-home > .basics-path { flex: 1 1 0; width: auto; height: max(var(--fit-h, 100svh), 180px); padding: 10px; gap: 6px; overflow-y: auto; }
+  .basics-home .basics-path-title p { display: none; }
+  .basics-home .basics-nodes { flex: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; align-content: start; }
 }
 
 /* a screen that failed (ErrorBoundary.tsx): what happened and the way back, where the screen was */

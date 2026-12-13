@@ -279,6 +279,14 @@ def undo(b):
 
 @section('layout')
 def layout(b):
+    # a phone on its side: the map and the lesson picked side by side, inside the screen (each was the screen's width:
+    # the map stood past the right edge and the page scrolled sideways)
+    for w, h in ((844, 390), (740, 360)):
+        ctx, pg = open_basics(b, f'layout-side-{w}', w, h, True)
+        got = pg.evaluate("""(() => { const m = document.querySelector('.basics-path').getBoundingClientRect(), c = document.querySelector('.basics-pick').getBoundingClientRect();
+          return [document.documentElement.scrollWidth - innerWidth, Math.round(m.left), Math.round(m.right), Math.round(m.width), Math.round(c.width)]; })()""")
+        r.check(got[0] <= 0 and got[1] >= 0 and got[2] <= w and got[3] > 300 and got[4] < w / 2, f'phone on its side {w}x{h}: the map beside the lesson picked, on the screen', str(got))
+        ctx.close()
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
         ctx, pg = open_basics(b, f'layout-{tag}', w, h, mobile)
         open_lesson(pg, 'The rook')
