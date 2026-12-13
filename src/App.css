@@ -1244,6 +1244,11 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 @media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
   .board-wrap { width: min(640px, 100%, calc(max(var(--fit-h, 100dvh) - 114px, 320px) + var(--bar-w))); }
   aside > .panel-buttons { order: -1; }
+  /* the panel as wide as the board, under it (its buttons and cards ran past the board's edges, to the screen's), and
+     its text as tall as it is: the buttons are above it here, so nothing moves when it grows (a fixed height left a
+     gap under a puzzle's line) */
+  .app main:not(.basics-home) > aside { width: min(596px, calc(100% - 44px)); margin-inline: auto; position: relative; left: 22px; } /* under the board, not its bar's room (on its left: the board is left to right) */
+  .panel-info { height: auto; overflow: visible; }
 }
 /* wider than tall (a laptop's browser at half the screen): the panel beside the board, as on a wide screen (a window
    under 500px has its own layout: a phone on its side) */
