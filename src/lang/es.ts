@@ -223,7 +223,7 @@ const es: Record<string, string> = {
   'Review 1 position': 'Repasar 1 posición',
   'Review {0} positions': 'Repasar {0} posiciones',
   'Puzzles {0}': 'Problemas {0}',
-  'Test me on this line': 'Ponme a prueba en esta línea',
+  'Test me on this line': 'Ponme a prueba', // its name in the guide ("Cómo aprender aquí"); the whole one was cut on a computer
   'Choose which openings to show': 'Elegir qué aperturas mostrar',
   'Lines you passed in a test with no mistakes': 'Líneas que superaste en una prueba sin errores',
   'Play this opening': 'Jugar esta apertura',

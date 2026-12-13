@@ -448,6 +448,9 @@ aside {
    two; three buttons that do not fit side by side go on two rows instead */
 @media (min-width: 601px) {
   .actions button, .feedback .buttons button { white-space: nowrap; }
+  /* the three columns as wide as their names at least, the rest shared: "Nueva partida" went 9px past its button's
+     edge, beside a short "Pista" */
+  .actions:not(.actions-2) { grid-template-columns: repeat(3, minmax(max-content, 1fr)); }
   .feedback .buttons { flex-wrap: wrap; }
 }
 

@@ -1050,6 +1050,17 @@ def languages(b):
     # English sentences that must not show (explanations of openings stay English, so only the interface's own texts)
     english = [k for k in re.findall(r"^  '([^'{]+)':", src, re.M) if len(k.split()) >= 3]
     left = lambda pg: [k for k in english if k in pg.evaluate('document.body.innerText')]
+    # the longest language on a computer: no button's name past its edge ("Nueva partida" by 9px, "Ponme a prueba en
+    # esta línea" by 32px; a name cut with "…" on purpose does not count)
+    CUT = "[...document.querySelectorAll('main button, .screen button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).textOverflow !== 'ellipsis').map(b => b.textContent.trim())"
+    for w, h in ((1280, 900), (1024, 768)):
+        ctx = b.new_context(locale='es-ES', viewport={'width': w, 'height': h}); pg = ctx.new_page(); r.watch(pg, f'es-cut-{w}')
+        pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+        for t in (0, 1, 3):
+            tab(pg, t); time.sleep(1.2)
+            cut = pg.evaluate(CUT)
+            r.check(not cut, f'Spanish, {w}px, {TABS[t]}: every button\'s name whole', str(cut))
+        ctx.close()
     # Play's settings sheet on a phone, its options open: the longest language never runs past the screen
     for locale in ('es-ES', 'he-IL'):
         ctx, pg = open_page(b, f'settings-{locale}', locale, 360, 740)
