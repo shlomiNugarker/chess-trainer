@@ -802,8 +802,16 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               </div>
             )}
             {finished && (
-              <div className="card notice tone-ok basics-done">
-                <strong>{lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}</strong>
+              <div className="card notice tone-ok basics-done lesson-done">
+                <strong>
+                  {lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}
+                  {/* on a phone the status row is hidden at the end (it only repeated the stars): read aloud is here */}
+                  {canSpeak && (
+                    <button className="ghost basics-speak basics-speak-done" onClick={readAloud} aria-label={tr('Read aloud')} title={tr('Read aloud')}>
+                      <span aria-hidden>🔊</span>
+                    </button>
+                  )}
+                </strong>
                 {skipped && <span>{tr('You already know this one: three right answers in a row.')}</span>}
                 {ending && !skipped && <span>{tr(ending)}</span>}
                 {ex?.say && feedback && <span>{feedback.text()}</span>}

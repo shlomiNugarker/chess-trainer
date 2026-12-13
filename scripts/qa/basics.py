@@ -111,6 +111,9 @@ def lessons(b, phone=False):
                 r.shot(pg, f"basics-{tag}-{ex['id']}"); break
             if n < len(lesson['exercises']) - 1: next_exercise(pg, before)
         r.check(pg.locator('.basics-done').count() == 1, f"{tag} {lesson['id']}: the lesson ends with its card", info(pg))
+        if phone:  # the status row is hidden at the end: the card has the slot, nothing of it out of view (it was "You learned")
+            over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+            r.check(over <= 1, f"phone {lesson['id']}: the lesson's end card is all in view", f'{over}px hidden')
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     total = sum(len(l['exercises']) for l in LESSONS)
     r.check(len(stored) == total and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all {total} exercises are kept', str(len(stored)))
