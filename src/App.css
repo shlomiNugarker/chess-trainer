@@ -1977,6 +1977,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 
 /* Basics (preview): the lessons and the stars on the board */
 .basics-map { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
+/* the placement test's result, the screen's only card: in the middle, as the welcome is (it stood at one side, half the screen empty) */
+.basics-placement { width: 100%; margin-inline: auto; }
 .basics-map h2 { margin: 0; }
 .basics-track-count { font-size: 12px; font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); vertical-align: 2px; }
 .basics-track-bar { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; width: min(320px, 100%); margin-inline: auto; }
