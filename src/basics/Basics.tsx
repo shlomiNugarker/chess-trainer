@@ -63,7 +63,14 @@ const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics'
  * `onDrill` opens My mistakes; `onOpenings` the openings (after a placement test that found them the right place).
  */
 export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode; onDrill: (first?: string) => void; onOpenings: () => void }) {
-  const [lessonId, setLessonId] = useState<string | null>(() => readSession<string | null>('basics-lesson', null));
+  const [lessonId, setLessonId] = useState<string | null>(() => {
+    const id = readSession<string | null>('basics-lesson', null);
+    // a lesson finished in this tab (its end card was on the screen) opens the map, the next one picked, not its first
+    // exercise again: a phone keeps the tab, and the next day began with the lesson done the day before
+    const at = readSession<{ id: string; stars: unknown[] } | null>('basics-at', null);
+    const l = LESSONS.find((x) => x.id === id);
+    return l && at?.id === id && Array.isArray(at.stars) && at.stars.length >= l.exercises.length ? null : id;
+  });
   useEffect(() => {
     writeSession('basics-lesson', lessonId);
     // the placement test left (Back, another lesson): its answers and its result are not kept for the next time
@@ -73,13 +80,17 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   // of the app; one lesson after another replaces it, so Back still goes to the map
   const nav = useNav();
   const shownRef = useRef(lessonId);
+  const mounted = useRef(false);
   useEffect(() => {
     const was = shownRef.current;
     shownRef.current = lessonId;
     if ((nav.lesson ?? null) === lessonId) return;
-    if (lessonId && was && nav.lesson) replaceNav({ lesson: lessonId });
+    // on opening, the history's entry is this one's (a reload): the lesson finished there is replaced by the map
+    if (!mounted.current && !lessonId && nav.lesson) replaceNav({ lesson: null });
+    else if (lessonId && was && nav.lesson) replaceNav({ lesson: lessonId });
     else goNav({ lesson: lessonId });
   }, [lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { mounted.current = true; }, []); // after the one above: its first run is the opening
   const navLesson = nav.lesson ?? null;
   const navBefore = useRef(navLesson);
   useEffect(() => {

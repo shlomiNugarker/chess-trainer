@@ -166,6 +166,18 @@ def progress(b):
     r.check('2/8' in card and pg.locator('.basics-node.started').count() == 1, 'progress: the map shows how far the lesson is', card.replace('\n', ' | '))
     soon = 0  # every lesson is built
     r.check(pg.locator('.basics-node:disabled').count() == soon, f'progress: the lessons to come are on the map, as "soon" ({soon})')
+    # a lesson finished, then the tab opened again (a reload; a phone keeps the tab): the map, the next lesson picked,
+    # not the finished lesson's first exercise again
+    first = next(l for l in LESSONS if l['id'] == 'a1')
+    open_lesson(pg, first['title'])
+    for n, ex in enumerate(first['exercises']):
+        if exercise(pg) != ex['id']: continue  # the ones done before the reload
+        before = exercise(pg); solve(pg, ex, 'progress')
+        if n < len(first['exercises']) - 1: next_exercise(pg, before)
+    r.check(pg.locator('.basics-done').count() == 1, 'progress: lesson 1 finished')
+    pg.reload(); pg.wait_for_selector('.basics, .basics-path'); time.sleep(0.6)
+    r.check(pg.locator('.basics-path').count() == 1 and 'The rook' in pg.locator('.basics-pick').inner_text(), 'progress: the tab opened again after a lesson finished: the map, the next lesson picked',
+            pg.locator('.basics-pick').inner_text()[:60] if pg.locator('.basics-pick').count() else str(exercise(pg)))
     ctx.close()
 
 
