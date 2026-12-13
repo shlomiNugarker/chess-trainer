@@ -310,7 +310,7 @@ const es: Record<string, string> = {
   'No puzzles in this mode.': 'No hay problemas en este modo.',
   'Loading puzzles…': 'Cargando problemas…',
   'Puzzle {0}': 'Problema {0}',
-  'Solved — with help': 'Resuelto, con ayuda',
+  'Solved — after a wrong move': 'Resuelto, tras un fallo',
   'Solved with a hint — half credit': 'Resuelto con una pista: medio punto',
   'Solved ✓': 'Resuelto ✓',
   'That is the solution': 'Esta es la solución',

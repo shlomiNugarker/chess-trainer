@@ -517,7 +517,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
                 ? tr('The rush is over')
                 : status === 'solved'
                 ? failed
-                  ? tr('Solved — with help')
+                  ? tr('Solved — after a wrong move') // a wrong move first (a miss for the rating), help or not
                   : usedHint
                     ? tr('Solved with a hint — half credit')
                     : tr('Solved ✓')

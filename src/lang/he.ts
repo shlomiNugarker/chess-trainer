@@ -346,7 +346,7 @@ const he: Record<string, string> = {
   'The first time needs an internet connection; after that they work offline too.': 'צריך חיבור לאינטרנט בפעם הראשונה. אחר כך הם עובדים גם בלי.',
   'No puzzles in this mode.': 'אין פאזלים במצב הזה.',
   'Loading puzzles…': 'טוען פאזלים…',
-  'Solved — with help': 'פתרתם — אחרי עזרה',
+  'Solved — after a wrong move': 'פתרתם — אחרי טעות',
   'Solved with a hint — half credit': 'נפתר עם רמז — חצי נקודה',
   'Solved ✓': 'נפתר ✓',
   'That is the solution': 'זה הפתרון',

@@ -251,7 +251,7 @@ def puzzles(pg):
     solved = lambda: int(text(pg, '.puzzle-stats').split()[1])
     solved0 = solved()
     for mode, how, want in [('For my level', 'clean', 'Solved ✓'), ('For my level', 'hint', 'half credit'),
-                            ('For my level', 'wrong', 'with help'), ('From my openings', 'clean', 'Solved ✓'),
+                            ('For my level', 'wrong', 'after a wrong move'), ('From my openings', 'clean', 'Solved ✓'),
                             ('Mates', 'clean', 'Solved ✓')]:
         puzzle_mode(pg, mode); time.sleep(1.5)
         before = rating()
