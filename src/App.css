@@ -1340,7 +1340,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
     border-radius: 0;
     font-size: 11px;
   }
-  /* each name on one line: "המשחקים שלי" broke onto two at 360px (and at 375 beside a badge), the others did not */
+  /* each name on one line: "My games" in Hebrew broke onto two at 360px (and at 375 beside a badge), the others did not */
   .tab-label { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
   .tab.active,

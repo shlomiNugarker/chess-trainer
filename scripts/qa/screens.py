@@ -753,7 +753,7 @@ def rows(b):
     scrolls sideways with no bar, so what went past was cut (Practice: "Hoy 0/5"; the bot's level, in basics.py). A day
     already played, as for anyone who finished a lesson: Practice's "🔥 1 day" went past the edge from 390px down."""
     JS = "[...document.querySelectorAll('.stage-head')].filter(h => h.offsetParent).map(h => h.scrollWidth - h.clientWidth)"
-    # the tab bar at 360px: "המשחקים שלי" broke onto two lines there (the other names did not)
+    # the tab bar at 360px: "My games" in Hebrew broke onto two lines there (the other names did not)
     for locale in ('he-IL', 'es-ES'):
         ctx = b.new_context(locale=locale, viewport={'width': 360, 'height': 740}, is_mobile=True, has_touch=True)
         pg = ctx.new_page(); r.watch(pg, f'tabbar-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000); time.sleep(0.5)
