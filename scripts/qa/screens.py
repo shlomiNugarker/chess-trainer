@@ -753,6 +753,13 @@ def rows(b):
     scrolls sideways with no bar, so what went past was cut (Practice: "Hoy 0/5"; the bot's level, in basics.py). A day
     already played, as for anyone who finished a lesson: Practice's "🔥 1 day" went past the edge from 390px down."""
     JS = "[...document.querySelectorAll('.stage-head')].filter(h => h.offsetParent).map(h => h.scrollWidth - h.clientWidth)"
+    # the tab bar at 360px: "המשחקים שלי" broke onto two lines there (the other names did not)
+    for locale in ('he-IL', 'es-ES'):
+        ctx = b.new_context(locale=locale, viewport={'width': 360, 'height': 740}, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); r.watch(pg, f'tabbar-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000); time.sleep(0.5)
+        tall = pg.evaluate("[...document.querySelectorAll('.tabs .tab-label')].filter(l => l.getBoundingClientRect().height > 20 || l.scrollWidth > l.clientWidth).map(l => l.textContent)")
+        r.check(not tall, f'360px {locale}: each tab name on one line, whole', str(tall))
+        ctx.close()
     for locale in ('es-ES', 'he-IL'):
         # a phone: its scrollbar takes no room (a desktop Chromium's takes 15px of the 320)
         ctx = b.new_context(locale=locale, viewport={'width': 320, 'height': 640}, is_mobile=True, has_touch=True)
@@ -764,6 +771,8 @@ def rows(b):
             over = pg.evaluate(JS)  # My games before any games has no row
             r.check(max(over, default=0) <= 0, f'320px {locale}: the top row of {TABS[t]} fits', str(over))
             if t == 3:
+                tall = pg.evaluate("[...document.querySelectorAll('.tabs .tab-label')].filter(l => l.getBoundingClientRect().height > 20 || l.scrollWidth > l.clientWidth).map(l => l.textContent)")
+                r.check(not tall, f'320px {locale}: each tab name on one line, whole', str(tall))
                 stats = pg.locator('.puzzle-stats').inner_text()
                 r.check('🔥' in stats, f'320px {locale}: the days in a row, under the buttons', stats)
         ctx.close()
