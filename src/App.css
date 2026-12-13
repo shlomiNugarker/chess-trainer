@@ -782,6 +782,9 @@ aside {
 }
 /* the button rows of a screen, together (on a phone: right under the board, staying there while the rest scrolls) */
 .panel-buttons { flex: none; display: flex; flex-direction: column; gap: 12px; }
+/* a row of buttons fills its width, as Play's and Learn's rows do (Practice's "Hint / Show solution / Skip", a lesson's
+   buttons were their own width, at one side of the row) */
+.panel-buttons > .buttons > button { flex: 1 1 auto; }
 /* Learn's occasional cards sit in the side panel now: its own gap spaces them */
 aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-card { margin: 0; }
 .panel-info { display: flex; flex-direction: column; gap: 8px; }
@@ -1794,7 +1797,12 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
   .screen > .stage-head .settings-toggle { margin: 0; }
   .screen > .stage-head .segmented { width: auto; margin: 0; }
-  .screen > .stage-head .segmented button { flex: none; padding: 8px 10px; }
+  /* the switch fits the row's 44px (a finger's 44px buttons in a 4px frame made it 54: cut at the top in Practice and
+     Learn, and Basics' row 10px taller, its board lower than on the other tabs): the frame is drawn, not padded, and
+     the chosen button keeps its inset look with a ring of the frame's colour */
+  .stage-head .segmented { padding: 0; border: none; box-shadow: inset 0 0 0 1px var(--border); }
+  .stage-head .segmented button { flex: none; padding: 6px 12px; border-radius: 12px; }
+  .stage-head .segmented button.active { box-shadow: inset 0 0 0 1px var(--border), inset 0 0 0 4px var(--surface); }
   .screen > .stage-head .chips { width: auto; flex: none; flex-wrap: nowrap; }
   /* the bot's level in its game: "Bot 200 (beginner)" went past the screen's edge (60px at 375px), cut, after the
      Basics/Openings switch and the back button; it gives way (the lesson's title, said in the card, already does) */
@@ -2072,7 +2080,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .learn-header .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .learn-header .learn-switch button { padding-inline: 10px; }
   .learn-header .learn-switch button.active { display: none; }
-  .learn-header .learn-switch { padding: 2px; }
+  .learn-header .learn-switch { padding: 0; }
 }
 @media (max-width: 360px) {
   /* Practice's row at 320px in Spanish: "Problemas", "Mis errores" and today's goal ("Hoy 0/5": 14px past the edge) */
@@ -2081,7 +2089,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .stage-head:has(> .basics-level) .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .stage-head:has(> .basics-level) .learn-switch button { padding-inline: 10px; }
   .stage-head:has(> .basics-level) .learn-switch button.active { display: none; }
-  .stage-head:has(> .basics-level) .learn-switch { padding: 2px; }
+  .stage-head:has(> .basics-level) .learn-switch { padding: 0; }
 }
 
 /* an error report the clipboard refused: shown, to copy by hand */

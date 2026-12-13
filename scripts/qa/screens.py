@@ -834,6 +834,7 @@ def touch(b):
     def past_welcome(pg):
         """The first visit asks first whether you play (Welcome.tsx): "I already play" leads to the opening picker."""
         pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_selector('.picker-start')
+        time.sleep(0.5)  # a tap where the answer was, sooner, is a double tap and is let go (clickGuard.ts): a person reads first
     def to_list(pg):
         """The picker's first step shows three openings; the whole list is one button away."""
         pg.click('.choose-own'); pg.wait_for_selector('.opening-picker .chip')
