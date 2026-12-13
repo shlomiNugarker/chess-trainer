@@ -34,6 +34,10 @@ def section(name):
 
 def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None):
     ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, **(ctx_args or {}))
+    # as the live site: its feedback link ("Something unclear? Tell us") shows, which a local build leaves out (no
+    # project); what it would send is answered here. The end cards were measured without it, and cut on the live site
+    ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+    ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     pg = ctx.new_page()
     r.watch(pg, tag)
     pg.goto(a.url + '/?basics=1&lang=en')
@@ -114,7 +118,8 @@ def lessons(b, phone=False):
         # nothing of the end card out of view ("You learned" was cut): on a phone the status row is hidden at the end, on a
         # computer Basics' slot is 240px
         over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
-        r.check(over <= 1, f"{tag} {lesson['id']}: the lesson's end card is all in view", f'{over}px hidden')
+        fb = pg.locator('.basics .panel-buttons .feedback-link').count()
+        r.check(over <= 1 and fb == 1, f"{tag} {lesson['id']}: the lesson's end card is all in view, the feedback link under the buttons", f'{over}px hidden, {fb} link')
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     total = sum(len(l['exercises']) for l in LESSONS)
     r.check(len(stored) == total and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all {total} exercises are kept', str(len(stored)))
@@ -372,6 +377,10 @@ def playtab(b):
         r.check(exercise(pg) == 'a16.1' and active == 'play', f'play tab, {lang}: the bot opens its game, in Play (the tab bar said Learn)', f'{exercise(pg)} {active}')
         row = pg.evaluate("(() => { const h = document.querySelector('.basics > .stage-head'), l = document.querySelector('.basics-level').getBoundingClientRect(); return [h.scrollWidth - h.clientWidth, Math.round(l.left), Math.round(l.right), innerWidth]; })()")
         r.check(row[0] <= 0 and row[1] >= 0 and row[2] <= row[3], f'the bot\'s game, {w}px {lang}: its level fits the top row (it went past the edge, cut)', str(row))
+        # the phone's Back: to the choice (it went to the tab before), Forward: the game again
+        pg.go_back(); time.sleep(0.6)
+        r.check(pg.locator('.play-choice').count() == 1 and pg.get_attribute('.tab.active', 'data-tab') == 'play', f'play tab, {lang}: Back from the bot\'s game returns to the choice')
+        pg.go_forward(); pg.wait_for_selector('.basics-level', timeout=10000); time.sleep(0.4)
         # another tab right after the move, while the bot thinks: the move is kept and the bot answers on coming back (the
         # game was kept on the learner's turn only: the move, or the whole game after the first one, was lost)
         move(pg, 'e2e4', 0.1)

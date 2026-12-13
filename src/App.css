@@ -740,6 +740,9 @@ aside {
   }
   .panel-info > * { flex-shrink: 0; }
   .panel-info > .status { position: sticky; top: 0; z-index: 1; }
+  /* a test's result: the slot grows to the card (the buttons under it may move now, the test is over): it was cut
+     under its own buttons, by up to 106px in Spanish at 1024px */
+  .panel-info:has(> .learn-done) { height: auto; min-height: var(--info-h); }
   .panel-info > .card:last-child { flex-grow: 1; }
   .panel-info .card > .buttons:last-child { position: sticky; bottom: -14px; padding: 8px 0 14px; margin-bottom: -14px; background: var(--surface); box-shadow: 0 0 0 1px var(--surface); }
   .panel-info .learn-move { min-height: 0; }
@@ -1722,6 +1725,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 .export-note { margin: 4px 0 0; font-size: 13px; }
 /* feedback: the link where there is something to say, and its window */
 .feedback-link { align-self: flex-start; margin-top: 6px; font-size: 13px; text-align: start; }
+/* a test's result: what next, not the line's idea again (it is on the study screen). On a computer too: the card has
+   the fixed text slot, and the idea pushed it 60-190px past it, cut under its buttons */
+.learn-done-idea { display: none; }
 .feedback-vote { display: flex; gap: 8px; margin: 8px 0; }
 .feedback-vote button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .feedback-text textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; resize: vertical; }
@@ -1761,7 +1767,6 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .game-review-title { flex: 1; flex-wrap: nowrap; }
   .game-review-title > * { flex: none; }
   .game-review-title .game-review-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .learn-done-idea { display: none; } /* the line's idea is on the study screen already: here only what next */
   .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }

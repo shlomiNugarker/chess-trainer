@@ -1190,6 +1190,9 @@ def refresh(b):
                      lon['lines'][0]['id']: {'tries': 1, 'clean': 0, 'last': 2, 'at': now - 9 * day, 'streak': 0},
                      lon['lines'][2]['id']: {'tries': 2, 'clean': 2, 'last': 0, 'at': now - 4 * day, 'streak': 2}}}
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+    # the feedback link of the live site in the result card (a local build has no project to send to)
+    ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+    ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     ctx.add_init_script("if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1');"
                         f"localStorage.setItem('chess-trainer:mastery', {json.dumps(json.dumps(m))});"
                         "localStorage.setItem('chess-trainer:openings-chosen', 'true'); localStorage.setItem('chess-trainer:guide-dismissed', 'true');"
@@ -1212,6 +1215,8 @@ def refresh(b):
         pg.click(f'.learn .board [data-square="{u[:2]}"]'); pg.click(f'.learn .board [data-square="{u[2:4]}"]')
     r.check(wait_until(lambda: pg.locator('.card.notice.tone-ok').count() == 1, 10), 'refresh: the test is passed')
     r.check('comes back for a test in 7 days' in text(pg, '.learn-done'), 'refresh: it says when the line comes back (7 days after two clean runs)', text(pg, '.learn-done'))
+    over = pg.evaluate("(() => { const i = document.querySelector('.learn .panel-info'); return i.scrollHeight - i.clientHeight })()")
+    r.check(over <= 1 and pg.locator('.learn-done .feedback-link').count() == 1, "refresh: the test's result card all in view on a computer, with its feedback link (it was cut under its buttons)", f'{over}px hidden')
     pg.click('.actions button:has-text("Back to study")'); time.sleep(0.4)
     rec = pg.evaluate(f"JSON.parse(localStorage.getItem('chess-trainer:mastery'))[{json.dumps(lon['id'])}][{json.dumps(lon['lines'][1]['id'])}]")
     r.check(pg.locator('.today:visible .refresh-lines').count() == 0 and rec['streak'] == 2, 'refresh: a clean test sends it away, two clean in a row', str(rec))

@@ -503,7 +503,6 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
-                <FeedbackLink where={`bot:${level}`} />
                 {review && review !== 'looking' && review.praise && <span className="basics-praise">👍 {review.praise.text()}</span>}
                 {review && review !== 'looking' && (
                   <span className="muted">
@@ -556,6 +555,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
               )}
             </div>
             <button className="link basics-on-board" onClick={() => setFeedback({ tone: 'info', text: () => describePieces(fen) })}>👁 {tr('On the board')}</button>
+            {/* under the buttons, not in the end card: the slot above has one height on a phone */}
+            {phase === 'over' && result && <FeedbackLink where={`bot:${level}`} />}
             {think && phase !== 'over' && (
               <p className="basics-think muted">
                 {tr('Before you move: what does the bot threaten? Any checks, captures, threats for you? Is your move safe?')}

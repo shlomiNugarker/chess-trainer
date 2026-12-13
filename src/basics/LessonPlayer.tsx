@@ -817,7 +817,6 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {ex?.say && feedback && <span>{feedback.text()}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
-                {!exam && <FeedbackLink where={`basics:${lesson.id}`} />}
               </div>
             )}
           </div>
@@ -858,6 +857,9 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {tr(msg`To the lesson: ${tr(LESSONS.find((l) => l.id === ex.lesson)?.title ?? '')}`)} ›
               </button>
             )}
+            {/* "Something unclear? Tell us": under the buttons, not in the end card (on a phone the card's slot has one
+                height, and the link pushed its last line out of view) */}
+            {finished && !exam && <FeedbackLink where={`basics:${lesson.id}`} />}
           </div>
         </aside>
       </main>
