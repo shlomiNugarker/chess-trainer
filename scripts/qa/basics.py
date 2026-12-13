@@ -336,6 +336,8 @@ def playtab(b):
         r.shot(pg, f'basics-playtab-{lang}')
         pg.locator('.play-choice button.primary').click(); pg.wait_for_selector('.basics-level', timeout=10000)
         r.check(exercise(pg) == 'a16.1', f'play tab, {lang}: the bot opens its game', str(exercise(pg)))
+        row = pg.evaluate("(() => { const h = document.querySelector('.basics > .stage-head'), l = document.querySelector('.basics-level').getBoundingClientRect(); return [h.scrollWidth - h.clientWidth, Math.round(l.left), Math.round(l.right), innerWidth]; })()")
+        r.check(row[0] <= 0 and row[1] >= 0 and row[2] <= row[3], f'the bot\'s game, {w}px {lang}: its level fits the top row (it went past the edge, cut)', str(row))
         pg.go_back(); time.sleep(0.5)
         pg.click('.tab[data-tab=play]'); time.sleep(0.4); pg.locator('.play-choice button').nth(1).click()
         r.check(pg.wait_for_selector('.trainer', timeout=10000) is not None and pg.locator('.play-choice').count() == 0, f'play tab, {lang}: the training, when it is asked for')

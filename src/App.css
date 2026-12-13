@@ -1796,6 +1796,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .stage-head .segmented { width: auto; margin: 0; }
   .screen > .stage-head .segmented button { flex: none; padding: 8px 10px; }
   .screen > .stage-head .chips { width: auto; flex: none; flex-wrap: nowrap; }
+  /* the bot's level in its game: "Bot 200 (beginner)" went past the screen's edge (60px at 375px), cut, after the
+     Basics/Openings switch and the back button; it gives way (the lesson's title, said in the card, already does) */
+  .screen > .stage-head > .basics-level { flex-shrink: 1; min-width: 76px; text-overflow: ellipsis; }
   .screen > .drill-empty { min-height: 0; overflow-y: auto; }
   .screen > main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .screen .board-wrap {
@@ -2070,6 +2073,15 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .learn-header .learn-switch button { padding-inline: 10px; }
   .learn-header .learn-switch button.active { display: none; }
   .learn-header .learn-switch { padding: 2px; }
+}
+@media (max-width: 360px) {
+  /* Practice's row at 320px in Spanish: "Problemas", "Mis errores" and today's goal ("Hoy 0/5": 14px past the edge) */
+  .screen > .stage-head .segmented button { padding-inline: 6px; }
+  /* the bot's game on a small phone (320px): the level needs the row too, so the switch does as in Openings */
+  .stage-head:has(> .basics-level) .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .stage-head:has(> .basics-level) .learn-switch button { padding-inline: 10px; }
+  .stage-head:has(> .basics-level) .learn-switch button.active { display: none; }
+  .stage-head:has(> .basics-level) .learn-switch { padding: 2px; }
 }
 
 /* an error report the clipboard refused: shown, to copy by hand */

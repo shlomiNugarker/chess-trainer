@@ -747,6 +747,22 @@ def account(b):
     ctx.close()
 
 
+@section('rows')
+def rows(b):
+    """The row at the top of each tab, on the smallest phone (320px) in the longest language: nothing past the edge. It
+    scrolls sideways with no bar, so what went past was cut (Practice: "Hoy 0/5"; the bot's level, in basics.py)."""
+    JS = "[...document.querySelectorAll('.stage-head')].filter(h => h.offsetParent).map(h => h.scrollWidth - h.clientWidth)"
+    for locale in ('es-ES', 'he-IL'):
+        # a phone: its scrollbar takes no room (a desktop Chromium's takes 15px of the 320)
+        ctx = b.new_context(locale=locale, viewport={'width': 320, 'height': 640}, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); r.watch(pg, f'rows-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+        for t in range(4):
+            tab(pg, t); time.sleep(0.8)
+            over = pg.evaluate(JS)  # My games before any games has no row
+            r.check(max(over, default=0) <= 0, f'320px {locale}: the top row of {TABS[t]} fits', str(over))
+        ctx.close()
+
+
 @section('phone')
 def phone(b):
     line = SICILIAN['lines'][0]['uci']
@@ -1976,6 +1992,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); rows(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()
