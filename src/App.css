@@ -1811,6 +1811,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .puzzle-header .daily-pill { order: -1; }
   .screen > .puzzle-header .segmented { order: -2; }
   .screen > .puzzle-header .puzzle-rating { display: none; }
+  .screen > .puzzle-header .streak-pill { display: none; } /* past the screen's edge from 390px down: under the buttons */
   .screen > .puzzle-header > .chips { display: none; }
   .chips.puzzle-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   /* the four modes in two even rows (they broke 3 + 1, ragged, and in Spanish the last one alone across the row) */

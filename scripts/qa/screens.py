@@ -750,16 +750,22 @@ def account(b):
 @section('rows')
 def rows(b):
     """The row at the top of each tab, on the smallest phone (320px) in the longest language: nothing past the edge. It
-    scrolls sideways with no bar, so what went past was cut (Practice: "Hoy 0/5"; the bot's level, in basics.py)."""
+    scrolls sideways with no bar, so what went past was cut (Practice: "Hoy 0/5"; the bot's level, in basics.py). A day
+    already played, as for anyone who finished a lesson: Practice's "🔥 1 day" went past the edge from 390px down."""
     JS = "[...document.querySelectorAll('.stage-head')].filter(h => h.offsetParent).map(h => h.scrollWidth - h.clientWidth)"
     for locale in ('es-ES', 'he-IL'):
         # a phone: its scrollbar takes no room (a desktop Chromium's takes 15px of the 320)
         ctx = b.new_context(locale=locale, viewport={'width': 320, 'height': 640}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("const d = new Date(), k = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');"
+                            " localStorage.setItem('chess-trainer:active-days', JSON.stringify([k]))")
         pg = ctx.new_page(); r.watch(pg, f'rows-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
         for t in range(4):
             tab(pg, t); time.sleep(0.8)
             over = pg.evaluate(JS)  # My games before any games has no row
             r.check(max(over, default=0) <= 0, f'320px {locale}: the top row of {TABS[t]} fits', str(over))
+            if t == 3:
+                stats = pg.locator('.puzzle-stats').inner_text()
+                r.check('🔥' in stats, f'320px {locale}: the days in a row, under the buttons', stats)
         ctx.close()
 
 

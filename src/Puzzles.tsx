@@ -400,7 +400,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       <span className={today >= DAILY_GOAL ? 'pill daily-pill done' : 'pill daily-pill'} title={tr(msg`Daily goal: ${DAILY_GOAL} puzzles`)}>
         🎯 {tr('Today')} {Math.min(today, DAILY_GOAL)}/{DAILY_GOAL}
       </span>
-      {streakDays > 0 && <span className="pill">🔥 {daysLabel(streakDays)}</span>}
+      {streakDays > 0 && <span className="pill streak-pill">🔥 {daysLabel(streakDays)}</span>}
     </header>
   );
 
@@ -629,8 +629,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           {!rush && status === 'solving' && !failed && <p className="muted small-print solution-note">{tr('Showing the solution counts as a miss for your rating.')}</p>}
           {modeChips('panel')}
           <div className="muted puzzle-stats">
-            {/* on a phone the rating is here: the header row keeps the switch and today's goal in view */}
-            <span className="phone-only">{tr('Rating')} {stats.rating} · </span>
+            {/* on a phone the rating and the days in a row are here: the header row keeps the switch and today's goal in view */}
+            <span className="phone-only">
+              {tr('Rating')} {stats.rating} · {streakDays > 0 && `🔥 ${daysLabel(streakDays)} · `}
+            </span>
             {stats.played > 0 && (
               <>
                 {tr(msg`Solved ${stats.solved} of ${stats.played}`)}
