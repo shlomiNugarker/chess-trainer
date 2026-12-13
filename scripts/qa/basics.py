@@ -290,6 +290,15 @@ def layout(b):
           return [document.documentElement.scrollWidth - innerWidth, Math.round(m.left), Math.round(m.right), Math.round(m.width), Math.round(c.width)]; })()""")
         r.check(got[0] <= 0 and got[1] >= 0 and got[2] <= w and got[3] > 300 and got[4] < w / 2, f'phone on its side {w}x{h}: the map beside the lesson picked, on the screen', str(got))
         ctx.close()
+    # the map: under its title, all of it on the screen, no scrolling inside it (centered in a box as tall as the board,
+    # it went over the title on a tablet on its side, and floated in the middle of a large screen)
+    for w, h, mobile in ((1024, 768, True), (1920, 1080, False), (1366, 768, False)):
+        ctx, pg = open_basics(b, f'layout-map-{w}', w, h, mobile)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        got = pg.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), n = document.querySelector('.basics-nodes');
+          return [Math.round(r('.basics-path-head').bottom), Math.round(r('.basics-node').top), n.scrollHeight - n.clientHeight, Math.round(r('.basics-path').bottom), innerHeight]; })()""")
+        r.check(got[0] <= got[1] and got[2] <= 0 and got[3] <= got[4], f'map {w}x{h}: under its title, on the screen, nothing hidden inside it', str(got))
+        ctx.close()
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
         ctx, pg = open_basics(b, f'layout-{tag}', w, h, mobile)
         open_lesson(pg, 'The rook')
