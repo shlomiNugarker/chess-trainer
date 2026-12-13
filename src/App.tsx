@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { FEEDBACK_OPEN, flushFeedback } from './feedback';
 import Trainer, { type TrainRequest } from './Trainer';
 import Review from './Review';
@@ -65,7 +65,7 @@ function useLinesDue(screen: Screen): number {
 }
 
 export default function App() {
-  const { screen, account: accountOpen, privacy: privacyOpen } = useNav();
+  const { screen, account: accountOpen, privacy: privacyOpen, bot: navBot = false } = useNav();
   const [, saveScreen] = useStored<Screen>('screen', 'learn');
   useEffect(() => saveScreen(screen), [screen, saveScreen]);
   const [trainRequest, setTrainRequest] = useState<TrainRequest | null>(null);
@@ -107,6 +107,16 @@ export default function App() {
   const [trainerShown, setTrainerShown] = useState(false);
   // the bot chosen there: its game is shown in Play (the tab bar says Play), until "Back" to the choice
   const [botInPlay, setBotInPlay] = useStored('play-bot', false);
+  // an entry of the browser's history: Back (or the phone's gesture) returns to the choice, Forward to the game. Only a
+  // move of the history changes it here (after a reload the history is new, and the kept game is shown as before)
+  const navBotWas = useRef(navBot);
+  useEffect(() => {
+    if (navBotWas.current === navBot) return;
+    navBotWas.current = navBot;
+    if (screen === 'play') setBotInPlay(navBot);
+  }, [navBot]); // eslint-disable-line react-hooks/exhaustive-deps
+  const openBot = () => { setBotInPlay(true); navBotWas.current = true; go({ bot: true }); };
+  const closeBot = () => { setBotInPlay(false); navBotWas.current = false; go({ bot: false }); };
   const offerBot =
     !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
     !hasAnyMastery() && !loadGame();
@@ -233,10 +243,10 @@ export default function App() {
                 // mounted only while Play is shown: Basics may open the same game, and each reads where it was on opening
                 ? screen === 'play' && (
                     <Suspense fallback={null}>
-                      <PlayBot onBack={() => setBotInPlay(false)} onLessons={() => { writeSession('basics-lesson', null); setLearnView('basics'); goTo('learn'); }} onLesson={openLesson} />
+                      <PlayBot onBack={closeBot} onLessons={() => { writeSession('basics-lesson', null); setLearnView('basics'); goTo('learn'); }} onLesson={openLesson} />
                     </Suspense>
                   )
-                : <PlayChoice onBot={() => setBotInPlay(true)} onTraining={() => setTrainingOpen(true)} />
+                : <PlayChoice onBot={openBot} onTraining={() => setTrainingOpen(true)} />
               : <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />}
           </ErrorBoundary>
         </div>

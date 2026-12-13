@@ -16,13 +16,14 @@ export type Nav = {
   sheet: boolean; // the settings sheet of Play (phones)
   overlay: boolean; // a window on top (the opening and line lists, a theme, feedback…: <Sheet>), so Back closes it and stays
   lesson?: string | null; // a lesson of Basics (or its placement test) open in Learn, so Back returns to the map of the lessons
+  bot?: boolean; // the game against the bot open in Play (from its choice), so Back returns to the choice
 };
 type Entry = { nav: Nav; prev: Nav | null };
 
 const SCREENS: Screen[] = ['play', 'learn', 'review', 'drill'];
 const isEntry = (x: unknown): x is Entry => SCREENS.includes((x as Entry | null)?.nav?.screen as Screen);
 const same = (a: Nav, b: Nav) =>
-  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay && (a.lesson ?? null) === (b.lesson ?? null);
+  a.screen === b.screen && a.review === b.review && a.account === b.account && a.sheet === b.sheet && a.privacy === b.privacy && a.overlay === b.overlay && (a.lesson ?? null) === (b.lesson ?? null) && !!a.bot === !!b.bot;
 
 const stored = readStored<Screen>('screen', 'learn'); // first visit starts at Learn; then the last tab
 // a link to a tab: ?tab=drill (the app's shortcuts, manifest.webmanifest), or to Basics (?basics=1), which is in Learn;
