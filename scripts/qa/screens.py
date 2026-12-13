@@ -937,6 +937,8 @@ def touch(b):
         r.check(pg.locator('.guide').count() == 1 and not pg.evaluate(UNDER_TABS), f'first visit, {locale}, 375x812: nothing to tap under the tab bar', str(pg.evaluate(UNDER_TABS)))
         sizes = pg.evaluate(PICKER)
         r.check(sizes[0][0] <= sizes[0][1], f'first visit, {locale}: the opening button shows the whole name', str(sizes))
+        lb = pg.evaluate("[...document.querySelectorAll('.line-btn > span')].filter(e => e.getBoundingClientRect().width > 1 && getComputedStyle(e).display !== 'none').map(e => e.textContent.trim()).join(' ')")
+        r.check(lb.split()[-1] == f"1/{len(data[0]['lines'])}" and len(lb) < 14, f'first visit, {locale}: the line button shows "Line 1/N" (its name was always cut; a screen reader still reads it)', lb)
         r.shot(pg, f'first-{locale}')
         # the guide first, until a move is shown: then the move's note is under the buttons, above the tab bar
         top = lambda q: pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().top")

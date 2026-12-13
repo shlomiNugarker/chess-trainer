@@ -1810,6 +1810,11 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .learn-header .progress-pill { padding-inline: 6px; }
   .screen > .learn-header .picker-btn-arrow { display: none; }
   .screen > .learn-header .picker-btn-label { display: none; } /* "Opening" / "Line": the two buttons say it */
+  /* the line: "Line 1/8" (its name had 57-96px, always cut: "Main line vs ...d5 a…"; it is in the list, and read by a
+     screen reader), and the opening's name gets the row */
+  .screen > .learn-header > .line-btn { flex: none; }
+  .screen > .learn-header > .line-btn .picker-btn-label { display: inline; }
+  .screen > .learn-header > .line-btn .picker-btn-value { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .screen > .learn-header .name-full { display: none; }
   .screen > .learn-header .name-short { display: inline; }
   /* the coach card's buttons on one row: short labels ("Practice it"), the full ones read by a screen reader */
