@@ -2125,3 +2125,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .toggle input:checked + .toggle-track::after { background: HighlightText; }
   .stars-off { color: GrayText; }
 }
+
+/* My games before any game, on a tablet or a computer: the name and what you get, one column in the middle (the form
+   and the card ran the screen's whole width, the name's field small at one end) */
+@media (min-width: 601px) {
+  .review:has(> .review-intro) { max-width: 640px; margin: 24px auto 0; }
+  .review:has(> .review-intro) .search { padding: 18px 20px; gap: 12px; }
+  .review:has(> .review-intro) .search label { flex: 1 1 240px; }
+  .review:has(> .review-intro) .search input { width: 100%; }
+  .review:has(> .review-intro) .review-intro { padding: 18px 20px; }
+}
