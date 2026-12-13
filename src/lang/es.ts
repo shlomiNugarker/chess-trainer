@@ -149,6 +149,7 @@ const es: Record<string, string> = {
   'Draw': 'Tablas',
   'Game review': 'Análisis de la partida',
   'vs': 'contra',
+  'vs. {0}': 'vs. {0}', // an opening the other side chose (My games: "vs. Sicilian Defense" in White's games)
   'Evaluation (White)': 'Evaluación (blancas)',
   'The best move was': 'La mejor jugada era',
   'lost': 'perdiste',

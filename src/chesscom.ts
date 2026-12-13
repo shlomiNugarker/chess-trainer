@@ -122,6 +122,17 @@ export const UNKNOWN = trKey('Unknown');
 const possessive = (name: string) => name.replace(/\b(King|Queen|Bishop|Bird|Petrov|Alekhine|Philidor|Owen|Larsen|Morphy|Robatsch|Lasker)s\b/g, "$1's");
 export const openingName = (name: string) => (name === UNKNOWN ? tr(UNKNOWN) : possessive(name));
 
+/**
+ * An opening's name among the games of one color: Chess.com names the game's opening, whoever chose it, so the other
+ * side's choice says so ("vs. Sicilian Defense" in White's games, "vs. English Opening" in Black's). A defense (or a
+ * countergambit, or the Indian Game: 1.d4 Nf6) is Black's choice, the rest White's.
+ */
+export function openingNameAs(name: string, color: 'w' | 'b'): string {
+  if (name === UNKNOWN) return tr(UNKNOWN);
+  const blacks = /Defen[cs]e|Countergambit|^Indian Game/.test(name);
+  return blacks === (color === 'w') ? tr(msg`vs. ${possessive(name)}`) : possessive(name);
+}
+
 /** "https://www.chess.com/openings/Italian-Game-Two-Knights-Defense" -> "Italian Game Two Knights Defense" */
 export function openingFromEco(eco?: string): { full: string; family: string } {
   const slug = eco?.split('/openings/')[1];

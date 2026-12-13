@@ -156,6 +156,7 @@ const he: Record<string, string> = {
   'Draw': 'תיקו',
   'Game review': 'סקירת משחק',
   'vs': 'מול',
+  'vs. {0}': 'מול {0}', // an opening the other side chose (My games: "vs. Sicilian Defense" in White's games)
   'Evaluation (White)': 'הערכת העמדה (לבן)',
   'The best move was': 'הטוב ביותר היה',
   'lost': 'אבדו',

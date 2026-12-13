@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { gamePage, isLocalGame, openingName, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
+import { gamePage, isLocalGame, openingName, openingNameAs, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
@@ -466,8 +466,8 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             <Strengths overview={overview} />
 
             <div className="grid2">
-              <OpeningTable title={tr('Your openings as White')} rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
-              <OpeningTable title={tr('Your openings as Black')} rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
+              <OpeningTable title={tr('Your openings as White')} color="w" rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
+              <OpeningTable title={tr('Your openings as Black')} color="b" rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
             </div>
 
             {overview.total.losses > 0 && (
@@ -650,7 +650,7 @@ function Strengths({ overview }: { overview: ReturnType<typeof buildOverview> })
   );
 }
 
-function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: OpeningRow[]; average: number; onTrain: (id: string, focus?: string[]) => void }) {
+function OpeningTable({ title, color, rows, average, onTrain }: { title: string; color: 'w' | 'b'; rows: OpeningRow[]; average: number; onTrain: (id: string, focus?: string[]) => void }) {
   const weakest = weakestOpenings(rows, average).map((r) => r.name);
   const strongest = strongestOpenings(rows, average).map((r) => r.name);
   // the 8 most played, plus any marked opening that is played less (rows come sorted by number of games)
@@ -663,7 +663,7 @@ function OpeningTable({ title, rows, average, onTrain }: { title: string; rows: 
       <div className="opening-list">
         {shown.map((r) => (
           <div key={r.name} className={mark(r.name)}>
-            <Bar label={openingName(r.name)} value={r.score / 100} text={`${pct(r.score)} · ${r.games.toLocaleString(locale())}`} />
+            <Bar label={openingNameAs(r.name, color)} value={r.score / 100} text={`${pct(r.score)} · ${r.games.toLocaleString(locale())}`} />
             {/* the button's column is kept on every row: the bars of rows without one stay in line */}
             <span className="opening-train">
               {r.repertoireId && (
