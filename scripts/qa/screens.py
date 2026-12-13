@@ -747,6 +747,24 @@ def account(b):
     ctx.close()
 
 
+@section('importcard')
+def importcard(b):
+    """Adding your own lines on a phone: the card comes into view, ready for the paste (it opened far down the panel,
+    under the guide, and nothing seemed to happen); a line of another opening names the opening it fits."""
+    for locale in ('he-IL', 'en-US'):
+        ctx = b.new_context(locale=locale, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+        pg = ctx.new_page(); r.watch(pg, f'import-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+        tab(pg, 1); open_opening(pg, data[0]['id'])
+        pg.click('.opening-btn'); pg.locator('.pick-sheet .import-link').first.click(); time.sleep(1)
+        got = pg.evaluate("(() => { const c = document.querySelector('.import-card textarea').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(); return [Math.round(c.top), Math.round(c.bottom), Math.round(t.top), document.activeElement.tagName]; })()")
+        r.check(got[0] >= 0 and got[1] <= got[2] and got[3] == 'TEXTAREA', f'add your own lines, phone {locale}: the box in view, ready for the paste', str(got))
+        pg.fill('.import-card textarea', '1. e4 e5 2. f4 exf4'); pg.click('.import-card button.primary'); time.sleep(0.5)
+        res = text(pg, '.import-results')
+        r.check(('Gambit' in res or '\u05d2\u05de\u05d1\u05d9\u05d8 \u05d4\u05de\u05dc\u05da' in res) and pg.evaluate("document.querySelector('.import-results').getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top + 1"),
+                f'add your own lines, {locale}: a line of another opening names the one it fits, in view', res[-120:])
+        ctx.close()
+
+
 @section('rows')
 def rows(b):
     """The row at the top of each tab, on the smallest phone (320px) in the longest language: nothing past the edge. It
@@ -2026,6 +2044,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); rows(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

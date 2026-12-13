@@ -492,8 +492,8 @@ const he: Record<string, string> = {
   'Your weakest opening {0}: {1}': 'הפתיחה החלשה {0}: {1}',
   'You score only {0} in {1} games. There are ready lines for it here — train them.':
     'אתם משיגים רק {0} ב-{1} משחקים. יש לכם כאן קווים מוכנים — התאמנו עליהם.',
-  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.':
-    'אתם משיגים רק {0} ב-{1} משחקים, ואין עדיין באפליקציה קווים לפתיחה הזו. הוסיפו קו משלכם ("לימוד" ← כפתור הפתיחה ← "הוסיפו את הפתיחה שלכם"), או שחקו פתיחה שהאפליקציה מלמדת.',
+  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your own lines), or play an opening the app teaches.':
+    'אתם משיגים רק {0} ב-{1} משחקים, ואין עדיין באפליקציה קווים לפתיחה הזו. הוסיפו קו משלכם ("לימוד" ← כפתור הפתיחה ← "הוסיפו קווים משלכם"), או שחקו פתיחה שהאפליקציה מלמדת.',
   'A big gap between colors': 'פער גדול בין הצבעים',
   'As White you score {0} and as Black {1}. Put time into your openings with {2}.': 'עם לבן אתם משיגים {0} ועם שחור {1}. כדאי להשקיע בפתיחות עם {2}.',
   'Early losses': 'הפסדים מוקדמים',
@@ -587,7 +587,8 @@ const he: Record<string, string> = {
   'Skip to the content': 'דלגו לתוכן',
   'The moves for three stars are used up. Go on: you can still finish it.': 'המהלכים לשלושה כוכבים נגמרו. המשיכו: עדיין אפשר לסיים.',
   'Branch removed.': 'הענף הוסר.',
-  'Maybe it belongs to another opening?': 'אולי הוא שייך לפתיחה אחרת?',
+  'It fits {0}: open that opening, and import it there.': 'הוא מתאים ל{0}: פתחו את הפתיחה הזו, וייבאו אותו שם.',
+  'None of the openings here starts this way.': 'אף אחת מהפתיחות כאן לא מתחילה כך.',
   'It stops before {0}, where the line leaves your repertoire.': 'הוא נעצר לפני {0}, שם הקו יוצא מהרפרטואר שלכם.',
   'New game?': 'משחק חדש?',
   'Review this game ›': 'סקרו את המשחק ›',
@@ -714,7 +715,7 @@ const he: Record<string, string> = {
   'If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.': 'אם משהו משתבש באפליקציה, השגיאות האחרונות נשמרות גם הן במכשיר הזה, כדי שתוכלו להעתיק אותן מההגדרות לדיווח על באג. הן לא נשלחות לשום מקום.',
 
   // first impressions (a new user's walk through the app)
-  'Add your opening (PGN)': 'הוסיפו את הפתיחה שלכם (PGN)',
+  'Add your own lines (PGN)': 'הוסיפו קווים משלכם (PGN)',
   'its own moves from move {0}': 'מהלכים משלו ממהלך {0}',
   'What you get from your games': 'מה מקבלים מהמשחקים שלכם',
   'The three things most worth improving, and how you do with each color, time control and opening.': 'שלושת הדברים שהכי כדאי לשפר, ואיך הולך לכם בכל צבע, קצב ופתיחה.',

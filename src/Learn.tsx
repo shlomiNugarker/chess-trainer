@@ -99,6 +99,14 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const mastery = useMemo(() => loadMastery(rep.id), [rep.id, masteryVersion]);
   const masteredCount = rep.lines.filter((l) => isMastered(mastery[l.id])).length;
   const [importOpen, setImportOpen] = useState(false);
+  // opened from the opening list: the card is far down the panel on a phone (under the guide and the move's note), so
+  // it comes into view, ready for the paste; and what the import says comes into view under it
+  const importCard = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!importOpen) return;
+    importCard.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    importCard.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [importOpen]);
   const [shared, setShared] = useState<'copied' | string | null>(null); // after Share: copied, or the link to copy by hand
   const [pgnText, setPgnText] = useState('');
   const [imported, setImported] = useState<ImportResult[]>([]);
@@ -640,7 +648,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               </button>
             )}
           {importOpen && (
-            <section className="card import-card">
+            <section className="card import-card" ref={importCard}>
               <h3>{tr(msg`Import a line into ${repName(rep)}`)}</h3>
               <p className="muted">
                 {tr('Paste a PGN (several games are fine) or moves like 1.e4 c6 2.d4 d5. Only the main line is used; each line is checked against your repertoire and added as a ★ branch.')}
@@ -670,7 +678,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                 <button className="ghost" onClick={() => setImportOpen(false)}>{tr('Close')}</button>
               </div>
               {imported.length > 0 && (
-                <ul className="import-results">
+                <ul className="import-results" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
                   {imported.map((r, i) => (
                     <li key={i} className={r.ok ? 'ok' : 'warn'}>{r.ok ? '✓' : '✕'} {r.text}</li>
                   ))}

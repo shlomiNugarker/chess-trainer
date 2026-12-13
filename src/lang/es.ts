@@ -471,8 +471,8 @@ const es: Record<string, string> = {
   'as Black': 'con negras',
   'Your weakest opening {0}: {1}': 'Tu apertura más débil {0}: {1}',
   'You score only {0} in {1} games. There are ready lines for it here — train them.': 'Solo logras un {0} en {1} partidas. Aquí tienes líneas preparadas para ella: entrénalas.',
-  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.':
-    'Solo logras un {0} en {1} partidas, y la app aún no tiene líneas para ella. Añade tu propia línea (Aprender → el botón de apertura → Añade tu apertura) o juega una apertura que la app enseña.',
+  'You score only {0} in {1} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your own lines), or play an opening the app teaches.':
+    'Solo logras un {0} en {1} partidas, y la app aún no tiene líneas para ella. Añade tu propia línea (Aprender → el botón de apertura → Añade tus propias líneas) o juega una apertura que la app enseña.',
   'A big gap between colors': 'Una gran diferencia entre colores',
   'As White you score {0} and as Black {1}. Put time into your openings with {2}.': 'Con blancas logras un {0} y con negras un {1}. Dedica tiempo a tus aperturas con {2}.',
   'Early losses': 'Derrotas tempranas',
@@ -566,7 +566,8 @@ const es: Record<string, string> = {
   'Skip to the content': 'Saltar al contenido',
   'The moves for three stars are used up. Go on: you can still finish it.': 'Se acabaron las jugadas para tres estrellas. Sigue: todavía puedes terminarlo.',
   'Branch removed.': 'Rama eliminada.',
-  'Maybe it belongs to another opening?': '¿Quizás pertenece a otra apertura?',
+  'It fits {0}: open that opening, and import it there.': 'Encaja en {0}: abre esa apertura e impórtala allí.',
+  'None of the openings here starts this way.': 'Ninguna de las aperturas de aquí empieza así.',
   'It stops before {0}, where the line leaves your repertoire.': 'Se detiene antes de {0}, donde la línea sale de tu repertorio.',
   'New game?': '¿Nueva partida?',
   'Review this game ›': 'Revisar la partida ›',
@@ -693,7 +694,7 @@ const es: Record<string, string> = {
   'If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.': 'Si algo sale mal en la app, sus últimos errores también se guardan en este dispositivo, para que puedas copiarlos desde los ajustes en un informe de error. Nunca se envían a ningún sitio.',
 
   // first impressions (a new user's walk through the app)
-  'Add your opening (PGN)': 'Añade tu apertura (PGN)',
+  'Add your own lines (PGN)': 'Añade tus propias líneas (PGN)',
   'its own moves from move {0}': 'jugadas propias desde la jugada {0}',
   'What you get from your games': 'Lo que obtienes de tus partidas',
   'The three things most worth improving, and how you do with each color, time control and opening.': 'Las tres cosas que más conviene mejorar, y cómo te va con cada color, ritmo y apertura.',

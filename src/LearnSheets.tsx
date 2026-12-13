@@ -139,7 +139,7 @@ export function OpeningSheet(props: {
         <button className="ghost manage-chip" onClick={() => setManaging(true)}>
           ⚙ {tr('Choose which openings to show')}{hidden.length ? ` (${hidden.length === 1 ? tr('1 hidden') : tr(msg`${hidden.length} hidden`)})` : ''}
         </button>
-        <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your opening (PGN)')}</button>
+        <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your own lines (PGN)')}</button>
         {currentRep && (
           <button className="ghost import-link export-pgn" onClick={async () => setExported(await exportPgn(pgnOf(currentRep), `${currentRep.id}.pgn`))}>
             {'⬇\uFE0E'} {tr('Export this opening (PGN)')}

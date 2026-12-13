@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
-import { REPERTOIRES, buildBook, moveLabel, posKey, type Repertoire } from './repertoire';
+import { REPERTOIRES, buildBook, moveLabel, posKey, repName, type Repertoire } from './repertoire';
 import { msg, tr } from './i18n';
 import { entriesOk, readJson } from './storage';
 
@@ -110,6 +110,29 @@ const MAX_PLIES = 40;
 
 export type ImportResult = { ok: boolean; text: string };
 
+/**
+ * Another repertoire this line fits: every move of the side it is for agrees with it, up to where the line leaves it
+ * (a new move of the opponent's, or a position it does not answer), and at least that side's first move is in it. The
+ * one that follows the line the furthest.
+ */
+function fittingRepertoire(moves: { before: string; san: string; color: 'w' | 'b' }[], repId: string): Repertoire | undefined {
+  let best: Repertoire | undefined;
+  let bestN = 0;
+  for (const r of REPERTOIRES) {
+    if (r.id === repId) continue;
+    const book = buildBook(withCustom(r));
+    let n = 0;
+    for (const m of moves) {
+      const known = book.get(posKey(m.before));
+      if (known?.includes(m.san)) { n++; continue; }
+      if (known?.length && m.color === r.userColor) n = -1; // a move of that side the repertoire does not play
+      break;
+    }
+    if (n > (r.userColor === 'w' ? 0 : 1) && n > bestN) [best, bestN] = [r, n];
+  }
+  return best;
+}
+
 /** The first move of plain move text ("1.d4 d5 2.Ke4") that cannot be played, with its number ("2.Ke4"); null when
  *  the text is not moves at all (or every move is legal: the problem is elsewhere). */
 function firstIllegal(pgn: string): string | null {
@@ -194,8 +217,13 @@ export function importPgn(repId: string, text: string): ImportResult[] {
       if (known?.includes(m.san)) continue;
       if (known?.length && m.color === rep.userColor) {
         conflict = tr(msg`The line plays ${moveLabel(i, m.san)}, but your repertoire plays ${moveLabel(i, known[0])} here. Only one move of yours per position.`);
-        // at the very first moves of yours: most likely a line of another opening
-        if (i < 2) conflict += ` ${tr('Maybe it belongs to another opening?')}`;
+        // at the very first moves of yours: most likely a line of another opening. The one it fits is named (none of
+        // the app's openings may start this way: then it is said)
+        if (i < 4) {
+          const other = fittingRepertoire(moves.slice(0, MAX_PLIES), repId);
+          if (other) conflict += ' ' + tr(msg`It fits ${repName(other)}: open that opening, and import it there.`);
+          else if (i < 2) conflict += ' ' + tr('None of the openings here starts this way.');
+        }
         conflictAt = i;
         break;
       }

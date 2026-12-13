@@ -365,7 +365,7 @@ export function buildTips(o: Overview, deep: DeepSummary | null): Tip[] {
       title: tr(msg`Your weakest opening ${side}: ${openingNameAs(weak.name, color)}`),
       text: weak.repertoireId
         ? tr(msg`You score only ${pct(weak.score)} in ${weak.games} games. There are ready lines for it here — train them.`)
-        : tr(msg`You score only ${pct(weak.score)} in ${weak.games} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your opening), or play an opening the app teaches.`),
+        : tr(msg`You score only ${pct(weak.score)} in ${weak.games} games, and the app has no lines for it yet. Add your own line (Learn → the opening button → Add your own lines), or play an opening the app teaches.`),
       action: weak.repertoireId ? { type: 'train', repertoireId: weak.repertoireId, focus: weak.focus } : undefined,
       weight: o.byColor[color].score - weak.score + weak.games / 5,
     });
