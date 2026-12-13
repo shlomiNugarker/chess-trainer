@@ -911,6 +911,11 @@ def touch(b):
         sizes = pg.evaluate(PICKER)
         r.check(sizes[0][0] <= sizes[0][1], f'first visit, {locale}: the opening button shows the whole name', str(sizes))
         r.shot(pg, f'first-{locale}')
+        # the guide first, until a move is shown: then the move's note is under the buttons, above the tab bar
+        top = lambda q: pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().top")
+        r.check(top('.card.guide') < top('.learn-move'), f'first visit, {locale}: the guide under the buttons, before the start\'s text')
+        pg.locator('.stepper button.primary').click(); time.sleep(0.5)
+        r.check(top('.learn-move') < top('.card.guide') and top('.learn-move') < top('.tabs') - 60, f'first visit, {locale}: after Next, the move\'s note in view, the guide under it', f"{top('.learn-move')} {top('.tabs')}")
         ctx.close()
     for tag, locale, w, h in [('touch-he', 'he-IL', 375, 667), ('touch-en', 'en-US', 360, 740)]:
         ctx, pg = open_page(b, tag, locale, w, h)
