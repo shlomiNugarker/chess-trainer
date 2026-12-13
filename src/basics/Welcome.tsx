@@ -22,6 +22,11 @@ export default function Welcome({ onAnswer }: { onAnswer: (a: WelcomeAnswer) => 
   };
   return (
     <div className="card welcome" role="main">
+      {/* on a phone there is no top bar: the app's name, for who just opened it from a link (the h1 says it to a screen reader) */}
+      <div className="welcome-brand" aria-hidden>
+        <img src="/favicon.svg" alt="" width={34} height={34} />
+        <span>{tr('Chess Trainer')}</span>
+      </div>
       <h2>{tr('Welcome! Do you already know how to play?')}</h2>
       <button className="welcome-answer primary" onClick={() => answer('beginner')}>
         <strong>🌱 {tr('I’m just starting')}</strong>
