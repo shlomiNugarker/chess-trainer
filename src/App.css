@@ -1797,6 +1797,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .puzzle-header .puzzle-rating { display: none; }
   .screen > .puzzle-header > .chips { display: none; }
   .chips.puzzle-modes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  /* the four modes in two even rows (they broke 3 + 1, ragged, and in Spanish the last one alone across the row) */
+  .chips.puzzle-modes { display: grid; grid-template-columns: 1fr 1fr; }
+  .chips.puzzle-modes > .chip { min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
@@ -2139,4 +2142,16 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .review:has(> .review-intro) .search label { flex: 1 1 240px; }
   .review:has(> .review-intro) .search input { width: 100%; }
   .review:has(> .review-intro) .review-intro { padding: 18px 20px; }
+}
+
+/* My games with the games loaded: the name's form in one row on a tablet or a computer (Chess.com / Lichess beside the
+   field), and the notes under it ("Updated just now", "Based on your last 5,000 games") close together under it, not
+   two loose lines a paragraph apart each */
+/* (the column's gap is 16px: the notes take some of it back) */
+.review > p.small-print { margin: -8px 4px 0; }
+.review > p.small-print + p.small-print { margin-top: -13px; }
+@media (min-width: 601px) {
+  .review:not(:has(> .review-intro)) .search .games-site-row { flex-basis: auto; }
+  .review:not(:has(> .review-intro)) .search label { flex: 0 1 280px; }
+  .review:not(:has(> .review-intro)) .search input { width: 100%; }
 }
