@@ -9,6 +9,7 @@ import PlayChoice from './basics/PlayChoice';
 
 // Basics (learning chess from zero): its code loads only when it is opened
 const Basics = lazy(() => import('./basics/Basics'));
+const PlayBot = lazy(() => import('./basics/Basics').then((m) => ({ default: m.PlayBot }))); // Basics' bot, in Play
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
 import { readStored, useStored, writeSession, writeStored } from './storage';
@@ -104,6 +105,8 @@ export default function App() {
   // opened (asked for here, from a line, from My games), nor over a game to go on or a line learned
   const [trainingOpen, setTrainingOpen] = useStored('play-training', false);
   const [trainerShown, setTrainerShown] = useState(false);
+  // the bot chosen there: its game is shown in Play (the tab bar says Play), until "Back" to the choice
+  const [botInPlay, setBotInPlay] = useStored('play-bot', false);
   const offerBot =
     !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
     !hasAnyMastery() && !loadGame();
@@ -226,7 +229,14 @@ export default function App() {
         <div hidden={screen !== 'play'}>
           <ErrorBoundary where="play">
             {offerBot
-              ? <PlayChoice onBot={() => openLesson('a16')} onTraining={() => setTrainingOpen(true)} />
+              ? botInPlay
+                // mounted only while Play is shown: Basics may open the same game, and each reads where it was on opening
+                ? screen === 'play' && (
+                    <Suspense fallback={null}>
+                      <PlayBot onBack={() => setBotInPlay(false)} onLessons={() => { writeSession('basics-lesson', null); setLearnView('basics'); goTo('learn'); }} onLesson={openLesson} />
+                    </Suspense>
+                  )
+                : <PlayChoice onBot={() => setBotInPlay(true)} onTraining={() => setTrainingOpen(true)} />
               : <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />}
           </ErrorBoundary>
         </div>

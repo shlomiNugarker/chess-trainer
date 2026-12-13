@@ -576,8 +576,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 <p className="coach-line">{tr('Let’s go through the game: every move gets the engine’s verdict, and the green arrow shows the better move.')}</p>
                 <p className="muted">{analysisDone ? tr('At any move you can play another one on the board: the engine answers, and “Back to the game” returns.') : tr('Once the analysis is done, you can also play other moves on the board.')}</p>
                 <div className="buttons">
+                  {/* the way to the first mistake is the bar under the buttons ("My next mistake (2)"): not twice */}
                   <button className="primary" onClick={() => go(1)}>{tr('Start review')}</button>
-                  {myMistakes.length > 0 && <button onClick={nextMistake}>{tr('To my first mistake')}</button>}
                 </div>
               </div>
             )}

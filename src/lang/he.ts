@@ -184,7 +184,6 @@ const he: Record<string, string> = {
   'Let’s go through the game: every move gets the engine’s verdict, and the green arrow shows the better move.':
     'בואו נעבור על המשחק: כל מהלך מקבל ציון מהמנוע, והחץ הירוק מראה את המהלך הטוב.',
   'Start review': 'התחילו סקירה',
-  'To my first mistake': 'לטעות הראשונה שלי',
   'To the start': 'להתחלה',
   'Previous': 'הקודם',
   'To the end': 'לסוף',
@@ -769,6 +768,7 @@ const he: Record<string, string> = {
   "Not quite": "לא בדיוק",
   "Moves {0}": "מהלכים {0}",
   "Exercise {0}": "תרגיל {0}",
+  "Back": "חזרה", // the bot's game in Play: back to the choice of the tab
   "Lessons": "שיעורים",
   "You learned: {0}": "למדתם: {0}",
   "Next lesson": "לשיעור הבא",

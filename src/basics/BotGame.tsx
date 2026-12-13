@@ -76,13 +76,15 @@ function keptGame(id: string): KeptGame | null {
 }
 
 /** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
-export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }: {
+export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, backLabel = trKey('Lessons'), onLessons }: {
   lesson: Lesson;
   ex: Exercise;
   head: ReactNode;
   onBack: () => void;
   onFinish: (stars: number) => void;
   onLesson?: (id: string) => void; // opens a lesson of Basics (the link of a moment)
+  backLabel?: string; // the top row's way back (in Play: back to the choice of the tab)
+  onLessons?: () => void; // the game's end, "Lessons": Basics' map (in Basics it is the way back)
 }) {
   const record = useBotRecord();
   const level = record.level;
@@ -422,8 +424,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
     <div className="basics screen" data-exercise={ex.id}>
       <header className="stage-head">
         {head}
-        <button className="ghost basics-back" onClick={onBack} aria-label={tr('Lessons')} title={tr('Lessons')}>
-          ‹<span className="basics-back-label"> {tr('Lessons')}</span>
+        <button className="ghost basics-back" onClick={onBack} aria-label={tr(backLabel)} title={tr(backLabel)}>
+          ‹<span className="basics-back-label"> {tr(backLabel)}</span>
         </button>
         <span className="basics-title">{tr(lesson.title)}</span>
         <select
@@ -520,7 +522,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson }
                   ) : (
                     <button className="primary" onClick={newGame}>{tr('Play again')}</button>
                   )}
-                  <button className="ghost" onClick={onBack}>{tr('Lessons')}</button>
+                  <button className="ghost" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>
                 </>
               ) : phase === 'confirm' && pending ? (
                 <>

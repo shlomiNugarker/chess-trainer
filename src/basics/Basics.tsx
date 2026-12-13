@@ -45,6 +45,16 @@ function solvedExercise(id: string, stars: number) {
   }
 }
 
+/**
+ * The game against the friendly bot, from the Play tab (PlayChoice.tsx): Basics' own game (the lesson "The whole game",
+ * its level, its stars and a game left in the middle), shown in Play, so the tab bar still says where you are.
+ */
+export function PlayBot({ onBack, onLessons, onLesson }: { onBack: () => void; onLessons: () => void; onLesson: (id: string) => void }) {
+  const lesson = LESSONS.find((l) => l.exercises[0]?.opponent === 'bot')!;
+  const ex = lesson.exercises[0];
+  return <BotGame lesson={lesson} ex={ex} head={null} backLabel={trKey('Back')} onBack={onBack} onLessons={onLessons} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={onLesson} />;
+}
+
 /** The positions of Basics to review today (in My mistakes, with the others). */
 const basicsDue = () => todaysMistakes().filter((m) => m.repertoire === 'basics').length;
 

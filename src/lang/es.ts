@@ -177,7 +177,6 @@ const es: Record<string, string> = {
   'Let’s go through the game: every move gets the engine’s verdict, and the green arrow shows the better move.':
     'Repasemos la partida: cada jugada recibe el veredicto del motor y la flecha verde muestra la jugada mejor.',
   'Start review': 'Empezar el análisis',
-  'To my first mistake': 'A mi primer error',
   'To the start': 'Al principio',
   'Previous': 'Anterior',
   'To the end': 'Al final',
@@ -746,6 +745,7 @@ const es: Record<string, string> = {
   "Not quite": "No del todo",
   "Moves {0}": "Jugadas {0}",
   "Exercise {0}": "Ejercicio {0}",
+  "Back": "Volver", // the bot's game in Play: back to the choice of the tab
   "Lessons": "Lecciones",
   "You learned: {0}": "Aprendiste: {0}",
   "Next lesson": "Siguiente lección",
