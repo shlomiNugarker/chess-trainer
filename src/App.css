@@ -570,6 +570,8 @@ aside {
 .picker-start > button { min-height: 48px; }
 .picker-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .picker-label { min-width: 150px; color: var(--text-2); font-size: 13px; }
+/* a phone: each group's name on its own line, above its openings (the last group's one short chip came up beside it) */
+@media (max-width: 600px) { .opening-picker .picker-label { flex-basis: 100%; } }
 .opening-picker .chips { flex-wrap: wrap; }
 .opening-picker .buttons { display: flex; gap: 8px; margin-top: 4px; }
 .opening-picker .chip { white-space: normal; text-align: start; }
