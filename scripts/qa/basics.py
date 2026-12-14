@@ -58,6 +58,12 @@ def open_lesson(pg, title):
     pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
 
 
+def coord_font(pg):
+    """[how many coordinates, their largest font size, the board's width] of the first board on the page."""
+    return pg.evaluate("""(() => { const b = document.querySelector('.board'), s = [...b.querySelectorAll('span')].filter(e => /^[a-h1-8]$/.test(e.textContent) && getComputedStyle(e).position === 'absolute');
+      return [s.length, Math.max(...s.map(e => parseFloat(getComputedStyle(e).fontSize))), Math.round(b.getBoundingClientRect().width)]; })()""")
+
+
 def tap(pg, sq, wait=0.3):
     pg.locator(f'#basics-board [data-square={sq}]').click(); time.sleep(wait)
 
@@ -397,6 +403,10 @@ def layout(b):
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
         ctx, pg = open_basics(b, f'layout-{tag}', w, h, mobile)
         open_lesson(pg, 'The rook')
+        # the board's letters and numbers as large as the board: a fixed 13px was a third of a phone's square, over the
+        # pieces of the first file and row (3% of the board's width, 8-13px)
+        f = coord_font(pg)
+        r.check(f[0] == 16 and (f[1] <= 11 if tag == 'phone' else f[1] == 13), f'layout {tag}: the coordinates {f[1]}px on a board of {f[2]}px', str(f))
         top = lambda: round(pg.evaluate("document.querySelector('.basics .panel-buttons').getBoundingClientRect().top"))
         board = lambda: round(pg.evaluate("document.querySelector('#basics-board').getBoundingClientRect().top"))
         ys, bs = [top()], [board()]

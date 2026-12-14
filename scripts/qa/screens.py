@@ -937,6 +937,11 @@ def goal(b):
         ctx.close()
 
 
+# [how many coordinates, their largest font size, the width] of the board on screen: they follow its width (3%, 8-13px)
+COORD_JS = """(() => { const b = [...document.querySelectorAll('.board')].find(e => e.offsetParent), s = [...b.querySelectorAll('span')].filter(e => /^[a-h1-8]$/.test(e.textContent) && getComputedStyle(e).position === 'absolute');
+  return [s.length, Math.max(...s.map(e => parseFloat(getComputedStyle(e).fontSize))), Math.round(b.getBoundingClientRect().width)]; })()"""
+
+
 @section('phone')
 def phone(b):
     line = SICILIAN['lines'][0]['uci']
@@ -960,6 +965,8 @@ def phone(b):
         except Exception:
             ok = False
         r.check(ok and hscroll(pg) <= 0, f'{tag}: "Test me" on a Sicilian line by tapping')
+        f = pg.evaluate(COORD_JS)
+        r.check(f[0] == 16 and f[1] <= 11, f'{tag}: the board\'s coordinates {f[1]}px on a board of {f[2]}px (13px was a third of a square)', str(f))
         r.shot(pg, f'{tag}-learn-done')
         if locale == 'en-US':
             # a wrong move in a puzzle: on a phone its card is not shown, the status line under the board says it
@@ -979,6 +986,8 @@ def phone(b):
                 pg.click('button:visible:has-text("Next puzzle")' if 'Solved' in status(pg) else 'button:visible:has-text("Skip")')
                 wait_until(lambda: solving(status(pg)), 15); me = 'w' if 'White' in status(pg) else 'b'
             r.check('Not that move' in status(pg), f'{tag}: a wrong move in a puzzle shows in the status line under the board', status(pg) or 'nothing visible')
+            f = pg.evaluate(COORD_JS)
+            r.check(f[0] == 16 and f[1] <= 11, f'{tag}: the puzzle board\'s coordinates {f[1]}px on a board of {f[2]}px', str(f))
         ctx.close()
 
 

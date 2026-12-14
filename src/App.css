@@ -351,7 +351,7 @@ main {
 
 .board-wrap:has(.evalbar) { --bar-w: 44px; }
 
-.board { flex: 1; min-width: 0; }
+.board { flex: 1; min-width: 0; container-type: inline-size; } /* its coordinates' size follows its width (chessUtils.ts) */
 
 aside {
   flex: 1;

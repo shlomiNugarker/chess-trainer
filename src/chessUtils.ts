@@ -62,4 +62,8 @@ export const BOARD_THEME = {
   boardStyle: { borderRadius: '8px', overflow: 'hidden', boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)' },
   darkSquareNotationStyle: { color: '#ebecd0', fontWeight: 600 },
   lightSquareNotationStyle: { color: '#739552', fontWeight: 600 },
+  // as large as the board: a fixed 13px was a third of a square on a phone (43px) and lay over the pieces of the first
+  // file and row; 3% of the board's width (.board is the container), 13px at most as before, 8px at least
+  alphaNotationStyle: { fontSize: 'clamp(8px, 3cqi, 13px)', lineHeight: 1, bottom: 2, right: 3 }, // merged over the library's own (position etc.)
+  numericNotationStyle: { fontSize: 'clamp(8px, 3cqi, 13px)', lineHeight: 1 },
 };
