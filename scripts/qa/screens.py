@@ -839,6 +839,14 @@ def damaged(b):
     pg.click('.tabs .tab:has-text("My games")'); time.sleep(1.2)
     r.check(not pg.locator('.screen-error').count() and pg.locator('.review input').count() > 0, 'damaged review caches (an entry null): My games opens')
     ctx.close()
+    # the view of Learn and of Practice not one of theirs: the Learn tab was empty, nothing to go back with
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:learn-view', '\"x\"'); localStorage.setItem('chess-trainer:practice-view', '42'); })()")
+    pg = ctx.new_page(); r.watch(pg, 'damaged-views'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+    tab(pg, 1); time.sleep(0.5); learn_ok = pg.locator('.learn-switch').count() > 0
+    pg.click('.tabs .tab:has-text("Practice")'); time.sleep(1)
+    r.check(learn_ok and pg.locator('.segmented button:has-text("Puzzles")').count() > 0 and not pg.locator('.screen-error').count(), 'damaged views (Learn\'s "x"): Learn and Practice show one of theirs')
+    ctx.close()
     # the puzzles' stats with a rating that is not a number: "Rating x", and puzzles chosen at 500
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
     ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:puzzles', %s); })()" % json.dumps(json.dumps({'rating': 'x', 'played': 'y', 'seen': 'abc'})))

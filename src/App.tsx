@@ -73,7 +73,8 @@ export default function App() {
   // does not pay for a hidden board), and then stay rendered
   const [opened, setOpened] = useState(() => new Set<Screen>([screen]));
   if (!opened.has(screen)) setOpened(new Set(opened).add(screen));
-  const [practiceView, setPracticeView] = useStored<PracticeView>('practice-view', 'puzzles');
+  const [storedPracticeView, setPracticeView] = useStored<PracticeView>('practice-view', 'puzzles');
+  const practiceView: PracticeView = storedPracticeView === 'mistakes' ? 'mistakes' : 'puzzles';
   // the game whose positions My mistakes starts with: "Practice ›" in its review; for that visit only
   const [drillFirst, setDrillFirst] = useState<string | undefined>();
   if (drillFirst && screen !== 'drill' && opened.has('drill')) setDrillFirst(undefined);
@@ -94,7 +95,9 @@ export default function App() {
   const due = useMistakeCount(dueCount);
   const linesDue = useLinesDue(screen);
   // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
-  const [learnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
+  const [storedLearnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
+  // one of the two views: another value stored (another version, a damaged copy) left the Learn tab empty
+  const learnView: LearnView = storedLearnView === 'basics' ? 'basics' : 'openings';
   useEffect(() => {
     if (basicsLinked()) setLearnView('basics');
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
