@@ -796,6 +796,31 @@ def rows(b):
         ctx.close()
 
 
+@section('damaged')
+def damaged(b):
+    """Stored data that is not what the app wrote (a restore, a sync, another version): every tab still opens. A mistake
+    whose FEN has a letter that is no piece ("bad fen") broke the whole Practice screen (react-chessboard's Piece)."""
+    good = {'fen': 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 'played': 'a3', 'correct': 'Bc4', 'source': 'book', 'repertoire': 'italian', 'at': 1, 'box': 0, 'due': 1}
+    bad = {**good, 'fen': 'bad fen'}
+    keys = 'active-days analyses custom-lines daily game-reviews hidden-repertoires learned mastery puzzles basics screen sound'.split()
+    for name, value in (('garbage', '{not json'), ('a number', '42'), ('a list of nothing', '[1,"a",null]'), ('objects without fields', '[{}, {}]')):
+        ctx = b.new_context(locale='en-US', viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const k of %s) localStorage.setItem('chess-trainer:' + k, %s); localStorage.setItem('chess-trainer:mistakes', %s); })()"
+                            % (json.dumps(keys), json.dumps(value), json.dumps(json.dumps([good, bad]))))
+        pg = ctx.new_page(); r.watch(pg, f'damaged-{name}'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+        broken = []
+        for t in ('learn', 'play', 'drill', 'review'):
+            pg.locator(f'.tabs [data-tab={t}]').click(); time.sleep(1.2)
+            if t == 'drill':
+                pg.click('.segmented button:has-text("Puzzles")'); time.sleep(1)
+                if pg.locator('.screen-error').count(): broken.append('puzzles')
+                pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
+            if pg.locator('.screen-error').count(): broken.append(t)
+        pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
+        r.check(not broken and pg.locator('.drill-meta').count() == 1, f'damaged storage ({name}): every tab opens, the one good position in My mistakes', str(broken))
+        ctx.close()
+
+
 @section('goal')
 def goal(b):
     """The day's fifth puzzle on a phone: "Daily goal reached!" comes into view. It is the card's last line, and was half
@@ -2081,6 +2106,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()
