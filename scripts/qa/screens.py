@@ -831,6 +831,14 @@ def damaged(b):
     tab(pg, 1); open_opening(pg, 'london'); time.sleep(0.5)
     r.check(not broken and not pg.locator('.screen-error').count(), 'damaged records (a line\'s record null, lines learned not a map): every tab and Learn open', str(broken))
     ctx.close()
+    # the puzzles' stats with a rating that is not a number: "Rating x", and puzzles chosen at 500
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:puzzles', %s); })()" % json.dumps(json.dumps({'rating': 'x', 'played': 'y', 'seen': 'abc'})))
+    pg = ctx.new_page(); r.watch(pg, 'damaged-puzzles'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+    pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")'); pg.wait_for_selector('.puzzle-rating', timeout=20000); time.sleep(1)
+    rating = text(pg, '.puzzle-rating')
+    r.check(re.search(r'Rating \d{3,4}$', rating) is not None, 'damaged puzzle stats: the rating a number, the start one', rating)
+    ctx.close()
     # your own lines (they sync): one whose moves are not text took the whole app down at its start, one with a move
     # that is not legal broke Learn ("Invalid move")
     for name, lines in (('moves not text', [None, 'x', {'dev': 'x', 'at': 1}, {'moves': 42, 'dev': 'x', 'at': 1}]),

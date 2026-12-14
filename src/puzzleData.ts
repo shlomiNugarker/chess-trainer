@@ -56,9 +56,16 @@ const KEY = 'chess-trainer:puzzles';
 export { START_RATING };
 const MAX_SEEN = 2000;
 
+const count = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
 export function loadStats(): PuzzleStats {
   const start = basicsStart(Object.keys(readStored<Record<string, unknown>>('basics', {})), readStored<string>('welcome-answer', '') === 'beginner');
-  return { rating: start, played: 0, solved: 0, streak: 0, best: 0, seen: [], ...readStored<Partial<PuzzleStats>>('puzzles', {}) };
+  const s = { ...readStored<Partial<PuzzleStats>>('puzzles', {}) } as Record<string, unknown>;
+  // only what this app writes: a stored rating that is not a number (a sync, a restore) showed "Rating x" and chose the
+  // puzzles at 500; the counts are counts, seen a list of ids
+  const rating = typeof s.rating === 'number' && Number.isFinite(s.rating) ? Math.min(3500, Math.max(100, s.rating)) : start;
+  const seen = Array.isArray(s.seen) ? s.seen.filter((x): x is string => typeof x === 'string') : [];
+  return { ...(s as Partial<PuzzleStats>), rating, played: count(s.played), solved: count(s.solved), streak: count(s.streak), best: count(s.best), seen };
 }
 
 function saveStats(s: PuzzleStats) {
