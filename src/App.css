@@ -1999,7 +1999,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
   .screen.basics { --info-h: min(150px, 40svh); }
   .screen.basics .basics-intro-title, .screen.basics .basics-skip-card, .screen.basics .basics-retry-start,
-  .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs, .screen.basics .basics-on-board { display: none; }
+  .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs, .screen.basics .basics-on-board, .screen.basics .bot-intro-title { display: none; }
   .screen.basics .basics-skip-btn { display: inline-block; }
   .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }
 }

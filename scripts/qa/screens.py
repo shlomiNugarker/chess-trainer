@@ -801,7 +801,7 @@ def goal(b):
     """The day's fifth puzzle on a phone: "Daily goal reached!" comes into view. It is the card's last line, and was half
     behind the tab bar: the panel under the board scrolls by itself, and the reveal scrolled the page, which does not.
     A rush's end card too (it was not brought up at all)."""
-    for w, h in ((360, 640), (375, 667)):
+    for w, h in ((360, 640), (375, 667), (740, 360)):  # and a phone on its side: the line was under the fold of the text slot
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
         ctx.add_init_script("const d = new Date(), k = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');"
                             " localStorage.getItem('chess-trainer:daily') || localStorage.setItem('chess-trainer:daily', JSON.stringify({ [k]: 4 }))")
@@ -811,13 +811,17 @@ def goal(b):
         wait_until(lambda: pg.locator('.board:visible [data-piece]').count() > 0 and pg.evaluate(PUZZLE_BOARD_JS) in PUZZLES, 20)
         res = solve_puzzle(pg, 'clean')
         met = wait_until(lambda: pg.locator('.daily-done').count() > 0, 5); time.sleep(1.2)
-        box = pg.evaluate("(() => { const d = document.querySelector('.daily-done'), t = document.querySelector('.tabs').getBoundingClientRect(); return d ? [Math.round(d.getBoundingClientRect().bottom), Math.round(t.top)] : null })()")
+        # its bottom above the tab bar (at the bottom of a phone upright) and inside the text slot (which scrolls on its side)
+        BOX = """(sel) => { const d = document.querySelector(sel), t = document.querySelector('.tabs').getBoundingClientRect(); if (!d) return null;
+          const slot = d.closest('.panel-info').getBoundingClientRect(), end = Math.min(t.top > innerHeight / 2 ? t.top : innerHeight, d.closest('.panel-info').scrollHeight > d.closest('.panel-info').clientHeight + 1 ? slot.bottom : Infinity);
+          return [Math.round(d.getBoundingClientRect().bottom), Math.round(end)] }"""
+        box = pg.evaluate(BOX, '.daily-done')
         r.check(met and box and box[0] <= box[1], f'goal, {w}px: the day\'s goal reached, its line in view above the tab bar', f'{res} {box}')
         # a rush ended (three skips): its card, with "Add the missed to My mistakes", came in behind the tab bar too
         pg.locator('.rush-chip:visible').first.click(); time.sleep(1.5)
         for _ in range(3): pg.locator('.panel-buttons button:visible:has-text("Skip")').first.click(); time.sleep(1.2)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(1)
-        box = pg.evaluate("(() => { const d = document.querySelector('.rush-over'), t = document.querySelector('.tabs').getBoundingClientRect(); return d ? [Math.round(d.getBoundingClientRect().bottom), Math.round(t.top)] : null })()")
+        box = pg.evaluate(BOX, '.rush-over button')  # its button: on a phone on its side the card is taller than the slot
         r.check(box and box[0] <= box[1], f'goal, {w}px: a rush over, its card in view above the tab bar', str(box))
         ctx.close()
 

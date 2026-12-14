@@ -4,11 +4,14 @@
  * last move and the new layout to settle first; returns a cancel.
  */
 export function revealAboveTabs(get: () => HTMLElement | null, delay = 350): () => void {
-  if (!matchMedia('(max-width: 600px)').matches) return () => {};
+  // a phone, upright or on its side (there the panel beside the board scrolls, and its text slot inside it)
+  if (!matchMedia('(max-width: 600px), (orientation: landscape) and (max-height: 500px)').matches) return () => {};
   const id = window.setTimeout(() => {
     const el = get();
     if (!el) return;
-    const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
+    // the tab bar is at the bottom on a phone upright; on its side it is a row at the top
+    const tabsTop = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
+    const bar = tabsTop > innerHeight / 2 ? tabsTop : innerHeight;
     // the panel under the board may scroll by itself (the puzzles' on a phone): that is what moves, not the page
     let box: HTMLElement | null = el.parentElement;
     while (box && box !== document.body) {
