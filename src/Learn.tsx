@@ -598,7 +598,9 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
               <button className="ghost small" onClick={() => { setFromLink(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
-          {showGuide && (
+          {/* not in a test: on a phone it filled the panel and pushed what the test asks ("Play the next move of the line")
+              and its hint out of view, until a wrong move; it comes back after the test */}
+          {showGuide && !quiz && (
             <div className="card guide">
               {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
               <div className="guide-head">

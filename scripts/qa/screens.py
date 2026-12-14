@@ -1086,6 +1086,10 @@ def touch(b):
         r.check(top('.card.guide') < top('.learn-move'), f'first visit, {locale}: the guide under the buttons, before the start\'s text')
         pg.locator('.stepper button.primary').click(); time.sleep(0.5)
         r.check(top('.learn-move') < top('.card.guide') and top('.learn-move') < top('.tabs') - 60, f'first visit, {locale}: after Next, the move\'s note in view, the guide under it', f"{top('.learn-move')} {top('.tabs')}")
+        # the test: what it asks and its hint in view, the guide away (it filled the panel and pushed them under the tab bar)
+        pg.locator('.actions-2 button').first.click(); time.sleep(0.8)
+        r.check(pg.locator('.card.guide').count() == 0 and pg.locator('.test-hint').count() == 1 and top('.test-hint') < top('.tabs') - 30,
+                f'first visit, {locale}: in the test, what it asks and its hint above the tab bar, no guide', f"{pg.locator('.card.guide').count()} {top('.test-hint') if pg.locator('.test-hint').count() else '-'} {top('.tabs')}")
         ctx.close()
     for tag, locale, w, h in [('touch-he', 'he-IL', 375, 667), ('touch-en', 'en-US', 360, 740)]:
         ctx, pg = open_page(b, tag, locale, w, h)
