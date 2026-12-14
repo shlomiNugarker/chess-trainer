@@ -376,7 +376,9 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             {games && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
           </div>
         )}
-        {!games && !loading && !error && (
+        {/* also after a load that failed (a name mistyped): the card stayed, and the screen jumped to the bar of loaded
+            games, with nothing loaded and what the screen offers gone */}
+        {!games && !loading && (
           <div className="card review-intro">
             <strong>{tr('What you get from your games')}</strong>
             <ul>

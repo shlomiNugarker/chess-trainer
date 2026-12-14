@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
@@ -620,8 +620,18 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const askHint = () => {
     if (!ex) return;
     const level = Math.min(hintShown + 1, ex.hintPiece ? 3 : 2);
-    setHintShown(level);
+    // no sentence written for it: the first press showed the exercise's own words again, of no help to one who is stuck;
+    // where the board can show it (a square, an arrow), it is shown at once, at the cost of a first hint
+    const onBoard = !ex.hint && level === 1 && ['pick', 'stars', 'find', 'line', 'avoid'].includes(ex.kind) && !ex.hintPiece;
+    const shown = onBoard ? 2 : level;
+    setHintShown(shown);
     setHint((h) => Math.max(h, Math.min(level, 2)));
+    if (onBoard && ex.kind === 'pick') {
+      const nextPick = ex.picks?.find((p) => !picked.includes(p));
+      if (nextPick) setFeedback({ tone: 'info', text: () => tr(game(fen).get(nextPick as Square) ? msg`Look at the piece on ${nextPick}.` : msg`Look at the square ${nextPick}.`) });
+      return;
+    }
+    if (onBoard) return setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
     if (level === 1 || ex.kind === 'game' || ex.kind === 'choice') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
     else if (ex.hintPiece && level === 2) {
       // the piece to move first, the arrow after
@@ -630,7 +640,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     }
     else if (ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
-      if (nextPick) setFeedback({ tone: 'info', text: () => tr(msg`Look at the piece on ${nextPick}.`) });
+      if (nextPick) setFeedback({ tone: 'info', text: () => tr(game(fen).get(nextPick as Square) ? msg`Look at the piece on ${nextPick}.` : msg`Look at the square ${nextPick}.`) });
     } else setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
   };
 
@@ -665,6 +675,14 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   };
   const sayPieces = () => setFeedback({ tone: 'info', text: () => describePieces(fen) });
   const finished = skipped || !ex || (idx === lesson.exercises.length - 1 && phase === 'solved' && !test);
+  // the last answer tapped twice ("to be sure"): the second tap, half a second later, landed on "Again", in its place on
+  // the end card, and the lesson began anew, its card gone. The end card's buttons wait a moment; a key press (no
+  // pointer: detail 0) is never held back
+  const cardAt = useRef(0);
+  useEffect(() => { if (finished) cardAt.current = performance.now(); }, [finished]);
+  const holdSecondTap = (e: MouseEvent) => {
+    if (finished && e.detail > 0 && performance.now() - cardAt.current < 600) { e.preventDefault(); e.stopPropagation(); }
+  };
   // a lesson's first exercise, before a move: its name, what it teaches, and "Already know this?" (a test of its last 3)
   const opening = !exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game';
   const skipOffer = opening && testable.length === 3;
@@ -836,7 +854,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
             )}
           </div>
           <div className="panel-buttons">
-            <div className={`buttons${ex?.kind === 'choice' && !finished && phase !== 'solved' && phase !== 'wrong' ? ' basics-choices' : ''}`}>
+            <div className={`buttons${ex?.kind === 'choice' && !finished && phase !== 'solved' && phase !== 'wrong' ? ' basics-choices' : ''}`} onClickCapture={holdSecondTap}>
               {finished ? (
                 <>
                   {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}

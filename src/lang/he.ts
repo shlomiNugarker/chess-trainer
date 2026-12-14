@@ -763,6 +763,7 @@ const he: Record<string, string> = {
   "Not this one. Try again.": "לא זה. נסו שוב.",
   "Right. {0} more.": "נכון. עוד {0}.",
   "Not this one.": "לא זה.",
+  "Look at the square {0}.": "הסתכלו על המשבצת {0}.",
   "Look at the piece on {0}.": "הסתכלו על הכלי ב-{0}.",
   "The blue arrow shows a good move.": "החץ הכחול מראה מהלך טוב.",
   "star": "כוכב",

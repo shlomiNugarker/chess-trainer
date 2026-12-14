@@ -740,6 +740,7 @@ const es: Record<string, string> = {
   "Not this one. Try again.": "Esa no. Inténtalo de nuevo.",
   "Right. {0} more.": "Correcto. Faltan {0}.",
   "Not this one.": "Esa no.",
+  "Look at the square {0}.": "Mira la casilla {0}.",
   "Look at the piece on {0}.": "Mira la pieza de {0}.",
   "The blue arrow shows a good move.": "La flecha azul muestra una buena jugada.",
   "star": "estrella",

@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -747,6 +747,45 @@ def link(new_context):
     ctx.close()
 
 
+
+@section('hints')
+def hints(b):
+    """The first hint of an exercise with no sentence written for it (67 of them): it repeated the exercise's own words; now
+    the board shows it at once (the square, the piece). A quick double tap: its second tap is not taken by the button that
+    has just come in place of the one pressed."""
+    ctx, pg = open_basics(b, 'hints', 375, 740, True)
+    open_lesson(pg, 'The goal and the board')
+    for ex_id, sq in (('a1.1', 'e4'), ('a1.2', 'd5')):
+        tap(pg, sq); next_exercise(pg, ex_id)
+    r.check(exercise(pg) == 'a1.3', 'hints: at the corner square h8', exercise(pg))
+    pg.locator('.basics .panel-buttons button', has_text='Hint').click(); time.sleep(0.4)
+    said = info(pg)
+    outlined = pg.evaluate("(() => { const s = document.querySelector('#basics-board [data-square=h8]'); return getComputedStyle(s).boxShadow + getComputedStyle(s).outline })()")
+    r.check('Look at the square h8' in said and 'Tap the corner square' not in said.split('Look')[1:][0] if 'Look' in said else False, 'hints: no hint written, the first one names the square (not the exercise again)', said[:120])
+    r.check(outlined not in ('none0px none rgb(0, 0, 0)', ''), 'hints: and the square is shown on the board', outlined[:80])
+    tap(pg, 'h8'); time.sleep(0.4)
+    stars = pg.locator('.basics .status-text .stars').get_attribute('aria-label')
+    r.check(stars == '2 stars of 3', 'hints: it costs what a first hint costs (2 stars)', stars)
+    ctx.close()
+    ctx, pg = open_basics(b, 'hints-double', 1280, 850)
+    open_lesson(pg, 'The goal and the board')
+    a1 = next(l for l in LESSONS if l['id'] == 'a1')
+    for ex in a1['exercises'][:-1]:  # all but the last question, solved
+        before = exercise(pg)
+        for st in ex['steps']:
+            if st.startswith('tap:'): tap(pg, st[4:])
+            elif st.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(st[7:])).click(); time.sleep(0.3)
+        wait_until(lambda: phase_solved(pg), 4); next_exercise(pg, before)
+    last = a1['exercises'][-1]
+    r.check(exercise(pg) == last['id'], 'hints: at the last question', exercise(pg))
+    btn = pg.locator('.basics .panel-buttons button').nth(last['options'].index(last['steps'][-1][7:]))
+    box = btn.bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    pg.mouse.click(x, y); pg.wait_for_timeout(450); pg.mouse.click(x, y); time.sleep(0.8)  # tapped twice "to be sure", half a second apart
+    r.check(pg.locator('.basics-done').count() == 1, 'hints: the last answer tapped twice: the end card stays ("Again", come in its place, not pressed)', exercise(pg) + ' ' + info(pg)[:60])
+    pg.locator('.basics .panel-buttons button', has_text='Again').click(); time.sleep(0.6)
+    r.check(exercise(pg) == 'a1.1' and pg.locator('.basics-done').count() == 0, 'hints: "Again" pressed on purpose begins the lesson anew', exercise(pg))
+    ctx.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     # a link to Basics lands someone new on the first lesson (switch.tsx); these sections test the map, as one who
@@ -758,6 +797,7 @@ with sync_playwright() as p:
         return ctx
     b.new_context = map_context
     link(raw_context)
+    hints(b)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

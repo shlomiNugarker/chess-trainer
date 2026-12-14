@@ -1522,6 +1522,15 @@ def stale(b):
     pg.click('.review .search button.primary')
     r.check(wait_until(lambda: 'No Chess.com user' in text(pg, '.review'), 30) and not pg.locator('.stale-note').count(), 'stale: a name that does not exist is still an error')
     ctx.close()
+    # the first name typed, mistyped (no games kept): the screen stayed as it was, what it offers under the message; it
+    # jumped to the bar of loaded games, with nothing loaded
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+    ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=404, body='{}', headers={'access-control-allow-origin': '*'}))
+    pg = ctx.new_page(); pg.goto(a.url + '/?lang=en&tab=review'); pg.wait_for_selector('.review input', timeout=60000)
+    pg.fill('.review input', 'nobody-here'); pg.click('.review .search button.primary')
+    shown = wait_until(lambda: 'No Chess.com user' in text(pg, '.review'), 30)
+    r.check(shown and pg.locator('.review > .review-intro').count() == 1, 'stale: a mistyped first name: the message, and what My games offers stays under it', text(pg, '.review')[:100])
+    ctx.close()
 
 
 @section('calls')
