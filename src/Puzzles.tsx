@@ -570,7 +570,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           )}
 
           {rush?.over && (
-            <div className="card notice tone-ok rush-over">
+            <div className={rush.score > 0 ? 'card notice tone-ok rush-over' : 'card notice rush-over'}>
               <strong>{tr(msg`Rush over: ${rush.score} solved`)}</strong>
               <p>{tr(msg`Your best: ${stats.rush?.best ?? rush.score} · today: ${stats.rush?.today ?? rush.score}`)}</p>
               {/* "Again" is in the button row below the box, beside "Back to puzzles": the card stays short on a phone */}

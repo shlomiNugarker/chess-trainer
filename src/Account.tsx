@@ -12,7 +12,7 @@ import { readStored } from './storage';
 import { count, setStatsOff, statsOffByBrowser, statsPossible } from './stats';
 import { LANGS, hasExplanations, langName, locale, setLang, msg, tr, useLang } from './i18n';
 import { setSoundOn, useSoundOn } from './sound';
-import { readBackup, restoreBackup, saveBackup } from './backup';
+import { backupSharable, readBackup, restoreBackup, saveBackup } from './backup';
 
 /** The account panel: Google sign-in (to keep progress in sync between devices) and the language. */
 export default function Account({ onClose }: { onClose: () => void }) {
@@ -277,6 +277,7 @@ function ErrorLogRow() {
 /** A backup of the progress in a file, and its restore (merged with what is here: nothing is lost). backup.ts */
 function BackupRow() {
   const file = useRef<HTMLInputElement>(null);
+  const [inAppNoShare] = useState(() => inAppBrowser() && !backupSharable());
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const restore = async (f: File | undefined) => {
     if (!f) return;
@@ -295,12 +296,14 @@ function BackupRow() {
       <div className="account-row backup-row">
         <span>{tr('Backup')}</span>
         <div className="chips">
-          <button className="chip save-backup" onClick={() => { setNote(null); saveBackup(); }}>💾 {tr('Save to a file')}</button>
+          <button className="chip save-backup" onClick={() => { setNote(null); void saveBackup(); }}>💾 {tr('Save to a file')}</button>
           <button className="chip restore-backup" onClick={() => { setNote(null); file.current?.click(); }}>📂 {tr('Restore')}</button>
           <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { void restore(e.target.files?.[0]); e.target.value = ''; }} />
         </div>
       </div>
       <p className="muted backup-note">{tr('Your progress in a file: to keep it, or to bring it to another device without signing in. A restore adds it to what is here.')}</p>
+      {/* the browser inside Facebook or Instagram may not save a file at all (and no share sheet to send it): said */}
+      {inAppNoShare && <p className="sync-status warn backup-inapp">{tr('This app’s browser may not save the file. To save it, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.')}</p>}
       {note && <p className={note.ok ? 'sync-status' : 'sync-status warn'} role="status">{note.text}</p>}
     </>
   );

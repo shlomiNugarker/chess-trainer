@@ -978,6 +978,14 @@ def phone(b):
         r.check(got[0] <= 1 and not got[1] and got[2] <= 0, f'{tag}: a puzzle\'s solution shown: all of the panel in view, no scroll in it, the modes away', str(got))
         pg.locator('.panel-buttons button.primary:visible').click(); time.sleep(2)
         r.check(pg.locator('.chips.puzzle-modes').is_visible(), f'{tag}: the next puzzle: the modes are back')
+        # a rush over (three skipped): its card whole with no scroll in the panel ("Add the missed" was under the tab bar,
+        # the status line half under the buttons), and not green with nothing solved
+        pg.locator('.chips.puzzle-modes .rush-chip').click(); time.sleep(2)
+        for _ in range(3): pg.locator('.panel-buttons button:visible').nth(0).click(); time.sleep(1.6)
+        wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(0.8)
+        got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), add = document.querySelector('.rush-over .buttons button'), o = document.querySelector('.rush-over');
+          return [a.scrollHeight - a.clientHeight, add ? Math.round(add.getBoundingClientRect().bottom - document.querySelector('.tabs').getBoundingClientRect().top) : null, o.classList.contains('tone-ok')]; })()""")
+        r.check(got[0] <= 1 and got[1] is not None and got[1] <= 0 and not got[2], f'{tag}: a rush over: its card and "Add the missed" in view, no scroll in the panel, not green at 0', str(got))
         ctx.close()
     line = SICILIAN['lines'][0]['uci']
     for tag, locale in [('phone-he', 'he-IL'), ('phone-en', 'en-US')]:
@@ -1558,7 +1566,24 @@ def backup(b):
     p2.wait_for_selector('.tabs')
     got = p2.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').map(m => m.correct).sort()")
     r.check(got == ['Bf4', 'e3'], 'backup: restored on another device, merged with what was there', str(got))
+    r.check(p2.locator('.backup-inapp').count() == 0, 'backup: in a usual browser, no note about the in-app browser')
     c2.close()
+    # inside Facebook's browser a download link does nothing: the share sheet where it can take a file, or else a note
+    # (open the page in the browser); Restore stays
+    ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0.1;]'
+    for lang, share in (('en', False), ('he', False), ('es', False), ('en', True)):
+        c3 = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, user_agent=ua, accept_downloads=True); p3 = c3.new_page(); r.watch(p3, f'backup-fb-{lang}')
+        if share: p3.add_init_script("navigator.canShare = () => true; navigator.share = (d) => { window.__shared = d.files.map(f => f.name); return Promise.resolve(); }")
+        p3.goto(a.url + f'/?lang={lang}'); p3.wait_for_selector('.tabs'); p3.click('.account-tab'); p3.wait_for_selector('.backup-row')
+        if share:
+            p3.click('.save-backup'); time.sleep(0.5)
+            shared = p3.evaluate('window.__shared || null')
+            r.check(shared and shared[0].startswith('chess-trainer-backup-') and p3.locator('.backup-inapp').count() == 0, 'backup, Facebook\'s browser that shares files: the file goes to the share sheet, no note', str(shared))
+        else:
+            note = text(p3, '.backup-inapp')
+            r.check(len(note) > 40 and p3.locator('.restore-backup').count() == 1 and p3.evaluate("(() => { const n = document.querySelector('.backup-inapp').getBoundingClientRect(); return n.width > 0; })()"),
+                    f'backup, Facebook\'s browser ({lang}): a note says to open the page in the browser, Restore stays', note[:90])
+        c3.close()
 
 
 @section('stale')

@@ -42,6 +42,7 @@ const es: Record<string, string> = {
     'Tu progreso (líneas, problemas, puntuación, errores y racha) se sincroniza entre el teléfono y el ordenador, y se conserva aunque borres los datos del navegador.',
   'Sign-in did not work. Please try again.': 'No se pudo iniciar sesión. Inténtalo de nuevo.',
   'Google does not allow signing in inside this app’s browser. To sign in, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.': 'Google no permite iniciar sesión en el navegador de esta app. Para iniciar sesión, abre la página en tu navegador: el menú ⋮ o ⋯, y luego «Abrir en el navegador».',
+  'This app’s browser may not save the file. To save it, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.': 'El navegador de esta app quizá no guarde el archivo. Para guardarlo, abre la página en tu navegador: el menú ⋮ o ⋯, y luego «Abrir en el navegador».',
   'Language': 'Idioma',
   'Open source (GPL-3.0)': 'Código abierto (GPL-3.0)',
   'Licenses': 'Licencias',

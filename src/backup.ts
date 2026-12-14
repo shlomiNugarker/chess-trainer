@@ -1,4 +1,5 @@
 import { PREFIX, isSynced, mergeSides, type Side } from './syncMerge';
+import { inAppBrowser } from './inApp';
 
 /**
  * A backup of the progress in a file, for who does not sign in (or wants a copy): the same keys that sync between
@@ -26,18 +27,50 @@ function sideHere(): Side {
   return { data, stamps: stampsHere() };
 }
 
-/** Downloads the backup file. */
-export function saveBackup() {
+const backupName = () => `chess-trainer-backup-${new Date().toLocaleDateString('sv')}.json`; // YYYY-MM-DD, the device's day
+
+/** The browser inside another app (Facebook, Instagram) can hand a file to the phone's share sheet. */
+function shareable(f: File) {
+  try {
+    return typeof navigator.canShare === 'function' && navigator.canShare({ files: [f] });
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The backup in an in-app browser (Facebook, Instagram: most of the visitors come from there) can only go out by the
+ * phone's share sheet: a download link does nothing there. True where that works, so the screen says nothing more.
+ */
+export const backupSharable = () => inAppBrowser() && typeof File !== 'undefined' && shareable(new File(['{}'], 'x.json', { type: 'application/json' }));
+
+/**
+ * Saves the backup file: a download; in an in-app browser that can share files, the share sheet ("Save to Files",
+ * Drive, a chat to oneself). 'cancelled': the share sheet was closed.
+ */
+export async function saveBackup(): Promise<'saved' | 'shared' | 'cancelled'> {
   const side = sideHere();
   const file = JSON.stringify({ kind: KIND, version: 1, at: Date.now(), data: side.data, stamps: side.stamps });
-  const day = new Date().toLocaleDateString('sv'); // YYYY-MM-DD, the device's day
+  if (inAppBrowser() && typeof File !== 'undefined') {
+    const f = new File([file], backupName(), { type: 'application/json' });
+    if (shareable(f)) {
+      try {
+        await navigator.share({ files: [f] });
+        return 'shared';
+      } catch (e) {
+        if ((e as Error)?.name === 'AbortError') return 'cancelled';
+        // refused (no permission at this moment): the download, as elsewhere
+      }
+    }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([file], { type: 'application/json' }));
-  a.download = `chess-trainer-backup-${day}.json`;
+  a.download = backupName();
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  return 'saved';
 }
 
 /** A backup read from a file: its side, or null when it is not one (another file, cut, from another app). */

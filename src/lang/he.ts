@@ -40,6 +40,7 @@ const he: Record<string, string> = {
     'ההתקדמות שלכם (קווים, פאזלים, דירוג, טעויות ורצף ימים) תסתנכרן בין הטלפון למחשב, ותישמר גם אם הדפדפן יימחק.',
   'Sign-in did not work. Please try again.': 'ההתחברות לא הצליחה. נסו שוב.',
   'Google does not allow signing in inside this app’s browser. To sign in, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.': 'Google לא מאפשר להתחבר בתוך הדפדפן של האפליקציה הזו. כדי להתחבר, פתחו את הדף בדפדפן: בתפריט ⋮ או ⋯, "פתיחה בדפדפן".',
+  'This app’s browser may not save the file. To save it, open the page in your browser: the ⋮ or ⋯ menu, then “Open in browser”.': 'הדפדפן של האפליקציה הזו אולי לא ישמור את הקובץ. כדי לשמור, פתחו את הדף בדפדפן: בתפריט ⋮ או ⋯, "פתיחה בדפדפן".',
   'Language': 'שפה',
   'Open source (GPL-3.0)': 'קוד פתוח (GPL-3.0)',
   'Licenses': 'רישיונות',

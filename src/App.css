@@ -1877,6 +1877,10 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
     aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
     aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
+    /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"), the status line above it
+       ("The rush is over · ✕✕✕ · 3") and the rating's line under the buttons give it their room (it scrolled 63px) */
+    aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
+    aside[data-puzzle-id] > .panel-info > .rush-over .buttons { margin-top: 6px; }
   }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
@@ -2115,7 +2119,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .basics-home-side { display: contents; }
   .basics-home > .basics-path { order: 1; }
   .basics-home-side > * { order: 2; width: 100%; }
-  .basics-home-side > .basics-pick { order: 0; position: sticky; top: 8px; z-index: 2; } /* the last rows of the map scroll under it */
+  /* not sticky: scrolled, it covered the map's title, its arrows and first row (the map is whole now, a short scroll) */
+  .basics-home-side > .basics-pick { order: 0; }
   .basics-pick-state { display: none; }
 }
 .basics-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

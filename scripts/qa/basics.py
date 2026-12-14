@@ -426,6 +426,10 @@ def layout(b):
         got = pg.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), n = document.querySelector('.basics-nodes'), last = [...n.children].pop().getBoundingClientRect();
           return [n.scrollHeight - n.clientHeight, Math.round(last.bottom), Math.round(r('.tabs').top), 0, Math.round(last.top - r('.basics-pick').bottom)]; })()""")
         got[3] = -1 if above else 1
+        if h <= 760:  # the card above the map is not sticky: 150px down, the map's arrows and its first row's names are in view
+            pg.evaluate("scrollTo(0, 150)"); time.sleep(0.3)
+            seen = pg.evaluate("(() => { const t = document.querySelector('.basics-path-head').getBoundingClientRect(), n = document.querySelector('.basics-node-name').getBoundingClientRect(), c = document.querySelector('.basics-pick').getBoundingClientRect(); return [Math.round(t.top), Math.round(n.top), Math.round(c.bottom)]; })()")
+            r.check(seen[0] >= seen[2] and seen[0] >= 0 and seen[1] > 0, f'map {lang} {w}x{h}: scrolled 150px, the map\'s arrows and first row in view, the card not over them', str(seen))
         r.check(got[0] <= 1 and got[1] <= got[2] and (h > 760 or got[3] < 0) and (h > 760 or got[4] >= 0), f'map {lang} {w}x{h}: whole, no scroll inside it, its last row above the tab bar (the page scrolled), the lesson\'s card {"above" if h <= 760 else "under"} it', str(got))
         ctx.close()
     # a wrong square tapped ("That is a1."): tinted on the board while it is said, gone with the next tap
@@ -441,6 +445,14 @@ def layout(b):
     tap(pg, 'e4', 0.6)
     r.check(wait_until(lambda: phase_solved(pg), 3) and not red('a1'), 'layout: the right square then: solved, no tint left', str(exercise(pg)))
     ctx.close()
+    # lesson 1's first exercise at 360x640: no scroll in the panel (4px in English: "Start over" on two lines made the row 54px)
+    for lang in ('en', 'he', 'es'):
+        ctx, pg = open_basics(b, f'layout-a1-{lang}', 360, 640, True, lang=lang)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        open_lesson(pg, pg.locator('.basics-node-name').first.inner_text().strip())
+        over = pg.evaluate("(() => { const a = document.querySelector('.basics aside'); return a.scrollHeight - a.clientHeight; })()")
+        r.check(exercise(pg) == 'a1.1' and over <= 0, f'layout {lang} 360x640: a1.1 with no scroll in the panel', str(over))
+        ctx.close()
     ctx, pg = open_basics(b, 'layout-switch', 375, 667, True)
     if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
     open_lesson(pg, 'The rook')
