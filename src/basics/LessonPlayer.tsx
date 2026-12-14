@@ -163,6 +163,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [dots, setDots] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[]>([]);
+  // a wrong square or piece tapped, tinted while its message shows ("That is a1." marked nothing): until the next tap
+  const [missed, setMissed] = useState<string | null>(null);
   const [stars, setStars] = useState<number[]>(start.stars);
   const [firstWrong, setFirstWrong] = useState<string | null>(null); // the first wrong move of this exercise (SAN), for My mistakes
   // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
@@ -221,6 +223,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     setFeedback(null);
     setDots([]);
     setPicked([]);
+    setMissed(null);
     setLast(null);
     setShown(null);
     setFlash(false);
@@ -586,6 +589,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     }
     if (phase !== 'play' || (!args.piece && !ex.pickSquares)) return;
     const sq = args.square;
+    setMissed(null);
     if (ex.picks?.includes(sq)) {
       if (picked.includes(sq)) return;
       const all = [...picked, sq];
@@ -604,6 +608,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       if (exam) return wrong(why ? () => tr(why) : () => tr('Not this one.'));
       setFails((f) => f + 1);
       playSound('error');
+      setMissed(sq);
       // who guards it, drawn: written in the exercise, or (your own pieces, "which are unprotected?") found
       const guard = ex.pickGuard?.[sq] ?? (ex.pickBy === 'unprotected' ? defendersOf(fen, sq)[0]?.square : undefined);
       setShown(guard ? [guard, sq] : null); // who guards it, drawn
@@ -655,6 +660,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   for (const [s, st] of Object.entries(clickStyles)) squareStyles[s] = { ...squareStyles[s], ...st };
   for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
   for (const p of picked) squareStyles[p] = { ...squareStyles[p], ...PICKED };
+  if (missed && phase === 'play') squareStyles[missed] = { ...squareStyles[missed], background: WRONG_MOVE };
   if (ex?.kind === 'pick' && hintShown >= 2) {
     const nextPick = ex.picks?.find((p) => !picked.includes(p));
     if (nextPick) squareStyles[nextPick] = { ...squareStyles[nextPick], ...HINT_SQUARE };

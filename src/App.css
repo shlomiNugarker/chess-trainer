@@ -2090,7 +2090,10 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 }
 @media (max-width: 600px) {
   /* a phone: the map, then the lesson picked and its button, on one screen */
-  .basics-path { padding: 10px; gap: 6px; }
+  /* the map whole, only the page scrolls: held to the screen's height it scrolled inside its card too (25-66px on a
+     phone of 640-667px), the last row's names and stars cut */
+  .basics-path { padding: 10px; gap: 6px; max-height: none; }
+  .basics-nodes { flex: none; overflow-y: visible; }
   .basics-path-title p { display: none; }
   .basics-path-arrow { width: 36px; height: 36px; font-size: 22px; }
   .basics-nodes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0; align-content: start; }
@@ -2253,11 +2256,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 600px) {
   /* the opening and line buttons need the row: in Openings the switch keeps one icon, the way to Basics (its name is
      read out); the view you are in is said by the buttons beside it */
-  /* in a lesson or a game of Basics too: its name needs the row (in Spanish 21 of 29 were cut at 375px, "El …" at 320) */
-  .learn-header .learn-switch .learn-switch-name, .stage-head:has(> .basics-title) .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .learn-header .learn-switch button, .stage-head:has(> .basics-title) .learn-switch button { padding-inline: 10px; }
-  .learn-header .learn-switch button.active, .stage-head:has(> .basics-title) .learn-switch button.active { display: none; }
-  .learn-header .learn-switch, .stage-head:has(> .basics-title) .learn-switch { padding: 0; }
+  .learn-header .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .learn-header .learn-switch button { padding-inline: 10px; }
+  .learn-header .learn-switch button.active { display: none; }
+  .learn-header .learn-switch { padding: 0; }
+  /* in a lesson or a game of Basics: no switch, Back and the lesson's name only. Its one icon (📖, beside Back) left the
+     lesson for Openings, and a child read it as "the lessons"; the map is one Back away, and the switch is on it */
+  .stage-head:has(> .basics-title) .learn-switch { display: none; }
 }
 @media (max-width: 360px) {
   /* Practice's row at 320px in Spanish: "Problemas", "Mis errores" and today's goal ("Hoy 0/5": 14px past the edge) */

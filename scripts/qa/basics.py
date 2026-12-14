@@ -32,7 +32,7 @@ def section(name):
     return deco
 
 
-def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None):
+def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None, lang='en'):
     ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, **(ctx_args or {}))
     # as the live site: its feedback link ("Something unclear? Tell us") shows, which a local build leaves out (no
     # project); what it would send is answered here. The end cards were measured without it, and cut on the live site
@@ -40,7 +40,7 @@ def open_basics(b, tag, w=1280, h=850, mobile=False, ctx_args=None):
     ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     pg = ctx.new_page()
     r.watch(pg, tag)
-    pg.goto(a.url + '/?basics=1&lang=en')
+    pg.goto(a.url + f'/?basics=1&lang={lang}')
     pg.wait_for_selector('.basics-path, .basics', timeout=60000)
     return ctx, pg
 
@@ -390,6 +390,9 @@ def layout(b):
         got = pg.evaluate("""(() => { const m = document.querySelector('.basics-path').getBoundingClientRect(), c = document.querySelector('.basics-pick').getBoundingClientRect();
           return [document.documentElement.scrollWidth - innerWidth, Math.round(m.left), Math.round(m.right), Math.round(m.width), Math.round(c.width)]; })()""")
         r.check(got[0] <= 0 and got[1] >= 0 and got[2] <= w and got[3] > 300 and got[4] < w / 2, f'phone on its side {w}x{h}: the map beside the lesson picked, on the screen', str(got))
+        if h == 360:  # a small board (210px): its coordinates at their least, 9px (8 was faint on the light squares)
+            open_lesson(pg, 'The rook'); f = coord_font(pg)
+            r.check(f[0] == 16 and f[1] == 9, f'phone on its side {w}x{h}: the coordinates {f[1]}px on a board of {f[2]}px', str(f))
         ctx.close()
     # the map: under its title, all of it on the screen, no scrolling inside it (centered in a box as tall as the board,
     # it went over the title on a tablet on its side, and floated in the middle of a large screen)
@@ -400,11 +403,45 @@ def layout(b):
           return [Math.round(r('.basics-path-head').bottom), Math.round(r('.basics-node').top), n.scrollHeight - n.clientHeight, Math.round(r('.basics-path').bottom), innerHeight]; })()""")
         r.check(got[0] <= got[1] and got[2] <= 0 and got[3] <= got[4], f'map {w}x{h}: under its title, on the screen, nothing hidden inside it', str(got))
         ctx.close()
+    # the map on a phone: whole, only the page scrolls (held to the screen's height it scrolled inside its card too, the
+    # last row's names and stars cut); on a low phone the lesson's card above it, as before
+    for lang, w, h in (('he', 375, 667), ('he', 360, 640), ('es', 375, 667), ('en', 360, 640), ('en', 390, 844)):
+        ctx, pg = open_basics(b, f'layout-map-{lang}-{w}x{h}', w, h, True, lang=lang)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        above = pg.evaluate("document.querySelector('.basics-pick').getBoundingClientRect().top < document.querySelector('.basics-path').getBoundingClientRect().top")
+        pg.evaluate("scrollTo(0, document.documentElement.scrollHeight)"); time.sleep(0.4)
+        got = pg.evaluate("""(() => { const r = s => document.querySelector(s).getBoundingClientRect(), n = document.querySelector('.basics-nodes'), last = [...n.children].pop().getBoundingClientRect();
+          return [n.scrollHeight - n.clientHeight, Math.round(last.bottom), Math.round(r('.tabs').top), 0, Math.round(last.top - r('.basics-pick').bottom)]; })()""")
+        got[3] = -1 if above else 1
+        r.check(got[0] <= 1 and got[1] <= got[2] and (h > 760 or got[3] < 0) and (h > 760 or got[4] >= 0), f'map {lang} {w}x{h}: whole, no scroll inside it, its last row above the tab bar (the page scrolled), the lesson\'s card {"above" if h <= 760 else "under"} it', str(got))
+        ctx.close()
+    # a wrong square tapped ("That is a1."): tinted on the board while it is said, gone with the next tap
+    ctx, pg = open_basics(b, 'layout-miss', 375, 667, True, lang='he')
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+    r.check(pg.locator('.learn-switch').is_visible(), 'layout he 375x667: on the map, the Basics | Openings switch')
+    open_lesson(pg, pg.locator('.basics-node-name').first.inner_text().strip())  # the first lesson, by its Hebrew name
+    # in a lesson on a phone: Back and the lesson's name only (the switch's one icon, beside Back, left for Openings)
+    r.check(not pg.locator('.learn-switch').is_visible() and pg.locator('.basics-back').is_visible() and pg.locator('.basics-title').is_visible(), 'layout he 375x667: in a lesson, Back and its name, no switch')
+    red = lambda sq: pg.evaluate("s => document.querySelector(`#basics-board [data-square=${s}]`).outerHTML.includes('224, 108, 95')", sq)
+    tap(pg, 'a1')
+    r.check(exercise(pg) == 'a1.1' and red('a1'), 'layout: a wrong square tapped is tinted on the board', str(exercise(pg)))
+    tap(pg, 'e4', 0.6)
+    r.check(wait_until(lambda: phase_solved(pg), 3) and not red('a1'), 'layout: the right square then: solved, no tint left', str(exercise(pg)))
+    ctx.close()
+    ctx, pg = open_basics(b, 'layout-switch', 375, 667, True)
+    if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+    open_lesson(pg, 'The rook')
+    r.check(not pg.locator('.learn-switch').is_visible() and pg.locator('.basics-title').inner_text() == 'The rook', 'layout en 375x667: in a lesson, Back and its name, no switch')
+    pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+    pg.locator('.learn-switch [role=tab]').nth(1).click(); time.sleep(0.6)
+    r.check(pg.locator('.learn-header').count() == 1, 'layout en 375x667: from the map the switch opens Openings')
+    ctx.close()
     for tag, w, h, mobile in (('phone', 375, 740, True), ('desktop', 1280, 850, False)):
         ctx, pg = open_basics(b, f'layout-{tag}', w, h, mobile)
         open_lesson(pg, 'The rook')
         # the board's letters and numbers as large as the board: a fixed 13px was a third of a phone's square, over the
-        # pieces of the first file and row (3% of the board's width, 8-13px)
+        # pieces of the first file and row (3% of the board's width, 9-13px)
+        if tag == 'desktop': r.check(pg.locator('.learn-switch').is_visible(), 'layout desktop: in a lesson the switch is kept')
         f = coord_font(pg)
         r.check(f[0] == 16 and (f[1] <= 11 if tag == 'phone' else f[1] == 13), f'layout {tag}: the coordinates {f[1]}px on a board of {f[2]}px', str(f))
         top = lambda: round(pg.evaluate("document.querySelector('.basics .panel-buttons').getBoundingClientRect().top"))
