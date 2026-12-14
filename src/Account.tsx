@@ -135,7 +135,9 @@ export default function Account({ onClose }: { onClose: () => void }) {
         {/* GPL: whoever gets the app (and the Stockfish engine in it) can get the source */}
         <p className="muted account-foot">
           <button className="link" onClick={() => go({ privacy: true })}>{tr('Privacy')}</button> ·{' '}
-          {tr('Open source (GPL-3.0)')} ·{' '}
+          {/* kept apart: in Hebrew its closing parenthesis, between "GPL-3.0" and the link "GitHub", joined their left-to-right
+              run and was drawn out of place */}
+          <bdi>{tr('Open source (GPL-3.0)')}</bdi> ·{' '}
           <a href="https://github.com/shlomiNugarker/chess-trainer" target="_blank" rel="noreferrer">GitHub</a> ·{' '}
           <a href="https://github.com/shlomiNugarker/chess-trainer/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noreferrer">
             {tr('Licenses')}
