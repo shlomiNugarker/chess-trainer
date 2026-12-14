@@ -12,14 +12,16 @@ type Store = { v: number; games: Record<string, GameAnalysis & { at: number }> }
 function read(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null;
-    return s?.v === VERSION ? s : { v: VERSION, games: {} };
+    // its games a map (anything else, a damaged copy, starts over: they are cheap to rebuild)
+    return s?.v === VERSION && s.games && typeof s.games === 'object' && !Array.isArray(s.games) ? s : { v: VERSION, games: {} };
   } catch {
     return { v: VERSION, games: {} };
   }
 }
 
 export function getAnalysis(url: string): GameAnalysis | undefined {
-  return read().games[url];
+  const a = read().games[url];
+  return a && typeof a === 'object' && Array.isArray(a.mistakes) ? a : undefined;
 }
 
 export function saveAnalysis(a: GameAnalysis) {
@@ -27,7 +29,7 @@ export function saveAnalysis(a: GameAnalysis) {
   s.games[a.url] = { ...a, at: Date.now() };
   const urls = Object.keys(s.games);
   if (urls.length > MAX) {
-    for (const u of urls.sort((x, y) => s.games[x].at - s.games[y].at).slice(0, urls.length - MAX)) delete s.games[u];
+    for (const u of urls.sort((x, y) => (s.games[x]?.at ?? 0) - (s.games[y]?.at ?? 0)).slice(0, urls.length - MAX)) delete s.games[u];
   }
   try {
     localStorage.setItem(KEY, JSON.stringify(s));

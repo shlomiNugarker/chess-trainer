@@ -268,7 +268,8 @@ type Store = { v: number; games: Record<string, { evals: Eval[]; at: number }> }
 function readStore(): Store {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null;
-    return s?.v === VERSION ? s : { v: VERSION, games: {} };
+    // its games a map (anything else, a damaged copy, starts over: they are cheap to rebuild)
+    return s?.v === VERSION && s.games && typeof s.games === 'object' && !Array.isArray(s.games) ? s : { v: VERSION, games: {} };
   } catch {
     return { v: VERSION, games: {} };
   }
@@ -277,7 +278,8 @@ function readStore(): Store {
 const accuracies = new Map<string, number | null>(); // storedAccuracy's, per game
 
 export function loadReview(url: string): Eval[] | undefined {
-  return readStore().games[url]?.evals;
+  const evals = readStore().games[url]?.evals;
+  return Array.isArray(evals) ? evals : undefined;
 }
 
 export function saveReview(url: string, evals: Eval[]) {
@@ -285,7 +287,7 @@ export function saveReview(url: string, evals: Eval[]) {
   const s = readStore();
   s.games[url] = { evals, at: Date.now() };
   const urls = Object.keys(s.games);
-  if (urls.length > MAX) for (const u of urls.sort((a, b) => s.games[a].at - s.games[b].at).slice(0, urls.length - MAX)) delete s.games[u];
+  if (urls.length > MAX) for (const u of urls.sort((a, b) => (s.games[a]?.at ?? 0) - (s.games[b]?.at ?? 0)).slice(0, urls.length - MAX)) delete s.games[u];
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {
@@ -296,7 +298,8 @@ export function saveReview(url: string, evals: Eval[]) {
 export const isReviewed = (url: string) => !!readStore().games[url];
 
 /** Every stored review, read once (for the accuracy-over-time chart). */
-export const storedReviews = (): Record<string, Eval[]> => Object.fromEntries(Object.entries(readStore().games).map(([url, g]) => [url, g.evals]));
+export const storedReviews = (): Record<string, Eval[]> =>
+  Object.fromEntries(Object.entries(readStore().games).filter(([, g]) => Array.isArray(g?.evals)).map(([url, g]) => [url, g.evals]));
 
 /** The user's accuracy in a stored review, or null if there is none (or it does not fit the game). */
 export function storedAccuracy(game: { url?: string; pgn: string; color: 'w' | 'b' }, evals: Eval[] | undefined, reps: Repertoire[]): number | null {

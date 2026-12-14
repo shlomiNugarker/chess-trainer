@@ -831,6 +831,14 @@ def damaged(b):
     tab(pg, 1); open_opening(pg, 'london'); time.sleep(0.5)
     r.check(not broken and not pg.locator('.screen-error').count(), 'damaged records (a line\'s record null, lines learned not a map): every tab and Learn open', str(broken))
     ctx.close()
+    # the device's caches of game reviews with an entry null: the whole My games tab fell ("reading 'evals'")
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:game-reviews', %s); localStorage.setItem('chess-trainer:analyses', %s); })()"
+                        % (json.dumps(json.dumps({'v': 3, 'games': {'x': None, 'y': {'evals': 5}}})), json.dumps(json.dumps({'v': 1, 'games': {'x': None, 'y': {'mistakes': 'z'}}}))))
+    pg = ctx.new_page(); r.watch(pg, 'damaged-caches'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+    pg.click('.tabs .tab:has-text("My games")'); time.sleep(1.2)
+    r.check(not pg.locator('.screen-error').count() and pg.locator('.review input').count() > 0, 'damaged review caches (an entry null): My games opens')
+    ctx.close()
     # the puzzles' stats with a rating that is not a number: "Rating x", and puzzles chosen at 500
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
     ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:puzzles', %s); })()" % json.dumps(json.dumps({'rating': 'x', 'played': 'y', 'seen': 'abc'})))
