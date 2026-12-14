@@ -208,7 +208,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
             ? all.length === 1
               ? tr(msg`You have 1 position saved. Next review: ${formatDate(nextDue!)}.`)
               : tr(msg`You have ${all.length} positions saved. Next review: ${formatDate(nextDue!)}.`)
-            : tr('Train an opening or run an engine analysis in My games — every mistake ends up here.')}
+            : tr('Mistakes from the lessons, from opening training and from the games you analyze in My games end up here, to practice a few each day.')}
         </p>}
         {inHidden > 0 && (
           <p className="muted">

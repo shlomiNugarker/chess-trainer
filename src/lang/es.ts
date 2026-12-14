@@ -120,8 +120,8 @@ const es: Record<string, string> = {
   'Nothing to review today 🎉': 'Nada que repasar hoy 🎉',
   'You have {0} positions saved. Next review: {1}.': 'Posiciones guardadas: {0}. Próximo repaso: {1}.',
   'No saved mistakes yet': 'Aún no hay errores guardados',
-  'Train an opening or run an engine analysis in My games — every mistake ends up here.':
-    'Entrena una apertura o analiza tus partidas con el motor en Mis partidas: cada error llega aquí.',
+  'Mistakes from the lessons, from opening training and from the games you analyze in My games end up here, to practice a few each day.':
+    'Los errores de las lecciones, del entrenamiento de aperturas y de las partidas que analices en Mis partidas llegan aquí, para practicar unos pocos cada día.',
   '{0} positions are saved in openings you have hidden. They come back when you show the opening in Learn.':
     'Posiciones guardadas en aperturas que ocultaste: {0}. Volverán cuando muestres la apertura en Aprender.',
   'Checking…': 'Comprobando…',
