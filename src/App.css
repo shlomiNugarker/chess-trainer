@@ -1859,6 +1859,19 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* the four modes in two even rows (they broke 3 + 1, ragged, and in Spanish the last one alone across the row) */
   .chips.puzzle-modes { display: grid; grid-template-columns: 1fr 1fr; }
   .chips.puzzle-modes > .chip { min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a short phone (375x667, 360x640): the two rows went under the tab bar, only half of the first one in view; one row,
+     to scroll sideways where it does not fit (Spanish), the note above it closer */
+  @media (max-height: 700px) {
+    .chips.puzzle-modes { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .chips.puzzle-modes::-webkit-scrollbar { display: none; }
+    .chips.puzzle-modes > .chip { flex: none; min-height: 44px; padding-block: 4px; padding-inline: 12px; overflow: visible; }
+    .solution-note { margin: 0; font-size: 12px; line-height: 1.3; }
+    .chips.puzzle-modes { margin-top: 0; }
+    /* the rating's line too, without a scroll inside the panel (it was 24px short, and under the tab bar) */
+    aside[data-puzzle-id] { gap: 6px; padding-bottom: 0; }
+    /* and the board gives the last few pixels (14 at 375x667, 28 at 390x600; the modes 44px, a finger's): all of the panel in view, no scroll in it */
+    .screen:has(> .puzzle-header) { --below-board: 180px; }
+  }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
@@ -2126,10 +2139,12 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .star-note { font-size: 13px; font-weight: 400; color: var(--text-2); margin-inline-start: 8px; }
 .screen.basics > .stage-head > .basics-title { flex: 1 1 0; min-width: 0; }
 @media (max-width: 600px) {
-  /* the text slot has one height: a card that comes or goes does not move the buttons under it (it scrolls inside) */
-  .screen.basics aside > .panel-info { height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  /* the text slot takes all the room left above the buttons: they stay at the panel's bottom (a card that comes or goes
+     does not move them), and the text is all in view wherever the screen has room for it (a fixed 168px scrolled it
+     inside on a tall phone, with empty room under the buttons); only a text longer than the room scrolls in it */
+  .screen.basics aside > .panel-info { flex: 1 1 auto; height: auto; min-height: 168px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   /* a small phone inside another app's browser (375x548): the buttons were half under the tab bar */
-  @media (max-height: 560px) { .screen.basics aside > .panel-info { height: 146px; } }
+  @media (max-height: 560px) { .screen.basics aside > .panel-info { min-height: 146px; } }
   .screen.basics aside > .panel-info > .status { position: sticky; top: 0; z-index: 1; }
   /* a question's answers (up to three) in one row, a long one on two lines: a second row would go under the tab bar */
   .screen.basics .buttons.basics-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }

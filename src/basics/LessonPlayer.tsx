@@ -117,6 +117,25 @@ function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]
  * A lesson: its exercises one after the other, on one board. `onExercise` is told the stars of each one solved (the
  * progress keeps the best); `next` opens the next lesson (none: the next ones are not built yet).
  */
+/** The exercises whose answer is a move (its hint: the piece, then the arrow). */
+const MOVE_KINDS: string[] = ['stars', 'find', 'line', 'avoid'];
+/** The move a hint shows: the first of a way to the stars, one that meets the rule or is the answer, the line's next. */
+function answerMove(ex: Exercise, fen: string, left: string[], step: number): Line | null {
+  if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll, ex.only)?.first ?? null;
+  if (ex.kind === 'find' && typeof ex.answers === 'string') {
+    const rule = ex.answers;
+    const m = game(fen).moves({ verbose: true }).find((x) => meets(fen, x.from, x.to, rule));
+    return m ? [m.from, m.to] : null;
+  }
+  if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
+  if (ex.kind === 'line' && ex.line?.[step]) return [ex.line[step].slice(0, 2), ex.line[step].slice(2, 4)];
+  if (ex.kind === 'avoid') {
+    const safe = game(fen).moves({ verbose: true }).find((m) => !ex.refutes?.[m.from + m.to]);
+    return safe ? [safe.from, safe.to] : null;
+  }
+  return null;
+}
+
 export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip, exam, backLabel = trKey('Lessons'), onLesson }: {
   lesson: Lesson;
   head: ReactNode;
@@ -601,46 +620,33 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   };
 
   // what the hint shows: first a sentence, then the piece and where it goes
-  const hintMove = useMemo((): Line | null => {
-    if (!ex || hintShown < 2) return null;
-    if (ex.kind === 'stars') return solveStars(fen, left, ex.captureAll, ex.only)?.first ?? null;
-    if (ex.kind === 'find' && typeof ex.answers === 'string') {
-      const rule = ex.answers;
-      const m = game(fen).moves({ verbose: true }).find((x) => meets(fen, x.from, x.to, rule));
-      return m ? [m.from, m.to] : null;
-    }
-    if (ex.kind === 'find' && ex.answers?.[0]) return [ex.answers[0].slice(0, 2), ex.answers[0].slice(2, 4)];
-    if (ex.kind === 'line' && ex.line?.[step]) return [ex.line[step].slice(0, 2), ex.line[step].slice(2, 4)];
-    if (ex.kind === 'avoid') {
-      const safe = game(fen).moves({ verbose: true }).find((m) => !ex.refutes?.[m.from + m.to]);
-      return safe ? [safe.from, safe.to] : null;
-    }
-    return null;
-  }, [ex, hintShown, fen, left, step]);
+  const hintMove = useMemo((): Line | null => (ex && hintShown >= 2 ? answerMove(ex, fen, left, step) : null), [ex, hintShown, fen, left, step]);
+  // no sentence written for it (67 exercises): the first press showed the exercise's own words again, of no help to one
+  // who is stuck. A move to find: the piece first (a first hint), then its arrow (the full one, as always: a position
+  // found with it comes back in My mistakes); a square to tap: the square
+  const stepped = !!ex && !ex.hint && !ex.hintPiece && MOVE_KINDS.includes(ex.kind);
   const askHint = () => {
     if (!ex) return;
-    const level = Math.min(hintShown + 1, ex.hintPiece ? 3 : 2);
-    // no sentence written for it: the first press showed the exercise's own words again, of no help to one who is stuck;
-    // where the board can show it (a square, an arrow), it is shown at once, at the cost of a first hint
-    const onBoard = !ex.hint && level === 1 && ['pick', 'stars', 'find', 'line', 'avoid'].includes(ex.kind) && !ex.hintPiece;
-    const shown = onBoard ? 2 : level;
+    const level = Math.min(hintShown + 1, ex.hintPiece || stepped ? 3 : 2);
+    const pickOnBoard = !ex.hint && level === 1 && ex.kind === 'pick';
+    const shown = (stepped || pickOnBoard) && level === 1 ? 2 : level;
     setHintShown(shown);
     setHint((h) => Math.max(h, Math.min(level, 2)));
-    if (onBoard && ex.kind === 'pick') {
+    const lookAt = (sq: string) => setFeedback({ tone: 'info', text: () => (game(fen).get(sq as Square) ? tr(msg`Look at the piece on ${sq}.`) : tr(msg`Look at the square ${sq}.`)) });
+    if (stepped && shown === 2) {
+      const from = answerMove(ex, fen, left, step)?.[0];
+      return from ? lookAt(from) : setFeedback({ tone: 'info', text: () => tr(ex.goal) });
+    }
+    if (ex.kind === 'pick' && (pickOnBoard || level >= 2)) {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
-      if (nextPick) setFeedback({ tone: 'info', text: () => (game(fen).get(nextPick as Square) ? tr(msg`Look at the piece on ${nextPick}.`) : tr(msg`Look at the square ${nextPick}.`)) });
+      if (nextPick) lookAt(nextPick);
       return;
     }
-    if (onBoard) return setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
     if (level === 1 || ex.kind === 'game' || ex.kind === 'choice') setFeedback({ tone: 'info', text: () => tr(ex.hint ?? ex.goal) });
     else if (ex.hintPiece && level === 2) {
       // the piece to move first, the arrow after
       const from = ex.kind === 'find' && Array.isArray(ex.answers) ? ex.answers[0]?.slice(0, 2) : undefined;
       if (from) setFeedback({ tone: 'info', text: () => tr(msg`Look at the piece on ${from}.`) });
-    }
-    else if (ex.kind === 'pick') {
-      const nextPick = ex.picks?.find((p) => !picked.includes(p));
-      if (nextPick) setFeedback({ tone: 'info', text: () => (game(fen).get(nextPick as Square) ? tr(msg`Look at the piece on ${nextPick}.`) : tr(msg`Look at the square ${nextPick}.`)) });
     } else setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
   };
 
@@ -661,7 +667,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: WRONG_MOVE });
     for (const [a, b] of ex.guards ?? []) arrows.push({ startSquare: a, endSquare: b, color: GREEN_ARROW });
   }
-  const arrowHint = hintShown >= (ex?.hintPiece ? 3 : 2);
+  const arrowHint = hintShown >= (ex?.hintPiece || stepped ? 3 : 2);
   if (hintMove && phase === 'play' && arrowHint) arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
   if (hintMove && phase === 'play' && !arrowHint) squareStyles[hintMove[0]] = { ...squareStyles[hintMove[0]], ...HINT_SQUARE };
   if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : WRONG_MOVE });

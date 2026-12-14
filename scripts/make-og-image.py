@@ -11,11 +11,11 @@ import argparse, base64, pathlib, tempfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# "Chess opening trainer" / "Free, on your phone, even offline" / "Learn your lines step by step and train them against Stockfish"
-TITLE = '\u05de\u05d0\u05de\u05df \u05e4\u05ea\u05d9\u05d7\u05d5\u05ea \u05e9\u05d7\u05de\u05d8'
+# "Chess Trainer" / "Free, on your phone, even offline" / "Learn chess from zero, openings step by step, and puzzles"
+# (it said "Chess opening trainer", from before Basics: the page's title says learning from zero first)
+TITLE = '\u05de\u05d0\u05de\u05df \u05e9\u05d7\u05de\u05d8'
 SUB = '\u05d7\u05d9\u05e0\u05dd, \u05d1\u05d8\u05dc\u05e4\u05d5\u05df, \u05d2\u05dd \u05d1\u05dc\u05d9 \u05d0\u05d9\u05e0\u05d8\u05e8\u05e0\u05d8'
-LINE = ('\u05dc\u05d5\u05de\u05d3\u05d9\u05dd \u05e7\u05d5\u05d5\u05d9\u05dd \u05e6\u05e2\u05d3 \u05d0\u05d7\u05e8 \u05e6\u05e2\u05d3 '
-        '\u05d5\u05de\u05ea\u05d0\u05de\u05e0\u05d9\u05dd \u05de\u05d5\u05dc Stockfish')
+LINE = '\u05dc\u05d5\u05de\u05d3\u05d9\u05dd \u05e9\u05d7\u05de\u05d8 \u05de\u05d0\u05e4\u05e1, \u05e4\u05ea\u05d9\u05d7\u05d5\u05ea \u05e6\u05e2\u05d3 \u05d0\u05d7\u05e8 \u05e6\u05e2\u05d3, \u05d5\u05e4\u05d0\u05d6\u05dc\u05d9\u05dd'
 
 p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 p.add_argument('--url', default='http://localhost:4173', help='a running build of the app')
