@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
-import type { Square } from 'chess.js';
+import { validateFen, type Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
 import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
@@ -73,7 +73,13 @@ type KeptGame = {
 /** The game of this lesson kept in this tab, if one was under way. */
 function keptGame(id: string): KeptGame | null {
   const g = readSession<KeptGame | null>(GAME_KEY, null);
-  return g && g.id === id && Array.isArray(g.before) && g.before.length > 0 && typeof g.fen === 'string' && Array.isArray(g.moves) ? g : null;
+  // as this app keeps it (a tab restored after a new version can hold an older one): positions the board can draw, and
+  // moves that are objects; a bad FEN took Basics down, a move that was a number broke the bot ("create property 'cost'")
+  const fenOk = (f: unknown) => typeof f === 'string' && validateFen(f).ok;
+  return g && g.id === id && Array.isArray(g.before) && g.before.length > 0 && g.before.every(fenOk) && fenOk(g.fen) &&
+    Array.isArray(g.moves) && g.moves.every((m) => !!m && typeof m === 'object') && (!g.mem || typeof g.mem === 'object')
+    ? g
+    : null;
 }
 
 /** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
