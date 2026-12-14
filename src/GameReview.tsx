@@ -96,8 +96,9 @@ function ClassIcon({ cls, size = 'md' }: { cls: MoveClass; size?: 'sm' | 'md' | 
         <path d="M2 3.2C3.6 2.6 5.6 2.6 7.4 3.6v9.6C5.6 12.3 3.6 12.3 2 12.9zM14 3.2c-1.6-.6-3.6-.6-5.4.4v9.6c1.8-.9 3.8-.9 5.4-.3z" fill="currentColor" />
       </svg>
     ) : (
-      { great: '!', best: '★', excellent: '☆', good: '✓', inaccuracy: '?!', mistake: '?', miss: '✗', blunder: '??' } as const
-    )[cls];
+      // in a <bdi dir=ltr>: in Hebrew the page's direction reversed the two neutral characters, ?! read !?
+      <bdi dir="ltr">{({ great: '!', best: '★', excellent: '☆', good: '✓', inaccuracy: '?!', mistake: '?', miss: '✗', blunder: '??' } as const)[cls]}</bdi>
+    );
   return <span className={`cls-icon cls-${cls} cls-icon-${size}`} role="img" title={classLabel(cls)} aria-label={classLabel(cls)}>{glyph}</span>;
 }
 

@@ -1169,7 +1169,18 @@ def touch(b):
         r.check(not small, f'{tag}: game review has no button too small for a finger', f'{len(small)}: {sorted(set(small))[:6]}')
         r.check(hscroll(pg) <= 0, f'{tag}: game review has no horizontal scroll')
         r.shot(pg, f'{tag}-game-review')
+        # the marks of two characters drawn in their order: in Hebrew the page's direction reversed them, ?! read !?
+        wait_until(lambda: pg.evaluate("document.querySelectorAll('.review-moves .cls-icon').length") > 3, 90, 1)
+        drawn = pg.evaluate(GLYPHS_JS)
+        r.check(drawn and all(g == t for g, t in drawn), f'{tag}: the marks ?! and ?? are drawn as written', str(drawn[:8]))
         ctx.close()
+
+
+# [what a move's mark says, the order its characters are drawn in] for each mark of two characters on the page
+GLYPHS_JS = """[...document.querySelectorAll('.cls-icon.cls-inaccuracy, .cls-icon.cls-blunder')].map(e => {
+  const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), n = w.nextNode(), r = document.createRange(), at = [];
+  for (let i = 0; i < n.length; i++) { r.setStart(n, i); r.setEnd(n, i + 1); at.push([r.getBoundingClientRect().left, n.data[i]]); }
+  return [at.sort((x, y) => x[0] - y[0]).map(x => x[1]).join(''), n.data]; }).filter(x => x[1].length === 2)"""
 
 
 @section('errors')
