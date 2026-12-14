@@ -113,6 +113,7 @@ const es: Record<string, string> = {
 
   // my mistakes
   'Correct!': '¡Correcto!',
+  'Correct, with a hint. This position stays in practice.': 'Correcto, con una pista. Esta posición sigue en la práctica.',
   "{0} is good too! The engine's move was {1}.": '¡{0} también es buena! La jugada del motor era {1}.',
   'No. You played {0}; the right move is {1}.': 'No. Jugaste {0}; la jugada correcta es {1}.',
   'The right move: {0}.': 'La jugada correcta: {0}.',
@@ -603,6 +604,7 @@ const es: Record<string, string> = {
 
   // Drill.tsx: removing a position
   'Remove from practice': 'Quitar de la práctica',
+  'Remove': 'Quitar',
   'Position removed from practice.': 'Posición quitada de la práctica.',
   'Undo': 'Deshacer',
 

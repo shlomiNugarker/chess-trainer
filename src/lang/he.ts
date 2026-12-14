@@ -100,6 +100,7 @@ const he: Record<string, string> = {
 
   // Drill.tsx
   'Correct!': 'נכון!',
+  'Correct, with a hint. This position stays in practice.': 'נכון, בעזרת רמז. העמדה נשארת בתרגול.',
   "{0} is good too! The engine's move was {1}.": 'גם {0} טוב! המהלך של המנוע היה {1}.',
   'No. You played {0}; the right move is {1}.': 'לא. שיחקתם {0}, המהלך הנכון הוא {1}.',
   'The right move: {0}.': 'המהלך הנכון: {0}.',
@@ -624,6 +625,7 @@ const he: Record<string, string> = {
 
   // Drill.tsx: removing a position
   'Remove from practice': 'הסירו מהתרגול',
+  'Remove': 'הסירו',
   'Position removed from practice.': 'העמדה הוסרה מהתרגול.',
   'Undo': 'ביטול',
 

@@ -18,6 +18,8 @@ import { LINKED_TITLES } from './basics/titles';
 
 /** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
 const ALT_TOLERANCE = 10;
+/** The hint's mark on the piece to move (the puzzles' own). */
+const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 
 type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
@@ -29,6 +31,8 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [checking, setChecking] = useState(false);
   const [solved, setSolved] = useState(0);
+  // 1: the piece to move is marked; 2: and its arrow (as in the puzzles). Found with a hint, a position is not known yet
+  const [hint, setHint] = useState(0);
   // the position just removed, with where it was in the round, until the next step (for "Undo")
   // (with the answer shown then, and the board: "Undo" puts back the screen as it was, so the count stays right)
   const [removed, setRemoved] = useState<{ m: Mistake; queue: Mistake[]; index: number; answer: Answer | null; fen: string } | null>(null);
@@ -87,11 +91,12 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     acceptable(current, san, g.fen()).then((res) => {
       setChecking(false);
       count('mistake_reviewed');
-      recordReview(current, res.ok);
+      // found with a hint: right, but not known yet; it stays at its first step, to come back soon
+      recordReview(current, res.ok && !hint);
       if (res.ok) {
         setSolved((n) => n + 1);
         playSound('success', 0.1);
-        setAnswer(res);
+        setAnswer(hint ? { ok: true, text: () => tr('Correct, with a hint. This position stays in practice.') } : res);
       } else {
         playSound('error');
         setFen(current.fen); // back to the puzzle, with the right move drawn
@@ -114,6 +119,11 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   const panelRef = useSidePanel<HTMLElement>();
   useMoveSound(fen);
 
+  const showHint = () => {
+    if (!current || answer || checking) return;
+    setHint((h) => Math.min(h + 1, 2));
+  };
+
   const reveal = () => {
     if (!current || answer) return;
     count('mistake_reviewed');
@@ -126,6 +136,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     const i = index + 1;
     setIndex(i);
     setAnswer(null);
+    setHint(0);
     setRemoved(null);
     setFen(queue[i]?.fen ?? new Chess().fen());
   };
@@ -141,6 +152,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     setRemoved({ m: saved, queue, index, answer, fen });
     setQueue(rest);
     setAnswer(null);
+    setHint(0);
     setFen(rest[index]?.fen ?? new Chess().fen());
   };
 
@@ -150,6 +162,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     setQueue(removed.queue);
     setIndex(removed.index);
     setAnswer(removed.answer);
+    setHint(0);
     setFen(removed.fen);
     setRemoved(null);
   };
@@ -179,6 +192,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
       setQueue(more);
       setIndex(0);
       setAnswer(null);
+      setHint(0);
       setRemoved(null);
       setFen(more[0].fen);
     };
@@ -224,7 +238,11 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
 
   const toMove = current.fen.split(' ')[1] as 'w' | 'b';
   const side = toMove === 'w' ? tr('White') : tr('Black');
-  const arrows: Arrow[] = answer && !answer.ok ? [uciToArrow(sanToUci(current.fen, current.correct), GREEN_ARROW)] : [];
+  // the answer's squares: computed on every render now (the hint), so an answer that does not read leaves no hint
+  // rather than breaking the screen
+  const right = (() => { try { return sanToUci(current.fen, current.correct); } catch { return ''; } })();
+  const arrows: Arrow[] = right && ((answer && !answer.ok) || (hint >= 2 && !answer)) ? [uciToArrow(right, GREEN_ARROW)] : [];
+  const squareStyles = hint && !answer && right ? { ...clickStyles, [right.slice(0, 2)]: { ...clickStyles[right.slice(0, 2)], backgroundColor: HINT_SQUARE } } : clickStyles;
   const rep = REPERTOIRES.find((r) => r.id === current.repertoire);
 
   return (
@@ -240,14 +258,17 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
             boardOrientation: toMove === 'w' ? 'white' : 'black',
             onPieceDrop: ({ sourceSquare, targetSquare }) => onDrop(sourceSquare, targetSquare),
             onSquareClick,
-            squareStyles: clickStyles,
+            squareStyles,
             arrows,
             ...BOARD_THEME,
             allowDrawingArrows: false,
             canDragPiece: ({ piece }) => !answer && !checking && piece.pieceType[0] === toMove,
           }}
         />
-        <BoardA11y id="drill" fen={fen} selected={selected} onCancel={clearSelection} />
+        <BoardA11y id="drill" fen={fen} selected={selected} onCancel={clearSelection}
+          hint={!hint || answer || !right ? undefined : hint === 1
+            ? tr(msg`Hint: the piece on ${right.slice(0, 2)}`)
+            : tr(msg`Hint: from ${right.slice(0, 2)} to ${right.slice(2, 4)}`)} />
         </div>
       </div>
       <aside ref={panelRef}>
@@ -334,10 +355,17 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
           {answer ? (
             <button className="primary" onClick={next}>{tr('Next')}</button>
           ) : (
-            <button className="ghost" onClick={reveal} disabled={checking}>{tr('Show answer')}</button>
+            <>
+              <button className="ghost" onClick={showHint} disabled={checking || hint >= 2 || !right}>💡 {hint ? tr('Another hint') : tr('Hint')}</button>
+              <button className="ghost" onClick={reveal} disabled={checking}>{tr('Show answer')}</button>
+            </>
           )}
           {/* the next position can be removed too, right after one was (Undo brings back the last one) */}
-          <button className="ghost remove-position" onClick={remove} disabled={checking}>{tr('Remove from practice')}</button>
+          {/* on a phone "Remove" only: with the hint the three did not fit one row (English, Spanish), and the second row
+              pushed the position's text down; the whole name stays for screen readers */}
+          <button className="ghost remove-position" onClick={remove} disabled={checking}>
+            <span className="remove-long">{tr('Remove from practice')}</span><span className="remove-short" aria-hidden>{tr('Remove')}</span>
+          </button>
         </div>
         </div>
       </aside>

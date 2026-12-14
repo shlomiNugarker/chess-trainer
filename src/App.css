@@ -1871,6 +1871,11 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     aside[data-puzzle-id] { gap: 6px; padding-bottom: 0; }
     /* and the board gives the last few pixels (14 at 375x667, 28 at 390x600; the modes 44px, a finger's): all of the panel in view, no scroll in it */
     .screen:has(> .puzzle-header) { --below-board: 180px; }
+    /* solved or shown: the result's card takes the modes' place (the panel scrolled 57px, the modes half under the tab
+       bar); they are back with the next puzzle */
+    aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
+    aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
+    aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
   }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
@@ -1948,6 +1953,12 @@ button.link.danger { color: var(--error); }
 .review-intro p { margin: 0; }
 .install-row p { margin: 0; font-size: 13px; line-height: 1.5; }
 .remove-position { margin-inline-start: auto; color: var(--text-3); }
+.remove-short { display: none; }
+@media (max-width: 600px) {
+  .remove-position { position: relative; }
+  .remove-position .remove-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .remove-position .remove-short { display: inline; }
+}
 .removed-note { margin: 0; font-size: 13px; color: var(--text-2); }
 /* the anonymous counts in the settings: the switch, and under it what it means */
 .account-row.stats-row { flex-direction: column; align-items: stretch; gap: 4px; }

@@ -409,6 +409,20 @@ def mistakes(pg):
     r.check(pg.locator('.tabs .badge:not(.badge-dot)').count() == 0 and '5 more positions are waiting' in text(pg, '.drill-empty'), 'after 20 positions today the practice is done for the day', text(pg, '.drill-empty'))
     pg.click('.drill-empty button:has-text("Keep going")'); time.sleep(0.8)
     r.check('5 left' in text(pg, '.status:visible'), '"Keep going" brings the ones that wait', text(pg, '.status:visible'))
+    # a hint, as in the puzzles: first the piece, then its arrow; found with it, the position is not known yet (its step stays)
+    sq = lambda s: pg.evaluate("s => [...document.querySelectorAll(`[data-square=${s}]`)].some(e => e.offsetParent && e.outerHTML.includes('106, 167, 232'))", s)
+    arrows = lambda: pg.evaluate("document.querySelector('#drill-board svg[viewBox=\"0 0 2048 2048\"]')?.children.length ?? 0")
+    fen = pg.evaluate("document.querySelector('[data-square=f1] [data-piece]') && JSON.parse(localStorage.getItem('chess-trainer:mistakes')).filter(m => m.due === 1).map(m => m.fen)")
+    a0 = arrows()
+    pg.click('button:visible:has-text("Hint")'); time.sleep(0.4)
+    r.check(sq('f1') and arrows() == a0, 'My mistakes: the first hint marks the piece to move, no arrow yet')
+    pg.click('button:visible:has-text("Another hint")'); time.sleep(0.4)
+    r.check(arrows() > a0 and pg.locator('button:visible:has-text("hint")').first.is_disabled(), 'My mistakes: the second hint draws its arrow (no third)', f'{a0} -> {arrows()}')
+    pg.click('[data-square="f1"]:visible'); pg.click('[data-square="c4"]:visible'); time.sleep(1.2)
+    kept = pg.evaluate("f => JSON.parse(localStorage.getItem('chess-trainer:mistakes')).filter(m => f.includes(m.fen) && m.reviewed).map(m => m.box)", fen)
+    r.check('with a hint' in text(pg, '.card.notice') and kept == [0], 'My mistakes: found with a hint, it stays at its first step', f"{text(pg, '.card.notice')[:60]} {kept}")
+    pg.click('button:visible:has-text("Next")'); time.sleep(0.6)
+    r.check(not sq('f1') and pg.locator('button:visible:has-text("Hint")').count() == 1, 'My mistakes: the next position starts with no hint')
     # a puzzle's position takes any mate, as the puzzle did (9fULa: Rxf8# is the solution, Qxf8# mates too)
     pg.evaluate('''() => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: '4Rrk1/6pp/p7/7P/8/QPp5/K1P5/3q4 w - - 1 45', played: 'Qa4', correct: 'Rxf8#',
       source: 'puzzle', repertoire: 'puzzle', puzzleId: '9fULa', at: 1, box: 0, due: 1 }]))''')
@@ -937,13 +951,34 @@ def goal(b):
         ctx.close()
 
 
-# [how many coordinates, their largest font size, the width] of the board on screen: they follow its width (3%, 8-13px)
+# [how many coordinates, their largest font size, the width] of the board on screen: they follow its width (3%, 9-13px)
 COORD_JS = """(() => { const b = [...document.querySelectorAll('.board')].find(e => e.offsetParent), s = [...b.querySelectorAll('span')].filter(e => /^[a-h1-8]$/.test(e.textContent) && getComputedStyle(e).position === 'absolute');
   return [s.length, Math.max(...s.map(e => parseFloat(getComputedStyle(e).fontSize))), Math.round(b.getBoundingClientRect().width)]; })()"""
 
 
 @section('phone')
 def phone(b):
+    # a short phone: My mistakes' three buttons in one row of 44px (Hint, Show answer, Remove), and a puzzle's result
+    # with no scroll in the panel (the modes give their place to its card: it scrolled 57px, the modes under the tab bar)
+    seed = """localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', played: 'a3', correct: 'Bc4',
+      source: 'book', repertoire: 'italian', at: 1, box: 0, due: 1 }])); localStorage.setItem('chess-trainer:guide-dismissed', 'true');"""
+    for locale, w, h in (('he-IL', 375, 667), ('en-US', 375, 667), ('es-ES', 360, 640), ('he-IL', 360, 640)):
+        tag = f'short-{locale}-{w}x{h}'
+        ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); ctx.add_init_script(seed)
+        pg = ctx.new_page(); r.watch(pg, tag); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
+        tab(pg, 3); pg.locator('.segmented button').nth(1).click(); time.sleep(1)
+        row = pg.evaluate("""(() => { const r = [...document.querySelectorAll('.panel-buttons .buttons button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
+          return [r.length, r.map(x => Math.round(x.height)), new Set(r.map(x => Math.round(x.top))).size]; })()""")
+        r.check(row[0] == 3 and all(x >= 44 for x in row[1]) and row[2] == 1, f'{tag}: My mistakes: Hint, Show answer and Remove in one row of 44px', str(row))
+        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000)
+        wait_until(lambda: solving(status(pg)), 15)
+        pg.locator('.panel-buttons button:visible:has-text("solution"), .panel-buttons button:visible').nth(1).click(); time.sleep(3)
+        got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), c = document.querySelector('.chips.puzzle-modes');
+          return [a.scrollHeight - a.clientHeight, !!c.offsetParent, Math.round(a.getBoundingClientRect().bottom - document.querySelector('.tabs').getBoundingClientRect().top)]; })()""")
+        r.check(got[0] <= 1 and not got[1] and got[2] <= 0, f'{tag}: a puzzle\'s solution shown: all of the panel in view, no scroll in it, the modes away', str(got))
+        pg.locator('.panel-buttons button.primary:visible').click(); time.sleep(2)
+        r.check(pg.locator('.chips.puzzle-modes').is_visible(), f'{tag}: the next puzzle: the modes are back')
+        ctx.close()
     line = SICILIAN['lines'][0]['uci']
     for tag, locale in [('phone-he', 'he-IL'), ('phone-en', 'en-US')]:
         ctx, pg = open_page(b, tag, locale, 390, 844)
