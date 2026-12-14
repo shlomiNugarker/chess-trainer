@@ -20,8 +20,12 @@ const KEY = 'chess-trainer:mastery';
 
 type Store = Record<string, Record<string, LineRecord>>; // repertoireId -> line id -> record
 
+const recordOk = (r: unknown): boolean => isObject(r) && ['tries', 'clean', 'last', 'at'].every((k) => typeof r[k] === 'number');
+
+/** What is stored, a line's record only when it is one: a damaged one (null, from a sync or a restore) broke Learn. */
 function read(): Store {
-  return entriesOk<Record<string, LineRecord>>(readJson<Record<string, unknown>>(KEY, {}), isObject);
+  const s = entriesOk<Record<string, unknown>>(readJson<Record<string, unknown>>(KEY, {}), isObject);
+  return Object.fromEntries(Object.entries(s).map(([rep, lines]) => [rep, entriesOk<LineRecord>(lines, recordOk)]));
 }
 
 export function loadMastery(repertoireId: string): Record<string, LineRecord> {

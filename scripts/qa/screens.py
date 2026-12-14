@@ -819,6 +819,18 @@ def damaged(b):
         pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
         r.check(not broken and pg.locator('.drill-meta').count() == 1, f'damaged storage ({name}): every tab opens, the one good position in My mistakes', str(broken))
         ctx.close()
+    # entries damaged inside what is right around them: a line's record that is null broke Learn
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+    ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:mastery', %s); localStorage.setItem('chess-trainer:learned', %s); localStorage.setItem('chess-trainer:basics', %s); })()"
+                        % (json.dumps(json.dumps({'london': {'x': None, 'y': 'z'}, 'caro': None})), json.dumps(json.dumps({'london': None, 'caro': [1, 2]})), json.dumps(json.dumps({'a1.1': None, 'a1.2': 5}))))
+    pg = ctx.new_page(); r.watch(pg, 'damaged-records'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+    broken = []
+    for t in range(4):
+        tab(pg, t); time.sleep(0.8)
+        if pg.locator('.screen-error').count(): broken.append(TABS[t])
+    tab(pg, 1); open_opening(pg, 'london'); time.sleep(0.5)
+    r.check(not broken and not pg.locator('.screen-error').count(), 'damaged records (a line\'s record null, lines learned not a map): every tab and Learn open', str(broken))
+    ctx.close()
     # your own lines (they sync): one whose moves are not text took the whole app down at its start, one with a move
     # that is not legal broke Learn ("Invalid move")
     for name, lines in (('moves not text', [None, 'x', {'dev': 'x', 'at': 1}, {'moves': 42, 'dev': 'x', 'at': 1}]),
