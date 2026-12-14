@@ -41,6 +41,8 @@ export const DAY_COUNTERS = [
   'puzzle_hint', 'puzzle_solution', 'games_load_failed', 'app_installed', 'signed_in',
   // trouble: a screen that fell, the engine that did not load, a page translated by the browser; the language changed
   'screen_error', 'engine_failed', 'page_translated', 'lang_changed',
+  // "I know this" / "Already know this?" pressed, and its quick check passed (the lesson counted as done)
+  'basics_skip_tried', 'basics_skip_passed',
 ] as const;
 /**
  * The counters of the old layout (all of a day in one document): versions of the app still cached on devices send

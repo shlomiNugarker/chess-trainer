@@ -153,6 +153,7 @@ row('games at 600+', 'bot_high_win', high, 'won');
 row('resigned', 'bot_resign');
 row('first game / first win (devices)', 'basics_first_game'); console.log(`  ${''.padEnd(34)} ${String(n('basics_first_win')).padStart(6)}  first win`);
 row('"find it yourself" opened', 'basics_moments_opened');
+row('"I know this" pressed / passed', 'basics_skip_tried'); console.log(`  ${''.padEnd(34)} ${String(n('basics_skip_passed')).padStart(6)}  passed the quick check`);
 row('"sure?" before a bad move', 'safety_nudge');
 
 section('Play');

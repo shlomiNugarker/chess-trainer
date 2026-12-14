@@ -310,6 +310,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       else if (at === test.length - 1) {
         setTest(null);
         setSkipped(true);
+        count('basics_skip_passed');
         onSkip();
         return;
       } else {
@@ -667,7 +668,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   // a lesson's first exercise, before a move: its name, what it teaches, and "Already know this?" (a test of its last 3)
   const opening = !exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game';
   const skipOffer = opening && testable.length === 3;
-  const skipToTest = () => { setTest(testable); begin(testable[0]); };
+  const skipToTest = () => { count('basics_skip_tried'); setTest(testable); begin(testable[0]); };
   // a moment of a game found: its "To the lesson" link, under the buttons, was behind the tab bar on a phone
   const lessonLink = useRef<HTMLButtonElement>(null);
   const linkShown = !!ex?.lesson && phase === 'solved';
