@@ -819,6 +819,19 @@ def damaged(b):
         pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
         r.check(not broken and pg.locator('.drill-meta').count() == 1, f'damaged storage ({name}): every tab opens, the one good position in My mistakes', str(broken))
         ctx.close()
+    # your own lines (they sync): one whose moves are not text took the whole app down at its start, one with a move
+    # that is not legal broke Learn ("Invalid move")
+    for name, lines in (('moves not text', [None, 'x', {'dev': 'x', 'at': 1}, {'moves': 42, 'dev': 'x', 'at': 1}]),
+                        ('a move that is no move', [{'moves': 'd4 zz', 'dev': 'x', 'at': 1}]), ('an illegal move', [{'moves': 'd4 d5 Ke3', 'dev': 'x', 'at': 1}])):
+        ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800})
+        ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:custom-lines', %s); })()"
+                            % json.dumps(json.dumps({'london': lines + [{'moves': 'd4 d5 Bf4 c5 e3 Nc6 c3 Qb6 Qb3', 'dev': '4...Qb6', 'at': 1}], 'caro': 'not a list'})))
+        pg = ctx.new_page(); r.watch(pg, f'damaged-lines-{name}'); pg.goto(a.url + '/?lang=en')
+        opened = pg.locator('.tabs').first.is_visible(timeout=30000) if pg.wait_for_selector('.tabs', timeout=30000) else False
+        tab(pg, 1); open_opening(pg, 'london'); time.sleep(0.5)
+        names = line_names(pg)
+        r.check(opened and not pg.locator('.screen-error').count() and any('\u2605' in n or 'Qb6' in n for n in names), f'damaged own lines ({name}): the app and Learn open, the good line in the list', str(names[-2:]))
+        ctx.close()
 
 
 @section('goal')

@@ -182,4 +182,16 @@ assert.deepEqual([[], ['a1.1'], ['b12.1']].map((d) => basicsStart(d, true)), [60
   }
 }
 
+// custom-lines that this app did not write (a repertoire that is not a list, a branch that is null or without moves as
+// text): merged without throwing, the good branch kept
+{
+  const bad = mergeSides(
+    { data: { [P + 'custom-lines']: j({ london: [null, { moves: 'd4', dev: 'x', at: 1 }], caro: 'str' }) }, stamps: {} },
+    { data: { [P + 'custom-lines']: j({ london: [null, 42, { dev: 'x' }, { moves: 7 }, { moves: 'e4', dev: 'y', at: 2 }], caro: [{ moves: 'e4 c6', dev: 'z', at: 3 }], kid: 'x' }) }, stamps: {} },
+  );
+  const got = JSON.parse(bad.data[P + 'custom-lines']);
+  assert.deepEqual(got.london.map((c: { moves: string }) => c.moves), ['d4', 'e4'], 'custom-lines damaged: the good branches of both');
+  assert.deepEqual(got.caro.map((c: { moves: string }) => c.moves), ['e4 c6'], 'custom-lines damaged: a list where there was none');
+}
+
 console.log('check-sync: all good');

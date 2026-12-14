@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { REPERTOIRES, buildBook, moveLabel, posKey, repName, type Repertoire } from './repertoire';
 import { msg, tr } from './i18n';
-import { entriesOk, readJson } from './storage';
+import { entriesOk, isObject, readJson } from './storage';
 
 const KEY = 'chess-trainer:custom-lines';
 export const CUSTOM_CHANGED = 'chess-trainer:custom-lines-changed';
@@ -20,8 +20,28 @@ export const CUSTOM_CHANGED = 'chess-trainer:custom-lines-changed';
 export type CustomLine = { moves: string; dev: string; at: number; removed?: number; from?: 'pgn' | 'play' }; // from: pasted, or added in Play (none: from the games)
 type Store = Record<string, CustomLine[]>; // repertoire id -> branches
 
+// a stored line is played from the start once, to know it is legal (kept: read() is called often)
+const legal = new Map<string, boolean>();
+function playable(moves: string): boolean {
+  let ok = legal.get(moves);
+  if (ok === undefined) {
+    const g = new Chess();
+    try {
+      ok = moves.trim().length > 0 && moves.trim().split(/\s+/).every((m) => !!g.move(m));
+    } catch {
+      ok = false;
+    }
+    legal.set(moves, ok);
+  }
+  return ok;
+}
+const lineOk = (c: unknown): c is CustomLine => isObject(c) && typeof c.moves === 'string' && typeof c.dev === 'string' && (c.removed !== undefined || playable(c.moves));
+
+/** What is stored, less what this app could not have written: a branch without moves as text took the whole app down
+ *  at its start, and one with a move that is not legal broke Learn ("Invalid move"). A sync or a restore can bring one. */
 function read(): Store {
-  return entriesOk<CustomLine[]>(readJson<Record<string, unknown>>(KEY, {}), (v) => Array.isArray(v));
+  const s = entriesOk<unknown[]>(readJson<Record<string, unknown>>(KEY, {}), (v) => Array.isArray(v));
+  return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.filter(lineOk)]));
 }
 
 function write(s: Store) {

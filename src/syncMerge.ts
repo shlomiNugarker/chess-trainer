@@ -108,8 +108,10 @@ MERGERS['custom-lines'] = (a, b) => {
   // adding and removing it, so a branch removed on one device is not brought back by the other
   const x = parse<Record<string, Branch[]>>(a, {});
   for (const [rep, list] of Object.entries(parse<Record<string, Branch[]>>(b, {}))) {
-    const mine = (x[rep] ??= []);
+    if (!Array.isArray(list)) continue; // not what the app writes (another version, damaged): nothing to merge
+    const mine = (x[rep] = (Array.isArray(x[rep]) ? x[rep] : []).filter((d) => d && typeof d === 'object'));
     for (const c of list) {
+      if (!c || typeof c !== 'object' || typeof c.moves !== 'string') continue;
       const i = mine.findIndex((d) => d.moves === c.moves);
       if (i < 0) mine.push(c);
       else if (lastTouch(c) > lastTouch(mine[i])) mine[i] = c;
