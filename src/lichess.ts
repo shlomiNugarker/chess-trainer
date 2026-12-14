@@ -137,8 +137,12 @@ async function lateCorrespondence(user: string, since: number, signal: AbortSign
     const res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal });
     if (!res.ok) return [];
     return (await res.text()).split('\n').flatMap((line) => {
-      const s = line.trim() ? summarizeLichess(JSON.parse(line) as LichessGame, user) : null;
-      return s && Number.isFinite(s.endTime) ? [s] : [];
+      try {
+        const s = line.trim() ? summarizeLichess(JSON.parse(line) as LichessGame, user) : null;
+        return s && Number.isFinite(s.endTime) ? [s] : [];
+      } catch {
+        return []; // a line that is not a game: left out, not the others with it
+      }
     });
   } catch {
     return [];
@@ -203,9 +207,18 @@ export async function fetchLichessGames(
     if (!res.ok || !res.body) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let rest = '';
-    const take = (line: string) => {
+    // a whole line (a line break after it) that is not a game is left out, the others load; only the last one, which
+    // the stream may have cut, throws (and is read again whole): one bad line took the whole load down
+    const take = (line: string, whole = true) => {
       if (!line.trim()) return;
-      const g = JSON.parse(line) as LichessGame;
+      let g: LichessGame;
+      try {
+        g = JSON.parse(line) as LichessGame;
+      } catch (e) {
+        if (whole) return;
+        throw e;
+      }
+      if (!g || typeof g !== 'object' || typeof g.createdAt !== 'number') return;
       read++;
       since = Math.max(since, g.createdAt);
       oldest = Math.min(oldest, g.createdAt);
@@ -222,10 +235,10 @@ export async function fetchLichessGames(
         if (done) break;
         const parts = (rest + value).split('\n');
         rest = parts.pop() ?? '';
-        parts.forEach(take);
+        parts.forEach((l) => take(l));
         onProgress(want ? Math.min(1, read / want) : 1, kept.games.length + fresh.length);
       }
-      take(rest);
+      take(rest, false);
       break;
     } catch (e) {
       if (cancel?.aborted) {
