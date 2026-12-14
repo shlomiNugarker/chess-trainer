@@ -1161,6 +1161,7 @@ const es: Record<string, string> = {
   "The black pawn just jumped from f7 to f5. Capture it en passant.": "El peón negro acaba de saltar de f7 a f5. Captúralo al paso.",
   "En passant again, on the other side.": "Otra captura al paso, por el otro lado.",
   "Already know this? Show it in 3 exercises": "¿Ya lo sabes? Demuéstralo en 3 ejercicios",
+  "I know this": "Ya lo sé",
   "Quick check: {0}": "Comprobación rápida: {0}",
   "All three right, without a hint, and the lesson is done.": "Las tres bien, sin pistas, y la lección está hecha.",
   "You already know this one: three right answers in a row.": "Esto ya lo sabes: tres respuestas correctas seguidas.",

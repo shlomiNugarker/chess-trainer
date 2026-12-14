@@ -156,8 +156,10 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
 
   // answered on a phone: the verdict and "Next" come in under the board, below the tab bar; bring them up
   const answerRow = useRef<HTMLDivElement>(null);
+  const answerCard = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (answer) return revealAboveTabs(() => answerRow.current);
+    // the card with the verdict too: under the buttons on a phone, its "To the lesson" link was behind the tab bar
+    if (answer) return revealAboveTabs(() => answerCard.current ?? answerRow.current);
   }, [answer]);
 
   const removedNote = removed && (
@@ -313,7 +315,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
         </div>
 
         {answer && (
-          <div className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
+          <div ref={answerCard} className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
             <strong>{answer.text()}</strong>
             {!answer.ok && <p className="muted">{tr('The green arrow shows the move. This position comes back at the end of the round.')}</p>}
             {current.lesson && onLesson && LINKED_TITLES[current.lesson] && (

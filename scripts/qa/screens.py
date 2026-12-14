@@ -796,6 +796,32 @@ def rows(b):
         ctx.close()
 
 
+@section('goal')
+def goal(b):
+    """The day's fifth puzzle on a phone: "Daily goal reached!" comes into view. It is the card's last line, and was half
+    behind the tab bar: the panel under the board scrolls by itself, and the reveal scrolled the page, which does not.
+    A rush's end card too (it was not brought up at all)."""
+    for w, h in ((360, 640), (375, 667)):
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("const d = new Date(), k = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');"
+                            " localStorage.getItem('chess-trainer:daily') || localStorage.setItem('chess-trainer:daily', JSON.stringify({ [k]: 4 }))")
+        pg = ctx.new_page(); r.watch(pg, f'goal-{w}'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+        pg.click('.tabs .tab:has-text("Practice")'); pg.click('.segmented button:has-text("Puzzles")')
+        # the board drawn, and the opponent's first move played
+        wait_until(lambda: pg.locator('.board:visible [data-piece]').count() > 0 and pg.evaluate(PUZZLE_BOARD_JS) in PUZZLES, 20)
+        res = solve_puzzle(pg, 'clean')
+        met = wait_until(lambda: pg.locator('.daily-done').count() > 0, 5); time.sleep(1.2)
+        box = pg.evaluate("(() => { const d = document.querySelector('.daily-done'), t = document.querySelector('.tabs').getBoundingClientRect(); return d ? [Math.round(d.getBoundingClientRect().bottom), Math.round(t.top)] : null })()")
+        r.check(met and box and box[0] <= box[1], f'goal, {w}px: the day\'s goal reached, its line in view above the tab bar', f'{res} {box}')
+        # a rush ended (three skips): its card, with "Add the missed to My mistakes", came in behind the tab bar too
+        pg.locator('.rush-chip:visible').first.click(); time.sleep(1.5)
+        for _ in range(3): pg.locator('.panel-buttons button:visible:has-text("Skip")').first.click(); time.sleep(1.2)
+        wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(1)
+        box = pg.evaluate("(() => { const d = document.querySelector('.rush-over'), t = document.querySelector('.tabs').getBoundingClientRect(); return d ? [Math.round(d.getBoundingClientRect().bottom), Math.round(t.top)] : null })()")
+        r.check(box and box[0] <= box[1], f'goal, {w}px: a rush over, its card in view above the tab bar', str(box))
+        ctx.close()
+
+
 @section('phone')
 def phone(b):
     line = SICILIAN['lines'][0]['uci']
@@ -2051,6 +2077,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

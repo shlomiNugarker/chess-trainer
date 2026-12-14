@@ -98,10 +98,14 @@ def next_exercise(pg, before):
 def lessons(b, phone=False):
     tag = 'phone' if phone else 'desktop'
     ctx, pg = open_basics(b, tag, *((375, 740, True) if phone else (1280, 850)))
+    behind = []  # a button under the tab bar at an exercise's start (a phone: Spanish "On the board" wrapped to a row behind it)
+    BEHIND_JS = """(() => { const t = document.querySelector('.tabs').getBoundingClientRect(); if (t.top < 100) return [];
+      return [...document.querySelectorAll('.basics .panel-buttons button')].filter(e => e.offsetParent && e.getBoundingClientRect().bottom > t.top + 0.5).map(e => e.innerText.trim()) })()"""
     for lesson in LESSONS:
         open_lesson(pg, lesson['title'])
         for n, ex in enumerate(lesson['exercises']):
             before = exercise(pg)
+            if phone: behind += [f"{ex['id']}: {x}" for x in pg.evaluate(BEHIND_JS)]
             if ex.get('pre'): time.sleep(1.0)  # a puzzle: the opponent's first move is played first
             for s in ex['steps']:
                 if s == 'resign': resign(pg); time.sleep(0.2)
@@ -118,8 +122,13 @@ def lessons(b, phone=False):
         # nothing of the end card out of view ("You learned" was cut): on a phone the status row is hidden at the end, on a
         # computer Basics' slot is 240px
         over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
-        fb = pg.locator('.basics .panel-buttons .feedback-link').count()
-        r.check(over <= 1 and fb == 1, f"{tag} {lesson['id']}: the lesson's end card is all in view, the feedback link under the buttons", f'{over}px hidden, {fb} link')
+        # the feedback link where it is seen: under the buttons on a computer, in the card's title on a phone (under the
+        # buttons it was behind the tab bar: the check counted it, and never looked)
+        fb = pg.evaluate("""(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), mob = innerWidth <= 600;
+          return [...document.querySelectorAll('.basics .feedback-link')].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect();
+            return b.bottom <= (mob ? t.top : innerHeight) && b.top >= 0 && e.closest(mob ? '.basics-done' : '.panel-buttons') ? 'seen' : 'hidden' }) })()""")
+        r.check(over <= 1 and fb == ['seen'], f"{tag} {lesson['id']}: the lesson's end card is all in view, its feedback link seen", f'{over}px hidden, {fb}')
+    if phone: r.check(not behind, f'{tag}: every button of every exercise above the tab bar', '; '.join(behind[:5]))
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     total = sum(len(l['exercises']) for l in LESSONS)
     r.check(len(stored) == total and all(v['best'] >= 1 for v in stored.values()), f'{tag}: the stars of all {total} exercises are kept', str(len(stored)))
@@ -205,6 +214,60 @@ def skip(b):
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     r.check(all(e['id'] in stored for e in lesson['exercises']), 'skip: every exercise of the lesson counts as done', str(len(stored)))
     ctx.close()
+    # on a phone the first exercise's card was 51-72px longer than the text slot, "Already know this?" always under
+    # its fold: the lesson's name is in the header there, and the link is a button in place of "Start over" (a lesson
+    # that opens with a question keeps its link: the answers are the buttons)
+    for lang in ('en', 'es', 'he'):
+        ctx, pg = open_basics(b, f'skip-phone-{lang}', 360, 640, True)
+        pg.goto(a.url + f'/?basics=1&lang={lang}'); pg.wait_for_selector('.basics-path')
+        bad = []
+        for track in (0, 1):
+            if track: pg.locator('.basics-path-arrow').nth(1).click(); time.sleep(0.3)
+            for k in range(pg.locator('.basics-node').count()):
+                pg.locator('.basics-node').nth(k).click(); pg.locator('.basics-pick button.primary').click()
+                pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+                m = pg.evaluate("""(() => { const i = document.querySelector('.basics .panel-info'), tabs = document.querySelector('.tabs').getBoundingClientRect();
+                  const sk = [...document.querySelectorAll('.basics-skip-btn, .basics-skip')].find(e => e.offsetParent);
+                  const lesson = !document.querySelector('.basics-intro .basics-intro-vs, .basics-intro .basics-intro-lead');
+                  return { over: i.scrollHeight - i.clientHeight, skip: !sk ? 'none' : sk.getBoundingClientRect().bottom <= Math.min(tabs.top, i.getBoundingClientRect().bottom) || sk.classList.contains('basics-skip-btn') ? 'ok' : 'hidden', lesson }; })()""")
+                if m['over'] > 4 or (m['lesson'] and m['skip'] != 'ok'): bad.append(f"{track}.{k} {m}")
+                # and the quick check's exercise ("Start over" there: in Spanish "On the board" went to a row behind the tab bar)
+                if pg.locator('.basics-skip-btn:visible').count():
+                    pg.locator('.basics-skip-btn').click(); time.sleep(0.4)
+                    under = pg.evaluate("""(() => { const t = document.querySelector('.tabs').getBoundingClientRect();
+                      return [...document.querySelectorAll('.basics .panel-buttons button')].filter(e => e.offsetParent && (e.getBoundingClientRect().bottom > t.top + 0.5 || e.scrollWidth > e.clientWidth + 1)).map(e => e.innerText.trim()) })()""")
+                    if under: bad.append(f"{track}.{k} quick check: {under}")
+                pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path'); time.sleep(0.15)
+        r.check(not bad, f'skip, phone {lang}: every lesson\'s first card is in view, "Already know this?" with it', '; '.join(bad[:4]))
+        if lang == 'es':
+            # a computer with a narrow panel (1024px): the Spanish names of the buttons were cut ("Pi...", "Empezar de nu...")
+            c2, p2 = open_basics(b, 'skip-1024-es', 1024, 700)
+            p2.goto(a.url + '/?basics=1&lang=es'); p2.wait_for_selector('.basics-path')
+            cut = []
+            for k in (1, 15):  # a lesson (its buttons and "Start over") and the full game against the bot
+                p2.locator('.basics-node').nth(k).click(); p2.locator('.basics-pick button.primary').click(); p2.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+                cut += p2.evaluate("[...document.querySelectorAll('.basics .panel-buttons button')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.trim())")
+                p2.locator('.basics-back').click(); p2.wait_for_selector('.basics-path')
+            r.check(not cut, 'skip, 1024px es: no button name cut', str(cut))
+            c2.close()
+            # a phone on its side (740x360): the first card was 61-81px longer than its slot, and the bot's "On the board"
+            # below the screen
+            c3, p3 = open_basics(b, 'skip-landscape-es', 740, 360, True)
+            p3.goto(a.url + '/?basics=1&lang=es'); p3.wait_for_selector('.basics-path')
+            SEEN = """(() => { const i = document.querySelector('.basics .panel-info'); return [i.scrollHeight - i.clientHeight, [...document.querySelectorAll('.basics .panel-buttons button, .basics-on-board')].filter(e => e.offsetParent).filter(e => { const b = e.getBoundingClientRect(), s = e.closest('aside').getBoundingClientRect(); return b.bottom > Math.min(innerHeight, s.bottom) + .5 || e.scrollWidth > e.clientWidth + 1 }).map(e => e.innerText.trim())] })()"""
+            seen = []
+            for k in (1, 15):
+                p3.locator('.basics-node').nth(k).click(); p3.locator('.basics-pick button.primary').click(); p3.wait_for_selector('#basics-board [data-square]'); time.sleep(0.6)
+                seen.append(p3.evaluate(SEEN)); p3.locator('.basics-back').click(); p3.wait_for_selector('.basics-path')
+            r.check(seen[0][0] <= 4 and not seen[0][1] and not seen[1][1], 'skip, a phone on its side (es): the first card in its slot, every button in view', str(seen))
+            c3.close()
+        if lang == 'en':
+            lesson = next(l for l in LESSONS if l['id'] == 'a3')
+            open_lesson(pg, lesson['title'])
+            pg.locator('.basics-skip-btn').click(); time.sleep(0.4)
+            first = [e for e in lesson['exercises'] if not e['game']][-3]
+            r.check(exercise(pg) == first['id'] and 'Quick check: 1/3' in info(pg), 'skip, phone: "I know this" starts the quick check', info(pg)[:90])
+        ctx.close()
 
 
 @section('mistakes')
@@ -366,6 +429,8 @@ def playtab(b):
     """Play for someone of Basics who chose no opening: the friendly bot is offered, not the training of an opening."""
     for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es')):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
+        ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")  # the feedback link, as the live site
+        ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
         pg = ctx.new_page(); r.watch(pg, f'playtab-{lang}'); pg.goto(f'{a.url}/?lang={lang}&basics=1'); pg.wait_for_selector('.basics-pick')
         pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4); tap(pg, 'e4')
         pg.click('.tab[data-tab=play]'); time.sleep(0.5)
@@ -389,6 +454,17 @@ def playtab(b):
         start = 'a7,a8,b7,b8,c7,c8,d7,d8,e7,e8,f7,f8,g7,g8,h7,h8'
         answered = wait_until(lambda: pg.evaluate(black) != start, 10)
         r.check(pg.locator('#basics-board [data-square=e4] [data-piece=wP]').count() == 1 and answered, f'play tab, {lang}: left while the bot thought, the move is kept and the bot answers', pg.evaluate(black))
+        # everything of the game in view (on a phone "Resign" was on a second row and "On the board" under it, both
+        # behind the tab bar): in English and Spanish the four buttons did not fit one row
+        SEEN = """(sel) => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight;
+          return [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect();
+            return (b.bottom <= end + 0.5 && e.scrollWidth <= e.clientWidth + 1 ? 'seen ' : 'HIDDEN ') + e.innerText.trim(); }) }"""
+        seen = pg.evaluate(SEEN, '.basics .panel-buttons button, .basics-on-board, .bot-on-board-icon')
+        r.check(len(seen) == 5 and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: its buttons and "On the board" in view', str(seen))
+        resign(pg); time.sleep(1.5)
+        seen = pg.evaluate(SEEN, '.basics .feedback-link')
+        r.check(seen and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: over, its feedback link in view', str(seen))
+        pg.locator('.basics-done').count() and pg.locator('.basics .panel-buttons button.primary').first.click(); time.sleep(0.6)
         pg.locator('.basics-back').click(); time.sleep(0.5)
         r.check(pg.locator('.play-choice').count() == 1, f'play tab, {lang}: "Back" returns to the choice')
         pg.locator('.play-choice button').nth(1).click()

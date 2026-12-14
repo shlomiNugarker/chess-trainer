@@ -1613,6 +1613,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
+/* taller than a small screen (320x568 in Spanish: its top, with the close button and the sign-in, 279px above the
+   screen): it scrolls inside. The privacy page scrolls its text and keeps its head */
+.account-panel:not(.privacy-panel) { max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; }
+.account-panel:not(.privacy-panel) > * { flex-shrink: 0; }
 .account-head { display: flex; align-items: center; justify-content: space-between; }
 .account-head h2 { font-size: 18px; }
 .privacy-panel { max-height: calc(100dvh - 96px); }
@@ -1682,6 +1686,7 @@ button.danger { background: var(--error); border-color: var(--error); color: #11
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
     animation: sheet-up 0.2s ease-out;
   }
+  .account-panel:not(.privacy-panel) { max-height: calc(100dvh - 24px); }
 }
 
 /* training: which line you are in, and why */
@@ -1725,6 +1730,18 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 .export-note { margin: 4px 0 0; font-size: 13px; }
 /* feedback: the link where there is something to say, and its window */
 .feedback-link { align-self: flex-start; margin-top: 6px; font-size: 13px; text-align: start; }
+.feedback-in-card { display: none; }
+@media (max-width: 600px) {
+  /* a phone: the end card's "Tell us" is in its title row; under the buttons it was behind the tab bar (360x640: all
+     of it, 375x740: half) */
+  .screen.basics .feedback-under { display: none; }
+  .screen.basics .feedback-in-card { display: inline-flex; margin: 0; margin-inline-start: auto; padding: 2px 6px; min-height: 0; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .screen.basics .feedback-in-card + .basics-speak-done { margin-inline-start: 2px; }
+  .screen.basics .bot-done-title { display: flex; align-items: center; gap: 6px; }
+  /* 320px: the Spanish title, its stars and "Tell us" did not fit one row, the card's last line went under the
+     fold; the icon stays, its name is read out */
+  @media (max-width: 340px) { .screen.basics .feedback-in-card .feedback-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+}
 /* a test's result: what next, not the line's idea again (it is on the study screen). On a computer too: the card has
    the fixed text slot, and the idea pushed it 60-190px past it, cut under its buttons */
 .learn-done-idea { display: none; }
@@ -1975,6 +1992,18 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .basics-home .basics-nodes { flex: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; align-content: start; }
 }
 
+/* the phone on its side, in Basics: the first exercise's card was 61-81px longer than its slot ("Already know this?"
+   always under it), and the bot's "On the board" below the screen. As on a phone upright: the name is in the header,
+   "I know this" in place of "Start over", the eye in the status row; and the slot takes the room left under the
+   buttons */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 601px) {
+  .screen.basics { --info-h: min(150px, 40svh); }
+  .screen.basics .basics-intro-title, .screen.basics .basics-skip-card, .screen.basics .basics-retry-start,
+  .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs, .screen.basics .basics-on-board { display: none; }
+  .screen.basics .basics-skip-btn { display: inline-block; }
+  .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }
+}
+
 /* a screen that failed (ErrorBoundary.tsx): what happened and the way back, where the screen was */
 .screen-error { margin: 16px 0; }
 .screen-error .buttons { flex-wrap: wrap; align-items: center; }
@@ -2033,7 +2062,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .basics-nodes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0; align-content: start; }
   .basics-node { padding: 3px 1px; gap: 1px; }
   .basics-node-dot { width: 32px; height: 32px; font-size: 13px; }
-  .basics-node-name { font-size: 11px; min-height: 2.5em; }
+  /* three lines: at two, half of track B's names were cut in Spanish ("Defenderse de las…"), some in every language */
+  .basics-node-name { font-size: 11px; min-height: 2.5em; -webkit-line-clamp: 3; }
   .basics-node-stars .stars { font-size: 10px; }
   .basics-path-title h2 { font-size: 16px; }
   .basics-pick { gap: 4px; padding: 12px; }
@@ -2127,6 +2157,32 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-lesson.soon .basics-lesson-stars { grid-row: 1; font-size: 13px; }
 .basics-lesson-number { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-end: 6px; border-radius: 50%; background: var(--surface-2); font-size: 13px; }
 .basics-skip { align-self: flex-start; margin-top: 4px; font-size: 14px; }
+.basics-skip-btn { display: none; }
+/* a lesson's or a game's buttons in one row, a long name on two lines: on a phone "On the board" went to a second row
+   behind the tab bar (Spanish at 360px, every language at 320px); on a computer with a narrow panel (1024px) the
+   Spanish names were cut to "Pi...", "Empezar de nu..." */
+.screen.basics .panel-buttons > .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.screen.basics .panel-buttons > .buttons > button { white-space: normal; line-height: 1.2; padding-inline: 6px; }
+/* the bot's four: each as wide as its longest word needs ("Amenaza?" was cut at a quarter of 370px) */
+.screen.basics .panel-buttons > .buttons.bot-buttons { grid-auto-columns: auto; }
+@media (max-width: 600px) {
+  /* a lesson's first exercise on a phone: the name is in the header, and "Already know this?" is a button in place of
+     "Start over" (nothing to start over yet); the card had 51-72px under the fold of the slot, the link always among them */
+  .screen.basics .basics-intro-title, .screen.basics .basics-skip-card, .screen.basics .basics-retry-start { display: none; }
+  /* a lesson that opens with a game: its rules say what the first sentence says (the two rooks: "row by row" twice);
+     the first full game: the level is in the header's list */
+  .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs { display: none; }
+  /* a lesson that opens with a question keeps "Already know this?" in its card (the answers are the buttons): a tighter
+     card, so the link is in the slot (a11, a12, b2, b11: 14-22px under its fold) */
+  .screen.basics .basics-intro:has(> .basics-skip:not(.basics-skip-card)) { padding-block: 8px; gap: 2px; font-size: 14px; line-height: 1.35; }
+  .screen.basics .basics-intro > .basics-skip:not(.basics-skip-card) { margin-top: 0; }
+  /* a phone 320px wide (an older iPhone SE): the intro of the first exercise in English was 12-43px longer than the slot */
+  @media (max-width: 340px) { .screen.basics .basics-intro { font-size: 14px; line-height: 1.35; padding: 10px 12px; } }
+  /* a lesson's buttons in one row (a long name on two lines): "On the board" went to a second row, behind the tab bar
+     (Spanish at 360px: "Empezar de nuevo"; every language at 320px) */
+  @media (max-width: 340px) { .screen.basics .panel-buttons > .buttons > button { font-size: 14px; } }
+  .screen.basics .basics-skip-btn { display: inline-block; }
+}
 .basics-level { flex: none; min-width: 0; max-width: 160px; }
 /* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
 .basics-praise { font-weight: 500; }
@@ -2137,20 +2193,31 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   /* a lesson's end: its card has the whole slot under the board. The status row above it only repeated the stars, and
      pushed the card's last line ("You learned: ...") out of view; it is kept for a screen reader, and 🔊 is in the card */
   .screen.basics .panel-info:has(> .lesson-done) > .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .basics-done > strong:has(> .basics-speak-done) { display: flex; align-items: center; gap: 2px; }
+  .basics-done > strong:has(> .basics-speak-done), .basics-done > strong:has(> .feedback-in-card) { display: flex; align-items: center; gap: 2px; }
   .basics-done .basics-speak-done { display: inline-block; margin-inline-start: auto; }
   .screen.basics .lesson-done { gap: 4px; padding-block: 10px; } /* the longest (the fork, a lesson of track B) by 6px */
 }
 .basics-bonus { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--accent-soft, rgba(95, 179, 107, 0.18)); }
 .basics-lesson-link, .drill-lesson { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
+.bot-on-board-icon { display: none; }
+@media (max-width: 600px) {
+  /* the game against the bot on a phone: its four buttons in one row (a long name on two lines), "On the board" an icon
+     in the status row; "Resign" and the link were on rows behind the tab bar */
+  .screen.basics .buttons.bot-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .screen.basics .buttons.bot-buttons > button { white-space: normal; line-height: 1.2; padding-inline: 4px; }
+  @media (max-width: 340px) { .screen.basics .buttons.bot-buttons > button { font-size: 13px; padding-inline: 2px; } } /* Spanish "Amenaza?" was wider than its quarter */
+  .screen.basics .basics-on-board { display: none; }
+  .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }
+}
 @media (max-width: 600px) {
   /* the opening and line buttons need the row: in Openings the switch keeps one icon, the way to Basics (its name is
      read out); the view you are in is said by the buttons beside it */
-  .learn-header .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .learn-header .learn-switch button { padding-inline: 10px; }
-  .learn-header .learn-switch button.active { display: none; }
-  .learn-header .learn-switch { padding: 0; }
+  /* in a lesson or a game of Basics too: its name needs the row (in Spanish 21 of 29 were cut at 375px, "El …" at 320) */
+  .learn-header .learn-switch .learn-switch-name, .stage-head:has(> .basics-title) .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .learn-header .learn-switch button, .stage-head:has(> .basics-title) .learn-switch button { padding-inline: 10px; }
+  .learn-header .learn-switch button.active, .stage-head:has(> .basics-title) .learn-switch button.active { display: none; }
+  .learn-header .learn-switch, .stage-head:has(> .basics-title) .learn-switch { padding: 0; }
 }
 @media (max-width: 360px) {
   /* Practice's row at 320px in Spanish: "Problemas", "Mis errores" and today's goal ("Hoy 0/5": 14px past the edge) */

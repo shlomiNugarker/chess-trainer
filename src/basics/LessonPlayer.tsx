@@ -17,6 +17,7 @@ import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
 import { count } from '../stats';
 import { FeedbackLink } from '../FeedbackLink';
+import { revealAboveTabs } from '../revealAboveTabs';
 import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
@@ -663,6 +664,16 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   };
   const sayPieces = () => setFeedback({ tone: 'info', text: () => describePieces(fen) });
   const finished = skipped || !ex || (idx === lesson.exercises.length - 1 && phase === 'solved' && !test);
+  // a lesson's first exercise, before a move: its name, what it teaches, and "Already know this?" (a test of its last 3)
+  const opening = !exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game';
+  const skipOffer = opening && testable.length === 3;
+  const skipToTest = () => { setTest(testable); begin(testable[0]); };
+  // a moment of a game found: its "To the lesson" link, under the buttons, was behind the tab bar on a phone
+  const lessonLink = useRef<HTMLButtonElement>(null);
+  const linkShown = !!ex?.lesson && phase === 'solved';
+  useEffect(() => {
+    if (linkShown) return revealAboveTabs(() => lessonLink.current);
+  }, [linkShown]);
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
   const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
@@ -765,15 +776,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <span>{tr(msg`In the game you played ${ex.say.played}. Find a better move.`)}</span>
               </div>
             )}
-            {!exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game' && (
+            {opening && (
               <div className="card notice basics-intro">
-                <strong>{tr(lesson.title)}</strong>
+                {/* on a phone the lesson's name is in the header above the board: here it took a line of the slot */}
+                <strong className="basics-intro-title">{tr(lesson.title)}</strong>
                 {tr(lesson.intro)}
-                {testable.length === 3 && (
-                  <button className="link basics-skip" onClick={() => { setTest(testable); begin(testable[0]); }}>
-                    {tr('Already know this? Show it in 3 exercises')}
-                  </button>
-                )}
+                {skipOffer && <button className={ex?.kind === 'choice' ? 'link basics-skip' : 'link basics-skip basics-skip-card'} onClick={skipToTest}>{tr('Already know this? Show it in 3 exercises')}</button>}
               </div>
             )}
             {testOver === idx && !test && (
@@ -791,8 +799,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               // a lesson that opens with a game: its title and first sentence on the same card as the rules (two
               // cards did not fit the text slot)
               <div className="card notice basics-intro">
-                <strong>{idx === 0 ? tr(lesson.title) : tr('Mini-game!')}</strong>
-                {idx === 0 && <span>{tr(lesson.intro)}</span>}
+                <strong className={idx === 0 ? 'basics-intro-title' : undefined}>{idx === 0 ? tr(lesson.title) : tr('Mini-game!')}</strong>
+                {idx === 0 && <span className={ex.rules ? 'basics-intro-lead' : undefined}>{tr(lesson.intro)}</span>}
                 {ex.rules && <span>{tr(ex.rules)}</span>}
               </div>
             )}
@@ -806,6 +814,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <strong>
                   {lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}
                   {/* on a phone the status row is hidden at the end (it only repeated the stars): read aloud is here */}
+                  {/* on a phone "Tell us" is here: under the buttons it was behind the tab bar */}
+                  {!exam && <FeedbackLink where={`basics:${lesson.id}`} label={tr('Tell us')} className="feedback-in-card" />}
                   {canSpeak && (
                     <button className="ghost basics-speak basics-speak-done" onClick={readAloud} aria-label={tr('Read aloud')} title={tr('Read aloud')}>
                       <span aria-hidden>🔊</span>
@@ -846,20 +856,23 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               ) : (
                 <>
                   <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>
-                  <button className="ghost" onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  <button className={skipOffer ? 'ghost basics-retry-start' : 'ghost'} onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
+                      card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}
+                  {skipOffer && <button className="ghost basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}
                   <button className="ghost" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
                 </>
               )}
             </div>
             {/* a moment of a game: the lesson that teaches it, under the buttons (the text slot above may be full) */}
             {ex?.lesson && onLesson && phase === 'solved' && (
-              <button className="link basics-lesson-link" onClick={() => onLesson(ex.lesson!)}>
+              <button ref={lessonLink} className="link basics-lesson-link" onClick={() => onLesson(ex.lesson!)}>
                 {tr(msg`To the lesson: ${tr(LESSONS.find((l) => l.id === ex.lesson)?.title ?? '')}`)} ›
               </button>
             )}
-            {/* "Something unclear? Tell us": under the buttons, not in the end card (on a phone the card's slot has one
-                height, and the link pushed its last line out of view) */}
-            {finished && !exam && <FeedbackLink where={`basics:${lesson.id}`} />}
+            {/* "Something unclear? Tell us": under the buttons on a computer (in the end card it pushed its last line out of
+                view); on a phone "Tell us" is in the card's title, as under the buttons it was behind the tab bar */}
+            {finished && !exam && <FeedbackLink where={`basics:${lesson.id}`} className="feedback-under" />}
           </div>
         </aside>
       </main>

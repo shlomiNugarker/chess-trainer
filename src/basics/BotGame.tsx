@@ -474,12 +474,17 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
               <span className="status-dot" aria-hidden />
               <span className="status-text">{status}</span>
               <span className="pill">{opening ? tr(msg`Move ${`${Math.min(moveNo, OPENING_MOVES)}/${OPENING_MOVES}`}`) : tr(msg`Move ${moveNo}`)}</span>
+              {/* on a phone "On the board" is here: under the buttons it was behind the tab bar */}
+              <button className="ghost basics-speak bot-on-board-icon" onClick={() => setFeedback({ tone: 'info', text: () => describePieces(fen) })} aria-label={tr('On the board')} title={tr('On the board')}>
+                <span aria-hidden>👁</span>
+              </button>
             </div>
             {before.length === 0 && phase === 'play' && !feedback && (
               <div className="card notice basics-intro">
                 <strong>{tr(lesson.title)}</strong>
                 <span>{tr(ex.rules ?? lesson.intro)}</span>
-                <span className="muted">{tr(msg`You play White against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>
+                {/* on a phone the level is in the header's list and the status says "Your move": the line was cut */}
+                <span className="muted basics-intro-vs">{tr(msg`You play White against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>
               </div>
             )}
             {feedback && phase !== 'over' && (
@@ -499,7 +504,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             )}
             {phase === 'over' && result && (
               <div className={`card notice basics-done ${result.result === 'loss' ? '' : 'tone-ok'}`}>
-                <strong>{result.reason()}</strong>
+                <strong className="bot-done-title">
+                  <span>{result.reason()}</span>
+                  {/* on a phone "Tell us" is here: under the buttons it was behind the tab bar */}
+                  <FeedbackLink where={`bot:${level}`} label={tr('Tell us')} className="feedback-in-card" />
+                </strong>
                 {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
@@ -517,7 +526,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             )}
           </div>
           <div className="panel-buttons">
-            <div className="buttons">
+            {/* the game's four buttons in one row on a phone: "Resign" was on a second row, behind the tab bar */}
+            <div className={phase === 'over' || (phase === 'confirm' && pending) ? 'buttons' : 'buttons bot-buttons'}>
               {phase === 'over' ? (
                 <>
                   {review && review !== 'looking' && review.moments.length > 0 ? (
@@ -555,8 +565,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
               )}
             </div>
             <button className="link basics-on-board" onClick={() => setFeedback({ tone: 'info', text: () => describePieces(fen) })}>👁 {tr('On the board')}</button>
-            {/* under the buttons, not in the end card: the slot above has one height on a phone */}
-            {phase === 'over' && result && <FeedbackLink where={`bot:${level}`} />}
+            {/* under the buttons on a computer; on a phone in the end card's title (here it was behind the tab bar) */}
+            {phase === 'over' && result && <FeedbackLink where={`bot:${level}`} className="feedback-under" />}
             {think && phase !== 'over' && (
               <p className="basics-think muted">
                 {tr('Before you move: what does the bot threaten? Any checks, captures, threats for you? Is your move safe?')}

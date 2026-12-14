@@ -369,8 +369,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const nextRow = useRef<HTMLDivElement>(null);
   const finished = status === 'solved' || status === 'shown';
   useEffect(() => {
-    if (finished) return revealAboveTabs(() => nextRow.current);
-  }, [finished]);
+    // the day's goal just met: its line, at the card's end, was half behind the tab bar
+    if (finished) return revealAboveTabs(() => (goalJustMet ? document.querySelector<HTMLElement>('.daily-done') : null) ?? nextRow.current);
+  }, [finished, goalJustMet]);
+  // a rush is over: its card (the score, "Add the missed to My mistakes") came in behind the tab bar
+  const rushOver = !!rush?.over;
+  useEffect(() => {
+    if (rushOver) return revealAboveTabs(() => document.querySelector<HTMLElement>('.rush-over'));
+  }, [rushOver]);
 
   const streakDays = dayStreak();
   // the modes: in the header row on a computer; on a phone a row of their own under the buttons (the header row has
