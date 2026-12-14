@@ -4,7 +4,7 @@ import Trainer, { type TrainRequest } from './Trainer';
 import Review from './Review';
 import Practice, { type PracticeView } from './Practice';
 import Learn from './Learn';
-import { basicsLinked, LearnSwitch, type LearnView } from './basics/switch';
+import { basicsLinked, LearnSwitch, openFirstLessonFromLink, type LearnView } from './basics/switch';
 import PlayChoice from './basics/PlayChoice';
 
 // Basics (learning chess from zero): its code loads only when it is opened
@@ -63,6 +63,8 @@ function useLinesDue(screen: Screen): number {
   }, [screen]); // eslint-disable-line react-hooks/exhaustive-deps
   return n;
 }
+
+openFirstLessonFromLink(); // a link to Basics from a post: a new learner lands on the first lesson (switch.tsx)
 
 export default function App() {
   const { screen, account: accountOpen, privacy: privacyOpen, bot: navBot = false } = useNav();

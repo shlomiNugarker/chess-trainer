@@ -852,7 +852,7 @@ def damaged(b):
     for name, kept in (('a bad FEN', {'id': 'a16', 'fen': 'bad fen', 'before': ['x'], 'moves': ['zz']}),
                        ('moves not objects', {'id': 'a16', 'fen': 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', 'before': ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'], 'moves': [5], 'mem': None})):
         ctx = b.new_context(locale='en-US', viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True)
-        ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); sessionStorage.setItem('chess-trainer:basics-game', %s); })()" % json.dumps(json.dumps(kept)))
+        ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); sessionStorage.setItem('chess-trainer:basics-game', %s); sessionStorage.setItem('chess-trainer:basics-link-opened', 'true'); })()" % json.dumps(json.dumps(kept)))
         pg = ctx.new_page(); r.watch(pg, f'damaged-kept-{name}'); pg.goto(a.url + '/?basics=1&lang=en'); pg.wait_for_selector('.basics-path', timeout=60000)
         pg.locator('.basics-node').nth(15).click(); pg.locator('.basics-pick button.primary').click(); time.sleep(2)
         r.check(not pg.locator('.screen-error').count() and pg.locator('#basics-board [data-square=e2] [data-piece=wP]').count() == 1, f'damaged kept game ({name}): the bot\'s game starts anew')

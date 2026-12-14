@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -713,8 +713,51 @@ def offline(b):
     ctx.close()
 
 
+@section('link')
+def link(new_context):
+    """A link to Basics (the posts): someone new lands on the first exercise of the first lesson, as the post showed;
+    one who has solved an exercise, on the map; Back to the map, or a reload, stays there."""
+    for lang, w, h, mobile in (('he', 375, 740, True), ('en', 1280, 850, False), ('es', 360, 640, True)):
+        ctx = new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile)
+        pg = ctx.new_page(); r.watch(pg, f'link-{lang}')
+        pg.goto(f'{a.url}/?lang={lang}&basics=1&utm_source=fb-teachers'); pg.wait_for_selector('.basics', timeout=60000); time.sleep(1)
+        r.check(pg.locator('.basics-path').count() == 0 and pg.locator('#basics-board').count() == 1, f'link {lang}: someone new lands in the first lesson, not the map')
+        title = pg.locator('.basics-title').inner_text() if pg.locator('.basics-title').count() else ''
+        r.check(title != '', f'link {lang}: the lesson has its title', title)
+        start = pg.locator('#basics-board [data-square=e2] [data-piece]')
+        r.check(start.count() == 1 or pg.locator('.basics-intro-title').count() == 1, f'link {lang}: the first exercise (the rook) or its opening card is shown')
+        pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.basics', timeout=60000); time.sleep(0.8)
+        r.check(pg.locator('#basics-board').count() == 1, f'link {lang}: a reload keeps the lesson')
+        pg.go_back(); time.sleep(0.8)
+        if pg.locator('.basics-path').count() == 0:  # the lesson was the first entry of the tab: its own Back button
+            back = pg.locator('.basics-back').first
+            if back.count(): back.click(); time.sleep(0.8)
+        on_map = pg.locator('.basics-path').count() == 1
+        r.check(on_map, f'link {lang}: Back goes to the map')
+        if on_map:
+            pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('.basics-path, .basics', timeout=60000); time.sleep(0.8)
+            r.check(pg.locator('.basics-path').count() == 1, f'link {lang}: after Back, a reload stays on the map')
+        ctx.close()
+    # one who has already solved an exercise: the map, as before
+    ctx = new_context(locale='en-US', viewport={'width': 375, 'height': 740}, is_mobile=True, has_touch=True)
+    ctx.add_init_script("localStorage.setItem('chess-trainer:basics', JSON.stringify({'a1.1': {best: 3, at: 1, tries: 1}}))")
+    pg = ctx.new_page(); r.watch(pg, 'link-started')
+    pg.goto(f'{a.url}/?lang=en&basics=1'); pg.wait_for_selector('.basics-path', timeout=60000)
+    r.check(pg.locator('#basics-board').count() == 0, 'link: one who has started lands on the map')
+    ctx.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
+    # a link to Basics lands someone new on the first lesson (switch.tsx); these sections test the map, as one who
+    # came back to it: the link is marked as already followed in the tab. The section "link" tests the landing
+    raw_context = b.new_context
+    def map_context(*args, **kw):
+        ctx = raw_context(*args, **kw)
+        ctx.add_init_script("sessionStorage.setItem('chess-trainer:basics-link-opened', 'true')")
+        return ctx
+    b.new_context = map_context
+    link(raw_context)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()
