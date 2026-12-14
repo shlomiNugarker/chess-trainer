@@ -1784,6 +1784,9 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .game-review-title { flex: 1; flex-wrap: nowrap; }
   .game-review-title > * { flex: none; }
   .game-review-title .game-review-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the game's page: its arrow only, the name read out; a long opponent ("ZubenkoPetrovichMafiozi") was cut */
+  .game-review-title .small-link .site-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .game-review-title .small-link { padding: 6px 8px; font-size: 16px; }
   .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }

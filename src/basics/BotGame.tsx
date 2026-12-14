@@ -18,6 +18,7 @@ import { moveCost, threatOf } from './engineFacts';
 import { chooseMoments, momentMistakes, momentsLesson, type GameMove, type Moment } from './moments';
 import { saveMistake } from '../mistakes';
 import { FeedbackLink } from '../FeedbackLink';
+import { revealAboveTabs } from '../revealAboveTabs';
 import { praiseOfGame, type Praise } from './praise';
 import LessonPlayer from './LessonPlayer';
 import { explain } from './explain';
@@ -156,6 +157,12 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
   useMoveSound(fen);
+
+  // the game's end on a tablet upright: its card under the buttons went past the screen's bottom
+  const over = phase === 'over' && !!result;
+  useEffect(() => {
+    if (over) return revealAboveTabs(() => document.querySelector<HTMLElement>('.basics .basics-done'));
+  }, [over]);
 
   const finish = (end: Result) => {
     turn.current++;

@@ -4,8 +4,9 @@
  * last move and the new layout to settle first; returns a cancel.
  */
 export function revealAboveTabs(get: () => HTMLElement | null, delay = 350): () => void {
-  // a phone, upright or on its side (there the panel beside the board scrolls, and its text slot inside it)
-  if (!matchMedia('(max-width: 600px), (orientation: landscape) and (max-height: 500px)').matches) return () => {};
+  // a phone, upright or on its side (there the panel beside the board scrolls, and its text slot inside it), and a
+  // tablet upright: the panel is under the board there too, and a long card went past the screen's bottom
+  if (!matchMedia('(max-width: 900px), (orientation: landscape) and (max-height: 500px)').matches) return () => {};
   const id = window.setTimeout(() => {
     const el = get();
     if (!el) return;

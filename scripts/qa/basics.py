@@ -211,6 +211,20 @@ def skip(b):
             else: move(pg, st)
         if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3); time.sleep(0.4)  # the board settles
     r.check(wait_until(lambda: 'already know' in info(pg), 3), 'skip: the lesson is done', info(pg))
+    ctx.close()
+    # a tablet upright (768x1024): the panel is under the board, and the end card went past the screen's bottom
+    ctx, pg = open_basics(b, 'skip-tablet', 768, 1024)
+    open_lesson(pg, lesson['title'])
+    pg.locator('.basics-skip').click(); time.sleep(0.4)
+    for ex in tests:
+        before = exercise(pg)
+        for st in ex['steps']:
+            if st.startswith('tap:'): tap(pg, st[4:])
+            else: move(pg, st)
+        if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3); time.sleep(0.4)
+    wait_until(lambda: pg.locator('.lesson-done').count() > 0, 3); time.sleep(1.2)
+    end = pg.evaluate("(() => { const d = document.querySelector('.lesson-done'); return d ? [Math.round(d.getBoundingClientRect().bottom), innerHeight] : null })()")
+    r.check(end and end[0] <= end[1], 'skip, a tablet upright: the end card brought into view', str(end))
     stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')")
     r.check(all(e['id'] in stored for e in lesson['exercises']), 'skip: every exercise of the lesson counts as done', str(len(stored)))
     ctx.close()

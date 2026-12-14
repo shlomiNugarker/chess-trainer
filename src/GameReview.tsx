@@ -466,7 +466,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
             {tr('vs')} <bdi>{game.opponent}</bdi>
             <span className="wide-only"> · {formatDate(game.endTime)}{game.opening && <> · {openingName(game.opening)}</>}</span>
           </span>
-          {gamePage(game.url) && <a href={gamePage(game.url)} target="_blank" rel="noreferrer" className="small-link">{onLichess ? 'Lichess' : 'Chess.com'} {'↗\uFE0E'}</a>}
+          {/* on a phone only the arrow: the opponent's name needs the row (a long one was cut) */}
+          {gamePage(game.url) && <a href={gamePage(game.url)} target="_blank" rel="noreferrer" className="small-link" aria-label={onLichess ? 'Lichess' : 'Chess.com'}><span className="site-name">{onLichess ? 'Lichess' : 'Chess.com'} </span>{'↗\uFE0E'}</a>}
         </div>
       </header>
 

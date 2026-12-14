@@ -40,11 +40,19 @@ if (typeof window !== 'undefined')
     if (e.key === KEY) window.dispatchEvent(new Event(MISTAKES_CHANGED));
   });
 
+// a position the board can draw, checked once per FEN (the list is read often; ~3.5ms for 1000 checks on a computer)
+const drawable = new Map<string, boolean>();
+const fenOk = (fen: string) => {
+  let ok = drawable.get(fen);
+  if (ok === undefined) drawable.set(fen, (ok = validateFen(fen).ok));
+  return ok;
+};
+
 /** Everything stored, the removed positions too. */
 function loadAll(): Mistake[] {
   // a list of positions; anything else (an entry without a position, or one the board cannot draw: a FEN with a letter
   // that is no piece broke the whole Practice screen) is left out rather than breaking every screen
-  return readJson<unknown[]>(KEY, []).filter((m): m is Mistake => isObject(m) && typeof m.fen === 'string' && validateFen(m.fen).ok);
+  return readJson<unknown[]>(KEY, []).filter((m): m is Mistake => isObject(m) && typeof m.fen === 'string' && fenOk(m.fen));
 }
 
 /** The saved positions (not the removed ones). */

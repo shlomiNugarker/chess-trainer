@@ -674,6 +674,10 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   useEffect(() => {
     if (linkShown) return revealAboveTabs(() => lessonLink.current);
   }, [linkShown]);
+  // the lesson's end on a tablet upright: its card under the buttons went past the screen's bottom ("You learned")
+  useEffect(() => {
+    if (finished) return revealAboveTabs(() => document.querySelector<HTMLElement>('.basics .lesson-done'));
+  }, [finished]);
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
   const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
