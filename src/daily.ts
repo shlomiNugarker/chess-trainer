@@ -15,8 +15,11 @@ type Days = Record<string, number>; // local date "YYYY-MM-DD" -> puzzles played
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+/** The days stored, each a count from 0 (a sync or a restore can bring another value: "Today NaN/5", "Today -3/5"). */
 function load(): Days {
-  return readStored<Days>('daily', {});
+  const days = readStored<unknown>('daily', {});
+  if (!days || typeof days !== 'object' || Array.isArray(days)) return {};
+  return Object.fromEntries(Object.entries(days).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1]) && e[1] >= 0));
 }
 
 /** Counts one puzzle for today. Returns today's count after it. */
@@ -56,17 +59,23 @@ export function todayCount(now = new Date()): number {
   return load()[dayKey(now)] ?? 0;
 }
 
+/** The days of Basics stored: dates only (a sync or a restore can bring another list; `[...x]` of a string spreads it). */
+function activeDays(): string[] {
+  const days = readStored<unknown>('active-days', []);
+  return Array.isArray(days) ? days.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) : [];
+}
+
 /** On how many days puzzles were solved. */
 export const daysPlayed = () => Object.keys(load()).length;
 /** Days the app was really used: with puzzles or with a lesson of Basics (for the suggestion to install it). */
-export const daysUsed = () => new Set([...Object.keys(load()), ...readStored<string[]>('active-days', [])]).size;
+export const daysUsed = () => new Set([...Object.keys(load()), ...activeDays()]).size;
 
 /**
  * A day of Basics: a lesson finished or a game against the bot played. It keeps the streak like the day's puzzles do
  * (one streak for the whole app). Kept as a list of dates, synced as the union of the devices' lists.
  */
 export function recordActiveDay(now = new Date()) {
-  const days = readStored<string[]>('active-days', []);
+  const days = activeDays();
   const k = dayKey(now);
   if (days.includes(k)) return;
   try {
@@ -82,7 +91,7 @@ export function recordActiveDay(now = new Date()) {
  */
 export function dayStreak(now = new Date()): number {
   const days = load();
-  const active = new Set(readStored<string[]>('active-days', []));
+  const active = new Set(activeDays());
   return streakOf((d) => (days[dayKey(d)] ?? 0) >= DAILY_GOAL || active.has(dayKey(d)), now);
 }
 
