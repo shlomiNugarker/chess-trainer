@@ -1190,6 +1190,8 @@ const he: Record<string, string> = {
   "From a lesson in Basics": "משיעור ביסודות",
   "In the lesson you first tried {0}.": "בשיעור ניסיתם קודם {0}.",
   "Bot 200 (beginner)": "בוט 200 (מתחיל)",
+  "The level changes for the next game.": "הרמה משתנה במשחק הבא.",
+  "Tap again to resign. The bot makes mistakes too.": "לחצו שוב כדי להיכנע. גם הבוט טועה.",
   "Bot 400": "בוט 400",
   "Bot 600": "בוט 600",
   "Bot 800": "בוט 800",

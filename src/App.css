@@ -411,6 +411,7 @@ aside {
 .status-checking .status-dot { background: var(--warn); animation: pulse 1s ease-in-out infinite; }
 .status-paused { border-color: rgba(224, 108, 95, 0.45); }
 .status-paused .status-dot { background: var(--error); }
+.status-neutral .status-dot { background: var(--text-3); } /* a game lost or drawn: not the green of a win */
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -1891,7 +1892,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen > .stage-head .chips { width: auto; flex: none; flex-wrap: nowrap; }
   /* the bot's level in its game: "Bot 200 (beginner)" went past the screen's edge (60px at 375px), cut, after the
      Basics/Openings switch and the back button; it gives way (the lesson's title, said in the card, already does) */
-  .screen > .stage-head > .basics-level { flex-shrink: 1; min-width: 76px; text-overflow: ellipsis; }
+  .screen > .stage-head > .basics-level { flex: none; } /* the level whole (the title gives way, on two lines) */
   .screen > .drill-empty { min-height: 0; overflow-y: auto; }
   .screen > main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
   .screen .board-wrap {
@@ -2226,7 +2227,11 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   @media (max-width: 340px) { .screen.basics .panel-buttons > .buttons > button { font-size: 14px; } }
   .screen.basics .basics-skip-btn { display: inline-block; }
 }
-.basics-level { flex: none; min-width: 0; max-width: 160px; }
+.basics-level { flex: none; min-width: 0; max-width: 220px; position: relative; display: inline-flex; }
+.basics-level-select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+/* over the level while a game is on (the list is off then): its tap says the level changes for the next game */
+.basics-level-why { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; border: 0; background: transparent; opacity: 0; cursor: help; }
+.basics-level-why:focus-visible { opacity: 1; background: transparent; outline: 2px solid var(--accent); }
 /* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
 .basics-praise { font-weight: 500; }
 /* read aloud: a small button at the end of the status row */
@@ -2271,11 +2276,6 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 360px) {
   /* Practice's row at 320px in Spanish: "Problemas", "Mis errores" and today's goal ("Hoy 0/5": 14px past the edge) */
   .screen > .stage-head .segmented button { padding-inline: 6px; }
-  /* the bot's game on a small phone (320px): the level needs the row too, so the switch does as in Openings */
-  .stage-head:has(> .basics-level) .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .stage-head:has(> .basics-level) .learn-switch button { padding-inline: 10px; }
-  .stage-head:has(> .basics-level) .learn-switch button.active { display: none; }
-  .stage-head:has(> .basics-level) .learn-switch { padding: 0; }
 }
 
 /* an error report the clipboard refused: shown, to copy by hand */

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
-import { validateFen, type Square } from 'chess.js';
+import { Chess, validateFen, type Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
 import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
@@ -27,7 +27,8 @@ import type { Exercise, Lesson } from './lessons';
 import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
 import { readSession, useStored, writeSession } from '../storage';
 import { LESSONS } from './lessons';
-import { useBackCloses } from '../nav';
+import { go, useBackCloses } from '../nav';
+import type { GameSummary } from '../chesscom';
 import { lessonState, useProgress } from './progress';
 import { OPENING_MOVES, openingChecklist, openingNote, openingSoFar } from './opening';
 
@@ -191,6 +192,37 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
     }
     onFinish(end.result === 'win' ? 3 : end.result === 'draw' ? 2 : 1);
     playSound(end.result === 'loss' ? 'error' : 'success', 0.1);
+  };
+
+  /** The game just ended, in the game review of My games (every move graded, a position to practice), as Play's
+   *  "Review this game": its moves found again from the positions kept; Back returns here, to a new game. */
+  const fromStart = before.length >= 2 && key(before[0]) === key(START);
+  const reviewThisGame = () => {
+    if (!result || !fromStart) return;
+    const g = new Chess(START);
+    for (const next of [...before.slice(1), fen]) {
+      const m = g.moves({ verbose: true }).find((x) => key(x.after) === key(next));
+      if (!m) break;
+      g.move(m.san);
+    }
+    const game: GameSummary = {
+      url: `local:${Date.now()}`,
+      endTime: Date.now(),
+      timeClass: 'rapid',
+      rated: false,
+      color: 'w',
+      result: result.result,
+      reason: result.result === 'win' ? 'win' : result.result === 'draw' ? 'agreed' : g.isCheckmate() ? 'checkmated' : 'resigned',
+      opponent: tr(LEVEL_NAMES[level as Level]),
+      opponentRating: 0,
+      myRating: 0,
+      opening: '',
+      openingFull: '',
+      moveCount: Math.ceil(g.history().length / 2),
+      pgn: g.pgn(),
+    };
+    writeSession('review-game', game); // the review opens the game kept for this tab
+    go({ screen: 'review', review: game.url, account: false, sheet: false, privacy: false, overlay: false });
   };
 
   /** After the game: its moments (each kept in My mistakes) and one move to praise. */
@@ -440,6 +472,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
       </>
     );
 
+  const levelLocked = before.length > 0 && phase !== 'over';
+
   return (
     <div className="basics screen" data-exercise={ex.id}>
       <header className="stage-head">
@@ -448,17 +482,27 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
           ‹<span className="basics-back-label"> {tr(backLabel)}</span>
         </button>
         <span className="basics-title">{tr(lesson.title)}</span>
-        <select
-          className="basics-level"
-          aria-label={tr('The bot’s level')}
-          value={level}
-          disabled={before.length > 0 && phase !== 'over'}
-          onChange={(e) => chooseLevel(Number(e.target.value) as Level)}
-        >
-          {LEVELS.map((l) => (
-            <option key={l} value={l}>{tr(LEVEL_NAMES[l])}</option>
-          ))}
-        </select>
+        {/* in a game the level is fixed: a tap on it (or a focus) says why, where it was silently off */}
+        <span className="basics-level">
+          <select
+            className="basics-level-select"
+            aria-label={tr('The bot’s level')}
+            value={level}
+            disabled={levelLocked}
+            onChange={(e) => chooseLevel(Number(e.target.value) as Level)}
+          >
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>{tr(LEVEL_NAMES[l])}</option>
+            ))}
+          </select>
+          {levelLocked && (
+            <button
+              className="basics-level-why"
+              aria-label={`${tr('The bot’s level')}: ${tr(LEVEL_NAMES[level as Level])}. ${tr('The level changes for the next game.')}`}
+              onClick={() => setFeedback({ tone: 'info', text: () => tr('The level changes for the next game.') })}
+            />
+          )}
+        </span>
       </header>
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
@@ -483,7 +527,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
         </div>
         <aside ref={panelRef}>
           <div className="panel-info">
-            <div className={phase === 'bot' && !engineFailed ? 'status status-checking' : phase === 'confirm' || phase === 'bot' ? 'status status-paused' : 'status status-user'}>
+            <div className={phase === 'bot' && !engineFailed ? 'status status-checking' : phase === 'confirm' || phase === 'bot' ? 'status status-paused' : phase === 'over' && result?.result !== 'win' ? 'status status-neutral' : 'status status-user'}>
               <span className="status-dot" aria-hidden />
               <span className="status-text">{status}</span>
               <span className="pill">{opening ? tr(msg`Move ${`${Math.min(moveNo, OPENING_MOVES)}/${OPENING_MOVES}`}`) : tr(msg`Move ${moveNo}`)}</span>
@@ -499,6 +543,12 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 <span>{tr(ex.rules ?? lesson.intro)}</span>
                 {/* on a phone the level is in the header's list and the status says "Your move": the line was cut */}
                 <span className="muted basics-intro-vs">{tr(msg`You play White against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>
+              </div>
+            )}
+            {/* the first tap of Resign: the card says what the second does (the panel was left empty, the button "Resign?") */}
+            {confirmResign && phase !== 'over' && (
+              <div className="card notice basics-resign-ask" role="status">
+                <span>{tr('Tap again to resign. The bot makes mistakes too.')}</span>
               </div>
             )}
             {feedback && phase !== 'over' && (
@@ -528,13 +578,17 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
                 {review && review !== 'looking' && review.praise && <span className="basics-praise">👍 {review.praise.text()}</span>}
                 {review && review !== 'looking' && (
-                  <span className="muted">
+                  <span className="muted bot-moments-line">
                     {review.moments.length === 0
                       ? tr('No big mistakes in this game.')
                       : review.moments.length === 1
                         ? tr('1 moment to look at again: find a better move.')
                         : tr(msg`${review.moments.length} moments to look at again: find a better move.`)}
                   </span>
+                )}
+                {/* every move graded, as after a game in Play (the end card offered only "Play again" and "Lessons") */}
+                {!opening && fromStart && (
+                  <button className="link bot-review-game" onClick={reviewThisGame}>{tr('Review this game ›')}</button>
                 )}
               </div>
             )}

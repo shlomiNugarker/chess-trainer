@@ -501,7 +501,7 @@ def voice(b):
 @section('playtab')
 def playtab(b):
     """Play for someone of Basics who chose no opening: the friendly bot is offered, not the training of an opening."""
-    for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es')):
+    for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es'), (360, 640, 'es')):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
         ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")  # the feedback link, as the live site
         ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
@@ -516,6 +516,11 @@ def playtab(b):
         r.check(exercise(pg) == 'a16.1' and active == 'play', f'play tab, {lang}: the bot opens its game, in Play (the tab bar said Learn)', f'{exercise(pg)} {active}')
         row = pg.evaluate("(() => { const h = document.querySelector('.basics > .stage-head'), l = document.querySelector('.basics-level').getBoundingClientRect(); return [h.scrollWidth - h.clientWidth, Math.round(l.left), Math.round(l.right), innerWidth]; })()")
         r.check(row[0] <= 0 and row[1] >= 0 and row[2] <= row[3], f'the bot\'s game, {w}px {lang}: its level fits the top row (it went past the edge, cut)', str(row))
+        # the level's name whole in its list ("Bot 200 (princi…" at 360px in Spanish), the lesson's name on two lines at most
+        fit = pg.evaluate("""(() => { const s = document.querySelector('.basics-level-select'), c = document.createElement('canvas').getContext('2d'), st = getComputedStyle(s);
+          c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; const need = c.measureText(s.selectedOptions[0].text).width + parseFloat(st.paddingLeft) + parseFloat(st.paddingRight);
+          const t = document.querySelector('.basics-title'); return [Math.round(need), s.clientWidth, Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 20))]; })()""")
+        r.check(fit[0] <= fit[1] + 1 and fit[2] <= 2, f'the bot\'s game, {w}px {lang}: the level\'s name whole, the lesson\'s name on two lines at most', str(fit))
         # the phone's Back: to the choice (it went to the tab before), Forward: the game again
         pg.go_back(); time.sleep(0.6)
         r.check(pg.locator('.play-choice').count() == 1 and pg.get_attribute('.tab.active', 'data-tab') == 'play', f'play tab, {lang}: Back from the bot\'s game returns to the choice')
@@ -530,14 +535,40 @@ def playtab(b):
         r.check(pg.locator('#basics-board [data-square=e4] [data-piece=wP]').count() == 1 and answered, f'play tab, {lang}: left while the bot thought, the move is kept and the bot answers', pg.evaluate(black))
         # everything of the game in view (on a phone "Resign" was on a second row and "On the board" under it, both
         # behind the tab bar): in English and Spanish the four buttons did not fit one row
+        # (the 👁 in the status row is wider inside than its box on a touch screen: its tap area, a ::after around it)
         SEEN = """(sel) => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight;
           return [...document.querySelectorAll(sel)].filter(e => e.offsetParent).map(e => { const b = e.getBoundingClientRect();
-            return (b.bottom <= end + 0.5 && e.scrollWidth <= e.clientWidth + 1 ? 'seen ' : 'HIDDEN ') + e.innerText.trim(); }) }"""
+            return (b.bottom <= end + 0.5 && (e.scrollWidth <= e.clientWidth + 1 || e.matches('.basics-speak')) ? 'seen ' : 'HIDDEN ') + e.innerText.trim(); }) }"""
         seen = pg.evaluate(SEEN, '.basics .panel-buttons button, .basics-on-board, .bot-on-board-icon')
         r.check(len(seen) == 5 and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: its buttons and "On the board" in view', str(seen))
-        resign(pg); time.sleep(1.5)
+        # in a game the level is off: a tap on it says it changes for the next game (it was silently off)
+        wait_until(lambda: pg.locator('.basics-level-why').count() == 1, 5)
+        pg.locator('.basics-level-why').click(); time.sleep(0.3)
+        why = pg.get_attribute('.basics-level-why', 'aria-label') or ''
+        r.check(pg.locator('.basics-level-select').is_disabled() and pg.locator('.basics .panel-info .card').count() >= 1 and why.count('.') >= 1, f'the bot\'s game, {w}px {lang}: a tap on the level in a game says why it is off', why)
+        # Resign: the first tap says what the second does (the panel was left empty), the second resigns
+        pg.locator('.basics-resign').click(); time.sleep(0.6)
+        ask = pg.evaluate(SEEN, '.basics-resign-ask')
+        r.check(ask and ask[0].startswith('seen'), f'the bot\'s game, {w}px {lang}: the first tap of Resign says to tap again', str(ask))
+        pg.locator('.basics-resign').click(); time.sleep(1.5)
+        r.check(pg.locator('.basics .status.status-neutral').count() == 1 and pg.locator('.basics-level-why').count() == 0, f'the bot\'s game, {w}px {lang}: resigned, the status dot is not the green of a win, the level can change')
         seen = pg.evaluate(SEEN, '.basics .feedback-link')
         r.check(seen and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: over, its feedback link in view', str(seen))
+        # the game graded move by move, as after a game in Play: the review of My games, against "Bot 200"; Back: a new game
+        rv = pg.locator('.bot-review-game')
+        r.check(rv.count() == 1, f'the bot\'s game, {w}px {lang}: over, "Review this game"')
+        if rv.count():
+            rv.click(); pg.wait_for_selector('.game-review', timeout=10000)
+            graded = wait_until(lambda: pg.locator('.game-review .cls-icon').count() >= 1, 90, 1)
+            who = text_of(pg, '.game-review-info')
+            r.check(graded and '200' in who and pg.get_attribute('.tab.active', 'data-tab') == 'review', f'the bot\'s game, {w}px {lang}: its review, every move graded, against the bot', f"{graded} {pg.get_attribute('.tab.active', 'data-tab')} {pg.locator('.game-review .cls-icon').count()} {who[:60]}")
+            nm = pg.locator('.game-review button:has-text("mistake"), .game-review .next-mistake')
+            if lang == 'en' and nm.count() and nm.first.is_enabled():
+                nm.first.click(); time.sleep(0.6)
+                save = pg.locator('.coach button[aria-label="Practice this position"]')
+                if save.count(): save.click(); time.sleep(0.4); r.check('Added to practice' in text_of(pg, '.coach'), f'the bot\'s game, {lang}: "Practice this position" from its review')
+            pg.go_back(); pg.wait_for_selector('.basics-level', timeout=10000); time.sleep(0.6)
+            r.check(pg.locator('.basics-done').count() == 0 and pg.get_attribute('.tab.active', 'data-tab') == 'play', f'the bot\'s game, {w}px {lang}: Back from its review, a new game in Play (no board left over)')
         pg.locator('.basics-done').count() and pg.locator('.basics .panel-buttons button.primary').first.click(); time.sleep(0.6)
         pg.locator('.basics-back').click(); time.sleep(0.5)
         r.check(pg.locator('.play-choice').count() == 1, f'play tab, {lang}: "Back" returns to the choice')
