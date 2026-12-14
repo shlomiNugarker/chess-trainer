@@ -211,6 +211,8 @@ def skip(b):
     tests = [e for e in lesson['exercises'] if not e['game']][-3:]
     for ex in tests:
         r.check(exercise(pg) == ex['id'], f"skip: the quick check asks {ex['id']}", exercise(pg))
+        # "three right, no hint": no Hint in it (a hint there ended the check, said only after the answer)
+        r.check(pg.locator('.basics .panel-buttons button:visible:has-text("💡")').count() == 0, f"skip: no Hint in the quick check ({ex['id']})")
         before = exercise(pg)
         for st in ex['steps']:
             if st.startswith('tap:'): tap(pg, st[4:])
@@ -218,6 +220,17 @@ def skip(b):
         if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3); time.sleep(0.4)  # the board settles
     r.check(wait_until(lambda: 'already know' in info(pg), 3), 'skip: the lesson is done', info(pg))
     ctx.close()
+    # the same in a5, on a phone and a computer, in every language; outside the check the lesson keeps its Hint
+    for lang, w, h, mobile in (('he', 375, 667, True), ('es', 375, 667, True), ('en', 1280, 850, False), ('he', 1280, 850, False)):
+        ctx, pg = open_basics(b, f'skip-hint-{lang}-{w}', w, h, mobile, lang=lang)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        a5 = next(l for l in LESSONS if l['id'] == 'a5')
+        pg.locator('.basics-node').nth(4).click(); pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)  # a5, by its place
+        hint = lambda: pg.locator('.basics .panel-buttons button:visible:has-text("💡")').count()
+        lesson_hint = hint()
+        pg.locator('.basics-skip:visible, .basics-skip-btn:visible').first.click(); time.sleep(0.5)
+        r.check(lesson_hint == 1 and hint() == 0 and exercise(pg) != a5['exercises'][0]['id'] and exercise(pg).startswith('a5'), f'skip {lang} {w}px: a5\'s quick check has no Hint, the lesson has one', f'{lesson_hint} {hint()} {exercise(pg)}')
+        ctx.close()
     # a tablet upright (768x1024): the panel is under the board, and the end card went past the screen's bottom
     ctx, pg = open_basics(b, 'skip-tablet', 768, 1024)
     open_lesson(pg, lesson['title'])
@@ -599,6 +612,9 @@ def placement_run(b, wrong, tag):
         r.check(exercise(pg) == ex['id'], f"{tag}: position {ex['id']}", str(exercise(pg)))
         before = exercise(pg)
         r.check(pg.locator('.basics .panel-buttons button', has_text='Hint').count() == 0, f"{tag} {ex['id']}: no hint") if ex['id'] == 'p2' else None
+        if ex['id'] == 'p1' and not wrong:  # an empty square where a piece is asked: said, and not an answer
+            tap(pg, 'd4')
+            r.check(exercise(pg) == 'p1' and 'Tap a piece.' in info(pg) and not pg.evaluate("sessionStorage.getItem('chess-trainer:basics-exam')"), f'{tag} p1: an empty square tapped says "Tap a piece." and is no answer', info(pg)[:80])
         for s in ([WRONG[ex['id']]] if ex['id'] in wrong else ex['steps']):
             if s.startswith('tap:'): tap(pg, s[4:])
             elif s.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
@@ -610,6 +626,14 @@ def placement_run(b, wrong, tag):
 
 @section('placement')
 def placement(b):
+    # a lesson's "tap the piece": an empty square says so (it did nothing), in every language; a square to tap keeps them
+    for lang, said in (('en', 'Tap a piece.'), ('he', '\u05dc\u05d7\u05e6\u05d5 \u05e2\u05dc \u05db\u05dc\u05d9.'), ('es', 'Toca una pieza.')):
+        ctx, pg = open_basics(b, f'pick-empty-{lang}', 375, 667, True, lang=lang)
+        pg.evaluate("() => { sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'a8', idx: 4, stars: [3, 3, 3, 3] })); sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('a8')); }")
+        pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+        tap(pg, 'e4')
+        r.check(exercise(pg) == 'a8.5' and said in info(pg) and not pg.evaluate("document.querySelector('#basics-board').outerHTML.includes('224, 108, 95')"), f'pick {lang}: an empty square tapped in "tap the pieces" says so', f'{exercise(pg)} {info(pg)[:60]}')
+        ctx.close()
     ctx, pg = placement_run(b, [], 'placement-all')
     res = pg.locator('.basics-placement').inner_text()
     r.check('6/6' in res and pg.locator('.basics-placement button.primary', has_text='openings').count() == 1, 'placement: all right, the openings are suggested', res[:120])
@@ -647,12 +671,27 @@ def solve(pg, ex, tag):
     return wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
 
 
+def text_of(pg, sel):
+    loc = pg.locator(sel)
+    return loc.first.inner_text().replace('\n', ' ') if loc.count() else ''
+
+
 @section('mix')
 def mix(b):
     """The mixed practice: after a lesson of track B, six puzzles of its motifs; and the card "ready for the openings"."""
     b1 = next(l for l in LESSONS if l['id'] == 'b1')
     done = {e['id']: {'best': 3, 'at': 1, 'tries': 1} for e in b1['exercises']}
     done[b1['exercises'][-1]['id']]['best'] = 1  # one puzzle missed: it comes back first
+    # on a short phone, in every language: the line of where it comes from, and no scroll inside the panel
+    for lang in ('he', 'en', 'es'):
+        ctx, pg = open_basics(b, f'mix-phone-{lang}', 375, 667, True, lang=lang)
+        pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", done); pg.reload(); pg.wait_for_selector('.basics-path, .basics'); time.sleep(0.4)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        pg.locator('.basics-today-row').first.click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.6)
+        got = pg.evaluate("(() => { const a = document.querySelector('.basics aside'), f = document.querySelector('.basics-mix-from'); return [document.querySelector('.basics').dataset.exercise, !!f && f.getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top, a.scrollHeight - a.clientHeight]; })()")
+        r.check(got[0].startswith('mix') or got[0].startswith('b'), f'mix {lang}: the practice opened', got[0])
+        r.check(got[1] and got[2] <= 1, f'mix {lang} 375x667: where the puzzle comes from in view, no scroll in the panel', str(got))
+        ctx.close()
     ctx, pg = open_basics(b, 'mix')
     pg.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", done)
     pg.reload(); pg.wait_for_selector('.basics-path, .basics'); time.sleep(0.4)
@@ -664,11 +703,19 @@ def mix(b):
     for n in range(6):
         ex_id = exercise(pg); ids.append(ex_id)
         ex = POOL.get(ex_id) or next((e for l in LESSONS for e in l['exercises'] if e['id'] == ex_id), None)
+        # where the puzzle comes from, in its slot (it was empty under the status line)
+        r.check('From the lesson: ' in text_of(pg, '.basics-mix-from'), f'mix: puzzle {n + 1} says the lesson it comes from', text_of(pg, '.basics-mix-from'))
         ok = ex is not None and solve(pg, ex, 'mix')
         r.check(ok, f'mix: puzzle {n + 1} ({ex_id}) solved', info(pg))
         if not ok: break
         if n < 5: next_exercise(pg, ex_id)
     r.check(b1['exercises'][-1]['id'] in ids, 'mix: the puzzle missed in the lesson comes back', str(ids))
+    ctx2, p2 = open_basics(b, 'mix-link')
+    p2.evaluate("p => localStorage.setItem('chess-trainer:basics', JSON.stringify(p))", done); p2.reload(); p2.wait_for_selector('.basics-path, .basics'); time.sleep(0.4)
+    if not p2.locator('.basics-path').count(): p2.locator('.basics-back').click(); p2.wait_for_selector('.basics-path')
+    p2.locator('.basics-today-row', has_text='Mixed practice').click(); p2.wait_for_selector('.basics-mix-from'); p2.locator('.basics-mix-from button').click(); time.sleep(0.6)
+    r.check(exercise(p2) and not exercise(p2).startswith('mix') and p2.locator('.basics-title').count() == 1, 'mix: its link opens the lesson', str(exercise(p2)))
+    ctx2.close()
     r.check(len(set(ids)) == 6 and sum(i.startswith('mix:') for i in ids) >= 4, 'mix: six different puzzles, most of them new', str(ids))
     days = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:active-days') || '[]')")
     r.check(wait_until(lambda: pg.locator('.basics-done').count() > 0, 3) and len(days) == 1, 'mix: done, and a day of Basics for the streak', str(days))

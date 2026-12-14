@@ -797,6 +797,8 @@ const es: Record<string, string> = {
   "The pawn on f2 is protected: your king on g1 guards it.": "El peón de f2 está protegido: lo protege tu rey de g1.",
   "The pawn on g2 is protected: your king on g1 guards it.": "El peón de g2 está protegido: lo protege tu rey de g1.",
   "The king is never taken: the question is about your other pieces.": "Al rey nunca se lo captura: la pregunta es sobre tus otras piezas.",
+  "Tap a piece.": "Toca una pieza.",
+  "From the lesson: {0}": "De la lección: {0}",
   "The rook on d8 is protected: the knight on c6 guards it.": "La torre de d8 está protegida: la protege el caballo de c6.",
   "The pawn on b7 and the bishop on g4: nobody protects them.": "El peón de b7 y el alfil de g4: nadie los protege.",
   "Which black piece attacks your queen? Tap it.": "¿Qué pieza negra ataca tu dama? Tócala.",

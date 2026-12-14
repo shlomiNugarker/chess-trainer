@@ -587,7 +587,13 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
       }
       return clickToMove(args);
     }
-    if (phase !== 'play' || (!args.piece && !ex.pickSquares)) return;
+    if (phase !== 'play') return;
+    // an empty square, where a piece is asked for: said (it did nothing), and in the placement test not an answer
+    if (!args.piece && !ex.pickSquares) {
+      setMissed(null);
+      setFeedback({ tone: 'info', text: () => tr('Tap a piece.') });
+      return;
+    }
     const sq = args.square;
     setMissed(null);
     if (ex.picks?.includes(sq)) {
@@ -631,7 +637,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   // found with it comes back in My mistakes); a square to tap: the square
   const stepped = !!ex && !ex.hint && !ex.hintPiece && MOVE_KINDS.includes(ex.kind);
   const askHint = () => {
-    if (!ex) return;
+    if (!ex || test) return;
     const level = Math.min(hintShown + 1, ex.hintPiece || stepped ? 3 : 2);
     const pickOnBoard = !ex.hint && level === 1 && ex.kind === 'pick';
     const shown = (stepped || pickOnBoard) && level === 1 ? 2 : level;
@@ -698,6 +704,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   // a lesson's first exercise, before a move: its name, what it teaches, and "Already know this?" (a test of its last 3)
   const opening = !exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game';
   const skipOffer = opening && testable.length === 3;
+  const mixFrom = lesson.id === 'mix' && ex?.motif ? LESSONS.find((l) => l.exercises.some((e) => e.motif === ex.motif)) : undefined;
   const skipToTest = () => { count('basics_skip_tried'); setTest(testable); begin(testable[0]); };
   // a moment of a game found: its "To the lesson" link, under the buttons, was behind the tab bar on a phone
   const lessonLink = useRef<HTMLButtonElement>(null);
@@ -811,6 +818,16 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <span>{tr(msg`In the game you played ${ex.say.played}. Find a better move.`)}</span>
               </div>
             )}
+            {/* the mixed practice: where the puzzle comes from (its slot was empty under the status line), the way to it */}
+            {mixFrom && !feedback && phase !== 'solved' && (
+              <div className="card notice basics-intro basics-mix-from">
+                {onLesson ? (
+                  <button className="link basics-lesson-link" onClick={() => onLesson(mixFrom.id)}>{tr(msg`From the lesson: ${tr(mixFrom.title)}`)} ›</button>
+                ) : (
+                  <span>{tr(msg`From the lesson: ${tr(mixFrom.title)}`)}</span>
+                )}
+              </div>
+            )}
             {opening && (
               <div className="card notice basics-intro">
                 {/* on a phone the lesson's name is in the header above the board: here it took a line of the slot */}
@@ -890,7 +907,8 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 ))
               ) : (
                 <>
-                  <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>
+                  {/* the quick check promises "three right, no hint": a hint there ended it, and it was said only after */}
+                  {!test && <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>}
                   <button className={skipOffer ? 'ghost basics-retry-start' : 'ghost'} onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
                   {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
                       card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}

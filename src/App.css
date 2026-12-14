@@ -2204,6 +2204,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
    Spanish names were cut to "Pi...", "Empezar de nu..." */
 .screen.basics .panel-buttons > .buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .screen.basics .panel-buttons > .buttons > button { white-space: normal; line-height: 1.2; padding-inline: 6px; }
+/* on a phone a name on two lines keeps the row at 44px ("Empezar de nuevo" made it 54px: the panel scrolled 4px inside) */
+@media (max-width: 600px) { .screen.basics .panel-buttons > .buttons > button { padding-block: 3px; line-height: 1.15; } }
 /* the bot's four: each as wide as its longest word needs ("Amenaza?" was cut at a quarter of 370px) */
 .screen.basics .panel-buttons > .buttons.bot-buttons { grid-auto-columns: auto; }
 @media (max-width: 600px) {
@@ -2241,7 +2243,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .screen.basics .lesson-done { gap: 4px; padding-block: 10px; } /* the longest (the fork, a lesson of track B) by 6px */
 }
 .basics-bonus { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--accent-soft, rgba(95, 179, 107, 0.18)); }
-.basics-lesson-link, .drill-lesson { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
+.basics-mix-from { padding-block: 4px; } /* a line (where the puzzle is from): the slot on a short phone had 4px to spare in Spanish */
+.basics-mix-from .basics-lesson-link { margin-top: 0; }
+.basics-lesson-link, .drill-lesson, .bot-review-game { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 .bot-on-board-icon { display: none; }
 @media (max-width: 600px) {

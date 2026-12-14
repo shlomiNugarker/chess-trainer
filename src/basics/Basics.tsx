@@ -121,6 +121,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
         // the practice done: a day of Basics for the streak
         onExercise={(id, stars) => { recordExercise(id, stars); if (id === lastId) recordActiveDay(); }}
         onSkip={() => {}}
+        onLesson={setLessonId} // a puzzle's line "From the lesson: …" opens it
       />
     );
   }

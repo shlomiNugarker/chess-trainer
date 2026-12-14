@@ -820,6 +820,8 @@ const he: Record<string, string> = {
   "The pawn on f2 is protected: your king on g1 guards it.": "הרגלי ב-f2 מוגן: המלך שלכם ב-g1 שומר עליו.",
   "The pawn on g2 is protected: your king on g1 guards it.": "הרגלי ב-g2 מוגן: המלך שלכם ב-g1 שומר עליו.",
   "The king is never taken: the question is about your other pieces.": "את המלך אף פעם לא מכים: השאלה היא על שאר הכלים שלכם.",
+  "Tap a piece.": "לחצו על כלי.",
+  "From the lesson: {0}": "מהשיעור: {0}",
   "The rook on d8 is protected: the knight on c6 guards it.": "הצריח ב-d8 מוגן: הפרש ב-c6 שומר עליו.",
   "The pawn on b7 and the bishop on g4: nobody protects them.": "הרגלי ב-b7 והרץ ב-g4: אף אחד לא שומר עליהם.",
   "Which black piece attacks your queen? Tap it.": "איזה כלי שחור תוקף את המלכה שלכם? לחצו עליו.",
