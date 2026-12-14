@@ -394,6 +394,9 @@ aside {
 }
 
 .status-text { flex: 1; }
+/* the focus is put on what the screen asks (focusKeeper.ts, a lesson opened): a start for the keyboard and a screen
+   reader, nothing to press. Its ring was drawn on a phone too, a white box around the first exercise's text */
+.status-text:focus { outline: none; }
 
 .status-dot {
   flex: none;
