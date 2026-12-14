@@ -1910,9 +1910,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen aside::-webkit-scrollbar { display: none; }
   .screen aside > * { flex-shrink: 0; }
   .screen aside > .panel-buttons { order: -1; position: sticky; top: 0; z-index: 2; gap: 8px; background: var(--bg); }
-  /* the first visit's guide right under the buttons, before the move's text: seen without scrolling (the board and
-     the buttons stay where they are) */
-  .screen aside > .card.guide { order: -1; }
+  /* the first visit's guide comes after the move's text (it is under it in the page): put first, under the buttons, it
+     pushed the start's text under the tab bar on every phone (697px at 375x667, the tab bar at 607) */
   /* but a test's correction or its result comes first: the guide above it left both cut in half */
   .screen aside:has(.feedback, .learn-done) > .card.guide { order: 1; }
   /* and once a move is shown (Next was pressed, or a move played): what it is for comes first, the guide under it (the

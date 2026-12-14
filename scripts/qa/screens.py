@@ -1081,6 +1081,18 @@ def touch(b):
             hidden = pg.locator('.manage-row input:not(:checked)').count()
             r.check(hidden == len(data) - 3, f'  the other openings are hidden, not deleted ({locale}, {w}px)', str(hidden))
             ctx.close()
+    # a first visit on smaller phones: the start's text in view above the tab bar (its first line at least), the guide
+    # under it a swipe away, and its "Got it" still closes it
+    for locale, w, h in (('he-IL', 375, 667), ('en-US', 375, 667), ('he-IL', 390, 844), ('en-US', 360, 640), ('he-IL', 360, 640)):
+        ctx, pg = open_page(b, f'first-{locale}-{w}x{h}', locale, w, h)
+        pg.wait_for_selector('.learn .stepper'); time.sleep(0.8)
+        got = pg.evaluate("""(() => { const t = document.querySelector('.tabs').getBoundingClientRect().top, i = document.querySelector('.panel-info').getBoundingClientRect(),
+          l = document.querySelector('.learn-move').getBoundingClientRect(), g = document.querySelector('.card.guide').getBoundingClientRect();
+          return [Math.round(i.top), Math.round(l.top), Math.round(g.top), Math.round(t)]; })()""")
+        r.check(got[0] < got[3] and got[1] + 24 < got[3] and got[1] < got[2], f'first visit, {locale}, {w}x{h}: the start\'s text above the tab bar, the guide under it', str(got))
+        pg.locator('.card.guide button:has-text("Got it"), .card.guide .guide-head button').first.click(); time.sleep(0.4)
+        r.check(pg.locator('.card.guide').count() == 0, f'first visit, {locale}, {w}x{h}: "Got it" closes the guide')
+        ctx.close()
     for locale in ('en-US', 'he-IL', 'es-ES'):
         ctx, pg = open_page(b, f'first-{locale}', locale, 375, 812)
         pg.wait_for_selector('.learn .stepper'); time.sleep(0.8)
@@ -1090,9 +1102,9 @@ def touch(b):
         lb = pg.evaluate("[...document.querySelectorAll('.line-btn > span')].filter(e => e.getBoundingClientRect().width > 1 && getComputedStyle(e).display !== 'none').map(e => e.textContent.trim()).join(' ')")
         r.check(lb.split()[-1] == f"1/{len(data[0]['lines'])}" and len(lb) < 14, f'first visit, {locale}: the line button shows "Line 1/N" (its name was always cut; a screen reader still reads it)', lb)
         r.shot(pg, f'first-{locale}')
-        # the guide first, until a move is shown: then the move's note is under the buttons, above the tab bar
+        # the start's text first, the guide under it (put first, it pushed the text under the tab bar on every phone)
         top = lambda q: pg.evaluate(f"document.querySelector('{q}').getBoundingClientRect().top")
-        r.check(top('.card.guide') < top('.learn-move'), f'first visit, {locale}: the guide under the buttons, before the start\'s text')
+        r.check(top('.learn-move') < top('.card.guide') and top('.learn-move') < top('.tabs') - 60, f'first visit, {locale}: the start\'s text under the buttons, in view, the guide under it', f"{top('.learn-move')} {top('.tabs')}")
         pg.locator('.stepper button.primary').click(); time.sleep(0.5)
         r.check(top('.learn-move') < top('.card.guide') and top('.learn-move') < top('.tabs') - 60, f'first visit, {locale}: after Next, the move\'s note in view, the guide under it', f"{top('.learn-move')} {top('.tabs')}")
         # the test: what it asks and its hint in view, the guide away (it filled the panel and pushed them under the tab bar)
