@@ -3,16 +3,15 @@ import { msg, tr } from '../i18n';
 import { count } from '../stats';
 import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart } from './lessons';
 import LessonPlayer from './LessonPlayer';
-import { recordExercise } from './progress';
-import { readSession, readStored, writeSession } from '../storage';
-import type { Progress } from './progress';
+import { readProgress, recordExercise } from './progress';
+import { readSession, writeSession } from '../storage';
 
 /** The lessons before the start, marked done (one star each: known, not practiced here), so the map shows where you are. */
 function markKnown(start: string) {
   // a start in track B: all of track A is known (but its full game)
   const l = LESSONS.find((x) => x.id === start)!;
   const at = l.track === 'a' ? l.order : 16;
-  const p = readStored<Progress>('basics', {});
+  const p = readProgress();
   for (const l of LESSONS.filter((x) => x.track === 'a' && x.order < at && !x.soon))
     for (const e of l.exercises) if (!p[e.id]) recordExercise(e.id, 1, true);
 }

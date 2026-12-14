@@ -2,14 +2,17 @@
 // localStorage and synced like the rest of the progress (syncMerge.ts: the best of each exercise wins).
 
 import { createStore } from '../createStore.ts';
-import { readStored, writeStored } from '../storage.ts';
+import { entriesOk, isObject, readStored, writeStored } from '../storage.ts';
 import { LESSONS, type Lesson } from './lessons.ts';
 
 export type ExerciseRecord = { best: number; at: number; tries: number };
 export type Progress = Record<string, ExerciseRecord>;
 
 const KEY = 'basics';
-const store = createStore<Progress>(readStored<Progress>(KEY, {}));
+const recordOk = (r: unknown) => isObject(r) && typeof r.best === 'number' && Number.isFinite(r.best);
+/** The progress stored, an exercise's record only when it is one (stars a number: a sync or a restore can bring others). */
+export const readProgress = (): Progress => entriesOk<ExerciseRecord>(readStored<Record<string, unknown>>(KEY, {}), recordOk);
+const store = createStore<Progress>(readProgress());
 
 /** The progress, re-rendering on every change. */
 export const useProgress = store.use;
@@ -19,7 +22,7 @@ export const useProgress = store.use;
  * the placement test (one star, no try: the map says "known" until it is played).
  */
 export function recordExercise(id: string, stars: number, known = false) {
-  const all = { ...readStored<Progress>(KEY, {}) }; // read again: another tab may have written meanwhile
+  const all = { ...readProgress() }; // read again: another tab may have written meanwhile
   const prev = all[id];
   all[id] = { best: Math.max(prev?.best ?? 0, stars), at: Date.now(), tries: (prev?.tries ?? 0) + (known ? 0 : 1) };
   writeStored(KEY, all);

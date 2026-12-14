@@ -9,8 +9,8 @@ import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
 import { useSidePanel } from '../useSidePanel';
 import { LESSONS, type Exercise, type Lesson } from './lessons';
-import { readSession, readStored, writeSession } from '../storage';
-import type { Progress } from './progress';
+import { readSession, writeSession } from '../storage';
+import { readProgress } from './progress';
 import { Stars } from './Stars';
 import BotGame from './BotGame';
 import { defendersOf } from './see';
@@ -107,7 +107,7 @@ function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]
   const at = readSession<{ id: string; idx: number; stars: number[] } | null>(AT_KEY, null);
   if (at && at.id === lesson.id && Number.isInteger(at.idx) && at.idx > 0 && at.idx < n && Array.isArray(at.stars) && at.stars.length === at.idx)
     return { idx: at.idx, stars: at.stars };
-  const p = readStored<Progress>('basics', {});
+  const p = readProgress();
   const first = lesson.exercises.findIndex((e) => !p[e.id]);
   if (first <= 0) return { idx: 0, stars: [] };
   return { idx: first, stars: lesson.exercises.slice(0, first).map((e) => p[e.id].best) };

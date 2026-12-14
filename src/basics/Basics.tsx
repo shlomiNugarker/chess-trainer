@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { go as goNav, replace as replaceNav, useNav } from '../nav';
 import { dir, msg, tr, trKey } from '../i18n';
-import { readSession, readStored, writeSession } from '../storage';
+import { readSession, writeSession } from '../storage';
 import { count } from '../stats';
 import { dayStreak, daysLabel, daysUsed, recordActiveDay } from '../daily';
 import { todaysMistakes, useMistakeCount } from '../mistakes';
@@ -11,7 +11,7 @@ import BotGame from './BotGame';
 import Placement from './Placement';
 import { mixedReview } from './mix';
 import { Stars } from './Stars';
-import { continueWith, lessonState, nextLesson, recordExercise, useProgress, type Progress } from './progress';
+import { continueWith, lessonState, nextLesson, readProgress, recordExercise, useProgress, type Progress } from './progress';
 import { InstallCard } from '../InstallCard';
 import { useFitBoard } from '../useFitBoard';
 
@@ -33,12 +33,12 @@ const FUNNEL = new Set(['a1', 'a2', 'a4', 'a6', 'a8', 'a10', 'a12', 'a14', 'a17'
  * and a lesson finished for the first time, which is also a day of Basics for the streak.
  */
 function solvedExercise(id: string, stars: number) {
-  const before = readStored<Progress>('basics', {});
+  const before = readProgress();
   if (!Object.keys(before).length) count('basics_started');
   recordExercise(id, stars);
   const lesson = LESSONS.find((l) => l.exercises.some((e) => e.id === id));
   if (!lesson) return;
-  if (lessonState(lesson, before).stars === null && lessonState(lesson, readStored<Progress>('basics', {})).stars !== null) {
+  if (lessonState(lesson, before).stars === null && lessonState(lesson, readProgress()).stars !== null) {
     count('basics_lesson_done');
     if (FUNNEL.has(lesson.id)) count(`basics_done_${lesson.id}` as 'basics_done_a2');
     recordActiveDay();
@@ -108,7 +108,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
 
   // the mixed practice: chosen when it opens (a new set each time)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const mix = useMemo(() => (lessonId === 'mix' ? mixedReview(readStored<Progress>('basics', {})) : null), [lessonId]);
+  const mix = useMemo(() => (lessonId === 'mix' ? mixedReview(readProgress()) : null), [lessonId]);
   const canMix = useMemo(() => !!mixedReview(progress), [progress]);
   if (mix?.exercises.length) {
     const lastId = mix.exercises[mix.exercises.length - 1].id;
