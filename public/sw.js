@@ -8,7 +8,7 @@
 const CACHE = 'chess-trainer-v5';
 const NAV_TIMEOUT = 4000; // ms a page waits for the network before the kept copy opens
 // the engine (1.8MB) is not here: the page asks for it a while after the first visit has loaded (see 'keep' below)
-const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/favicon.svg']; // the logo in the top bar too: offline as well
+const CORE = ['/', '/manifest.webmanifest', '/manifest.he.webmanifest', '/icon-192.png', '/favicon.svg']; // the logo in the top bar too: offline as well
 const KEPT_LATER = /^\/(puzzles-v\d+\.json|human-moves-v\d+\.json|engine\/stockfish-19-lite-single\.(js|wasm))$/; // the opponent's data too (humanMoves.ts)
 
 // the hashed js/css that a given index.html points at

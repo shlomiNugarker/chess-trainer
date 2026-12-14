@@ -1,0 +1,95 @@
+{
+  "name": "מאמן שחמט",
+  "short_name": "מאמן שחמט",
+  "description": "לומדים שחמט מאפס בשיעורים קצרים, או פתיחות שלכם קו אחר קו; מתאמנים מול המחשב, פותרים פאזלים ומנתחים את המשחקים שלכם מ-Chess.com או מ-Lichess. חינם, בלי חשבון, גם בלי אינטרנט.",
+  "id": "/",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16181d",
+  "theme_color": "#16181d",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-monochrome-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
+    }
+  ],
+  "categories": [
+    "education",
+    "games"
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/desktop-learn.webp",
+      "sizes": "1440x900",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "לומדים פתיחה קו אחר קו, עם הרעיון של כל מהלך"
+    },
+    {
+      "src": "/screenshots/phone-basics.webp",
+      "sizes": "585x1266",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "יסודות: אחרי משחק, מוצאים בעצמכם מהלך טוב יותר"
+    },
+    {
+      "src": "/screenshots/phone-learn.webp",
+      "sizes": "585x1266",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "פתיחות: כל מהלך מוסבר"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "יסודות",
+      "short_name": "יסודות",
+      "description": "לומדים שחמט מאפס",
+      "url": "/?basics=1",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "פאזלים",
+      "short_name": "פאזלים",
+      "description": "פאזלים ברמה שלכם",
+      "url": "/?tab=drill",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

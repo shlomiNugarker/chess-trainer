@@ -42,6 +42,10 @@ function englishPage() {
       const canonical = '<link rel="canonical" href="https://chess.shlomi.dev/" />'
       if (!html.includes(canonical)) throw new Error('english-page: no canonical link in index.html')
       html = html.replace(canonical, `<link rel="canonical" href="${EN.url}" />`)
+      // the page's title too, for what reads the page without running it (a link's preview): it is the app's at load
+      html = html.replace(/<title>[^<]*<\/title>/, `<title>${EN.title}</title>`)
+      // its manifest in English (the Hebrew page's names the app in Hebrew on the home screen)
+      html = html.replace('/manifest.he.webmanifest', '/manifest.webmanifest')
       set('name', 'description', EN.description)
       set('property', 'og:title', EN.title)
       set('property', 'og:description', EN.description)
