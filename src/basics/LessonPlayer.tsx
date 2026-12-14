@@ -628,7 +628,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     setHint((h) => Math.max(h, Math.min(level, 2)));
     if (onBoard && ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
-      if (nextPick) setFeedback({ tone: 'info', text: () => tr(game(fen).get(nextPick as Square) ? msg`Look at the piece on ${nextPick}.` : msg`Look at the square ${nextPick}.`) });
+      if (nextPick) setFeedback({ tone: 'info', text: () => (game(fen).get(nextPick as Square) ? tr(msg`Look at the piece on ${nextPick}.`) : tr(msg`Look at the square ${nextPick}.`)) });
       return;
     }
     if (onBoard) return setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
@@ -640,7 +640,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
     }
     else if (ex.kind === 'pick') {
       const nextPick = ex.picks?.find((p) => !picked.includes(p));
-      if (nextPick) setFeedback({ tone: 'info', text: () => tr(game(fen).get(nextPick as Square) ? msg`Look at the piece on ${nextPick}.` : msg`Look at the square ${nextPick}.`) });
+      if (nextPick) setFeedback({ tone: 'info', text: () => (game(fen).get(nextPick as Square) ? tr(msg`Look at the piece on ${nextPick}.`) : tr(msg`Look at the square ${nextPick}.`)) });
     } else setFeedback({ tone: 'info', text: () => tr('The blue arrow shows a good move.') });
   };
 
