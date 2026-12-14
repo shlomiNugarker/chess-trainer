@@ -34,11 +34,25 @@ const enabled = () => !!project() && !statsOff();
 
 const MAX_QUEUED = 200; // events waiting offline: beyond it the oldest days are dropped
 const emptyQueue = (): Queue => ({ day: {}, cohort: {} });
+// the queue as this app writes it: a damaged one (from another version, or cut) threw at every count, and the device
+// stopped counting; its numbers only, anything else is left out
+const counts = (o: unknown): Record<string, Record<string, number>> =>
+  !o || typeof o !== 'object' || Array.isArray(o)
+    ? {}
+    : Object.fromEntries(
+        Object.entries(o)
+          .filter(([, c]) => c && typeof c === 'object' && !Array.isArray(c))
+          .map(([k, c]) => [k, Object.fromEntries(Object.entries(c as object).filter(([, n]) => typeof n === 'number' && Number.isFinite(n) && n > 0))]),
+      );
+const readQueue = (): Queue => {
+  const q = readStored<{ day?: unknown; cohort?: unknown } | null>('stats-queue', null);
+  return q && typeof q === 'object' ? { day: counts(q.day), cohort: counts(q.cohort) } : emptyQueue();
+};
 const size = (q: Queue) => [...Object.values(q.day), ...Object.values(q.cohort)].reduce((n, c) => n + Object.values(c).reduce((a, b) => a + b, 0), 0);
 
 function update(event: Counter | null, extra: Counter[] = [], used = 0) {
   if (!enabled()) return;
-  const q = readStored<Queue>('stats-queue', emptyQueue());
+  const q = readQueue();
   const was = readStored<Device>('stats-device', {});
   const dev = used ? addUse(was, q, used, Date.now()) : record(was, q, event, Date.now(), extra);
   // offline for long: the oldest days go first (a count is an estimate, the app must not grow its storage for it)
@@ -67,7 +81,7 @@ let sending = false;
 export async function flush() {
   const id = project();
   if (!id || statsOff() || sending) return;
-  if (!size(readStored<Queue>('stats-queue', emptyQueue()))) return;
+  if (!size(readQueue())) return;
   sending = true;
   // App Check's token first (it may take a few seconds): a page closed meanwhile still has its counts, for next time
   let appCheck: Record<string, string> = {};
@@ -76,7 +90,7 @@ export async function flush() {
   } catch {
     /* the file did not come: the request goes without it */
   }
-  const q = readStored<Queue>('stats-queue', emptyQueue());
+  const q = readQueue();
   if (!size(q)) {
     sending = false;
     return;
@@ -116,7 +130,7 @@ function beyondStep(q: Queue): Queue {
 /** Back into the queue, beside what was counted meanwhile (unless the counting was turned off meanwhile). */
 function putBack(q: Queue) {
   if (!size(q) || statsOff()) return;
-  const now = readStored<Queue>('stats-queue', emptyQueue());
+  const now = readQueue();
   for (const where of ['day', 'cohort'] as const)
     for (const [k, counts] of Object.entries(q[where]))
       for (const [c, n] of Object.entries(counts)) {
