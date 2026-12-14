@@ -2200,7 +2200,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
 .basics-praise { font-weight: 500; }
 /* read aloud: a small button at the end of the status row */
-.basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; }
+.basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; position: relative; }
+/* a finger's size to tap (it is drawn 25px high, in the status row): the area around it takes the tap too */
+@media (pointer: coarse) { .basics-speak::after { content: ''; position: absolute; inset: -8px -4px; } }
 .basics-done .basics-speak-done { display: none; }
 @media (max-width: 600px) {
   /* a lesson's end: its card has the whole slot under the board. The status row above it only repeated the stars, and
