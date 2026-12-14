@@ -54,6 +54,14 @@ export function feedbackDoc(f: Feedback) {
   return { fields };
 }
 
+/** The feedback waiting on the device, each as this app writes it: a damaged one (null) threw when the app came up, and
+ *  what waited after it was not sent. */
+const readQueue = (): Feedback[] =>
+  readStored<unknown[]>('feedback-queue', []).filter((f): f is Feedback => {
+    const x = f as Record<string, unknown> | null;
+    return !!x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every((v) => v === undefined || typeof v === 'string');
+  });
+
 async function post(f: Feedback): Promise<'sent' | 'refused' | 'later'> {
   const id = project();
   if (!id) return 'refused';
@@ -75,7 +83,7 @@ async function post(f: Feedback): Promise<'sent' | 'refused' | 'later'> {
 export async function sendFeedback(f: Feedback): Promise<'sent' | 'queued' | 'refused'> {
   const r = await post(f);
   if (r === 'later') {
-    writeStored('feedback-queue', [...readStored<Feedback[]>('feedback-queue', []), f].slice(-10));
+    writeStored('feedback-queue', [...readQueue(), f].slice(-10));
     return 'queued';
   }
   return r;
@@ -83,10 +91,10 @@ export async function sendFeedback(f: Feedback): Promise<'sent' | 'queued' | 're
 
 /** What waits on the device, sent (once the app is up). */
 export async function flushFeedback() {
-  const waiting = readStored<Feedback[]>('feedback-queue', []);
+  const waiting = readQueue();
   if (!waiting.length || !project()) return;
   writeStored('feedback-queue', []);
   const left: Feedback[] = [];
   for (const f of waiting) if ((await post(f)) === 'later') left.push(f);
-  if (left.length) writeStored('feedback-queue', [...left, ...readStored<Feedback[]>('feedback-queue', [])].slice(-10));
+  if (left.length) writeStored('feedback-queue', [...left, ...readQueue()].slice(-10));
 }

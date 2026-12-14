@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import type { Line } from '../src/engine.ts';
 import { decide, rng, seedOf, type BotMemory, type Level } from '../src/basics/bot.ts';
-import { afterGame, type BotRecord } from '../src/basics/botLevel.ts';
+import { afterGame, readRecord, type BotRecord } from '../src/basics/botLevel.ts';
 import { game, play } from '../src/basics/rules.ts';
 
 const mem = (ply = 20): BotMemory => ({ ply, lastMistake: -99, seen: [] });
@@ -75,5 +75,10 @@ assert.equal(afterGame({ ...r0, level: 200 }, 'loss', false).record.level, 200);
 assert.equal(afterGame(afterGame({ ...r0, level: 200, streak: -1 }, 'loss', false).record, 'loss', false).record.level, 200, 'never below 200');
 assert.equal(afterGame({ ...r0, calm: 2 }, 'draw', false).record.calm, 3, 'a game without the safety question counts');
 assert.equal(afterGame({ ...r0, calm: 2 }, 'draw', true).record.calm, 0, 'one with it starts again');
+// the record kept, as this app writes it: a level not of the bot (it saved none after the next game), fields not numbers
+assert.deepEqual(readRecord({ level: 300, streak: 'x', sinceChange: null, calm: -2, games: 4 }), { level: 200, streak: 0, sinceChange: 3, calm: 0, games: 4 });
+assert.deepEqual(readRecord(null), readRecord({}));
+assert.equal(readRecord({ level: 800, streak: -1 }).level, 800);
+assert.equal(afterGame(readRecord({ level: '600' }), 'win', false).record.level, 200, 'a level that is a string: the start, and a level after a game');
 
 console.log(`check-bot: all good (mate in one found: bot 200 ${Math.round(low * 100)}%, bot 1000 ${Math.round(high * 100)}%; mistakes at 200: ${mistakes}/500)`);

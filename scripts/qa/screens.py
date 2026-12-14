@@ -879,6 +879,33 @@ def damaged(b):
         r.check(opened and not pg.locator('.screen-error').count() and any('\u2605' in n or 'Qb6' in n for n in names), f'damaged own lines ({name}): the app and Learn open, the good line in the list', str(names[-2:]))
         ctx.close()
 
+    # the errors kept and the feedback waiting, from an older version or damaged: an error without a time made "Copy for a
+    # bug report" throw; a null in the feedback queue threw when the app came up, and what waited after it was not sent.
+    # The bot's level not one of its own (300): the game after it saved no level, and the bot broke
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 800}, permissions=[])
+    sent = []
+    def answer(route):
+        if route.request.method == 'POST' and '/documents/feedback' in route.request.url: sent.append(route.request.post_data)
+        route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+    ctx.route('https://firestore.googleapis.com/**', answer)
+    good_fb = {'text': 'kept offline', 'where': 'learn', 'lang': 'en', 'device': 'desktop', 'day': '2026-12-14', 'expireAt': '2027-12-14T00:00:00Z'}
+    ctx.add_init_script("(() => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"'); localStorage.setItem('chess-trainer:error-log', %s); localStorage.setItem('chess-trainer:feedback-queue', %s); localStorage.setItem('chess-trainer:basics-bot', %s); })()"
+                        % (json.dumps(json.dumps([{}, None, {'at': 'x', 'where': 'a', 'message': 'b'}, {'at': 1, 'where': 'learn', 'message': 'boom'}])),
+                           json.dumps(json.dumps([None, 7, good_fb])), json.dumps(json.dumps({'level': 300, 'streak': 'x'}))))
+    pg = ctx.new_page(); r.watch(pg, 'damaged-errors'); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000)
+    for _ in range(32):  # sent 8 seconds after the app is up (App.tsx); the page's wait lets the route answer meanwhile
+        if sent: break
+        pg.wait_for_timeout(500)
+    r.check(len(sent) == 1 and 'kept offline' in sent[0], 'damaged feedback queue: the good one waiting is sent', str(len(sent)))
+    pg.click('.tabs .account-tab'); pg.wait_for_selector('.account-panel'); time.sleep(0.5)
+    row = pg.locator('.error-log-row')
+    r.check(row.count() == 1 and '1 error' in row.inner_text(), 'damaged error log: the one good error is counted', row.inner_text() if row.count() else '')
+    if row.count():
+        pg.evaluate("Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })")
+        row.locator('.chip', has_text='Copy').click(); time.sleep(0.4)
+        report = pg.locator('.error-report').input_value() if pg.locator('.error-report').count() else ''
+        r.check('learn: boom' in report, 'damaged error log: "Copy for a bug report" gives the report', report[-80:])
+    ctx.close()
 
 @section('goal')
 def goal(b):

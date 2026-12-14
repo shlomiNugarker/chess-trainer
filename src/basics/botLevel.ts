@@ -17,7 +17,22 @@ export type BotRecord = {
 
 const KEY = 'basics-bot';
 const START: BotRecord = { level: 200, streak: 0, sinceChange: 3, calm: 0, games: 0 };
-const store = createStore<BotRecord>({ ...START, ...readStored<Partial<BotRecord>>(KEY, {}) });
+const count = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v) : fallback);
+/**
+ * The record kept, each field as this app writes it: a level that is not one of the bot's (a damaged copy, another
+ * version, a sync) was not found among them, and the game after it saved no level at all; the bot broke on it.
+ */
+export function readRecord(stored: unknown): BotRecord {
+  const s = (stored && typeof stored === 'object' ? stored : {}) as Record<string, unknown>;
+  return {
+    level: (LEVELS as readonly unknown[]).includes(s.level) ? (s.level as Level) : START.level,
+    streak: count(s.streak, START.streak),
+    sinceChange: Math.max(0, count(s.sinceChange, START.sinceChange)),
+    calm: Math.max(0, count(s.calm, START.calm)),
+    games: Math.max(0, count(s.games, START.games)),
+  };
+}
+const store = createStore<BotRecord>(readRecord(readStored<object>(KEY, {})));
 export const useBotRecord = store.use;
 
 const save = (r: BotRecord) => {

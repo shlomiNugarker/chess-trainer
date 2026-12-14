@@ -11,7 +11,14 @@ const KEY = 'error-log';
 const MAX = 20;
 export const ERROR_LOG_CHANGED = 'chess-trainer:error-log';
 
-export const readErrorLog = (): ErrorEntry[] => readStored<ErrorEntry[]>(KEY, []);
+const entryOk = (e: unknown): e is ErrorEntry => {
+  const x = e as ErrorEntry | null;
+  return !!x && typeof x === 'object' && typeof x.at === 'number' && Number.isFinite(new Date(x.at).getTime()) &&
+    typeof x.where === 'string' && typeof x.message === 'string' && (x.stack === undefined || typeof x.stack === 'string');
+};
+/** The errors kept, each as this app writes it: one without a time made the report throw ("Invalid time value"), and
+ *  copying the errors in the settings, or sending them with feedback, failed. */
+export const readErrorLog = (): ErrorEntry[] => readStored<unknown[]>(KEY, []).filter(entryOk);
 
 export function logError(where: string, error: unknown) {
   const e = error instanceof Error ? error : new Error(typeof error === 'string' ? error : JSON.stringify(error) ?? String(error));
