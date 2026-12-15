@@ -9,7 +9,7 @@ import { praiseOfGame } from '../src/basics/praise.ts';
 import { LINKED_TITLES } from '../src/basics/titles.ts';
 import { LESSONS } from '../src/basics/lessons.ts';
 import { play } from '../src/basics/rules.ts';
-import type { EngineFact, MoveCost } from '../src/basics/engineFacts.ts';
+import { moveCost, type EngineFact, type MoveCost } from '../src/basics/engineFacts.ts';
 import { spoken } from '../src/speech.ts';
 
 // every lesson a fact links to has its title, the lesson's own
@@ -128,6 +128,15 @@ assert.deepEqual((await chooseMoments(engine, plain)).map((m) => m.ply), [2]);
 
 // a capture missed, of a piece that may be protected (a pawn could take a queen): its hint does not say "unprotected"
 assert.doesNotMatch(momentsLesson([{ ...plain[0], fact: { kind: 'freeMissed', piece: 'q', square: 'e5', with: P, free: false }, answers: ['e2e4'], lesson: null }], 'test').exercises[0].hint!, /unprotected/);
+
+// a won ending: from "mate in 8" to +700 is not "loses about 8 pawns"; a winning position thrown away still is a loss
+const ending = '2k5/5R2/8/2K5/8/8/8/8 w - - 0 1';
+const afterRf1 = play(ending, 'f7', 'f1')!.fen;
+lines[ending] = [{ uci: 'c5d6', cp: null, mate: 7, pv: ['c5d6'] }];
+lines[afterRf1] = [{ uci: 'c8d7', cp: -700, mate: null, pv: ['c8d7'] }];
+assert.deepEqual((await moveCost(engine, ending, 'f7', 'f1'))?.facts, []);
+lines[afterRf1] = [{ uci: 'c8d7', cp: -50, mate: null, pv: ['c8d7'] }];
+assert.equal((await moveCost(engine, ending, 'f7', 'f1'))?.facts[0]?.kind, 'losesMaterial');
 
 // read aloud: moves and squares in words, the print marks gone (in English: the dictionary is not loaded here)
 assert.equal(spoken('You played ⁨Nf3⁩. After this move, Qh4# is checkmate.'), 'You played knight to f 3. After this move, queen to h 4 is checkmate.');
