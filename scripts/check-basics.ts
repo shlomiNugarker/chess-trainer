@@ -12,6 +12,7 @@ import { factsOf } from '../src/basics/facts.ts';
 import { danger, meets } from '../src/basics/judge.ts';
 import { openingChecklist, openingNote } from '../src/basics/opening.ts';
 import { battleReply, boardState, game, isProtected, kingReply, legalMove, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { VALUE, gainOn } from '../src/basics/see.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -19,6 +20,26 @@ const problems: string[] = [];
 const ids = new Set<string>();
 const fail = (ex: Exercise, what: string) => problems.push(`${ex.id}: ${what}`);
 const move = (fen: string, uci: string) => legalMove(fen, uci.slice(0, 2), uci.slice(2, 4));
+
+const MATE = 100;
+/**
+ * The material White's move wins for sure, two moves deep: after every answer of Black, the best capture there is
+ * (below 0: it loses). Without the engine: enough for the small positions of the lessons.
+ */
+function wins(fen: string, from: string, to: string): number {
+  const count = (f: string) => game(f).board().flat().reduce((n, p) => n + (p && p.type !== 'k' ? (p.color === 'w' ? 1 : -1) * VALUE[p.type] : 0), 0);
+  const after = play(fen, from, to)!.fen;
+  if (game(after).isCheckmate()) return MATE;
+  const results = game(after).moves({ verbose: true }).map((r) => {
+    const then = play(after, r.from, r.to)!.fen;
+    const g = game(then);
+    if (g.isCheckmate()) return -MATE;
+    if (g.moves().some((s) => s.endsWith('#'))) return MATE;
+    const gains = g.board().flat().map((p) => (p && p.color === 'b' && p.type !== 'k' ? gainOn(then, p.square, 'w') : 0));
+    return count(then) + Math.max(0, ...gains) - count(fen);
+  });
+  return results.length ? Math.min(...results) : 0;
+}
 
 // the lessons, and the placement test (its positions are checked the same way)
 for (const lesson of [...LESSONS, PLACEMENT])

@@ -776,7 +776,7 @@ export const LESSONS: Lesson[] = [
     intro: trKey('Move one piece out of the way, and the piece behind it attacks. Two threats in one move.'),
     learned: trKey('A discovered attack: one piece moves away, the one behind it attacks, and the piece that moved attacks too.'),
     exercises: [
-      { id: 'b10.1', kind: 'find', fen: 'q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', goal: trKey('Move the bishop: the rook gives check, and the bishop wins the queen.'), answers: ['e4a8', 'e4b7'], hint: trKey('Any bishop move gives check. Which one also attacks the queen?'), praise: trKey('A discovered check: Black must answer the check, and the queen is lost.') },
+      { id: 'b10.1', kind: 'find', fen: 'q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', goal: trKey('Move the bishop: the rook gives check, and the bishop wins the queen.'), answers: ['e4a8', 'e4b7', 'e4c6', 'e4d5', 'e4f3', 'e4g2', 'e4h1'], hint: trKey('Any bishop move gives check. Which one also attacks the queen?'), praise: trKey('A discovered check: Black must answer the check, and the queen is lost.') },
       ...puzzles('b10', 'discovered', 0, 3),
       ...puzzles('b10', 'deflection', 0, 3),
     ],
