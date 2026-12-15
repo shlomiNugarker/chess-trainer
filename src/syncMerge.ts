@@ -123,6 +123,31 @@ MERGERS['custom-lines'] = (a, b) => {
 export type Side = { data: Record<string, string>; stamps: Record<string, number> };
 
 /**
+ * Writes a merged state on this device: what changed here since `before` was read is left for the next sync. `set` may
+ * fail without a word (the storage is full): each value is read back, and one that was not kept is not a change (the page
+ * reloads for a change, and reloaded without end) and keeps its old stamp, or the old value here would tie with the
+ * cloud's newer one and win. `full`: something did not fit.
+ */
+export function applyMerged(merged: Side, before: Side, stamps: Record<string, number>, store: { get: (k: string) => string | null; set: (k: string, v: string) => void }): { changed: boolean; full: boolean } {
+  let changed = false;
+  let full = false;
+  for (const [k, v] of Object.entries(merged.data)) {
+    const here = store.get(k) ?? undefined;
+    if (here !== before.data[k]) continue;
+    if (here !== v) {
+      store.set(k, v);
+      if (store.get(k) !== v) {
+        full = true;
+        continue;
+      }
+      changed = true;
+    }
+    stamps[k] = merged.stamps[k];
+  }
+  return { changed, full };
+}
+
+/**
  * A device that has never synced: its settings may be defaults or leftovers, so for a key both sides have, the
  * cloud's wins (progress is still merged item by item, and what only this device has is kept).
  */

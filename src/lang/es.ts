@@ -36,6 +36,7 @@ const es: Record<string, string> = {
   'Synced ✓ · {0}': 'Sincronizado ✓ · {0}',
   'Offline — will sync when you are back online': 'Sin conexión: se sincronizará cuando vuelvas a estar en línea',
   'There is too much data to sync, so it is kept on this device only': 'Hay demasiados datos para sincronizar, así que se guardan solo en este dispositivo',
+  'This device’s storage is full, so the latest changes from your other devices are not here. They are kept in the cloud.': 'El almacenamiento de este dispositivo está lleno, así que los últimos cambios de tus otros dispositivos no están aquí. Siguen guardados en la nube.',
   'No room on this device to keep the previous account’s data, so this account is not syncing': 'No hay espacio en este dispositivo para guardar los datos de la cuenta anterior, por eso esta cuenta no se sincroniza',
   'Sync failed — will try again soon': 'Error al sincronizar: lo intentaremos de nuevo pronto',
   'Your progress (lines, puzzles, rating, mistakes and streak) syncs between phone and computer, and is kept even if the browser is cleared.':

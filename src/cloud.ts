@@ -6,11 +6,11 @@
 import { useSyncExternalStore } from 'react';
 import { cloudEnabled } from './cloudConfig';
 import { count } from './stats';
-import { ASIDE, PREFIX, asNewDevice, isSynced, mergeSides, type Side } from './syncMerge';
+import { ASIDE, PREFIX, applyMerged, asNewDevice, isSynced, mergeSides, type Side } from './syncMerge';
 import type { CloudUser } from './firebase';
 
 export type CloudStatus =
-  | 'idle' | 'signing-in' | 'syncing' | 'synced' | 'offline' | 'error' | 'too-big' | 'no-room'
+  | 'idle' | 'signing-in' | 'syncing' | 'synced' | 'offline' | 'error' | 'too-big' | 'no-room' | 'device-full'
   | 'deleting' | 'delete-failed' | 'deleted' | 'deleted-elsewhere';
 export type CloudState = { enabled: boolean; user: CloudUser | null; status: CloudStatus; lastSync: number | null };
 
@@ -225,7 +225,8 @@ export async function clearThisDevice(): Promise<'cleared' | 'unsaved' | 'signed
     await sync(false);
     while (running) await running; // one more was asked for meanwhile
     // (no user: the account was deleted on another device, and this one has just signed out of it)
-    if (state.user && state.status !== 'synced') return 'unsaved';
+    // (device-full: the cloud has it all, only this device has not)
+    if (state.user && state.status !== 'synced' && state.status !== 'device-full') return 'unsaved';
   }
   if (state.user) {
     await signOut();
@@ -423,21 +424,16 @@ export function sync(reloadOnChange: boolean): Promise<void> {
         return;
       }
 
-      let localChanged = false;
       const stamps = readStamps();
-      for (const [k, v] of Object.entries(merged.data)) {
-        const here = get(k) ?? undefined;
-        if (here !== local.data[k]) continue; // changed here during the sync: kept, and the next sync merges it
-        stamps[k] = merged.stamps[k];
-        if (here === v) continue;
-        set(k, v);
-        localChanged = true;
-      }
+      const { changed: localChanged, full } = applyMerged(merged, local, stamps, { get, set });
       set(STAMPS, JSON.stringify(stamps));
 
-      const now = Date.now();
-      set(LAST_SYNC, String(now));
-      update({ status: 'synced', lastSync: now });
+      if (full) update({ status: 'device-full' }); // not synced: the cloud has more than this device could keep
+      else {
+        const now = Date.now();
+        set(LAST_SYNC, String(now));
+        update({ status: 'synced', lastSync: now });
+      }
       if (localChanged && reloadOnChange) location.reload();
     } catch (e) {
       if (stillHere()) update({ status: e === TOO_BIG ? 'too-big' : navigator.onLine && e !== TIMED_OUT ? 'error' : 'offline' });

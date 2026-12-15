@@ -13,6 +13,7 @@ const he: Record<string, string> = {
   'Offline — will sync when you are back online': 'אין חיבור — יסונכרן כשיחזור האינטרנט',
   'Sync failed — will try again soon': 'הסנכרון נכשל — ננסה שוב בקרוב',
   'There is too much data to sync, so it is kept on this device only': 'יש יותר מדי נתונים לסנכרון, ולכן הם נשמרים רק במכשיר הזה',
+  'This device’s storage is full, so the latest changes from your other devices are not here. They are kept in the cloud.': 'האחסון במכשיר הזה מלא, ולכן השינויים האחרונים מהמכשירים האחרים שלכם לא נשמרו כאן. הם שמורים בענן.',
   'No room on this device to keep the previous account’s data, so this account is not syncing':
     'אין מקום במכשיר לשמור את הנתונים של החשבון הקודם, ולכן החשבון הזה לא מסתנכרן',
   'Account': 'חשבון',

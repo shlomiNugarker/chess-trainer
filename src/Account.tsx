@@ -41,6 +41,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
     error: tr('Sync failed — will try again soon'),
     'too-big': tr('There is too much data to sync, so it is kept on this device only'),
     'no-room': tr('No room on this device to keep the previous account’s data, so this account is not syncing'),
+    'device-full': tr('This device’s storage is full, so the latest changes from your other devices are not here. They are kept in the cloud.'),
     deleting: tr('Deleting your cloud data…'),
     'delete-failed': tr('Deleting did not work. Please try again.'),
     deleted: '',
@@ -72,7 +73,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
               <div className="account-who">
                 <strong>{cloud.user.name || cloud.user.email}</strong>
                 {cloud.user.name && <span className="muted">{cloud.user.email}</span>}
-                <span className={['error', 'offline', 'too-big', 'no-room', 'delete-failed'].includes(cloud.status) ? 'sync-status warn' : 'sync-status'}>{statusText}</span>
+                <span className={['error', 'offline', 'too-big', 'no-room', 'device-full', 'delete-failed'].includes(cloud.status) ? 'sync-status warn' : 'sync-status'}>{statusText}</span>
               </div>
               <button className="ghost" onClick={() => void signOut()} disabled={cloud.status === 'deleting'}>{tr('Sign out')}</button>
               <button className="link delete-data" onClick={() => setAskDelete(true)} disabled={cloud.status === 'deleting'}>
