@@ -391,6 +391,14 @@ def undo(b):
         mine(); time.sleep(0.6)
     row = pg.locator('.basics-checklist li', has_text='The queen did not come out early')
     r.check(row.count() == 1 and 'placement-ok' in (row.get_attribute('class') or ''), 'undo: the queen taken back home is not "out early" in the checklist', status())
+    # the lesson's end: on to the next one; opened again, it begins at its first exercise (it showed the game over, at move 10)
+    names = pg.locator('.basics .panel-buttons .buttons button').all_inner_texts()
+    r.check(names == ['Next lesson', 'Play again', 'Lessons'] and pg.locator('.basics .panel-buttons button.primary').count() == 1, 'b3: the opening game ends with the next lesson', str(names))
+    r.check(pg.evaluate("sessionStorage.getItem('chess-trainer:basics-game')") is None, 'b3: the game over is not kept')
+    button('Lessons').click(); pg.wait_for_selector('.basics-path'); open_lesson(pg, next(l for l in LESSONS if l['id'] == 'b3')['title'])
+    r.check(exercise(pg) == 'b3.1', 'b3: "Do it again" opens its first exercise', exercise(pg))
+    pg.evaluate("() => { sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'b3', idx: 5, stars: [3, 3, 3, 3, 3] })); }"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+    r.check(pill() == 'Move 1/10', 'b3: and the game, a new one', pill())
     ctx.close()
 
 

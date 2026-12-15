@@ -83,7 +83,7 @@ function keptGame(id: string): KeptGame | null {
 }
 
 /** A whole game against the beginner bot (Basics, the lesson "Your first full game"), with help: hint, threat, undo. */
-export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, backLabel = trKey('Lessons'), onLessons }: {
+export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, backLabel = trKey('Lessons'), onLessons, next }: {
   lesson: Lesson;
   ex: Exercise;
   head: ReactNode;
@@ -91,6 +91,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   onFinish: (stars: number) => void;
   onLesson?: (id: string) => void; // opens a lesson of Basics (the link of a moment)
   backLabel?: string; // the top row's way back (in Play: back to the choice of the tab)
+  next?: () => void; // the next lesson, when this game ends its lesson (b3)
   onLessons?: () => void; // the game's end, "Lessons": Basics' map (in Basics it is the way back)
 }) {
   const record = useBotRecord();
@@ -148,11 +149,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   // kept for this tab, on the learner's turn and while the bot thinks (leaving then lost the learner's last move, or
   // the whole game after the first one); a game over (or a new one) leaves nothing
   useEffect(() => {
-    if (result || !before.length) return writeSession(GAME_KEY, null);
+    if (result || checklist || !before.length) return writeSession(GAME_KEY, null); // (the opening game ends with its checklist)
     if (phase !== 'play' && phase !== 'bot') return;
     const g: KeptGame = { id: lesson.id, fen, before, last, hinted, undos: Number.isFinite(undos) ? undos : null, moves: moves.current, gameId: gameId.current, mem: mem.current };
     writeSession(GAME_KEY, g);
-  }, [fen, before, phase, result, hinted, undos, last, lesson.id]);
+  }, [fen, before, phase, result, checklist, hinted, undos, last, lesson.id]);
   useEffect(
     () => () => {
       botEngine.current?.terminate();
@@ -610,7 +611,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                       <button onClick={newGame}>{tr('Play again')}</button>
                     </>
                   ) : (
-                    <button className="primary" onClick={newGame}>{tr('Play again')}</button>
+                    <>
+                      {/* the opening game ends its lesson: on to the next one, as at the end of any other */}
+                      {checklist && next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
+                      <button className={checklist && next ? '' : 'primary'} onClick={newGame}>{tr('Play again')}</button>
+                    </>
                   )}
                   <button className="quiet" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>
                 </>
