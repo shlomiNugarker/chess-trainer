@@ -1,11 +1,11 @@
 // Mistakes are saved locally and drilled later with spaced repetition (Leitner boxes).
 
-import type { Rule } from './basics/lessons';
+import type { Rule } from './basics/lessons.ts';
 import { useEffect, useState } from 'react';
-import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps';
-import { dueToday } from './days';
+import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps.ts';
+import { dueToday } from './days.ts';
 import { validateFen } from 'chess.js';
-import { isObject, readJson } from './storage';
+import { isObject, readJson } from './storage.ts';
 
 export type Mistake = {
   fen: string; // position before the mistake (user to move)
@@ -31,6 +31,12 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Days until the next review after a correct answer, by the box the mistake moves into. */
 const INTERVALS = [1, 3, 7, 14, 30];
 export const MAX_BOX = INTERVALS.length;
+
+/**
+ * An engine mistake's other right answers: a move that loses less than this (win%). 10, but less than half of what the
+ * mistake itself lost when that is known: a mistake of 7% is saved too, and a move nearly as bad was "good too".
+ */
+export const altTolerance = (drop?: number) => (drop === undefined ? 10 : Math.min(10, drop / 2));
 
 /** Fired on window whenever the store changes, so counters elsewhere can refresh. */
 export const MISTAKES_CHANGED = 'chess-trainer:mistakes-changed';

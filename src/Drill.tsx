@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { Engine, winPercent } from './engine';
-import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
+import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, altTolerance, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, requireExplanations, tr } from './i18n';
 import { gamePage, isLocalGame } from './chesscom';
@@ -16,8 +16,6 @@ import { revealAboveTabs } from './revealAboveTabs';
 import { count } from './stats';
 import { LINKED_TITLES } from './basics/titles';
 
-/** An alternative move that loses less than this (win%) also counts as correct for engine-found mistakes. */
-const ALT_TOLERANCE = 10;
 /** The hint's mark on the piece to move (the puzzles' own). */
 const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 
@@ -54,7 +52,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
       const { meets } = await import('./basics/judge'); // the facts behind "safe" load only here
       return meets(m.fen, mv.from, mv.to, m.rule) ? { ok: true, text: () => tr('Correct!') } : { ok: false, text: () => '' };
     }
-    if (m.source !== 'engine') return { ok: false, text: () => '' };
+    if (m.source !== 'engine' || san === m.played) return { ok: false, text: () => '' }; // the mistake itself is never right
     const e = (engine.current ??= new Engine());
     // no engine (it did not load): the move is judged by the answer kept, not left "checking" forever
     const judged = Promise.all([e.analyze(m.fen, 'movetime 300'), e.analyze(after, 'movetime 300')]);
@@ -62,7 +60,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
     if (!both) return { ok: false, text: () => '' };
     const [pre, post] = both;
     const drop = winPercent(pre) - (100 - winPercent(post));
-    return drop < ALT_TOLERANCE
+    return drop < altTolerance(m.drop)
       ? { ok: true, text: () => tr(msg`${san} is good too! The engine's move was ${m.correct}.`) }
       : { ok: false, text: () => '' };
   };

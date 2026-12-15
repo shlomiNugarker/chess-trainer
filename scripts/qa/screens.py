@@ -442,6 +442,14 @@ def mistakes(pg):
     pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
     pg.click('[data-square="a3"]:visible'); pg.click('[data-square="f8"]:visible'); time.sleep(1.5)
     r.check(text(pg, '.status:visible').startswith('Solved'), 'a puzzle in "My mistakes": another move that mates is right', text(pg, '.status:visible'))
+    # an engine's position: the move that was the mistake is not "good too" (one that lost 7% was), another good move is
+    for uci, want in (('b1a3', 'Not the right move'), ('d2d4', 'Solved')):
+        pg.evaluate('''() => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', played: 'Na3', correct: 'e4',
+          source: 'engine', repertoire: 'london', drop: 7, at: 1, box: 0, due: 1 }]))''')
+        pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.click('.segmented button:has-text("My mistakes")'); time.sleep(1)
+        pg.click(f'[data-square="{uci[:2]}"]:visible'); pg.click(f'[data-square="{uci[2:]}"]:visible')
+        wait_until(lambda: not text(pg, '.status:visible').startswith(('Checking', 'Find')), 40)
+        r.check(text(pg, '.status:visible').startswith(want), f'an engine mistake (Na3, 7%): {uci} is {"refused" if want[0] == "N" else "good too"}', text(pg, '.status:visible'))
 
 
 @section('review')

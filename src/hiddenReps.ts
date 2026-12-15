@@ -3,7 +3,7 @@
 // mounted at once), stored like every other setting, so it syncs between devices.
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { REPERTOIRES, type Repertoire } from './repertoire';
+import { REPERTOIRES, type Repertoire } from './repertoire.ts';
 
 const KEY = 'chess-trainer:hidden-repertoires';
 const listeners = new Set<() => void>();
