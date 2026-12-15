@@ -736,7 +736,7 @@ const es: Record<string, string> = {
   "Not started": "Sin empezar",
   "Done, in {0} moves.": "Hecho, en {0} jugadas.",
   "Done.": "Hecho.",
-  "The pawn took your rook on {0}: pawns capture one square diagonally forward.": "El peón capturó tu torre en {0}: los peones capturan una casilla en diagonal hacia delante.",
+  "The pawn took your {0} on {1}: pawns capture one square diagonally forward.": "El peón capturó tu {0} en {1}: los peones capturan una casilla en diagonal hacia delante.",
   "A pawn reached the last row and became a queen. Stop the pawns before they get there.": "Un peón llegó a la última fila y se convirtió en dama. Detén los peones antes de que lleguen.",
   "All your pieces were taken. Keep them protected, and try again.": "Te capturaron todas las piezas. Mantenlas protegidas e inténtalo de nuevo.",
   "A draw: it went on too long. Try again, and go after the black pieces.": "Tablas: duró demasiado. Inténtalo de nuevo y ve a por las piezas negras.",

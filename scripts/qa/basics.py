@@ -976,7 +976,7 @@ def hints(b):
 @section('missed')
 def missed(b):
     """A one-move try that missed the star: why stays after the piece is back (it was gone with it, 1.6 seconds later),
-    until the next move; it fits the way the piece moves; the star shows above its arrow."""
+    until the next move; it fits the way the piece moves; the star shows above its arrow. And the piece a pawn took is named."""
     title = lambda i: next(l for l in LESSONS if l['id'] == i)['title']
     said = lambda pg: (lambda f: f.first.inner_text().strip() if f.count() else '')(pg.locator('.basics .panel-info .feedback'))
     piece = lambda pg, sq: pg.locator(f'#basics-board [data-square={sq}] [data-piece]').count()
@@ -1003,6 +1003,11 @@ def missed(b):
     # a hint takes its place
     pg.locator('.basics .panel-buttons button', has_text='Hint').click(); time.sleep(0.3)
     r.check(said(pg) == '' and 'green arrow' in info(pg), 'missed: a hint takes its place', info(pg)[:120])
+    pg.evaluate("localStorage.setItem('chess-trainer:basics', JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5].map(i => ['a4.' + i, { best: 3, at: 1, tries: 1 }]))))"); pg.reload(); time.sleep(0.8)
+    open_lesson(pg, title('a4'))
+    r.check(exercise(pg) == 'a4.6', 'missed: at the queen against the pawns', str(exercise(pg)))
+    move(pg, 'd1d6', 1.6)
+    r.check('The pawn took your' in said(pg) and 'queen' in said(pg) and 'rook' not in said(pg), 'missed: a pawn took the queen: the queen is named', said(pg))
     ctx.close()
 
 

@@ -759,7 +759,7 @@ const he: Record<string, string> = {
   "Not started": "עוד לא התחלתם",
   "Done, in {0} moves.": "הצלחתם, ב-{0} מהלכים.",
   "Done.": "הצלחתם.",
-  "The pawn took your rook on {0}: pawns capture one square diagonally forward.": "הרגלי הכה את הצריח שלכם ב-{0}: רגלי מכה משבצת אחת באלכסון קדימה.",
+  "The pawn took your {0} on {1}: pawns capture one square diagonally forward.": "הרגלי הכה את ה{0} שלכם ב-{1}: רגלי מכה משבצת אחת באלכסון קדימה.",
   "A pawn reached the last row and became a queen. Stop the pawns before they get there.": "רגלי הגיע לשורה האחרונה והפך למלכה. עצרו את הרגלים לפני שהם מגיעים לשם.",
   "All your pieces were taken. Keep them protected, and try again.": "כל הכלים שלכם הוכו. שמרו עליהם מוגנים, ונסו שוב.",
   "A draw: it went on too long. Try again, and go after the black pieces.": "תיקו: המשחק נמשך יותר מדי. נסו שוב, והתקיפו את הכלים השחורים.",

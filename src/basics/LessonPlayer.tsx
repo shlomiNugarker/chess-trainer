@@ -21,7 +21,7 @@ import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import { danger, meets, replyFor, whyNot } from './judge';
-import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, missText, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, missText, PIECE_NAMES, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -375,7 +375,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     setFen(res.fen);
     setLast(reply);
     const { move } = res;
-    if (ex.opponent === 'pawns' && move.captured) return wrong(() => tr(msg`The pawn took your rook on ${move.to}: pawns capture one square diagonally forward.`), reply);
+    if (ex.opponent === 'pawns' && move.captured) return wrong(() => tr(msg`The pawn took your ${tr(PIECE_NAMES[move.captured!])} on ${move.to}: pawns capture one square diagonally forward.`, move.captured), reply);
     if (ex.opponent === 'pawns' && move.promotion) return wrong(() => tr('A pawn reached the last row and became a queen. Stop the pawns before they get there.'), reply);
     if (ex.opponent === 'pawnWar' && move.promotion) return wrong(() => tr('A black pawn reached the last row first. Stop the pawns that run, or run faster.'), reply);
     if (piecesOf(res.fen, 'w').size === 0) return wrong(() => tr('All your pieces were taken. Keep them protected, and try again.'), reply);
