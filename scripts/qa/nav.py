@@ -21,7 +21,7 @@ TABS = ['play', 'learn', 'review', 'drill']  # numbered this way, whatever their
 def tab(i): pg.locator(f'.tabs [data-tab={TABS[i]}]').click(); wait(250)
 def back(): pg.go_back(); wait(500)
 def moves(): return [x for x in pg.locator('.trainer .moves .move').all_inner_texts() if x]
-def turn(): pg.wait_for_function("document.querySelector('.trainer .status-text').innerText === 'Your move'", timeout=20000); wait(600)
+def turn(): pg.wait_for_function("document.querySelector('.trainer .status-text')?.innerText === 'Your move'", timeout=20000); wait(600)  # (Play's code may still be on its way)
 def reload(): pg.reload(); pg.wait_for_selector('.trainer')
 def fresh():  # a new visit (a reload keeps the tab it was on), on Play with the saved game
     pg.goto(a.url); pg.wait_for_selector('.tabs')

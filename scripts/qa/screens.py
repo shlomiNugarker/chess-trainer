@@ -115,7 +115,7 @@ def learn(pg):
     rows = lambda: pg.locator('.manage-row input[type="checkbox"]')
     rows().nth(0).uncheck(); rows().nth(2).uncheck()
     r.check(shown_openings(pg) == before - 2, 'hiding two openings takes them off the list')
-    pg.click('.tabs .tab:has-text("Play")')
+    pg.click('.tabs .tab:has-text("Play")'); pg.wait_for_selector('.trainer .controls select', state='attached')  # Play's code comes when it is opened
     opts = pg.locator('.controls select').nth(1).locator('option').all_inner_texts()
     r.check(len(opts) == before - 2, 'hidden openings leave the Play picker', str(opts))
     pg.click('.tabs .tab:has-text("Learn")')
@@ -442,7 +442,10 @@ def mistakes(pg):
 
 @section('review')
 def review(pg):
-    pg.click('.tabs .tab:has-text("My games")')
+    # the engines alive before this section: Play's two, when the section before opened Play on this page (they stay
+    # while Play is kept, for its game); the review's own must all be gone after Stop
+    pg.wait_for_timeout(1500); before_workers = len(pg.workers)
+    pg.click('.tabs .tab:has-text("My games")'); pg.wait_for_selector('.review-intro', timeout=10000)  # its code comes when it is opened
     r.check('What you get from your games' in text(pg, '.review-intro'), 'before any games: what My review gives', text(pg, '.review-intro')[:80])
     pg.fill('.review input', a.chesscom); pg.click('.review button:has-text("Load games")')
     pg.wait_for_selector('.recent-game', timeout=180000)
@@ -483,7 +486,7 @@ def review(pg):
         r.check(pg.locator('.branches-card button:has-text("Added")').count() > 0, '"Practice" saves the spot for drilling')
         row = pg.locator('.branches-card li:has(button:has-text("Added"))').first
         played = re.search(r'you played (\S+) instead', row.inner_text().replace('⁦', '').replace('⁩', ''))
-        row.locator('button').click(); time.sleep(1.5)
+        row.locator('button').click(); pg.wait_for_selector('.practice .panel-info', timeout=10000); time.sleep(1)  # (Practice's code on its way)
         info = text(pg, '.practice .panel-info').replace('⁦', '').replace('⁩', '')
         r.check(played is not None and f'played {played.group(1).split(".")[-1]}' in info, '"Added — practice ›" starts My mistakes on that position', info[:160])
         pg.click('.tabs .tab:has-text("My games")')
@@ -498,7 +501,7 @@ def review(pg):
     workers = lambda: len(pg.workers)
     pg.wait_for_timeout(1500)  # the browser reports a stopped engine a moment later
     idle = workers()
-    r.check(idle == 0, 'after Stop no engine is left (Play, not opened here, has not started its own)', str(idle))
+    r.check(idle == before_workers, f'after Stop no engine of the review is left ({before_workers} of Play\'s, kept with its game)', f"{idle}: {[w.url.split('/')[-1][:40] for w in pg.workers]}")
     if pg.locator('.review button:has-text("Analyze")').count():
         pg.locator('.review button:has-text("Analyze")').first.click()
         busy = wait_until(lambda: (pg.wait_for_timeout(100) or workers()) > idle, 10)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { go as goNav, replace as replaceNav, useNav } from '../nav';
 import { dir, msg, tr, trKey } from '../i18n';
 import { readSession, writeSession } from '../storage';
@@ -7,10 +7,12 @@ import { dayStreak, daysLabel, daysUsed, recordActiveDay } from '../daily';
 import { todaysMistakes, useMistakeCount } from '../mistakes';
 import { LESSONS } from './lessons';
 import LessonPlayer from './LessonPlayer';
-import BotGame from './BotGame';
 import Placement from './Placement';
 import { mixedReview } from './mix';
 import { glide } from '../motion';
+
+// the game against the bot (its search, its review of the game): its code when a game opens, not with the first lesson
+const BotGame = lazy(() => import('./BotGame'));
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, readProgress, recordExercise, useProgress, type Progress } from './progress';
 import { InstallCard } from '../InstallCard';
@@ -53,7 +55,7 @@ function solvedExercise(id: string, stars: number) {
 export function PlayBot({ onBack, onLessons, onLesson }: { onBack: () => void; onLessons: () => void; onLesson: (id: string) => void }) {
   const lesson = LESSONS.find((l) => l.exercises[0]?.opponent === 'bot')!;
   const ex = lesson.exercises[0];
-  return <BotGame lesson={lesson} ex={ex} head={null} backLabel={trKey('Back')} onBack={onBack} onLessons={onLessons} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={onLesson} />;
+  return <Suspense fallback={null}><BotGame lesson={lesson} ex={ex} head={null} backLabel={trKey('Back')} onBack={onBack} onLessons={onLessons} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={onLesson} /></Suspense>;
 }
 
 /** The positions of Basics to review today (in My mistakes, with the others). */
@@ -133,7 +135,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   if (lesson?.exercises[0]?.opponent === 'bot') {
     // a whole game against the bot: a screen of its own
     const ex = lesson.exercises[0];
-    return <BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={setLessonId} />;
+    return <Suspense fallback={null}><BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={setLessonId} /></Suspense>;
   }
   if (lesson) {
     const next = nextLesson(lesson);

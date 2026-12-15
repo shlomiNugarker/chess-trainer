@@ -1,14 +1,20 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { FEEDBACK_OPEN, flushFeedback } from './feedback';
-import Trainer, { type TrainRequest } from './Trainer';
-import Review from './Review';
-import Practice, { type PracticeView } from './Practice';
-import Learn from './Learn';
+import type { TrainRequest } from './Trainer';
+import type { PracticeView } from './Practice';
 import { basicsLinked, LearnSwitch, openFirstLessonFromLink, type LearnView } from './basics/switch';
 import PlayChoice from './basics/PlayChoice';
 
 // Basics (learning chess from zero): its code loads only when it is opened
+// each screen's code comes when it is first opened: a lesson opened first does not download Learn, Play, My games and
+// Practice (most of the main file). The service worker keeps every chunk for offline (sw.js, asset-manifest.json).
+const Learn = lazy(() => import('./Learn'));
+const Trainer = lazy(() => import('./Trainer'));
+const Review = lazy(() => import('./Review'));
+const Practice = lazy(() => import('./Practice'));
 const Basics = lazy(() => import('./basics/Basics'));
+const Account = lazy(() => import('./Account')); // the settings panel and the privacy page: when opened
+const Privacy = lazy(() => import('./Privacy'));
 const PlayBot = lazy(() => import('./basics/Basics').then((m) => ({ default: m.PlayBot }))); // Basics' bot, in Play
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
@@ -16,8 +22,6 @@ import { readStored, useStored, writeSession, writeStored } from './storage';
 import { linkMissing, openedFromLink } from './sharedLine';
 import { dir, msg, tr, useLang } from './i18n';
 import { DAILY_GOAL, daysPlayed, usePuzzlesToday } from './daily';
-import Account from './Account';
-import Privacy from './Privacy';
 import { useCloud } from './cloud';
 import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
@@ -327,12 +331,12 @@ export default function App() {
       )}
       {accountOpen && !privacyOpen && (
         <ErrorBoundary where="account" onClose={closeAccount}>
-          <Account onClose={closeAccount} />
+          <Suspense fallback={null}><Account onClose={closeAccount} /></Suspense>
         </ErrorBoundary>
       )}
       {privacyOpen && (
         <ErrorBoundary where="privacy" onClose={closePrivacy}>
-          <Privacy onClose={closePrivacy} />
+          <Suspense fallback={null}><Privacy onClose={closePrivacy} /></Suspense>
         </ErrorBoundary>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gamePage, isLocalGame, openingName, openingNameAs, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { glide } from './motion';
 import { fetchLichessGames } from './lichess';
@@ -6,7 +6,6 @@ import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
 import { saveMistake } from './mistakes';
 import Branches from './Branches';
-import GameReview from './GameReview';
 import { isReviewed, storedReviews, storedAccuracy } from './gameAnalysis';
 import { REPERTOIRES } from './repertoire';
 import { withCustom } from './customLines';
@@ -22,6 +21,7 @@ import { readSession, readStored, useStored, writeSession, writeStored } from '.
 import { formatDate, locale, msg, requireExplanations, tr, useLang } from './i18n';
 import { count } from './stats';
 import { useEngineFailed } from './useEngineFailed';
+const GameReview = lazy(() => import('./GameReview')); // one game move by move: its code when a game is opened
 
 /** The last `n` games to analyze: one lost with no move played has nothing to analyze, and stayed "1 new game" forever. */
 const lastPlayed = (games: GameSummary[], n: number) => games.filter((g) => g.moveCount > 0).slice(-n);
@@ -299,6 +299,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   return (
     <>
       {reviewing && (
+        <Suspense fallback={null}>
         <GameReview
           key={reviewing.url}
           game={reviewing}
@@ -308,6 +309,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
           onLearn={onLearn}
           onDrill={onDrill}
         />
+        </Suspense>
       )}
       <div className="review" role="main" hidden={!!reviewing}>
         <form

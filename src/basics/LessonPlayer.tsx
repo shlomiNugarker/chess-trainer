@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
@@ -12,7 +12,6 @@ import { LESSONS, type Exercise, type Lesson } from './lessons';
 import { readSession, writeSession } from '../storage';
 import { readProgress } from './progress';
 import { Stars } from './Stars';
-import BotGame from './BotGame';
 import { defendersOf } from './see';
 import { saveMistake } from '../mistakes';
 import { count } from '../stats';
@@ -33,6 +32,7 @@ type Line = [string, string];
 const STAR: CSSProperties = { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' };
 const PICKED: CSSProperties = { background: 'rgba(95, 179, 107, 0.55)' };
 const HINT_SQUARE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(106, 167, 232, 0.9)' };
+const BotGame = lazy(() => import('./BotGame')); // a game against the bot inside a lesson: its code when it opens
 const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
 const LAST: CSSProperties = { background: LAST_MOVE };
 const MAX_PLIES = 60; // a battle that goes on and on ends as a draw
@@ -741,7 +741,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
         : '';
 
   // a game against the bot inside a lesson (the opening game of b3): the bot's own screen
-  if (ex?.opponent === 'bot') return <BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} onFinish={(s) => onExercise(ex.id, s)} />;
+  if (ex?.opponent === 'bot') return <Suspense fallback={null}><BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} onFinish={(s) => onExercise(ex.id, s)} /></Suspense>;
 
   return (
     <div className="basics screen" data-exercise={ex?.id}>

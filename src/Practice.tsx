@@ -1,8 +1,11 @@
-import Drill from './Drill';
-import Puzzles from './Puzzles';
+import { lazy, Suspense } from 'react';
 import { msg, tr } from './i18n';
 
 export type PracticeView = 'puzzles' | 'mistakes';
+
+// the puzzles and My mistakes: each one's code when it is first shown
+const Drill = lazy(() => import('./Drill'));
+const Puzzles = lazy(() => import('./Puzzles'));
 
 /** The "Practice" tab: puzzles, and the spaced-repetition review of your own mistakes. */
 export default function Practice({ view, onView, due, first, onLesson }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: string; onLesson?: (id: string) => void }) {
@@ -23,5 +26,9 @@ export default function Practice({ view, onView, due, first, onLesson }: { view:
       </button>
     </div>
   );
-  return <div className="practice screen">{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} onLesson={onLesson} />}</div>;
+  return (
+    <div className="practice screen">
+      <Suspense fallback={null}>{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} onLesson={onLesson} />}</Suspense>
+    </div>
+  );
 }
