@@ -566,7 +566,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
               </div>
             )}
             {phase === 'over' && result && (
-              <div className={`card notice basics-done ${result.result === 'loss' ? '' : 'tone-ok'}`}>
+              <div className={`card notice basics-done bot-done ${result.result === 'loss' ? '' : 'tone-ok'}`}>
                 <strong className="bot-done-title">
                   <span>{result.reason()}</span>
                   {/* on a phone "Tell us" is here: under the buttons it was behind the tab bar */}

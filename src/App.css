@@ -2287,7 +2287,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 600px) {
   /* a lesson's end: its card has the whole slot under the board. The status row above it only repeated the stars, and
      pushed the card's last line ("You learned: ...") out of view; it is kept for a screen reader, and 🔊 is in the card */
-  .screen.basics .panel-info:has(> .lesson-done) > .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* (a game's end too: its card begins with the verdict; in Spanish it was 24px past the slot) */
+  .screen.basics .panel-info:has(> .lesson-done, > .bot-done) > .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .basics-done > strong:has(> .basics-speak-done), .basics-done > strong:has(> .feedback-in-card) { display: flex; align-items: center; gap: 2px; }
   .basics-done .basics-speak-done { display: inline-block; margin-inline-start: auto; }
   .screen.basics .lesson-done { gap: 4px; padding-block: 10px; } /* the longest (the fork, a lesson of track B) by 6px */
