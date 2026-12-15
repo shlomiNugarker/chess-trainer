@@ -79,8 +79,40 @@ export function summarizeLichess(g: LichessGame, username: string): GameSummary 
   };
 }
 
+/** A connection that gives nothing for this long has stalled (a phone changing networks): it is dropped and asked again. */
+const STALL_MS = 30_000;
+
+/** One request's own stop: when `signal` stops, or after STALL_MS with no sign of life (`alive` starts the time again). */
+function watch(signal: AbortSignal) {
+  const ctl = new AbortController();
+  const stop = () => ctl.abort();
+  let timer = setTimeout(stop, STALL_MS);
+  if (signal.aborted) stop();
+  signal.addEventListener('abort', stop);
+  return {
+    signal: ctl.signal,
+    alive: () => {
+      clearTimeout(timer);
+      timer = setTimeout(stop, STALL_MS);
+    },
+    end: () => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', stop);
+    },
+  };
+}
+
 /** The user's number of games (and whether the user exists). */
 async function gameCount(user: string, signal: AbortSignal): Promise<number> {
+  const live = watch(signal);
+  try {
+    return await askCount(user, live.signal);
+  } finally {
+    live.end();
+  }
+}
+
+async function askCount(user: string, signal: AbortSignal): Promise<number> {
   let res: Response;
   try {
     res = await fetch(`${SITE}/api/user/${encodeURIComponent(user)}`, { signal });
@@ -132,9 +164,10 @@ const CORRESPONDENCE_MS = 120 * 86_400_000;
  * such a game goes on for weeks: one that ended after that load never came. Nothing when it fails: the next load asks.
  */
 async function lateCorrespondence(user: string, since: number, signal: AbortSignal): Promise<GameSummary[]> {
+  const live = watch(signal); // the new games have all come by now: a stall here must not lose them
   try {
     const q = new URLSearchParams({ perfType: 'correspondence', since: String(since - CORRESPONDENCE_MS), until: String(since), max: '100', pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
-    const res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal });
+    const res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: live.signal });
     if (!res.ok) return [];
     return (await res.text()).split('\n').flatMap((line) => {
       try {
@@ -146,6 +179,8 @@ async function lateCorrespondence(user: string, since: number, signal: AbortSign
     });
   } catch {
     return [];
+  } finally {
+    live.end();
   }
 }
 
@@ -191,9 +226,11 @@ export async function fetchLichessGames(
     if (kept.since) q.set('since', String(kept.since + 1));
     if (oldest < Infinity) q.set('until', String(oldest - 1));
     let res: Response;
+    const live = watch(stop.signal); // this attempt's: a stall ends it, and the next one goes on from the oldest game read
     try {
-      res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: stop.signal });
+      res = await fetch(`${SITE}/api/games/user/${encodeURIComponent(user)}?${q}`, { headers: { Accept: 'application/x-ndjson' }, signal: live.signal });
     } catch {
+      live.end();
       if (again()) {
         await pause(attempt);
         continue;
@@ -201,6 +238,7 @@ export async function fetchLichessGames(
       if (kept.games.length && !cancel?.aborted) return { games: kept.games, partial: kept.older, stale: true }; // offline: what was kept
       throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
     }
+    if (!res.ok || !res.body) live.end();
     // Lichess busy or down (429, 5xx, its export answering 404 for everyone): the games kept from before, if any
     if ((!res.ok || !res.body) && kept.games.length) return { games: kept.games, partial: kept.older, stale: true };
     if (res.status === 429) throw new GamesError(() => tr('Lichess asks to wait a minute before loading again.'));
@@ -233,14 +271,17 @@ export async function fetchLichessGames(
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
+        live.alive();
         const parts = (rest + value).split('\n');
         rest = parts.pop() ?? '';
         parts.forEach((l) => take(l));
         onProgress(want ? Math.min(1, read / want) : 1, kept.games.length + fresh.length);
       }
       take(rest, false);
+      live.end();
       break;
     } catch (e) {
+      live.end();
       if (cancel?.aborted) {
         stop.abort();
         throw e;

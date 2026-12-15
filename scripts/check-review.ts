@@ -1,5 +1,6 @@
 // Sanity checks for the review logic: node --experimental-strip-types scripts/check-review.ts
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { Chess } from 'chess.js';
 import { countMoves, gamePage, openingFromEco, openingName, summarize, summarizeAll, type GameSummary } from '../src/chesscom.ts';
 import { findDeviations, movesText } from '../src/deviations.ts';
@@ -573,6 +574,79 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.deepEqual(await fetchL({ cacheOnly: true }), { n: 3, stale: false, cached: true, asked: [] });
   down = true; // the export answering 404 for everyone (1 Dec 2026)
   assert.deepEqual(await fetchL(), { n: 3, stale: true, cached: false, asked: ['games since 3001'] });
+
+  // a connection that stalls (no answer, or a stream that stops without closing) is dropped after 30 seconds and asked
+  // again from the oldest game read; a slow stream that goes on is left alone; stopping the load stops it at once
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const turns = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => setImmediate(r)); };
+  const run = async (p: Promise<unknown>, seconds: number) => {
+    let over = false;
+    void p.then(() => (over = true), () => (over = true));
+    for (let s = 0; s < seconds && !over; s++) {
+      await turns();
+      mock.timers.tick(1_000);
+    }
+    await turns();
+    return over;
+  };
+  /** Answers these lines, one every `every` ms, then closes, or (open) never says anything more; an abort breaks it, as the browser's. */
+  const stream = (games: LichessGame[], signal: AbortSignal, { open = false, every = 0 } = {}) =>
+    new Response(new ReadableStream<Uint8Array>({
+      async start(c) {
+        signal.addEventListener('abort', () => { try { c.error(new DOMException('aborted', 'AbortError')); } catch { /* closed */ } });
+        for (const x of games) {
+          if (every) await new Promise((r) => setTimeout(r, every));
+          if (signal.aborted) return;
+          c.enqueue(new TextEncoder().encode(`${JSON.stringify(x)}\n`));
+        }
+        if (!open) c.close();
+      },
+    }));
+  const never = (signal: AbortSignal) => new Promise<Response>((_, no) => { if (signal.aborted) no(new Error('aborted')); signal.addEventListener('abort', () => no(new Error('aborted'))); });
+  const [g5, g4, g3] = [5_000, 4_000, 3_000].map((t) => lg({ id: `s${t}`, createdAt: t }));
+  let answer: (u: URL, signal: AbortSignal, n: number) => Response | Promise<Response>;
+  let n = 0;
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    const u = new URL(url);
+    if (u.pathname.startsWith('/api/user/')) return Response.json({ count: { all: 3 } });
+    asked.push(`until ${u.searchParams.get('until') ?? '-'}${u.searchParams.get('perfType') ?? ''}`);
+    return answer(u, init.signal!, ++n);
+  }) as typeof fetch;
+  const load = async (seconds: number, cancel?: AbortSignal) => {
+    asked.length = 0;
+    n = 0;
+    const p = fetchLichessGames('me', () => {}, cancel);
+    const over = await run(p, seconds);
+    return over ? p.then((r) => ({ n: r.games.length, stale: !!r.stale, asked: [...asked] }), (e: Error) => ({ failed: e.message, asked: [...asked] })) : 'still waiting';
+  };
+  store.clear();
+  answer = (_, s, i) => (i === 1 ? stream([g5, g4], s, { open: true }) : stream([g3], s));
+  assert.deepEqual(await load(60), { n: 3, stale: false, asked: ['until -', 'until 3999'] }, 'a stream that stops: the rest is asked for');
+  store.clear();
+  answer = (_, s, i) => (i === 1 ? never(s) : stream([g5, g4, g3], s));
+  assert.deepEqual(await load(60), { n: 3, stale: false, asked: ['until -', 'until -'] }, 'no answer: asked again');
+  store.clear();
+  answer = (_, s) => stream([g5, g4, g3], s, { every: 25_000 });
+  assert.deepEqual(await load(120), { n: 3, stale: false, asked: ['until -'] }, 'slow, and alive: one request');
+  store.clear();
+  answer = (_, s) => never(s);
+  assert.match((await load(200) as { failed: string }).failed, /Cannot reach Lichess/, 'never an answer: said, after four tries');
+  // the request for correspondence games stalls, after the new games came: they are kept
+  store.clear();
+  answer = (_, s) => stream([{ ...g4, speed: 'correspondence' }], s);
+  assert.equal((await load(10) as { n: number }).n, 1);
+  answer = (u, s) => (u.searchParams.has('perfType') ? never(s) : stream([g5], s));
+  assert.deepEqual(await load(60), { n: 2, stale: false, asked: ['until -', 'until 4000correspondence'] }, 'the new games stay');
+  // the other site chosen while it waits: it ends at once, with no other try
+  store.clear();
+  answer = (_, s) => stream([g5], s, { open: true });
+  const stop = new AbortController();
+  const waiting = load(20, stop.signal);
+  setImmediate(() => setImmediate(() => stop.abort()));
+  const ended = await waiting;
+  assert.ok(typeof ended === 'object' && 'failed' in ended, 'stopped: it ends');
+  assert.equal(asked.length, 1, 'stopped: no other try');
+  mock.timers.reset();
   globalThis.fetch = real.fetch;
   (globalThis as { caches?: unknown }).caches = real.caches;
 }
