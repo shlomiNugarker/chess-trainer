@@ -17,6 +17,7 @@ import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, readProgress, recordExercise, useProgress, type Progress } from './progress';
 import { InstallCard } from '../InstallCard';
 import { useFitBoard } from '../useFitBoard';
+import Loading from '../Loading';
 
 const TRACKS = [
   { id: 'a', title: trKey('From zero'), sub: trKey('From the rules to your first full game') },
@@ -55,7 +56,7 @@ function solvedExercise(id: string, stars: number) {
 export function PlayBot({ onBack, onLessons, onLesson }: { onBack: () => void; onLessons: () => void; onLesson: (id: string) => void }) {
   const lesson = LESSONS.find((l) => l.exercises[0]?.opponent === 'bot')!;
   const ex = lesson.exercises[0];
-  return <Suspense fallback={null}><BotGame lesson={lesson} ex={ex} head={null} backLabel={trKey('Back')} onBack={onBack} onLessons={onLessons} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={onLesson} /></Suspense>;
+  return <Suspense fallback={<Loading />}><BotGame lesson={lesson} ex={ex} head={null} backLabel={trKey('Back')} onBack={onBack} onLessons={onLessons} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={onLesson} /></Suspense>;
 }
 
 /** The positions of Basics to review today (in My mistakes, with the others). */
@@ -135,7 +136,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
   if (lesson?.exercises[0]?.opponent === 'bot') {
     // a whole game against the bot: a screen of its own
     const ex = lesson.exercises[0];
-    return <Suspense fallback={null}><BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={setLessonId} /></Suspense>;
+    return <Suspense fallback={<Loading />}><BotGame key={lesson.id} lesson={lesson} ex={ex} head={head} onBack={() => setLessonId(null)} onFinish={(stars) => solvedExercise(ex.id, stars)} onLesson={setLessonId} /></Suspense>;
   }
   if (lesson) {
     const next = nextLesson(lesson);

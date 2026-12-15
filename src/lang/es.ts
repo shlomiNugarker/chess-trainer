@@ -119,6 +119,7 @@ const es: Record<string, string> = {
   "{0} is good too! The engine's move was {1}.": '¡{0} también es buena! La jugada del motor era {1}.',
   'No. You played {0}; the right move is {1}.': 'No. Jugaste {0}; la jugada correcta es {1}.',
   'The right move: {0}.': 'La jugada correcta: {0}.',
+  'Loading…': 'Cargando…',
   'Well done! You solved {0} exercises.': '¡Bien hecho! Ejercicios resueltos: {0}.',
   'Nothing to review today 🎉': 'Nada que repasar hoy 🎉',
   'You have {0} positions saved. Next review: {1}.': 'Posiciones guardadas: {0}. Próximo repaso: {1}.',

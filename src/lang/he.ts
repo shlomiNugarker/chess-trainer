@@ -106,6 +106,7 @@ const he: Record<string, string> = {
   "{0} is good too! The engine's move was {1}.": 'גם {0} טוב! המהלך של המנוע היה {1}.',
   'No. You played {0}; the right move is {1}.': 'לא. שיחקתם {0}, המהלך הנכון הוא {1}.',
   'The right move: {0}.': 'המהלך הנכון: {0}.',
+  'Loading…': 'טוענים…',
   'Well done! You solved {0} exercises.': 'כל הכבוד! פתרתם {0} תרגילים.',
   'Nothing to review today 🎉': 'אין מה לחזור היום 🎉',
   'You have {0} positions saved. Next review: {1}.': 'יש לכם {0} עמדות במאגר. החזרה הבאה: {1}.',

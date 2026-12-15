@@ -7,6 +7,7 @@ import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE } from '../
 import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
+import Loading from '../Loading';
 import { useSidePanel } from '../useSidePanel';
 import { LESSONS, type Exercise, type Lesson } from './lessons';
 import { readSession, writeSession } from '../storage';
@@ -761,7 +762,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
         : '';
 
   // a game against the bot inside a lesson (the opening game of b3): the bot's own screen
-  if (ex?.opponent === 'bot') return <Suspense fallback={null}><BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} next={next}
+  if (ex?.opponent === 'bot') return <Suspense fallback={<Loading />}><BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} next={next}
       // its stars with the lesson's: the lesson is finished, so the next time it opens from its start, not on this game
       onFinish={(s) => { onExercise(ex.id, s); setStars((all) => [...all.slice(0, idx), s]); }} /></Suspense>;
 

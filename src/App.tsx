@@ -30,6 +30,7 @@ import { useNewVersion } from './newVersion';
 import { storageLost } from './memoryStorage';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
+import Loading from './Loading';
 import { startStats } from './stats';
 import './App.css';
 import { MASTERY_CHANGED, hasAnyMastery, linesToRefresh } from './mastery';
@@ -268,12 +269,12 @@ export default function App() {
               ? botInPlay
                 // mounted only while Play is shown: Basics may open the same game, and each reads where it was on opening
                 ? screen === 'play' && (
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<Loading />}>
                       <PlayBot onBack={closeBot} onLessons={() => { writeSession('basics-lesson', null); setLearnView('basics'); goTo('learn'); }} onLesson={openLesson} />
                     </Suspense>
                   )
                 : <PlayChoice onBot={openBot} onTraining={() => setTrainingOpen(true)} />
-              : <Suspense fallback={null}><Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} /></Suspense>}
+              : <Suspense fallback={<Loading />}><Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} /></Suspense>}
           </ErrorBoundary>
         </div>
       )}
@@ -281,7 +282,7 @@ export default function App() {
         <div hidden={screen !== 'review'}>
           <ErrorBoundary where="review">
           {/* the screens with openings' names wait for them (Hebrew: loaded on demand, i18n.ts) */}
-          <Suspense fallback={null}>
+          <Suspense fallback={<Loading />}>
           <Review
             active={screen === 'review'}
             onTrain={(repertoireId, focus) => {
@@ -298,14 +299,14 @@ export default function App() {
       )}
       {screen === 'learn' && learnView === 'basics' && (
         <ErrorBoundary where="basics">
-          <Suspense fallback={null}>
+          <Suspense fallback={<Loading />}>
             <Basics head={learnSwitch} onDrill={(first) => openPractice('mistakes', first)} onOpenings={() => setLearnView('openings')} />
           </Suspense>
         </ErrorBoundary>
       )}
       {screen === 'learn' && learnView === 'openings' && (
         <ErrorBoundary where="learn">
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loading />}>
         <Learn
           switcher={learnSwitch}
           onBasics={(answer) => {
@@ -325,7 +326,7 @@ export default function App() {
       )}
       {screen === 'drill' && (
         <ErrorBoundary where="practice">
-          <Suspense fallback={null}>
+          <Suspense fallback={<Loading />}>
           <Practice
             view={practiceView}
             onView={setPracticeView}
