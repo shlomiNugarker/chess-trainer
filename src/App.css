@@ -1356,6 +1356,9 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
     border-radius: 0;
     font-size: 11px;
   }
+  /* text enlarged by the phone (Android's font size): the names stay whole, the icon's line gives way. At 100% the same */
+  .tab-label { flex: none; }
+  .tab-icon { flex: 0 1 auto; min-height: 0; display: grid; align-content: center; }
   /* each name on one line: "My games" in Hebrew broke onto two at 360px (and at 375 beside a badge), the others did not */
   .tab-label { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
