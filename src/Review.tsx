@@ -604,7 +604,7 @@ function RecentGames({ games, onReview }: { games: GameSummary[]; onReview: (g: 
             <button className="recent-game" onClick={() => onReview(g)}>
               <span className={`result-badge result-${g.result}`}>{res(g)}</span>
               <span className="recent-main">
-                <span className="recent-opp">{g.color === 'w' ? '♔' : '♚'} {tr('vs')} {g.opponent} <span className="muted">({g.opponentRating})</span></span>
+                <span className="recent-opp"><span>{g.color === 'w' ? '♔' : '♚'} {tr('vs')}</span> <bdi>{g.opponent}</bdi> <span className="muted">({g.opponentRating})</span></span>
                 <span className="muted recent-meta">{date(g.endTime)} · {timeClassLabel(g.timeClass)} · {openingName(g.opening)}</span>
               </span>
               {isReviewed(g.url) && <span className="pill" title={tr('Reviewed — opens at once')}>✓</span>}

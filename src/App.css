@@ -698,7 +698,7 @@ aside {
   gap: 8px;
 }
 
-.stepper button { padding: 11px 12px; }
+.stepper button { padding: 11px 12px; min-width: 44px; }
 
 .actions.actions-2 { grid-template-columns: 1fr 1fr; }
 
@@ -1073,7 +1073,12 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   background: var(--surface-2);
 }
 .recent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.drill-empty > button.primary { margin-top: 12px; }
 .recent-opp, .recent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long name is cut at its own end, with its rating after it (in Hebrew its beginning was lost) */
+.recent-opp { display: flex; gap: 4px; }
+.recent-opp > * { flex: none; }
+.recent-opp > bdi { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .recent-go { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .result-badge {
   flex: none;
@@ -1605,7 +1610,6 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 @media (pointer: coarse) { .puzzle-stats a { display: inline-block; padding: 13px 6px; margin: -13px -6px; } }
 /* the rush: its clock, strikes and score are what the user watches */
 .rush-clock { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
-.rush-chip.active { color: var(--warn); }
 
 
 .solution-note { display: flex; gap: 4px; }
@@ -1804,7 +1808,10 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .game-review-title .game-review-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* the game's page: its arrow only, the name read out; a long opponent ("ZubenkoPetrovichMafiozi") was cut */
   .game-review-title .small-link .site-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .game-review-title .small-link { padding: 6px 8px; font-size: 16px; }
+  .game-review-title .small-link { padding: 6px 8px; font-size: 16px; min-width: 44px; justify-content: flex-end; margin-inline-start: -16px; } /* a finger's width, over the name's empty end */
+  /* the opponent's name cut at its own end (in Hebrew its beginning was) */
+  .game-review-title .game-review-info { display: flex; gap: 4px; }
+  .game-review-title .game-review-info > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
@@ -1893,7 +1900,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"), the status line above it
        ("The rush is over · ✕✕✕ · 3") and the rating's line under the buttons give it their room (it scrolled 63px) */
     aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
-    aside[data-puzzle-id] > .panel-info > .rush-over .buttons { margin-top: 6px; }
+    /* (its pinned row within the card's own 8px: past them it drew a dark strip under the card) */
+    aside[data-puzzle-id] > .panel-info > .rush-over > .buttons:last-child { margin: 6px 0 -8px; padding-bottom: 8px; bottom: -8px; }
   }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
@@ -2078,6 +2086,12 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-path-arrow:disabled { visibility: hidden; }
 .basics-nodes { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); align-content: start; gap: 22px 4px; }
 .basics-node { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; background: transparent; border: 1px solid transparent; border-radius: var(--r-md); }
+/* on a touch screen the arrows' areas are a finger's, past what is drawn (36px, and the lesson's Back 34px, on a phone) */
+@media (pointer: coarse) {
+  .basics-path-arrow, .basics-back { position: relative; }
+  .basics-path-arrow::after, .basics-back::after { content: ''; position: absolute; inset: 0 -5px; }
+  .basics-back::after { inset-inline: 0 -10px; } /* (its other side is the screen's edge) */
+}
 @media (hover: hover) { .basics-node:hover:not(:disabled) { background: var(--surface-2); } }
 .basics-node.picked { background: var(--surface-2); border-color: var(--border); }
 .basics-node-dot { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; font-weight: 700; font-size: 16px; border: 2px solid var(--border); background: var(--surface); font-variant-numeric: tabular-nums; }
@@ -2283,7 +2297,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* read aloud: a small button at the end of the status row */
 .basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; position: relative; }
 /* a finger's size to tap (it is drawn 25px high, in the status row): the area around it takes the tap too */
-@media (pointer: coarse) { .basics-speak::after { content: ''; position: absolute; inset: -8px -4px; } }
+@media (pointer: coarse) { .basics-speak::after { content: ''; position: absolute; inset: -10px -4px; } }
 .basics-done .basics-speak-done { display: none; }
 @media (max-width: 600px) {
   /* a lesson's end: its card has the whole slot under the board. The status row above it only repeated the stars, and
@@ -2317,6 +2331,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
      in the status row; "Resign" and the link were on rows behind the tab bar */
   .screen.basics .buttons.bot-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
   .screen.basics .buttons.bot-buttons > button { white-space: normal; line-height: 1.2; padding-inline: 4px; }
+  /* 360px in Spanish: each of the four on one line ("💡 Pista" broke onto two, its neighbours did not) */
+  @media (min-width: 341px) and (max-width: 374px) { .screen.basics .buttons.bot-buttons:lang(es) > button { font-size: 13.5px; padding-inline: 2px; white-space: nowrap; } }
   @media (max-width: 340px) { .screen.basics .buttons.bot-buttons > button { font-size: 13px; padding-inline: 2px; } } /* Spanish "Amenaza?" was wider than its quarter */
   .screen.basics .basics-on-board { display: none; }
   .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }

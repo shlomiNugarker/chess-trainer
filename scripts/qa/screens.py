@@ -1973,7 +1973,48 @@ def fits(b):
             level = pg.evaluate(OVER, 'aside[data-puzzle-id]')
             pg.locator('.puzzle-modes .chip').nth(1).click(); pg.wait_for_selector('.puzzle-from', timeout=10000); time.sleep(1.2)
             r.check(level == 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: puzzles for my level and from my openings, no scroll in the panel', f"{level} {pg.evaluate(OVER, 'aside[data-puzzle-id]')} {text(pg, '.solution-note')}")
+            # a rush over: nothing of its pinned row past its card (a dark strip under it); its chip can be read while it runs
+            pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
+            light = pg.evaluate("(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; const s = getComputedStyle(document.querySelector('.puzzle-modes .rush-chip')), [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (x + .05) / (y + .05) })()")
+            for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
+            pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
+            past = pg.evaluate("document.querySelector('.rush-over .buttons').getBoundingClientRect().bottom - document.querySelector('.rush-over').getBoundingClientRect().bottom")
+            r.check(light >= 4.5 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: its chip read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
             ctx.close()
+        # My mistakes done: one exercise is "one", and the way on is there
+        one = {'fen': 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'played': 'a3', 'correct': 'e3', 'source': 'book', 'repertoire': 'london', 'at': 1, 'box': 0, 'due': 1}
+        ctx, pg = phone(lang, 390, 844, {'mistakes': [one], 'practice-view': 'mistakes'}, '&tab=drill'); pg.wait_for_selector('.drill-meta', timeout=30000)
+        pg.click('[data-square=e2]:visible'); pg.click('[data-square=e3]:visible'); time.sleep(1.5); pg.locator('.practice button.primary').first.click(); pg.wait_for_selector('.drill-empty')
+        said = text(pg, '.drill-empty h2'); go = pg.locator('.drill-empty button')
+        r.check('{' not in said and go.count() == 1 and 'primary' in go.get_attribute('class') and (lang != 'en' or said == 'Well done! You solved 1 exercise.'), f'fits {lang}: My mistakes done: one exercise, and one button', f'{said} / {go.all_inner_texts()}')
+        go.click(); r.check(pg.wait_for_selector('aside[data-puzzle-id]', timeout=20000) is not None, f'fits {lang}: it leads to the puzzles')
+        ctx.close()
+        # a text enlarged by the phone: the tab bar's names whole, the bar as high as before
+        for zoom in (100, 130):
+            ctx, pg = phone(lang, 360, 640); pg.add_style_tag(content=f'html {{ -webkit-text-size-adjust: {zoom}% !important; text-size-adjust: {zoom}% !important }}'); time.sleep(0.4)
+            cut = pg.evaluate("[...document.querySelectorAll('.tab-label')].filter(e => e.scrollHeight > e.getBoundingClientRect().height + 1 || e.scrollWidth > e.clientWidth || e.getBoundingClientRect().bottom > innerHeight).map(e => e.innerText)")
+            r.check(not cut and pg.evaluate("document.querySelector('.tabs').offsetHeight") == 60, f'fits {lang}: the names in the tab bar at {zoom}% text', str(cut)); ctx.close()
+    # a long opponent name is cut at its end, also in Hebrew, in the list and in the review; the review's controls fit a finger
+    names = ('bob', 'ZubenkoPetrovichMafiozi_the_second')
+    games = [{'url': f'https://www.chess.com/game/live/{i}', 'pgn': '[Event "x"]\n[Result "1-0"]\n\n1. d4 d5 2. Bf4 Nf6 3. e3 e6 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000 + i,
+              'white': {'username': 'fits-qa', 'rating': 900, 'result': 'win'}, 'black': {'username': n, 'rating': 1912, 'result': 'resigned'}} for i, n in enumerate(names)]
+    START = "s => { const e = [...document.querySelectorAll(s)][0], c = e.getBoundingClientRect(), g = document.createRange(); g.setStart(e.firstChild, 0); g.setEnd(e.firstChild, 1); const f = g.getBoundingClientRect(); return [e.scrollWidth > e.clientWidth, f.left >= c.left - 0.5 && f.right <= c.right + 0.5] }"
+    for lang in ('he', 'en'):
+        ctx, pg = phone(lang, 360, 640)
+        pg.route('https://api.chess.com/**', lambda route: route.fulfill(status=200, body=json.dumps({'games': games} if '/games/20' in route.request.url else {'archives': ['https://api.chess.com/pub/player/fits-qa/games/2025/12']}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+        pg.click('[data-tab=review]'); pg.fill('.review input', 'fits-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.recent-game', timeout=20000)
+        listed = pg.evaluate(START, '.recent-opp bdi'); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review-head'); time.sleep(0.8)
+        r.check(listed == [True, True] and pg.evaluate(START, '.game-review-info bdi') == [True, True], f'fits {lang}: a long name is cut at its end, its beginning seen', f"{listed} {pg.evaluate(START, '.game-review-info bdi')}")
+        small = pg.evaluate("[...document.querySelectorAll('.game-review-head button, .game-review-head a, .stepper button')].map(e => e.getBoundingClientRect()).filter(b => b.width < 44 || b.height < 44).length")
+        r.check(small == 0, f'fits {lang}: the review\'s controls are 44px', str(small)); ctx.close()
+    # a screen whose code is slow: nothing for a moment, then a word that it is coming
+    ctx, pg = phone('he', 360, 640); held = []
+    ctx.route(re.compile(r'/(assets|src)/Practice[-.]'), lambda route: held.append(route))
+    pg.click('[data-tab=drill]'); pg.wait_for_timeout(120); soon = pg.locator('.screen-loading').count(); pg.wait_for_timeout(600); then = pg.locator('.screen-loading').count()
+    for route in held: route.continue_()
+    pg.wait_for_selector('.practice', timeout=20000)
+    r.check(held and soon == 0 and then == 1 and pg.locator('.screen-loading').count() == 0, 'fits: a slow screen: nothing at once, then "Loading", then the screen', f'{len(held)} held, {soon} {then}')
+    ctx.close()
 
 
 @section('firstload')

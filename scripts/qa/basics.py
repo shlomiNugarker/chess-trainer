@@ -196,7 +196,7 @@ def progress(b):
         if n < len(first['exercises']) - 1: next_exercise(pg, before)
     r.check(pg.locator('.basics-done').count() == 1, 'progress: lesson 1 finished')
     pg.reload(); pg.wait_for_selector('.basics, .basics-path'); time.sleep(0.6)
-    r.check(pg.locator('.basics-path').count() == 1 and 'The rook' in pg.locator('.basics-pick').inner_text(), 'progress: the tab opened again after a lesson finished: the map, the next lesson picked',
+    r.check(pg.locator('.basics-path').count() == 1 and 'The rook' in pg.locator('.basics-pick').inner_text() and 'Continue here' in pg.locator('.basics-pick').inner_text(), 'progress: the tab opened again after a lesson finished: the map, the next lesson picked',
             pg.locator('.basics-pick').inner_text()[:60] if pg.locator('.basics-pick').count() else str(exercise(pg)))
     ctx.close()
 
@@ -488,6 +488,39 @@ def layout(b):
     tap(pg, 'e4', 0.6)
     r.check(wait_until(lambda: phase_solved(pg), 3) and not red('a1'), 'layout: the right square then: solved, no tint left', str(exercise(pg)))
     ctx.close()
+    # a computer with room: the words of a lesson large, its first cards whole (the longest: the bot, the pins)
+    for lang, w, h in (('he', 1366, 768), ('en', 1366, 768), ('es', 1366, 768), ('en', 1280, 850), ('en', 1000, 800)):
+        ctx, pg = open_basics(b, f'layout-words-{lang}-{w}', w, h, lang=lang); got = []
+        for lid in ('a2', 'a16', 'a17', 'b9'):
+            pg.evaluate("l => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.removeItem('chess-trainer:basics-at') }", lid); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+            got.append(pg.evaluate("(() => { const f = s => parseFloat(getComputedStyle(document.querySelector('.basics ' + s)).fontSize), i = document.querySelector('.basics .panel-info'); return [f('.status-text'), f('.panel-info > .card'), f('.panel-buttons .buttons button'), i.scrollHeight - i.clientHeight] })()"))
+        big = all(g[:3] == [19, 17, 16] for g in got)
+        r.check(big == (w >= 1100) and all(g[3] <= 0 for g in got), f'layout {lang} {w}x{h}: the lesson\'s words {"large" if w >= 1100 else "as before"}, no scroll in the slot', str(got))
+        ctx.close()
+    # Spanish at 360px: the first card of every lesson of track B whole; the bot's four buttons on one line each
+    ctx, pg = open_basics(b, 'layout-es-360', 360, 640, True, lang='es'); bad = []
+    for lid in [l['id'] for l in LESSONS if l['id'][0] == 'b'] + ['a16']:
+        pg.evaluate("l => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.removeItem('chess-trainer:basics-at') }", lid); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
+        over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+        if over > 0: bad.append(f'{lid}: {over}px')
+    r.check(not bad, 'layout es 360x640: the first card of every lesson of "Getting better" whole', '; '.join(bad))
+    lines = pg.evaluate("[...document.querySelectorAll('.bot-buttons button')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return [Math.round(g.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)), e.scrollWidth <= e.clientWidth] })")
+    r.check(lines == [[1, True]] * 4, 'layout es 360x640: the bot\'s four buttons on one line each, none cut', str(lines))
+    ctx.close()
+    # the bot's game on a computer: its moves listed, the last one marked, the buttons in their place
+    for lang, w, h in (('he', 1280, 850), ('en', 1440, 900), ('es', 1280, 850), ('en', 390, 844)):
+        ctx, pg = open_basics(b, f'layout-moves-{lang}-{w}', w, h, w < 600, lang=lang)
+        pg.evaluate("() => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('a16')); sessionStorage.removeItem('chess-trainer:basics-at') }"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+        tops, mine = set(), lambda: pg.evaluate("(() => { const s = document.querySelector('.basics .status'); return s.classList.contains('status-user') || s.classList.contains('status-paused') })()")
+        for u in ('e2e3', 'd2d3', 'c2c3', 'a2a3', 'h2h3'):
+            tops.add(pg.evaluate("Math.round(document.querySelector('.bot-buttons').getBoundingClientRect().top)")); move(pg, u, 0.3)
+            if pg.locator('.bot-buttons').count() == 0: pg.locator('.basics .panel-buttons .buttons button').nth(1).click()
+            wait_until(lambda: not mine(), 1); wait_until(mine, 25); time.sleep(0.5)
+        tops.add(pg.evaluate("Math.round(document.querySelector('.bot-buttons').getBoundingClientRect().top)"))
+        m = pg.locator('.bot-moves'); seen = m.is_visible(); words = m.inner_text().split() if seen else []
+        ok = not seen if w < 600 else seen and words[:2] == ['1.', 'e3'] and words.count('5.') == 1 and len(words) == 15 and m.locator('.last').inner_text() == words[-1]
+        r.check(ok and len(tops) == 1, f'layout {lang} {w}x{h}: the bot\'s game {"as before on a phone" if w < 600 else "lists its moves, the last one marked"}, the buttons do not move', f"{' '.join(words)} {tops}")
+        ctx.close()
     # the end of lesson 1: on a phone with room the stars first, then the next lesson (The rook) at the card's end; a low
     # phone drops that block first; never a scroll in the slot
     a1 = next(l for l in LESSONS if l['id'] == 'a1')
@@ -634,7 +667,7 @@ def playtab(b):
         # 39px and opened at its bottom, the verdict out of view)
         wait_until(lambda: pg.locator('.bot-moments-line .muted').count() > 0, 20); time.sleep(0.6)
         end = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'), c = [...document.querySelectorAll('.basics .basics-done')].pop(); return [i.scrollHeight - i.clientHeight, Math.round(c.firstElementChild.getBoundingClientRect().top - i.getBoundingClientRect().top)]; })()")
-        r.check((end[0] <= 1 or w < 360) and end[1] >= 0, f'the bot\'s game, {w}px {lang}: resigned, the end card whole with its verdict in view (at 320px the verdict first, a few px to scroll)', str(end))
+        r.check(end[0] <= 1 and end[1] >= 0, f'the bot\'s game, {w}px {lang}: resigned, the end card whole with its verdict in view', str(end))
         seen = pg.evaluate(SEEN, '.basics .feedback-link')
         r.check(seen and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: over, its feedback link in view', str(seen))
         # the game graded move by move, as after a game in Play: the review of My games, against "Bot 200"; Back: a new game
