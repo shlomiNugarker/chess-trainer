@@ -163,7 +163,10 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
   const [test, setTest] = useState<number[] | null>(null);
   const [skipped, setSkipped] = useState(false);
-  const [testOver, setTestOver] = useState<number | null>(null); // the exercise where a quick check ended without passing: said there
+  const [testOver, setTestOver] = useState<number | null>(null); // the exercise where a quick check ended without passing: said there, and the lesson begins
+  /** Where the lesson begins after a quick check not passed: its first exercise never solved (it went on from the mistake, to
+   *  "Lesson complete" with the first ones never seen). */
+  const firstUnsolved = () => Math.max(0, lesson.exercises.findIndex((e) => !readProgress()[e.id]));
   const testable = lesson.exercises.map((e, i) => (e.kind !== 'game' ? i : -1)).filter((i) => i >= 0).slice(-3);
   const [starNote, setStarNote] = useState<string | null>(null); // why fewer than three stars
   const [last, setLast] = useState<Line | null>(null); // the last move on the board, by either side
@@ -276,6 +279,15 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     begin(idx);
   };
 
+  /** After a quick check not passed, its answer read: the lesson, with the best stars of the exercises before. */
+  const toLesson = () => {
+    const first = firstUnsolved();
+    const p = readProgress();
+    setTestOver(null);
+    setStars(lesson.exercises.slice(0, first).map((e) => p[e.id]?.best ?? 1));
+    begin(first);
+  };
+
   /** The placement test: an answer given, the next position comes (or the end, with all the answers). */
   const examAnswer = (right: boolean) => {
     const all = [...answers, right];
@@ -322,7 +334,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
       // the test: a clean answer goes on to the next one; the last one done, the lesson is
       const at = test.indexOf(idx);
       if (s < 3) {
-        setTest(null); // not at once: the lesson goes on from here, as usual (and says so)
+        setTest(null); // not at once: the lesson begins (and it says where)
         setTestOver(idx);
       }
       else if (at === test.length - 1) {
@@ -350,7 +362,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
       return examAnswer(false);
     }
     if (test) setTestOver(idx);
-    setTest(null); // a mistake ends the test: the lesson goes on from here (and says so)
+    setTest(null); // a mistake ends the test: the lesson begins (and it says where)
     setFails((f) => f + 1);
     setFeedback({ tone: 'error', text });
     setShown(arrow);
@@ -689,7 +701,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     g: () => (ex ? tr(ex.goal) : ''),
   };
   const sayPieces = () => setFeedback({ tone: 'info', text: () => describePieces(fen) });
-  const finished = skipped || !ex || (idx === lesson.exercises.length - 1 && phase === 'solved' && !test);
+  const checkOver = testOver === idx && !test; // a quick check just ended here, not passed
+  const finished = skipped || !ex || (idx === lesson.exercises.length - 1 && phase === 'solved' && !test && !checkOver);
   // the last answer tapped twice ("to be sure"): the second tap, half a second later, landed on "Again", in its place on
   // the end card, and the lesson began anew, its card gone. The end card's buttons wait a moment; a key press (no
   // pointer: detail 0) is never held back
@@ -843,11 +856,6 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                 {skipOffer && <button className={ex?.kind === 'choice' ? 'link basics-skip' : 'link basics-skip basics-skip-card'} onClick={skipToTest}>{tr('Already know this? Show it in 3 exercises')}</button>}
               </div>
             )}
-            {testOver === idx && !test && (
-              <div className="card notice basics-intro" role="status">
-                <span>{tr(msg`Not this time: the lesson goes on from here, exercise ${`${idx + 1}`} of ${`${lesson.exercises.length}`}.`)}</span>
-              </div>
-            )}
             {test && phase === 'play' && moves === 0 && !feedback && (
               <div className="card notice basics-intro">
                 <strong>{tr(msg`Quick check: ${`${test.indexOf(idx) + 1}/3`}`)}</strong>
@@ -866,6 +874,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
             {feedback && !finished && (
               <div className={`card ${feedback.tone === 'error' ? 'feedback tone-error' : feedback.tone === 'ok' ? 'notice tone-ok' : 'notice'}`}>
                 <span>{feedback.text()}</span>
+                {/* a quick check not passed: after the why, where the lesson starts (a card of its own did not fit a low phone) */}
+                {checkOver && <span className="check-over" role="status">{tr(msg`Not this time: the lesson starts from exercise ${`${firstUnsolved() + 1}`} of ${`${lesson.exercises.length}`}.`)}</span>}
               </div>
             )}
             {finished && (
@@ -908,6 +918,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                   <button className={next ? '' : 'primary'} onClick={() => { setStars([]); setSkipped(false); begin(0); }}>{tr('Again')}</button>
                   <button className="quiet" onClick={onBack}>{tr(backLabel)}</button>
                 </>
+              ) : checkOver && (phase === 'solved' || phase === 'wrong') ? (
+                <button className="primary" onClick={toLesson}>{tr('To the lesson')} ›</button>
               ) : phase === 'solved' ? (
                 <>
                   <button className="primary" onClick={() => begin(idx + 1)}>{tr('Next')} ›</button>

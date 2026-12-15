@@ -220,6 +220,41 @@ def skip(b):
         if ex is not tests[-1]: wait_until(lambda: exercise(pg) != before, 3); time.sleep(0.4)  # the board settles
     r.check(wait_until(lambda: 'already know' in info(pg), 3), 'skip: the lesson is done', info(pg))
     ctx.close()
+    # not passed: why, then the lesson from its first exercise not solved (it went on from the mistake, to "Lesson complete"
+    # with the first ones never seen); a mistake (a10) and a slow solve of the last one (a2), on a phone and a computer
+    def check_fails(lid, w, h, before_it, spoil, lang='en'):
+        ctx, pg = open_basics(b, f'skip-failed-{lid}-{w}', w, h, w < 600, lang=lang)
+        lesson = next(l for l in LESSONS if l['id'] == lid); n = len(lesson['exercises'])
+        pg.evaluate("l => sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l))", lid); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+        pg.locator('.basics-skip:visible, .basics-skip-btn:visible').first.click(); time.sleep(0.5)
+        tests = [e for e in lesson['exercises'] if not e['game']][-3:]
+        for e in tests[:before_it]:
+            was = exercise(pg)
+            for st in e['steps']: move(pg, st)
+            wait_until(lambda: exercise(pg) != was, 4); time.sleep(0.4)
+        at = exercise(pg)
+        for m in spoil(tests[before_it]): move(pg, m, 0.9)
+        go = pg.locator('.basics .panel-buttons button')
+        wait_until(lambda: go.count() == 1, 5)
+        said, over = info(pg), pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+        r.check(at == tests[before_it]['id'] and go.count() == 1 and pg.locator('.lesson-done').count() == 0 and pg.locator('.check-over').count() == 1 and over <= 1, f'skip, not passed ({lid}, {w}px {lang}): the lesson is not over, and one button goes to it', f'{go.all_inner_texts()} {over}px {said[:160]}')
+        if lang == 'en': r.check(f'starts from exercise 1 of {n}' in said, f'skip, not passed ({lid}, {w}px): it says where the lesson starts', said[:200])
+        if lang == 'he': r.shot(pg, f'basics-check-failed-{w}')
+        go.first.click(); time.sleep(0.6)
+        r.check(exercise(pg) == lesson['exercises'][0]['id'] and pg.evaluate("JSON.parse(sessionStorage.getItem('chess-trainer:basics-at')).stars.length") == 0, f'skip, not passed ({lid}, {w}px {lang}): the first exercise not solved', exercise(pg))
+        return ctx, pg, lesson
+    slow = lambda e: ['a1b1', 'b1a1'] + e['steps']
+    for lang, w, h in (('he', 375, 667), ('en', 360, 640), ('es', 360, 640), ('en', 1280, 850)):
+        ctx, pg, l10 = check_fails('a10', w, h, 0, lambda e: ['e1f1'], lang); ctx.close()
+    ctx, pg, l2 = check_fails('a2', 1280, 850, 2, slow)
+    # the lesson then goes through all of its exercises, to its end card
+    for n, e in enumerate(l2['exercises']):
+        was = exercise(pg); solve(pg, e, 'skip-after')
+        if n < len(l2['exercises']) - 1: next_exercise(pg, was)
+    r.check(wait_until(lambda: pg.locator('.lesson-done').count() == 1, 5), 'skip, not passed: the whole lesson, then its end card', exercise(pg))
+    stored = pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('chess-trainer:basics') || '{}')).length")
+    r.check(stored == len(l2['exercises']), 'skip, not passed: every exercise of it is solved', str(stored))
+    ctx.close()
     # the same in a5, on a phone and a computer, in every language; outside the check the lesson keeps its Hint
     for lang, w, h, mobile in (('he', 375, 667, True), ('es', 375, 667, True), ('en', 1280, 850, False), ('he', 1280, 850, False)):
         ctx, pg = open_basics(b, f'skip-hint-{lang}-{w}', w, h, mobile, lang=lang)
@@ -751,7 +786,7 @@ def solve(pg, ex, tag):
     for st in ex['steps']:
         if st.startswith('tap:'): tap(pg, st[4:])
         elif st.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(st[7:])).click(); time.sleep(0.3)
-        else: move(pg, st, 1.1 if ex['kind'] == 'line' else 0.45)
+        else: move(pg, st, 1.1 if ex['kind'] == 'line' or ex['game'] else 0.45)
     return wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
 
 

@@ -2162,6 +2162,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .lesson-done-next-intro { color: var(--text-2); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* a low phone: no room for the next lesson's block (the card stays whole, no scroll) */
 @media (min-width: 601px), (max-height: 760px) { .lesson-done-next { display: none; } }
+.check-over { display: block; margin-top: 4px; }
 .basics-lesson-stars .stars { font-size: 20px; }
 .basics-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: no-preference) {
