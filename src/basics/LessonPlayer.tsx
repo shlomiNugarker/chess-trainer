@@ -791,7 +791,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
               selected={selected}
               onCancel={clearSelection}
               marks={marks}
-              hint={feedback?.text() ?? (ex && moves === 0 && phase === 'play' ? tr(ex.goal) : undefined)}
+              // the same miss twice: the same words, marked apart, or a screen reader says them once
+              hint={feedback ? `${feedback.text()}${fails % 2 ? '\u200b' : ''}` : (ex && moves === 0 && phase === 'play' ? tr(ex.goal) : undefined)}
               reading
               keys={readKeys}
             />

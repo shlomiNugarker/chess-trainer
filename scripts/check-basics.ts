@@ -251,20 +251,41 @@ for (const lesson of [...LESSONS, PLACEMENT])
     }
   }
 
-// what a one-move try that missed is told: never a row, a column or a straight line to a knight, nor to a bishop
+// what a one-move try that missed is told, for every legal miss of every such exercise: true where the piece went, and
+// true again when it is back on its first square, where the sentence is read (it said "further down" of a star above it)
+const xy = (s: string) => [s.charCodeAt(0), Number(s[1])];
+/** Is `b` between `a` and `c`, on one row, column or diagonal? */
+const between = (a: string, b: string, c: string) => {
+  const [[ax, ay], [bx, by], [cx, cy]] = [xy(a), xy(b), xy(c)];
+  const line = (dx: number, dy: number) => dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy);
+  return line(cx - ax, cy - ay) && line(bx - ax, by - ay) && (bx - ax) * (cy - ay) === (by - ay) * (cx - ax) && (bx - ax) * (cx - bx) >= 0 && (by - ay) * (cy - by) >= 0;
+};
+let misses = 0;
 for (const ex of LESSONS.flatMap((l) => l.exercises)) {
-  if (ex.kind !== 'stars' || ex.budget !== 1 || !ex.stars?.[0]) continue;
+  const star = ex.stars?.[0];
+  if (ex.kind !== 'stars' || ex.budget !== 1 || !star) continue;
   for (const x of game(ex.fen).moves({ verbose: true })) {
-    if (x.to === ex.stars[0] || (ex.only && x.piece !== ex.only)) continue;
-    const said = missText(x.piece, x.from, x.to, ex.stars[0]);
-    if ((x.piece === 'n' && !/Count the L/.test(said)) || (x.piece === 'b' && !/diagonal/.test(said))) fail(ex, `${x.san} is told "${said}"`);
+    if (x.to === star || (ex.only && x.piece !== ex.only)) continue;
+    misses++;
+    const said = missText(x.piece, x.from, x.to, star);
+    const [[fx, fy], [sx, sy]] = [xy(x.from), xy(star)];
+    const short = between(x.from, x.to, star);
+    const truth: [RegExp, boolean][] = [
+      [/further up, in the same column/, fx === sx && sy > fy && short],
+      [/further down, in the same column/, fx === sx && sy < fy && short],
+      [/further along the same row/, fy === sy && short],
+      [/further along the same diagonal/, Math.abs(fx - sx) === Math.abs(fy - sy) && short],
+      [/Too far/, between(x.from, star, x.to)],
+      [/the other way/, between(x.to, x.from, star)],
+      [/which diagonal/, x.piece === 'b' && !short],
+      [/which line/, 'rqkp'.includes(x.piece) && !short],
+      [/another square\. Look for an L/, x.piece === 'n'],
+    ];
+    const hit = truth.filter(([re]) => re.test(said));
+    if (hit.length !== 1 || !hit[0][1]) fail(ex, `${x.san}, the star on ${star}: "${said}"`);
   }
 }
-for (const [piece, from, to, star, want] of [
-  ['r', 'e2', 'e5', 'e7', /further up/], ['r', 'e2', 'a2', 'e7', /straight line/], ['q', 'd1', 'f3', 'h5', /same diagonal/], ['q', 'd1', 'h1', 'h5', /further up/],
-  ['b', 'c1', 'e3', 'h6', /same diagonal/], ['b', 'c1', 'b2', 'h6', /Which diagonal/], ['b', 'd4', 'e5', 'g1', /Which diagonal/], ['n', 'g1', 'h3', 'f3', /Count the L/],
-] as const)
-  if (!want.test(missText(piece, from, to, star))) problems.push(`a miss, ${piece} ${from}-${to} for ${star}: "${missText(piece, from, to, star)}"`);
+if (misses < 150) problems.push(`only ${misses} misses of the one-move exercises were checked`);
 
 // the tracks
 for (const track of ['a', 'b']) {

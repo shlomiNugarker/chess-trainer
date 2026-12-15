@@ -1010,9 +1010,13 @@ def missed(b):
         r.check(said(pg) == '' and phase_solved(pg), f'missed {lang} {w}x{h}: gone with the next move', said(pg))
         ctx.close()
     ctx, pg = open_basics(b, 'missed-pieces')
-    for lesson, uci, want in (('a3', 'c1e3', 'same diagonal'), ('a3', 'c1b2', 'Which diagonal'), ('a5', 'g1h3', 'Count the L'), ('a5', 'g1e2', 'Count the L')):
+    for lesson, uci, want in (('a2', 'e2e8', 'Too far'), ('a3', 'c1e3', 'further along the same diagonal'), ('a3', 'c1b2', 'which diagonal'), ('a5', 'g1h3', 'Look for an L'), ('a9', 'd4e4', 'which line')):
         open_lesson(pg, title(lesson)); move(pg, uci, 2.4)
         r.check(want in said(pg) and 'row' not in said(pg) and 'column' not in said(pg), f'missed: {uci} in {lesson} is answered in the way its piece moves', said(pg))
+    # the same miss again: told again to a screen reader (the live region changes, though the words are the same)
+    live = lambda: pg.evaluate("[...document.querySelectorAll('[aria-live=polite]')].map(e => e.textContent).find(t => t.includes('line')) || ''")
+    once = live(); move(pg, 'd4e4', 2.4); twice = live()
+    r.check('which line' in once and once != twice and once.strip('\u200b') == twice.strip('\u200b'), 'missed: the same miss again is announced again', f'{once!r} {twice!r}')
     # a hint takes its place
     pg.locator('.basics .panel-buttons button', has_text='Hint').click(); time.sleep(0.3)
     r.check(said(pg) == '' and 'green arrow' in info(pg), 'missed: a hint takes its place', info(pg)[:120])

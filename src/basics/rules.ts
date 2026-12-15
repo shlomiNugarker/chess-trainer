@@ -66,19 +66,25 @@ export const PIECE_NAMES: Record<string, string> = {
 };
 
 /**
- * Where the star is, after a one-move try that missed, in words a beginner has (no square names yet) and in the way the
- * piece moves: a knight has no row to look along, a bishop only its diagonals.
+ * Where the star is, after a one-move try that missed, in words a beginner has (no square names yet). It is read while
+ * the piece stands where it went, and more so after it is back on its first square: each sentence is true in both, so the
+ * line is the one the star is on from that first square. A knight has no line to look along, a bishop only diagonals.
  */
 export function missText(piece: string, from: string, at: string, star: string): string {
-  if (piece === 'n') return trKey('Not there. Count the L: two squares one way, then one to the side.');
-  const sameColumn = at[0] === star[0];
-  const sameRow = at[1] === star[1];
-  if (piece !== 'b' && sameColumn) return rank(star) > rank(at) ? trKey('Almost: the star is further up, in the same column.') : trKey('Almost: the star is further down, in the same column.');
-  if (piece !== 'b' && sameRow) return trKey('Almost: the star is further along the same row.');
-  // the right diagonal, and too short or too far on it
-  const slope = (a: string, b: string) => (Math.abs(file(a) - file(b)) === Math.abs(rank(a) - rank(b)) ? Math.sign((file(b) - file(a)) * (rank(b) - rank(a))) : 0);
-  if (slope(from, at) && slope(from, at) === slope(at, star) && slope(from, star) === slope(at, star)) return trKey('Almost: the star is on the same diagonal.');
-  return piece === 'b' ? trKey('Not there. Which diagonal leads to the star?') : trKey('Not there. Look at the star: which straight line leads to it?');
+  if (piece === 'n') return trKey('That L leads to another square. Look for an L that reaches the star.');
+  const step = (a: string, b: string) => [Math.sign(file(b) - file(a)), Math.sign(rank(b) - rank(a))];
+  const onLine = (a: string, b: string) => file(a) === file(b) || rank(a) === rank(b) || Math.abs(file(a) - file(b)) === Math.abs(rank(a) - rank(b));
+  const [went, goal] = [step(from, at), step(from, star)];
+  const far = (a: string) => Math.max(Math.abs(file(a) - file(from)), Math.abs(rank(a) - rank(from)));
+  if (onLine(from, star) && onLine(from, at)) {
+    if (went[0] === goal[0] && went[1] === goal[1]) {
+      if (far(at) > far(star)) return trKey('Too far: the star is closer, on the same line.');
+      if (!goal[0]) return goal[1] > 0 ? trKey('Almost: the star is further up, in the same column.') : trKey('Almost: the star is further down, in the same column.');
+      return goal[1] ? trKey('Almost: the star is further along the same diagonal.') : trKey('Almost: the star is further along the same row.');
+    }
+    if (went[0] === -goal[0] && went[1] === -goal[1]) return trKey('The star is the other way, on the same line.');
+  }
+  return piece === 'b' ? trKey('Look from where it started: which diagonal leads to the star?') : trKey('Look from where it started: which line leads to the star?');
 }
 
 /** Why a piece cannot go there: a sentence for a beginner (an English text of the dictionary, shown with tr()). */
