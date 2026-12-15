@@ -481,6 +481,41 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const mateIn = mateTheme && !rush ? Number(puzzle.themes.find((t) => /^mateIn\d$/.test(t))?.slice(6) ?? 0) : 0;
   // a theme the user chose: part of the task (as a mate is); elsewhere it would give the puzzle away
   const taskTheme = mode === 'theme' && !mateTheme && !rush ? themeLabel(theme) : null;
+  // the status line's words; said by the board's live region too when it is a verdict (a wrong move, solved, the
+  // solution shown, the rush over): a screen reader heard only the moves
+  const statusText =
+    rush?.over
+      ? tr('The rush is over')
+      : status === 'solved'
+      ? failed
+        ? tr('Solved — after a wrong move') // a wrong move first (a miss for the rating), help or not
+        : usedHint
+          ? tr('Solved with a hint — half credit')
+          : tr('Solved ✓')
+      : status === 'shown'
+        ? tr('That is the solution')
+        : missedNow
+          ? wrong
+            ? tr(msg`Not that move — the right one: ${applyUci(fen, wrong).san}`)
+            : tr('Not that move — try another one')
+          : status === 'opponent' && rightSoFar
+          ? tr('Right! The opponent answers…')
+          : status === 'solving' && rightSoFar
+          ? tr(msg`Right! Now the next move for ${side}`)
+          : status === 'solving'
+          ? mateIn
+            ? tr(msg`Find mate in ${mateIn} for ${side}`)
+            : taskTheme
+              ? `${tr(msg`Find the best move for ${side}`)} · ${taskTheme}`
+              : tr(msg`Find the best move for ${side}`)
+          : tr('Opponent is moving…');
+  // a verdict, for the live region: once, as it happens (with the rating's change after a puzzle)
+  const ratingText = delta === null ? '' : delta >= 0 ? tr(msg`Your rating: ${stats.rating} (${'+' + delta})`) : tr(msg`Your rating: ${stats.rating} (${delta})`);
+  const verdict = rush?.over
+    ? tr(msg`Rush over: ${rush.score} solved`)
+    : done || missedNow
+      ? [statusText, done && !rush ? ratingText : ''].filter(Boolean).join('. ')
+      : undefined;
   const themeRecord = mode === 'theme' && !rush ? stats.themes?.[theme] : undefined;
   const clock = `${Math.floor(leftMs / 60000)}:${String(Math.floor((leftMs % 60000) / 1000)).padStart(2, '0')}`;
 
@@ -506,9 +541,9 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
               }}
             />
             <BoardA11y id="puzzle" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove?.san}
-              hint={!hint || status !== 'solving' ? undefined : hint === 1
+              hint={verdict ?? (!hint || status !== 'solving' ? undefined : hint === 1
                 ? tr(msg`Hint: the piece on ${puzzle.moves[ply].slice(0, 2)}`)
-                : tr(msg`Hint: from ${puzzle.moves[ply].slice(0, 2)} to ${puzzle.moves[ply].slice(2, 4)}`)} />
+                : tr(msg`Hint: from ${puzzle.moves[ply].slice(0, 2)} to ${puzzle.moves[ply].slice(2, 4)}`))} />
           </div>
         </div>
         <aside ref={panelRef} data-puzzle-id={puzzle.id}>
@@ -519,31 +554,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           <div className={rush?.over ? 'status status-opponent' : missedNow ? 'status status-paused' : done || status === 'solving' ? 'status status-user' : 'status status-opponent'}>
             <span className="status-dot" aria-hidden />
             <span className="status-text">
-              {rush?.over
-                ? tr('The rush is over')
-                : status === 'solved'
-                ? failed
-                  ? tr('Solved — after a wrong move') // a wrong move first (a miss for the rating), help or not
-                  : usedHint
-                    ? tr('Solved with a hint — half credit')
-                    : tr('Solved ✓')
-                : status === 'shown'
-                  ? tr('That is the solution')
-                  : missedNow
-                    ? wrong
-                      ? tr(msg`Not that move — the right one: ${applyUci(fen, wrong).san}`)
-                      : tr('Not that move — try another one')
-                    : status === 'opponent' && rightSoFar
-                    ? tr('Right! The opponent answers…')
-                    : status === 'solving' && rightSoFar
-                    ? tr(msg`Right! Now the next move for ${side}`)
-                    : status === 'solving'
-                    ? mateIn
-                      ? tr(msg`Find mate in ${mateIn} for ${side}`)
-                      : taskTheme
-                        ? `${tr(msg`Find the best move for ${side}`)} · ${taskTheme}`
-                        : tr(msg`Find the best move for ${side}`)
-                    : tr('Opponent is moving…')}
+              {statusText}
             </span>
             {rush ? (
               <span className="pill rush-clock" aria-live="off">

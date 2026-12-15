@@ -36,8 +36,6 @@ const HINT_SQUARE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(106, 167, 
 const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
 const LAST: CSSProperties = { background: LAST_MOVE };
 const MAX_PLIES = 60; // a battle that goes on and on ends as a draw
-// pieces jump to their squares for people who asked for less motion
-const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** "Only the rook moves here", said as soon as another piece is tapped. */
 const ONLY: Record<string, string> = {
@@ -775,7 +773,6 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 ),
                 arrows,
                 ...BOARD_THEME,
-                ...(STILL ? { animationDurationInMs: 0 } : {}),
                 allowDrawingArrows: false,
                 canDragPiece: ({ piece }) => !!ex && phase === 'play' && ex.kind !== 'pick' && ex.kind !== 'choice' && piece.pieceType[0] === 'w' && (!ex.only || piece.pieceType[1].toLowerCase() === ex.only),
               }}

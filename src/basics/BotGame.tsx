@@ -39,7 +39,6 @@ const dangerOf = (fen: string, from: string, to: string) =>
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const LAST: CSSProperties = { background: LAST_MOVE };
 const DOT: CSSProperties = { background: 'radial-gradient(circle, rgba(0, 0, 0, 0.22) 24%, transparent 26%)' };
-const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LEVEL_NAMES: Record<Level, string> = {
   200: trKey('Bot 200 (beginner)'),
   400: trKey('Bot 400'),
@@ -517,7 +516,6 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 squareStyles,
                 arrows,
                 ...BOARD_THEME,
-                ...(STILL ? { animationDurationInMs: 0 } : {}),
                 allowDrawingArrows: false,
                 canDragPiece: ({ piece }) => phase === 'play' && piece.pieceType[0] === 'w',
               }}

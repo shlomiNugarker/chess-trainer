@@ -1,3 +1,5 @@
+import { glide } from './motion';
+
 /**
  * On a phone, scrolls the page, or the panel that scrolls by itself (the puzzles' under the board), so that an element
  * that just appeared (a "done" card, the next step's button) is not hidden under the tab bar. Waits for the board's
@@ -24,7 +26,7 @@ export function revealAboveTabs(get: () => HTMLElement | null, delay = 350): () 
     const end = Math.min(bar - 12, inner ? inner.getBoundingClientRect().bottom : Infinity);
     const top = inner ? inner.getBoundingClientRect().top : 0;
     const over = Math.min(r.bottom - end, r.top - top); // all of it in view, its top not past the top
-    if (over > 0) (inner ?? window).scrollBy({ top: over, behavior: 'smooth' });
+    if (over > 0) (inner ?? window).scrollBy({ top: over, behavior: glide() });
   }, delay);
   return () => clearTimeout(id);
 }

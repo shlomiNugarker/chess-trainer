@@ -56,6 +56,10 @@ def text(pg, sel):
 def status(pg): return text(pg, '.status-text:visible')
 
 
+# what the board's live region says now (BoardA11y): the verdicts too, not only the moves
+LIVE_JS = "[...document.querySelectorAll('[aria-live=polite]')].map(e => e.textContent).join(' | ')"
+
+
 def section(name):
     def deco(fn):
         def run(*x):
@@ -259,6 +263,9 @@ def puzzles(pg):
         after = rating()
         r.check(want in res, f'puzzle solved to the end ({mode}, {how})', f'-> "{res}", rating {before} -> {after}')
         if how == 'clean': r.check(after > before, f'  a clean solve raises the rating ({mode})')
+        if mode == 'For my level' and how == 'clean':  # said to a screen reader too, once: the verdict and the rating's change
+            said = pg.evaluate(LIVE_JS)
+            r.check('Solved' in said and 'Your rating:' in said and said.count('Solved') == 1, '  a solve and the rating are said to a screen reader', said[:100])
         if how == 'wrong': r.check(after < before, '  a solve after a wrong move lowers the rating')
         pg.click('button:visible:has-text("Next puzzle")'); time.sleep(1)
     r.check(solved() >= solved0 + 3, 'puzzle stats count the solves', f'{solved0} -> {solved()} ({text(pg, ".puzzle-stats")})')
@@ -381,11 +388,13 @@ def mistakes(pg):
     r.check('Sicilian' in text(pg, '.drill-meta'), 'the training mistake is in "My mistakes"', text(pg, '.drill-meta'))
     pg.click('[data-square="h7"]:visible'); pg.click('[data-square="h6"]:visible'); time.sleep(1.5)
     r.check('c5' in text(pg, '.card.feedback'), 'a wrong answer shows the right move', text(pg, '.card.feedback'))
+    r.check('No. You played' in pg.evaluate(LIVE_JS), 'My mistakes: a wrong answer is said to a screen reader', pg.evaluate(LIVE_JS)[:90])
     r.check(text(pg, '.status:visible').startswith('Not the right move') and '1 left' in text(pg, '.status:visible'),
             'the status line says so too, and the position still counts as left (it comes back)', text(pg, '.status:visible'))
     pg.locator('button:visible:has-text("Next")').first.click(); time.sleep(1)
     pg.click('[data-square="c7"]:visible'); pg.click('[data-square="c5"]:visible'); time.sleep(1.5)
     r.check('Correct!' in pg.locator('body').inner_text(), 'the position comes back, and the right answer is "Correct!"')
+    r.check('Correct!' in pg.evaluate(LIVE_JS), 'My mistakes: the right answer is said to a screen reader', pg.evaluate(LIVE_JS)[:90])
     r.check(text(pg, '.status:visible').startswith('Solved') and '0 left' in text(pg, '.status:visible'), 'solved: none left', text(pg, '.status:visible'))
     # removing a position: gone from practice, back with "Undo", and gone for good after "Remove" again
     count = lambda: pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).filter(m => !m.deleted).length")
@@ -976,6 +985,8 @@ def phone(b):
         got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), c = document.querySelector('.chips.puzzle-modes');
           return [a.scrollHeight - a.clientHeight, !!c.offsetParent, Math.round(a.getBoundingClientRect().bottom - document.querySelector('.tabs').getBoundingClientRect().top)]; })()""")
         r.check(got[0] <= 1 and not got[1] and got[2] <= 0, f'{tag}: a puzzle\'s solution shown: all of the panel in view, no scroll in it, the modes away', str(got))
+        said = pg.evaluate(LIVE_JS)
+        r.check(status(pg) and status(pg) in said, f'{tag}: the solution shown is said to a screen reader', said[:90])
         pg.locator('.panel-buttons button.primary:visible').click(); time.sleep(2)
         r.check(pg.locator('.chips.puzzle-modes').is_visible(), f'{tag}: the next puzzle: the modes are back')
         # a rush over (three skipped): its card whole with no scroll in the panel ("Add the missed" was under the tab bar,
@@ -1029,6 +1040,7 @@ def phone(b):
                 pg.click('button:visible:has-text("Next puzzle")' if 'Solved' in status(pg) else 'button:visible:has-text("Skip")')
                 wait_until(lambda: solving(status(pg)), 15); me = 'w' if 'White' in status(pg) else 'b'
             r.check('Not that move' in status(pg), f'{tag}: a wrong move in a puzzle shows in the status line under the board', status(pg) or 'nothing visible')
+            r.check('Not that move' in pg.evaluate(LIVE_JS), f'{tag}: and it is said to a screen reader', pg.evaluate(LIVE_JS)[:90])
             f = pg.evaluate(COORD_JS)
             r.check(f[0] == 16 and f[1] <= 11, f'{tag}: the puzzle board\'s coordinates {f[1]}px on a board of {f[2]}px', str(f))
         ctx.close()
@@ -1896,6 +1908,20 @@ def lichess(b):
 
 @section('a11y')
 def a11y(b):
+    # "Reduce motion": the pieces land at once on every board (the lessons' did; Learn's, Play's, the puzzles' glided)
+    landed = {}
+    for rm in ('reduce', 'no-preference'):
+        c = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850}, reduced_motion=rm)
+        c.add_init_script("localStorage.setItem('chess-trainer:openings-chosen', 'true'); localStorage.setItem('chess-trainer:guide-dismissed', 'true')")
+        p = c.new_page(); r.watch(p, f'motion-{rm}'); p.goto(a.url + '/?lang=en'); p.wait_for_selector('.tabs', timeout=60000); time.sleep(1)
+        tab(p, 1)
+        if p.locator('.learn-switch [role=tab]').count() and not p.locator('.learn .stepper').count(): p.locator('.learn-switch [role=tab]').nth(1).click(); time.sleep(0.8)
+        p.wait_for_selector('.learn .stepper'); time.sleep(0.5)
+        first = data[0]['lines'][0]['uci'][0][2:4]
+        p.locator('.stepper button.primary').click()
+        landed[rm] = p.evaluate(f"document.querySelector('.learn [data-square={first}] [data-piece]') !== null")
+        c.close()
+    r.check(landed['reduce'] and not landed['no-preference'], 'reduce motion: a move on the board lands at once (and glides without it)', str(landed))
     """The board for screen readers and the keyboard: every square is a named button, one Tab stop for the board (the
     pieces' drag handles are out of the Tab order), the arrows move between squares as shown, Enter taps: a line is
     played in "Test me" and a move against the computer, with the keyboard alone; the last move is announced."""

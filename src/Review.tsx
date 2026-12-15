@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gamePage, isLocalGame, openingName, openingNameAs, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
+import { glide } from './motion';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
@@ -265,7 +266,7 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
   const onTip = (t: Tip) => {
     if (t.action?.type === 'train') onTrain(t.action.repertoireId, t.action.focus);
     else if (t.action?.type === 'drill') onDrill();
-    else if (t.action?.type === 'deep') document.getElementById('deep')?.scrollIntoView({ behavior: 'smooth' });
+    else if (t.action?.type === 'deep') document.getElementById('deep')?.scrollIntoView({ behavior: glide() });
   };
 
   /** A mistake from the engine analysis: its game in the review, on that move (its verdict, the better move, Retry). */

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
+import { glide } from './motion';
 import { BoardA11y } from './BoardA11y';
 import { gamePage, isLocalGame, openingName, type GameSummary } from './chesscom';
 import { DRILL_DROP, Engine, whiteWinPercent } from './engine';
@@ -195,7 +196,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   // card of that move would stay half hidden under the step buttons (scrolled down to reach a button lower in it)
   useEffect(() => {
     const el = aside.current;
-    if (el && el.scrollTop > 0 && matchMedia('(max-width: 600px)').matches) el.scrollTo({ top: 0, behavior: 'smooth' });
+    if (el && el.scrollTop > 0 && matchMedia('(max-width: 600px)').matches) el.scrollTo({ top: 0, behavior: glide() });
   }, [shownKey]);
   const analysisDone = !!parsed && !progress; // the board moves only then: one engine at a time
   const shownFen = !parsed ? '' : explore ? (explore.moves[explore.at - 1]?.fen ?? explore.fen) : parsed.fens[ply];

@@ -266,7 +266,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
           }}
         />
         <BoardA11y id="drill" fen={fen} selected={selected} onCancel={clearSelection}
-          hint={!hint || answer || !right ? undefined : hint === 1
+          hint={answer ? answer.text() : !hint || checking || !right ? undefined : hint === 1
             ? tr(msg`Hint: the piece on ${right.slice(0, 2)}`)
             : tr(msg`Hint: from ${right.slice(0, 2)} to ${right.slice(2, 4)}`)} />
         </div>

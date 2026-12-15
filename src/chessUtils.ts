@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import type { Arrow } from 'react-chessboard';
 import { DROP } from './engine.ts';
 import { tr } from './i18n.ts';
+import { STILL } from './motion.ts';
 
 // keep SAN / percentages left-to-right inside right-to-left text
 export const ltr = (t: string | number) => `⁦${t}⁩`;
@@ -53,7 +54,7 @@ export const BLUE_ARROW = 'rgba(106, 167, 232, 0.85)'; // a hint
 export const LAST_MOVE = 'rgba(246, 246, 105, 0.5)';
 export const WRONG_MOVE = 'rgba(224, 108, 95, 0.6)';
 
-/** Square colors and frame, spread into react-chessboard options. */
+/** Square colors and frame, spread into react-chessboard options (and no animation when motion is reduced). */
 export const BOARD_THEME = {
   // a drag starts only after the finger really moves; with the default (1px) every tap on a phone became a drag
   dragActivationDistance: 8,
@@ -67,4 +68,6 @@ export const BOARD_THEME = {
   // was faint on the light squares of a phone on its side, a 210px board)
   alphaNotationStyle: { fontSize: 'clamp(9px, 3cqi, 13px)', lineHeight: 1, bottom: 2, right: 3 }, // merged over the library's own (position etc.)
   numericNotationStyle: { fontSize: 'clamp(9px, 3cqi, 13px)', lineHeight: 1 },
+  // "Reduce motion": the pieces land at once (the lessons' boards did so already; the others glided)
+  ...(STILL ? { animationDurationInMs: 0 } : {}),
 };

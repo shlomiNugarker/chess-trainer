@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Chess } from 'chess.js';
+import { glide } from './motion';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { explanationsNote, movesOf, REPERTOIRES, lineMoves, lineText, moveLabel, posKey, repName } from './repertoire';
@@ -104,7 +105,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const importCard = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!importOpen) return;
-    importCard.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    importCard.current?.scrollIntoView({ block: 'nearest', behavior: glide() });
     importCard.current?.querySelector('textarea')?.focus({ preventScroll: true });
   }, [importOpen]);
   const [shared, setShared] = useState<'copied' | string | null>(null); // after Share: copied, or the link to copy by hand
@@ -336,6 +337,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
       </div>
     );
 
+
   // the first visit: which openings do you play — the whole screen, before the board
   if (showPicker)
     return (
@@ -432,7 +434,15 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
                   quiz ? !done && !quiz.wrong && piece.pieceType[0] === rep.userColor : piece.pieceType[0] === next?.color,
               }}
             />
-            <BoardA11y id="learn" fen={fen} selected={selected} onCancel={clearSelection} lastMove={current?.san} />
+            {/* in a test, a wrong move and the result are said too (a screen reader heard only the moves) */}
+            <BoardA11y id="learn" fen={fen} selected={selected} onCancel={clearSelection} lastMove={current?.san}
+              hint={quiz?.wrong
+                ? `${tr('You played')} ${quiz.wrong.san}. ${tr(msg`The line plays ${next ? next.san : ''} here. The green arrow shows it. The position was saved for review.`)}`
+                : done && quiz
+                  ? quiz.mistakes
+                    ? tr('Almost! Go through the line once more without mistakes to mark it ✓')
+                    : tr('Line mastered ✓')
+                  : undefined} />
           </div>
         </div>
 

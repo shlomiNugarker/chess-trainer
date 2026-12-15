@@ -970,7 +970,10 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
                 canDragPiece: ({ piece }) => !viewing && myTurn && piece.pieceType[0] === userColor,
               }}
             />
-            <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san} hint={hintText} />
+            {/* a correction or a game's end is said too (a screen reader heard only the moves); the notes on the way are
+                on the screen, and the moves go on being said */}
+            <BoardA11y id="trainer" fen={shownFen} selected={selected} onCancel={clearSelection} lastMove={last?.san}
+              hint={feedback && !viewing ? `${feedback.title()} ${feedback.text()}` : status === 'over' && notice && !viewing ? notice.say() : hintText} />
           </div>
         </div>
 
