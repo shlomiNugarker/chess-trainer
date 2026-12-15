@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { FEEDBACK_OPEN, flushFeedback } from './feedback';
 import type { TrainRequest } from './Trainer';
 import type { PracticeView } from './Practice';
-import { basicsLinked, LearnSwitch, openFirstLessonFromLink, type LearnView } from './basics/switch';
+import { basicsLinked, defaultLearnView, LearnSwitch, openFirstLessonFromLink, type LearnView } from './basics/switch';
 import PlayChoice from './basics/PlayChoice';
 
 // Basics (learning chess from zero): its code loads only when it is opened
@@ -101,17 +101,21 @@ export default function App() {
   const due = useMistakeCount(dueCount);
   const linesDue = useLinesDue(screen);
   // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
-  const [storedLearnView, storeLearnView] = useStored<LearnView>('learn-view', 'openings');
+  const [storedLearnView, storeLearnView] = useStored<LearnView | null>('learn-view', null);
+  // never chosen here: by what was done (switch.tsx), looked at again when the tab changes. It is not stored: a tap on the
+  // view already shown is a choice, and must be kept as one. Another value stored (another version, a damaged copy) left
+  // the Learn tab empty: as never chosen
+  const chosenView = storedLearnView === 'basics' || storedLearnView === 'openings' ? storedLearnView : null;
+  const ownView = useMemo(() => chosenView ?? defaultLearnView(), [chosenView, screen]); // eslint-disable-line react-hooks/exhaustive-deps
   // Basics shown for this visit to Learn only (a game against the bot, tried from My games): not a choice, so not stored
   const [basicsVisit, setBasicsVisit] = useState(() => readSession('basics-visit', false));
   const visitBasics = (on: boolean) => { setBasicsVisit(on); writeSession('basics-visit', on || null); };
   useEffect(() => { if (screen !== 'learn') visitBasics(false); }, [screen]);
   const setLearnView = (v: LearnView) => { visitBasics(false); storeLearnView(v); };
-  // one of the two views: another value stored (another version, a damaged copy) left the Learn tab empty
   // a link's view from the first render (the effect below keeps it): a link to a lesson rendered the openings for a
   // moment first, and they asked for the openings' texts (Hebrew: 58KB) that the lesson does not need
   const linkedView = useRef<LearnView | null>(basicsLinked() ? 'basics' : openedFromLink || linkMissing ? 'openings' : null);
-  const learnView: LearnView = linkedView.current ?? (basicsVisit || storedLearnView === 'basics' ? 'basics' : 'openings');
+  const learnView: LearnView = linkedView.current ?? (basicsVisit ? 'basics' : ownView);
   useEffect(() => {
     if (basicsLinked()) storeLearnView('basics');
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
@@ -142,8 +146,11 @@ export default function App() {
   /** Opens a lesson of Basics: Basics reads which one when it opens. `visit`: what Learn opens on stays as it was. */
   const openLesson = (id: string, { visit = false } = {}) => {
     writeSession('basics-lesson', id);
-    if (visit) visitBasics(true);
-    else setLearnView('basics');
+    if (visit) {
+      // never chosen: what it opens on now is kept, or the game's own star would make it Basics from then on
+      if (!chosenView) storeLearnView(ownView);
+      visitBasics(true);
+    } else setLearnView('basics');
     goTo('learn');
   };
   const learnSwitch = <LearnSwitch view={learnView} onView={setLearnView} />;

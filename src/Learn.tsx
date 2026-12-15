@@ -117,9 +117,10 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
   const [openingsChosen, setOpeningsChosen] = useStored('openings-chosen', false);
   const showPicker = !openingsChosen && !anyMastery && hidden.length === 0 && !openedFromLink;
   const showGuide = !guideDismissed && !anyMastery && !showPicker;
-  // before the picker, "do you already play?" (Welcome.tsx): not after anything was done in Basics
+  // before the picker, "do you already play?" (Welcome.tsx): not after anything was done in Basics, but a game against the
+  // bot tried from My games (its star, a16.1) is no answer
   const [playerSaid, setPlayerSaid] = useState(false);
-  const showWelcome = showPicker && !playerSaid && !!onBasics && !Object.keys(readStored<object>('basics', {})).length;
+  const showWelcome = showPicker && !playerSaid && !!onBasics && !Object.keys(readStored<object>('basics', {})).some((id) => id !== 'a16.1');
   // not before the app was of use: a line passed without a mistake, or puzzles on two days
   const offerInstall = useMemo(() => hasMastered() || daysUsed() >= 2, [masteryVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // "today": the streak and the positions to review, when there are any (the daily puzzles are on the Practice tab)

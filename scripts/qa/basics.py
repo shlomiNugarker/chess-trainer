@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed,learnview]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -1029,6 +1029,63 @@ def hints(b):
     ctx.close()
 
 
+@section('learnview')
+def learnview(b):
+    """What Learn opens on when it was never chosen on this device: Basics for who did something there and chose no opening
+    (a new device after a sign-in, a backup restored, a game against the bot first); a choice and a link always win."""
+    PROGRESS = {'basics': {'a1.1': {'best': 3, 'at': 1, 'tries': 1}}}
+    MISTAKE = {'mistakes': [{'fen': '6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1', 'played': 'h3', 'correct': 'Ra8#', 'source': 'basics', 'repertoire': 'basics', 'at': 1, 'box': 0, 'due': 1}]}
+    VIEW = """(() => document.querySelector('.welcome') ? 'welcome' : document.querySelector('.opening-picker') ? 'picker' : document.querySelector('.basics-path') ? 'map' : document.querySelector('.basics') ? 'lesson' : document.querySelector('.learn-header') ? 'openings' : '')()"""
+    def opened(tag, seed, path='/?lang=en'):
+        ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, first_visit=True)
+        ctx.add_init_script("(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('chess-trainer:' + k, JSON.stringify(v)); })(" + json.dumps(seed) + ")")
+        pg = ctx.new_page(); r.watch(pg, f'learnview-{tag}'); pg.goto(a.url + path); view(pg)
+        return ctx, pg
+    view = lambda pg: (wait_until(lambda: pg.evaluate(VIEW) != '', 20), time.sleep(0.4), pg.evaluate(VIEW))[2]
+    kept = lambda pg: pg.evaluate("localStorage.getItem('chess-trainer:learn-view')")
+    for tag, seed, path, want in (
+        ('a new visitor', {}, '/?lang=en', 'welcome'),
+        ('Basics progress only', PROGRESS, '/?lang=en', 'map'),
+        ('a position of Basics in My mistakes only', MISTAKE, '/?lang=en', 'map'),
+        ('openings chosen, and Basics progress', {**PROGRESS, 'openings-chosen': True, 'guide-dismissed': True}, '/?lang=en', 'openings'),
+        ('a hidden opening, and Basics progress', {**PROGRESS, 'hidden-repertoires': ['london'], 'guide-dismissed': True}, '/?lang=en', 'openings'),
+        ('the openings chosen in the switch, and Basics progress', {**PROGRESS, 'learn-view': 'openings'}, '/?lang=en', 'picker'),
+        ('Basics chosen in the switch, and openings', {'learn-view': 'basics', 'openings-chosen': True}, '/?lang=en', 'map'),
+        ('a damaged choice, and Basics progress', {**PROGRESS, 'learn-view': 'x'}, '/?lang=en', 'map'),
+        ('a shared line, and Basics progress', {**PROGRESS, 'guide-dismissed': True}, '/?lang=en&line=london%2Fx', 'openings'),
+        ('a link to Basics, and openings chosen', {**PROGRESS, 'learn-view': 'openings', 'openings-chosen': True}, '/?lang=en&basics=1', 'map')):
+        ctx, pg = opened(tag, seed, path)
+        got = view(pg)
+        r.check(got == want, f'learnview: {tag}: {want}', got)
+        if tag == 'Basics progress only':
+            r.check(kept(pg) is None, 'learnview: and that is not stored as a choice', str(kept(pg)))
+            pg.locator('.learn-switch button').nth(0).click(); time.sleep(0.3)
+            r.check(kept(pg) == '"basics"', 'learnview: a tap on the view already shown is a choice, kept', str(kept(pg)))
+            pg.locator('.learn-switch button').nth(1).click(); time.sleep(0.3); pg.reload()
+            r.check(view(pg) in ('picker', 'openings') and kept(pg) == '"openings"', 'learnview: the openings chosen stay after a reload', f'{view(pg)} {kept(pg)}')
+        ctx.close()
+    # the bot first, from Play: then Learn opens on Basics
+    def play_and_resign(pg):
+        pg.wait_for_selector('#basics-board [data-square=e2] [data-piece]', timeout=20000); time.sleep(0.5)
+        move(pg, 'e2e4', 0.3); wait_until(lambda: pg.locator('.basics .status-text').inner_text() == 'Your move', 25); resign(pg)
+        wait_until(lambda: pg.locator('.basics-done').count() > 0, 10)
+    ctx, pg = opened('play', {})
+    pg.click('[data-tab=play]'); pg.wait_for_selector('.play-choice'); pg.locator('.play-option button.primary').first.click(); play_and_resign(pg)
+    pg.click('[data-tab=learn]')
+    r.check(view(pg) in ('map', 'lesson'), 'learnview: a first game against the bot in Play, then Learn: Basics', view(pg))
+    ctx.close()
+    # the same game tried from My games (no games there): Learn opens on what it did before, for a new visitor and for a player
+    for tag, seed, want in (('a new visitor', {}, 'welcome'), ('a player', {'openings-chosen': True, 'guide-dismissed': True}, 'openings')):
+        ctx, pg = opened(f'mygames {tag}', seed)
+        pg.route('https://api.chess.com/pub/player/**', lambda route: route.fulfill(status=200, body='{"archives": []}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+        pg.click('[data-tab=review]'); pg.fill('.review input', 'nogames-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.review-empty', timeout=20000)
+        pg.locator('.review-empty button.primary').click(); play_and_resign(pg)
+        pg.click('[data-tab=drill]'); time.sleep(0.6); pg.click('[data-tab=learn]')
+        r.check(view(pg) == want, f'learnview: the bot tried from My games by {tag}, then Learn: {want}', view(pg))
+        pg.reload(); r.check(view(pg) == want, f'learnview: and after a reload', view(pg))
+        ctx.close()
+
+
 @section('missed')
 def missed(b):
     """A one-move try that missed the star: why stays after the piece is back (it was gone with it, 1.6 seconds later),
@@ -1082,7 +1139,7 @@ with sync_playwright() as p:
         return ctx
     b.new_context = map_context
     link(raw_context)
-    hints(b); missed(b)
+    hints(b); missed(b); learnview(b)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()
