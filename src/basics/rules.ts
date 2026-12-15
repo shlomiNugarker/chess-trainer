@@ -65,6 +65,22 @@ export const PIECE_NAMES: Record<string, string> = {
   k: trKey('king'),
 };
 
+/**
+ * Where the star is, after a one-move try that missed, in words a beginner has (no square names yet) and in the way the
+ * piece moves: a knight has no row to look along, a bishop only its diagonals.
+ */
+export function missText(piece: string, from: string, at: string, star: string): string {
+  if (piece === 'n') return trKey('Not there. Count the L: two squares one way, then one to the side.');
+  const sameColumn = at[0] === star[0];
+  const sameRow = at[1] === star[1];
+  if (piece !== 'b' && sameColumn) return rank(star) > rank(at) ? trKey('Almost: the star is further up, in the same column.') : trKey('Almost: the star is further down, in the same column.');
+  if (piece !== 'b' && sameRow) return trKey('Almost: the star is further along the same row.');
+  // the right diagonal, and too short or too far on it
+  const slope = (a: string, b: string) => (Math.abs(file(a) - file(b)) === Math.abs(rank(a) - rank(b)) ? Math.sign((file(b) - file(a)) * (rank(b) - rank(a))) : 0);
+  if (slope(from, at) && slope(from, at) === slope(at, star) && slope(from, star) === slope(at, star)) return trKey('Almost: the star is on the same diagonal.');
+  return piece === 'b' ? trKey('Not there. Which diagonal leads to the star?') : trKey('Not there. Look at the star: which straight line leads to it?');
+}
+
 /** Why a piece cannot go there: a sentence for a beginner (an English text of the dictionary, shown with tr()). */
 export function illegalReason(fen: string, from: string, to: string): string {
   const g = game(fen);

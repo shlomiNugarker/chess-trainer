@@ -21,7 +21,7 @@ import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import { danger, meets, replyFor, whyNot } from './judge';
-import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, missText, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -30,6 +30,7 @@ type Phase = 'play' | 'wait' | 'wrong' | 'solved';
 type Line = [string, string];
 
 const STAR: CSSProperties = { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' };
+const STAR_ON_ARROW: CSSProperties = { ...STAR, zIndex: 21 }; // an arrow (20) ends on the star: its head covered it
 const PICKED: CSSProperties = { background: 'rgba(95, 179, 107, 0.55)' };
 const HINT_SQUARE: CSSProperties = { boxShadow: 'inset 0 0 0 4px rgba(106, 167, 232, 0.9)' };
 const BotGame = lazy(() => import('./BotGame')); // a game against the bot inside a lesson: its code when it opens
@@ -46,13 +47,6 @@ const ONLY: Record<string, string> = {
   k: trKey('In this exercise, move only the king.'),
   p: trKey('In this exercise, move only the pawns.'),
 };
-
-/** Where the star is, after a one-move try that missed — in words a beginner has (no square names yet). */
-function missText(at: string, star: string): string {
-  if (at[0] === star[0]) return star[1] > at[1] ? trKey('Almost: the star is further up, in the same column.') : trKey('Almost: the star is further down, in the same column.');
-  if (at[1] === star[1]) return trKey('Almost: the star is further along the same row.');
-  return trKey('Not there. Look at the star: which straight line leads to it?');
-}
 
 /** A white piece taken in the battle: said with the piece's own word (the sentence agrees with it in every language). */
 function takenText(piece: string, square: string, guarded: boolean): string {
@@ -214,12 +208,12 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     speak(`${text} ${answers}`.trim());
   };
 
-  const clearBoard = () => {
+  const clearBoard = (keepFeedback = false) => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
     setMoves(0);
     setPhase('play');
-    setFeedback(null);
+    if (!keepFeedback) setFeedback(null);
     setDots([]);
     setPicked([]);
     setMissed(null);
@@ -260,10 +254,13 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     if (lesson.exercises[start.idx].kind === 'line') begin(start.idx);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** The same exercise again, from its start (what was learned from the mistake — fails, hints — stays). */
-  const retry = () => {
+  /**
+   * The same exercise again, from its start (what was learned from the mistake — fails, hints — stays). `keepFeedback`:
+   * the board goes back by itself, and why the move missed stays until the next move, hint or illegal try.
+   */
+  const retry = (keepFeedback = false) => {
     if (!ex) return;
-    clearBoard();
+    clearBoard(keepFeedback);
     if (ex.kind === 'line') {
       // a line goes on from your move that missed, not from its start
       setFen(stepFen);
@@ -434,13 +431,14 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
       setLeft(nextLeft);
       if (!nextLeft.length && (!ex.captureAll || piecesOf(nextFen, 'b').size === 0)) solved(n);
       else if (ex.budget === 1) {
-        // one move, and it missed: say where (in words, not square names), make the star blink, and start again
+        // one move, and it missed: say where (in words, not square names), make the star blink, and start again. The
+        // sentence stays: it was gone with the piece's return, 1.6 seconds later, just when it could be used
         setFails((f) => f + 1);
         const target = ex.stars?.[0];
-        setFeedback({ tone: 'info', text: target ? () => tr(missText(to, target)) : () => tr('Not this time. Try again.') });
+        setFeedback({ tone: 'error', text: target ? () => tr(missText(m.piece, from, to, target)) : () => tr('Not this time. Try again.') });
         setFlash(true);
         wait(() => tr('Back to the start…'));
-        later(1600, retry);
+        later(1600, () => retry(true));
       } else if (nextLeft.length < left.length) setFeedback({ tone: 'ok', text: () => tr(msg`A star! ${nextLeft.length} left.`) });
       // the moves for three stars are used up: it is not over, say so (or "2/2" without the star looks like a dead end)
       else if (ex.budget && n === ex.budget) setFeedback({ tone: 'info', text: () => tr('The moves for three stars are used up. Go on: you can still finish it.') });
@@ -776,7 +774,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                   <div style={{ position: 'relative', width: '100%', height: '100%', ...squareStyles[square] }}>
                     {children}
                     {left.includes(square) && (
-                      <span className={flash ? 'basics-star flash' : 'basics-star'} style={STAR} aria-hidden>★</span>
+                      <span className={flash ? 'basics-star flash' : 'basics-star'} style={arrows.length ? STAR_ON_ARROW : STAR} aria-hidden>★</span>
                     )}
                   </div>
                 ),
@@ -914,7 +912,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                   {lastStars < 3 && ex?.kind !== 'choice' && <button onClick={redo}>{tr('Again, for 3 stars')}</button>}
                 </>
               ) : phase === 'wrong' ? (
-                <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
+                <button className="primary" onClick={() => retry()}>{tr('Try again', 'basics')}</button>
               ) : exam && ex?.kind !== 'choice' ? (
                 <button onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
               ) : ex?.kind === 'choice' ? (
@@ -926,7 +924,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                 <>
                   {/* the quick check promises "three right, no hint": a hint there ended it, and it was said only after */}
                   {!test && <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>}
-                  <button className={skipOffer ? 'basics-retry-start' : undefined} onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  <button className={skipOffer ? 'basics-retry-start' : undefined} onClick={() => retry()} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
                   {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
                       card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}
                   {skipOffer && <button className="quiet basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}

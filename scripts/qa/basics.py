@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -972,6 +972,40 @@ def hints(b):
     r.check(exercise(pg) == 'a1.1' and pg.locator('.basics-done').count() == 0, 'hints: "Again" pressed on purpose begins the lesson anew', exercise(pg))
     ctx.close()
 
+
+@section('missed')
+def missed(b):
+    """A one-move try that missed the star: why stays after the piece is back (it was gone with it, 1.6 seconds later),
+    until the next move; it fits the way the piece moves; the star shows above its arrow."""
+    title = lambda i: next(l for l in LESSONS if l['id'] == i)['title']
+    said = lambda pg: (lambda f: f.first.inner_text().strip() if f.count() else '')(pg.locator('.basics .panel-info .feedback'))
+    piece = lambda pg, sq: pg.locator(f'#basics-board [data-square={sq}] [data-piece]').count()
+    for lang, w, h in (('he', 375, 667), ('en', 375, 667), ('es', 360, 640), ('he', 1366, 768), ('en', 1366, 768)):
+        ctx, pg = open_basics(b, f'missed-{lang}-{w}', w, h, w < 600, lang=lang)
+        pg.evaluate("sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('a2'))"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.6)
+        move(pg, 'e2e5', 0.4)
+        first = said(pg)
+        time.sleep(2.8)
+        over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+        r.check(len(first) > 10 and said(pg) == first and piece(pg, 'e2') == 1 and over <= 1, f'missed {lang} {w}x{h}: 3 seconds on, the rook is back and why it missed is still there, whole', f'"{first}" / "{said(pg)}" {over}px hidden')
+        top = pg.evaluate("""(() => { const st = document.createElement('style'); st.textContent = '#basics-board svg, #basics-board svg *, .basics-star { pointer-events: auto !important }'; document.head.append(st);
+          const s = document.querySelector('.basics-star'), q = s.getBoundingClientRect(), arrows = document.querySelector('#basics-board svg[viewBox="0 0 2048 2048"]')?.children.length ?? 0;
+          const e = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); st.remove(); return [arrows > 0, e === s] })()""")
+        r.check(top == [True, True], f'missed {lang} {w}x{h}: the arrow is drawn, and the star is above its head', str(top))
+        if lang == 'he': r.shot(pg, f'basics-missed-{w}')
+        move(pg, 'e2e7', 0.4)
+        r.check(said(pg) == '' and phase_solved(pg), f'missed {lang} {w}x{h}: gone with the next move', said(pg))
+        ctx.close()
+    ctx, pg = open_basics(b, 'missed-pieces')
+    for lesson, uci, want in (('a3', 'c1e3', 'same diagonal'), ('a3', 'c1b2', 'Which diagonal'), ('a5', 'g1h3', 'Count the L'), ('a5', 'g1e2', 'Count the L')):
+        open_lesson(pg, title(lesson)); move(pg, uci, 2.4)
+        r.check(want in said(pg) and 'row' not in said(pg) and 'column' not in said(pg), f'missed: {uci} in {lesson} is answered in the way its piece moves', said(pg))
+    # a hint takes its place
+    pg.locator('.basics .panel-buttons button', has_text='Hint').click(); time.sleep(0.3)
+    r.check(said(pg) == '' and 'green arrow' in info(pg), 'missed: a hint takes its place', info(pg)[:120])
+    ctx.close()
+
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     # a link to Basics lands someone new on the first lesson (switch.tsx); these sections test the map, as one who
@@ -983,7 +1017,7 @@ with sync_playwright() as p:
         return ctx
     b.new_context = map_context
     link(raw_context)
-    hints(b)
+    hints(b); missed(b)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

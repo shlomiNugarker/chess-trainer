@@ -11,7 +11,7 @@ import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart, type Exercise } f
 import { factsOf } from '../src/basics/facts.ts';
 import { danger, meets } from '../src/basics/judge.ts';
 import { openingChecklist, openingNote } from '../src/basics/opening.ts';
-import { battleReply, boardState, game, isProtected, kingReply, legalMove, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { battleReply, boardState, game, isProtected, kingReply, legalMove, missText, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
 import { VALUE, gainOn } from '../src/basics/see.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -250,6 +250,21 @@ for (const lesson of [...LESSONS, PLACEMENT])
       }
     }
   }
+
+// what a one-move try that missed is told: never a row, a column or a straight line to a knight, nor to a bishop
+for (const ex of LESSONS.flatMap((l) => l.exercises)) {
+  if (ex.kind !== 'stars' || ex.budget !== 1 || !ex.stars?.[0]) continue;
+  for (const x of game(ex.fen).moves({ verbose: true })) {
+    if (x.to === ex.stars[0] || (ex.only && x.piece !== ex.only)) continue;
+    const said = missText(x.piece, x.from, x.to, ex.stars[0]);
+    if ((x.piece === 'n' && !/Count the L/.test(said)) || (x.piece === 'b' && !/diagonal/.test(said))) fail(ex, `${x.san} is told "${said}"`);
+  }
+}
+for (const [piece, from, to, star, want] of [
+  ['r', 'e2', 'e5', 'e7', /further up/], ['r', 'e2', 'a2', 'e7', /straight line/], ['q', 'd1', 'f3', 'h5', /same diagonal/], ['q', 'd1', 'h1', 'h5', /further up/],
+  ['b', 'c1', 'e3', 'h6', /same diagonal/], ['b', 'c1', 'b2', 'h6', /Which diagonal/], ['b', 'd4', 'e5', 'g1', /Which diagonal/], ['n', 'g1', 'h3', 'f3', /Count the L/],
+] as const)
+  if (!want.test(missText(piece, from, to, star))) problems.push(`a miss, ${piece} ${from}-${to} for ${star}: "${missText(piece, from, to, star)}"`);
 
 // the tracks
 for (const track of ['a', 'b']) {
