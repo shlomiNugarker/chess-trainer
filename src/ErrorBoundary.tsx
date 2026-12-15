@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: { componentStack?: string | null }) {
     const where = info.componentStack?.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 4).join(' ‹ ');
-    count('screen_error');
+    if (!MISSING_CODE.test(error.message)) count('screen_error'); // a file of the old version, or no connection: not a screen that fell
     logError(`screen ${this.props.where}`, Object.assign(new Error(error.message), { stack: `${error.stack ?? ''}\n${where ?? ''}` }));
   }
 

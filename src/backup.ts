@@ -1,5 +1,6 @@
 import { PREFIX, isSynced, mergeSides, type Side } from './syncMerge';
 import { inAppBrowser } from './inApp';
+import { storageLost } from './memoryStorage';
 
 /**
  * A backup of the progress in a file, for who does not sign in (or wants a copy): the same keys that sync between
@@ -91,6 +92,7 @@ export function readBackup(text: string): Side | null {
 
 /** Merges a backup into this device (the page is reloaded after, so every screen shows it). */
 export function restoreBackup(backup: Side) {
+  if (storageLost) throw new Error('nothing is kept here'); // it would be in memory only, and the reload after it forgets it
   const merged = mergeSides(sideHere(), backup);
   const stamps = stampsHere();
   for (const [k, v] of Object.entries(merged.data)) {

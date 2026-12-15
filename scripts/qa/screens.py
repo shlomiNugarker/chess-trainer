@@ -1321,6 +1321,18 @@ def errors(b):
     pg.evaluate("window.dispatchEvent(new ErrorEvent('error', { message: 'Uncaught TypeError: x is undefined', error: new TypeError('x is undefined') }))")
     log = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:error-log') || '[]').map(e => e.message)")
     r.check(log == ['x is undefined'], 'errors: a real error is logged, the browser’s harmless ResizeObserver note is not', str(log))
+    ctx.close()
+    # a screen whose file did not come is said so, and is not counted as a screen that fell
+    ctx = b.new_context(locale='en-US', viewport={'width': 375, 'height': 740}, has_touch=True, service_workers='block')
+    ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+    ctx.route('https://firestore.googleapis.com/**', lambda route: route.abort())
+    ctx.route(re.compile(r'/(assets|src)/Practice[-.]'), lambda route: route.abort())
+    pg = ctx.new_page(); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000); tab(pg, 3); pg.wait_for_selector('.screen-error', timeout=15000)
+    fell = lambda: pg.evaluate("Object.values(JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}').day || {}).reduce((n, d) => n + (d.screen_error || 0), 0)")
+    missing, said = fell(), text(pg, '.screen-error')
+    pg.evaluate("sessionStorage.setItem('chess-trainer:qa-crash', 'learn')"); tab(pg, 1); time.sleep(0.6)
+    r.check('The app was updated' in said, 'errors: a file that did not come is said as that', said[:100])
+    r.check(missing == 0 and fell() >= 1, 'errors: it is not counted as a screen that fell; one that threw is', f'{missing} {fell()}')
     # a file of the app that does not come: gone from the server (a new version was deployed: 404) reloads the page
     # once; a network failure (offline) does not, and the app goes on as it is. No service worker: it would serve the file
     def lang_file_fails(how):
@@ -1641,6 +1653,13 @@ def backup(b):
     r.check(got == ['Bf4', 'e3'], 'backup: restored on another device, merged with what was there', str(got))
     r.check(p2.locator('.backup-inapp').count() == 0, 'backup: in a usual browser, no note about the in-app browser')
     c2.close()
+    # a browser that keeps nothing (the app keeps it in memory): a restore would be gone with the reload after it
+    c4 = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}); p4 = c4.new_page(); r.watch(p4, 'backup-nothing-kept')
+    p4.add_init_script("Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } })")
+    p4.goto(a.url + '/?lang=en'); p4.wait_for_selector('.tabs'); p4.click('.account-tab'); p4.wait_for_selector('.backup-row')
+    p4.evaluate('window.__same = true'); p4.set_input_files('.backup-row input[type=file]', path); time.sleep(2)
+    r.check('could not be restored' in text(p4, '.account-panel') and p4.evaluate('window.__same') is True, 'backup: a browser that keeps nothing: the restore says so, and does not reload', text(p4, '.account-panel')[-200:])
+    c4.close()
     # inside Facebook's browser a download link does nothing: the share sheet where it can take a file, or else a note
     # (open the page in the browser); Restore stays
     ua = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/490.0.0.1;]'
