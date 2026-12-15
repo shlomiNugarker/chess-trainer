@@ -860,7 +860,7 @@ const es: Record<string, string> = {
   "Mini-game!": "¡Minijuego!",
   "Again, for 3 stars": "Otra vez, a por 3 estrellas",
   "Capture all the pawns.": "Captura todos los peones.",
-  "The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.": "Los peones negros también se mueven, un paso cada vez, hacia tu lado. Captúralos todos antes de que uno llegue a la última fila.",
+  "The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.": "Los peones negros avanzan hacia ti; su primer paso puede ser doble. Captúralos todos antes de que uno llegue a la última fila.",
   "The pawn from b7 took your rook: it protected the knight on a6. Look for a piece nobody protects.": "El peón de b7 capturó tu torre: protegía al caballo de a6. Busca una pieza que nadie proteja.",
   "The pawn from b3 took your rook on a2: a pawn captures diagonally forward. Pick a square no black piece attacks.": "El peón de b3 capturó tu torre en a2: un peón captura en diagonal hacia delante. Elige una casilla que no ataque ninguna pieza negra.",
   "The knight jumped from g3 and took your rook on f1. Pick a square no black piece attacks.": "El caballo saltó desde g3 y capturó tu torre en f1. Elige una casilla que no ataque ninguna pieza negra.",

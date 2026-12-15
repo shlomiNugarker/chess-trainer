@@ -883,7 +883,7 @@ const he: Record<string, string> = {
   "Mini-game!": "מיני-משחק!",
   "Again, for 3 stars": "שוב, ל-3 כוכבים",
   "Capture all the pawns.": "הכו את כל הרגלים.",
-  "The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.": "גם הרגלים השחורים זזים, צעד אחד בכל תור, לכיוון הצד שלכם. הכו את כולם לפני שאחד מהם מגיע לשורה האחרונה.",
+  "The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.": "הרגלים השחורים מתקדמים אליכם; הצעד הראשון יכול להיות כפול. הכו את כולם לפני שאחד מהם מגיע לשורה האחרונה.",
   "The pawn from b7 took your rook: it protected the knight on a6. Look for a piece nobody protects.": "הרגלי מ-b7 הכה את הצריח שלכם: הוא שמר על הפרש ב-a6. חפשו כלי שאף אחד לא שומר עליו.",
   "The pawn from b3 took your rook on a2: a pawn captures diagonally forward. Pick a square no black piece attacks.": "הרגלי מ-b3 הכה את הצריח שלכם ב-a2: רגלי מכה באלכסון קדימה. בחרו משבצת שאף כלי שחור לא תוקף.",
   "The knight jumped from g3 and took your rook on f1. Pick a square no black piece attacks.": "הפרש קפץ מ-g3 והכה את הצריח שלכם ב-f1. בחרו משבצת שאף כלי שחור לא תוקף.",

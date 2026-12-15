@@ -183,7 +183,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a2.9', kind: 'stars', fen: '8/4p3/8/p3p3/8/8/8/R7 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Start with the pawn on the rook’s line.'), praise: trKey('Three captures in a row.') },
       { id: 'a2.10', kind: 'game', fen: '8/ppp5/8/8/8/8/8/7R w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
         solution: ['h1h5', 'h5h2', 'h2g2', 'g2f2', 'f2f5', 'f5a5', 'a5a2', 'a2a7', 'a7c7', 'c7b7', 'b7b2'],
-        rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'), hint: trKey('Pawns capture diagonally. Stay away from the squares in front of them, to the side.'), praise: trKey('You won the first mini-game!') },
+        rules: trKey('The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.'), hint: trKey('Pawns capture diagonally. Stay away from the squares in front of them, to the side.'), praise: trKey('You won the first mini-game!') },
     ],
   },
   {
@@ -204,7 +204,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a3.8', kind: 'stars', fen: '8/4p3/8/2p5/8/p7/8/2B5 w - - 0 1', goal: trKey('Capture all the black pawns.'), stars: [], captureAll: true, budget: 3, hint: trKey('Plan the way first: which pawn is on the bishop’s diagonal?'), praise: trKey('Three captures in a row.') },
       {
         id: 'a3.9', kind: 'game', fen: '8/p3p3/8/8/8/8/8/2B5 w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
-        rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'),
+        rules: trKey('The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.'),
         hint: trKey('A pawn on a square of the other color is out of the bishop’s reach.'), praise: trKey('The bishop won the race!'), solution: ['c1a3', 'a3e7', 'e7c5', 'c5a3'],
       },
     ],
@@ -224,7 +224,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a4.5', kind: 'stars', fen: '8/8/8/8/Q7/8/8/8 w - - 0 1', goal: trKey('Collect all the stars.'), stars: ['c6', 'f3', 'h6'], budget: 4, hint: trKey('Plan the way first: which star is closest?') },
       {
         id: 'a4.6', kind: 'game', fen: '8/pppppppp/8/8/8/8/8/3Q4 w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
-        rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'),
+        rules: trKey('The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.'),
         hint: trKey('A pawn protected by another pawn can take back: take the ones nobody protects first.'), praise: trKey('The queen beat eight pawns!'), solution: ['d1d7', 'd7e7', 'e7f7', 'f7c7', 'c7g7', 'g7b2', 'b2a2', 'a2c4', 'c4b3', 'b3a3', 'a3h3'],
       },
     ],
@@ -246,7 +246,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a5.7', kind: 'pick', fen: '8/8/8/8/3N4/8/8/8 w - - 0 1', goal: trKey('Tap every square the knight attacks.'), picks: ['b3', 'b5', 'c2', 'c6', 'e2', 'e6', 'f3', 'f5'], pickSquares: true, pickWrong: trKey('The knight cannot jump there: count two squares one way, then one to the side.'), praise: trKey('Eight squares, all around: a knight in the middle reaches far.') },
       {
         id: 'a5.8', kind: 'game', fen: '8/2p5/8/8/8/8/8/6N1 w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
-        rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'),
+        rules: trKey('The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.'),
         hint: trKey('Do not land where a pawn can capture you: one square diagonally in front of it.'), praise: trKey('The knight won the race!'), solution: ['g1f3', 'f3d2', 'd2c4'],
       },
     ],
@@ -269,7 +269,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a6.8', kind: 'stars', fen: '8/8/8/8/8/8/8/N7 w - - 0 1', goal: trKey('Get to the star in two jumps.'), stars: ['d4'], budget: 2 },
       {
         id: 'a6.9', kind: 'game', fen: '8/p1p1p1p1/8/8/8/8/8/R1B5 w - - 0 1', goal: trKey('Capture all the pawns.'), opponent: 'pawns',
-        rules: trKey('The black pawns move too, one step at a time, toward your side. Capture them all before one of them reaches the last row.'),
+        rules: trKey('The black pawns come toward you; a first step may be two squares. Capture them all before one reaches the last row.'),
         hint: trKey('The rook and the bishop together: each takes the pawns on its own lines.'), praise: trKey('You beat the boss!'), solution: ['a1a7', 'a7e7', 'e7g7', 'g7g2', 'g2c2'],
       },
     ],
