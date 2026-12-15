@@ -207,6 +207,7 @@ with sync_playwright() as p:
     # ---- a real choice made in the UI is saved, stamped and uploaded ----
     A.page.keyboard.press('Escape')
     A.page.locator('.tabs .tab').nth(1).click()
+    A.page.locator('.trainer input[type=checkbox]').first.wait_for(state='attached', timeout=20000)  # Play's code comes when it opens
     before = A.stamps().get(P + 'show-notes', 0)
     A.page.evaluate("""() => { const l = [...document.querySelectorAll('input[type=checkbox]')]; window.__boxes = l.length; l.forEach((x) => x.click()); }""")
     changed = wait_until(lambda: any(A.stamps().get(P + k, 0) > before for k in ('show-notes', 'show-eval', 'correct-all')), 5)
