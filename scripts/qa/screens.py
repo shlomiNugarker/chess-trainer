@@ -2234,7 +2234,7 @@ def stats(b):
     r.check(opened == 0 and waiting() == 1, "stats: a game counts from the learner's first move, once", f'{opened} -> {waiting()}')
     pg.click('.tabs .tab:has-text("Learn")'); pg.wait_for_selector('.learn-header')
     # the switch in the settings: off, and nothing more is sent
-    pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]')
+    pg.click('.account-tab'); sw = pg.locator('.stats-row input[type=checkbox]'); sw.wait_for(state='attached', timeout=10000)  # the panel's code comes when it opens
     r.check(sw.count() == 1 and sw.is_checked(), 'stats: the switch in the settings, on')
     pg.click('.stats-row .toggle'); r.check(not sw.is_checked(), 'stats: the switch turns off'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.click('.stepper button.primary'); n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header'); pg.wait_for_timeout(7000)
@@ -2254,7 +2254,8 @@ def stats(b):
         if nth == 0:
             at_once = waits(pg)
             r.check(at_once == {}, 'stats: the first question: nothing is counted at once', str(at_once))
-            r.check(wait(pg, lambda: take().get('visit') == 1, 12) and (got.get('welcome_seen') or waits(pg).get('welcome_seen')) == 1, 'stats: the first question seen is counted with the visit', f'{got} {waits(pg)}')
+            # (the question's code comes a moment after the app, and so does its count after the visit's)
+            r.check(wait(pg, lambda: take().get('visit') == 1 and (got.get('welcome_seen') or waits(pg).get('welcome_seen')), 14) and (got.get('welcome_seen') or waits(pg).get('welcome_seen')) == 1, 'stats: the first question seen is counted with the visit', f'{got} {waits(pg)}')
         pg.locator('.welcome-answer').nth(nth).click(); pg.wait_for_timeout(300)
         have = {**take(), **waits(pg)}
         r.check(have.get('welcome_seen') == 1 and [k for k in have if k.startswith('welcome_') and k != 'welcome_seen'] == [f'welcome_{name}'] and have[f'welcome_{name}'] == 1, f'stats: the first question answered: {name}', str(have))
