@@ -32,6 +32,7 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
           <p>
             {tr('Only to keep your devices in sync, your progress is stored in Google Firebase (Cloud Firestore) under your Google user id, in users/{uid}, which only you can read. To sign you in, Firebase Authentication keeps your Google account (name, email and the link to your profile picture); the picture is loaded from Google to show it in the app. Nothing is shared with anyone. Without signing in, your progress is not sent to Firebase; only the usage counts and the feedback are, as explained below.')}
           </p>
+          <p>{tr('When you open the settings, a Google script that prepares the sign-in may load.')}</p>
 
           <h3>Chess.com</h3>
           <p>{tr('When you load your games, the username you type is sent to the public Chess.com API to get your public games. They are analyzed in your browser.')}</p>
