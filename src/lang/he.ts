@@ -1255,7 +1255,6 @@ const he: Record<string, string> = {
   "To the openings": "לפתיחות",
   "Start with the lesson “{0}”. The lessons before it are marked as known.": "התחילו בשיעור \"{0}\". השיעורים שלפניו מסומנים כידועים.",
   "Welcome! Do you already know how to play?": "ברוכים הבאים! אתם כבר יודעים לשחק?",
-  "Want to play?": "רוצים לשחק?",
   "Play against the bot": "משחק נגד הבוט",
   "Your level: {0}": "הרמה שלכם: {0}",
   "Play your openings against the computer: every step off the line is stopped and corrected.": "שחקו את הפתיחות שלכם מול המחשב: כל סטייה מהקו נעצרת ומתוקנת.",
