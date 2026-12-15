@@ -1959,7 +1959,7 @@ def firstload(b):
     pg.reload(); pg.wait_for_selector('.recent-game', timeout=20000)
     r.check(True, 'My games: after a reload the games of the name kept load by themselves')
     # "Here you left the line", at a position My mistakes has from a game (the engine's answer, other move counters): the
-    # line's answer is not there yet; "Practice" gives it to that entry, not to a second one, and practice starts on it
+    # line's question is another one: "Practice" adds it beside the game's, and practice starts on it
     pg.evaluate('''() => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([
       { fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', played: 'h4', correct: 'c4', source: 'engine', repertoire: 'chesscom', at: 1, box: 0, due: 1 },
       { fen: 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 4 9', played: 'h4', correct: 'Nc3', source: 'engine', repertoire: 'chesscom', at: 2, box: 0, due: 2 }]))''')
@@ -1968,9 +1968,10 @@ def firstload(b):
     r.check(go.count() == 1 and go.inner_text().strip() == 'Practice', 'left the line: a position there with another answer is not "Added"', str(go.all_inner_texts()))
     go.click(); wait_until(lambda: 'Added' in go.inner_text(), 5)
     rows = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).map(m => [m.repertoire, m.source, m.correct, m.fen.split(' ')[5]].join(' '))")
-    r.check('Added' in go.inner_text() and rows == ['chesscom engine c4 2', 'chesscom book e3 9'], 'left the line: "Practice" gives that entry the line\'s answer, no second one', str(rows))
+    r.check('Added' in go.inner_text() and rows == ['chesscom engine c4 2', 'chesscom engine Nc3 9', 'london book e3 3'], 'left the line: "Practice" adds the line\'s question beside the game\'s', str(rows))
     go.click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.6)
     r.check('played a3' in text(pg, '.panel-info:visible').replace('\u2068', '').replace('\u2069', ''), 'left the line: "Added - practice" starts on it', text(pg, '.panel-info:visible')[:120])
+    r.check('London' in text(pg, '.drill-meta'), 'left the line: and says which opening asks', text(pg, '.drill-meta'))
     ctx.close()
 
 

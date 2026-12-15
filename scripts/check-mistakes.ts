@@ -60,11 +60,29 @@ assert.deepEqual(entries(), [['london', 'book', 'Bf4', 3]]);
 saveMistake({ ...big, fen: d4, played: 'Bf4', correct: 'c4' });
 assert.deepEqual(entries(), [['london', 'book', 'Bf4', 3], ['chesscom', 'engine', 'c4', 1]]);
 reset();
-// found in a game first, then in training: the line's answer, under the set it has
+// found in a game first, then in training: two questions (the engine's move, the line's), two entries
 saveMistake({ ...big, fen: d4, correct: 'c4' });
+assert.equal(savedMistake({ ...line, fen: d4 }), undefined, 'the line is not "Added"');
 saveMistake({ ...line, fen: d4 });
-assert.deepEqual(entries(), [['chesscom', 'book', 'Bf4', 2]]);
+assert.deepEqual(entries(), [['chesscom', 'engine', 'c4', 1], ['london', 'book', 'Bf4', 1]]);
+assert.deepEqual(todaysMistakes(0, Date.now(), d4).map((m) => m.repertoire), ['london', 'chesscom'], '"Practice" of the line asks it first');
+saveMistake({ ...big, fen: d4, correct: 'c4' }); // the game again: its own entry
+assert.deepEqual(entries(), [['chesscom', 'engine', 'c4', 2], ['london', 'book', 'Bf4', 1]]);
 reset();
+// another opening at the same position keeps its own answer, with a game's mistake there or without
+const italian = { fen: FEN, played: 'Nc3', correct: 'Bc4', source: 'book' as const, repertoire: 'italian' };
+saveMistake(big);
+saveMistake(italian);
+saveMistake({ ...italian, correct: 'Bb5', repertoire: 'ruy' });
+assert.deepEqual(entries(), [['chesscom', 'engine', 'Bb5', 1], ['italian', 'book', 'Bc4', 1], ['ruy', 'book', 'Bb5', 1]]);
+reset();
+// the engine calls the line's move the mistake, and the line the engine's: both stay, in either order
+const bc4 = { ...big, played: 'Bc4', correct: 'Bb5' };
+for (const order of [[bc4, { ...italian, played: 'Bb5' }], [{ ...italian, played: 'Bb5' }, bc4]]) {
+  order.forEach((m) => saveMistake(m));
+  assert.deepEqual(entries().map((e) => e.join(' ')).sort(), ['chesscom engine Bb5 1', 'italian book Bc4 1']);
+  reset();
+}
 // other openings and puzzles keep their own
 saveMistake({ ...line, fen: d4 });
 saveMistake({ ...line, fen: d4, repertoire: 'qga' });

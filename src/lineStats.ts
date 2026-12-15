@@ -14,10 +14,10 @@ export type LineStat = {
 };
 
 export function lineStats(rep: Repertoire, mastery: Record<string, LineRecord>, mistakes: Mistake[]): LineStat[] {
-  // misses per position, for this repertoire's book mistakes (one found in a game of yours first is kept under 'chesscom')
+  // misses per position, for this repertoire's book mistakes
   const missesAt = new Map<string, number>();
   for (const m of mistakes) {
-    if ((m.repertoire !== rep.id && m.repertoire !== 'chesscom') || m.source !== 'book') continue;
+    if (m.repertoire !== rep.id || m.source !== 'book') continue;
     const k = posKey(m.fen);
     missesAt.set(k, (missesAt.get(k) ?? 0) + (m.misses ?? 1));
   }

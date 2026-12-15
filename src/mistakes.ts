@@ -86,16 +86,17 @@ const samePosition = (a: string, b: string) => a === b || (b.startsWith(a.slice(
 
 /**
  * Is `x`, already kept, the entry for this mistake? The same position in the same set; or a position of one's own games
- * ('chesscom': found by the review) kept by what came before it, the bot's moments or an opening's training. A puzzle is
- * its own. Not one out of practice with its hidden opening, nor a line's answer that is the very move the engine calls
- * the mistake: two different things to learn.
+ * ('chesscom': found by the review) kept by what came before it, the bot's moments or an opening's training. One entry for
+ * one question: what a line plays here is a question of its opening, and stays there (it never joins a game's mistake,
+ * which asks for the engine's move, nor another opening's). A puzzle is its own. Not one out of practice with its hidden
+ * opening, nor a line's answer that is the very move the engine calls the mistake.
  */
 function isFor(x: Mistake, m: Found, hidden: string[]): boolean {
   if (!samePosition(x.fen, m.fen)) return false;
   if (x.repertoire === m.repertoire) return true;
-  if (x.repertoire !== 'chesscom' && m.repertoire !== 'chesscom') return false;
+  if (m.source === 'book' || (x.repertoire !== 'chesscom' && m.repertoire !== 'chesscom')) return false;
   if (x.source === 'puzzle' || m.source === 'puzzle' || hidden.includes(x.repertoire)) return false;
-  return !(x.source === 'book' && m.source !== 'book' && x.correct === m.played);
+  return !(x.source === 'book' && x.correct === m.played);
 }
 
 /** The entry a mistake belongs to, of several (older versions kept one for each way in): one in practice, the exact one first. */
@@ -173,7 +174,9 @@ export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a 
   // 'basics' ("Review N positions" in Basics): the day's positions of Basics first, then the openings'.
   if (first === 'basics') return [...day.filter((m) => m.repertoire === first), ...day.filter((m) => m.repertoire !== first)];
   const isFirst = (m: Mistake) => m.gameUrl === first || samePosition(m.fen, first);
-  const fromFirst = [...practiceMistakes().filter((m) => samePosition(m.fen, first)), ...due.filter((m) => m.gameUrl === first && !samePosition(m.fen, first))];
+  const here = practiceMistakes().filter((m) => samePosition(m.fen, first));
+  here.sort((a, b) => Number(b.source === 'book') - Number(a.source === 'book')); // the line's question first: it was asked for
+  const fromFirst = [...here, ...due.filter((m) => m.gameUrl === first && !samePosition(m.fen, first))];
   return [...fromFirst, ...day.filter((m) => !isFirst(m))];
 }
 
