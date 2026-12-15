@@ -594,7 +594,7 @@ export const LESSONS: Lesson[] = [
         options: yesNo(trKey('No: if the rook takes, your pawn takes back. A rook for a knight is a bad trade for Black.'), undefined), praise: trKey('Right: the rook (5) would be lost for a knight (3).'),
       },
       { id: 'b1.4', kind: 'find', fen: '6k1/1b6/5n2/3p4/4Q3/8/5PPP/6K1 w - - 0 1', goal: trKey('The pawn and the knight attack your queen. Move it to a safe square.'), answers: 'safe', only: 'q', hint: trKey('A square that no black piece attacks.'), praise: trKey('The queen is safe.') },
-      { id: 'b1.5', kind: 'find', fen: '2r3k1/5ppp/8/8/8/2B5/5PPP/R5K1 w - - 0 1', goal: trKey('The rook attacks your bishop. Save it: move it away, or protect it.'), answers: 'safe', hint: trKey('Your rook can protect it too.'), praise: trKey('Saved.') },
+      { id: 'b1.5', kind: 'find', fen: '2r3k1/5pp1/7p/8/8/2B5/5PPP/R5K1 w - - 0 1', goal: trKey('The rook attacks your bishop. Save it: move it away, or protect it.'), answers: 'safe', hint: trKey('Your rook can protect it too.'), praise: trKey('Saved.') },
       ...puzzles('b1', 'hanging', 0, 5),
     ],
   },
