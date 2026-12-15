@@ -79,10 +79,47 @@ function store(all: Mistake[]) {
 /** The move kept for a puzzle's position whose solution was asked for (no move was tried there). */
 export const SOLUTION_SHOWN = '?';
 
+type Found = Pick<Mistake, 'fen' | 'repertoire' | 'source' | 'played'>;
+/** The same position, however it was reached (the move counters of the FEN differ by the order of the moves). */
+const samePosition = (a: string, b: string) => a === b || (b.startsWith(a.slice(0, a.indexOf(' ') + 1)) && posKey(a) === posKey(b)); // the board first: cheap, and nearly always different
+
+/**
+ * Is `x`, already kept, the entry for this mistake? The same position in the same set; or a position of one's own games
+ * ('chesscom': found by the review) kept by what came before it, the bot's moments or an opening's training. A puzzle is
+ * its own. Not one out of practice with its hidden opening, nor a line's answer that is the very move the engine calls
+ * the mistake: two different things to learn.
+ */
+function isFor(x: Mistake, m: Found, hidden: string[]): boolean {
+  if (!samePosition(x.fen, m.fen)) return false;
+  if (x.repertoire === m.repertoire) return true;
+  if (x.repertoire !== 'chesscom' && m.repertoire !== 'chesscom') return false;
+  if (x.source === 'puzzle' || m.source === 'puzzle' || hidden.includes(x.repertoire)) return false;
+  return !(x.source === 'book' && m.source !== 'book' && x.correct === m.played);
+}
+
+/** The entry a mistake belongs to, of several (older versions kept one for each way in): one in practice, the exact one first. */
+function entryFor(all: Mistake[], m: Found): Mistake | undefined {
+  const hidden = hiddenIds();
+  const rank = (x: Mistake) => (x.deleted ? 4 : 0) + (x.repertoire === m.repertoire ? (x.fen === m.fen ? 0 : 1) : 2);
+  return all.filter((x) => isFor(x, m, hidden)).sort((a, b) => rank(a) - rank(b))[0];
+}
+
+/** The entry in practice for this mistake, if there is one ("Added"). */
+export const savedMistake = (m: Found, all = loadMistakes()) => entryFor(all, m);
+
+/**
+ * Saves a mistake: a new entry, or its position's own starts over. An entry keeps its position and its set, whoever finds
+ * it again: they are its name for the other devices (syncMerge.ts), and another name would be a second entry there.
+ */
 export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
   const all = loadAll();
   const now = Date.now();
-  const existing = all.find((x) => x.fen === m.fen && x.repertoire === m.repertoire);
+  const existing = entryFor(all, m);
+  if (existing) {
+    // the line's answer stays the answer: the engine's may be another move as good
+    const line = existing.source === 'book' && m.source !== 'book' && existing.correct !== m.played;
+    m = { ...m, fen: existing.fen, repertoire: existing.repertoire, ...(line ? { correct: existing.correct, source: existing.source } : {}) };
+  }
   if (existing?.deleted) Object.assign(existing, m, { at: now, box: 0, due: now, misses: 1, deleted: undefined }); // a new mistake there
   else if (existing) Object.assign(existing, m, { at: now, box: 0, due: now, misses: (existing.misses ?? 1) + 1 });
   else all.push({ ...m, at: now, box: 0, due: now, misses: 1 });
@@ -94,9 +131,9 @@ export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
  * position was practiced or removed after the game (an old game analyzed again, or on another device, would start the
  * practice over, and bring back what was removed).
  */
-export function knownMistake(m: Pick<Mistake, 'fen' | 'repertoire' | 'gameUrl'>, playedAt: number): boolean {
-  const key = posKey(m.fen);
-  const same = loadAll().filter((x) => x.repertoire === m.repertoire && posKey(x.fen) === key);
+export function knownMistake(m: Found & Pick<Mistake, 'gameUrl'>, playedAt: number): boolean {
+  const hidden = hiddenIds();
+  const same = loadAll().filter((x) => isFor(x, m, hidden));
   return same.some((x) => (!!x.gameUrl && x.gameUrl === m.gameUrl) || (x.reviewed ?? 0) >= playedAt);
 }
 
@@ -134,8 +171,8 @@ export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a 
   // `first` can also be a position (FEN, from "Where your games leave your lines"): that one first, even if not due yet.
   // 'basics' ("Review N positions" in Basics): the day's positions of Basics first, then the openings'.
   if (first === 'basics') return [...day.filter((m) => m.repertoire === first), ...day.filter((m) => m.repertoire !== first)];
-  const isFirst = (m: Mistake) => m.gameUrl === first || m.fen === first;
-  const fromFirst = [...practiceMistakes().filter((m) => m.fen === first), ...due.filter((m) => m.gameUrl === first && m.fen !== first)];
+  const isFirst = (m: Mistake) => m.gameUrl === first || samePosition(m.fen, first);
+  const fromFirst = [...practiceMistakes().filter((m) => samePosition(m.fen, first)), ...due.filter((m) => m.gameUrl === first && !samePosition(m.fen, first))];
   return [...fromFirst, ...day.filter((m) => !isFirst(m))];
 }
 

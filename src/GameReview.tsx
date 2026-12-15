@@ -8,7 +8,7 @@ import EvalBar from './EvalBar';
 import { REPERTOIRES } from './repertoire';
 import { shortName } from './openingGroups';
 import { withCustom } from './customLines';
-import { loadMistakes, saveMistake } from './mistakes';
+import { loadMistakes, savedMistake, saveMistake } from './mistakes';
 import {
   MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
@@ -135,8 +135,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   useEffect(() => count('game_reviewed'), [game.url]);
   // plies sent to "My mistakes": also on an earlier visit (the positions of this game already there)
   const [saved, setSaved] = useState<Set<number>>(() => {
-    const kept = new Set(loadMistakes().filter((m) => m.repertoire === 'chesscom').map((m) => m.fen));
-    return new Set(parsed ? parsed.fens.slice(0, -1).flatMap((f, i) => (kept.has(f) ? [i] : [])) : []);
+    const kept = loadMistakes();
+    return new Set(parsed ? parsed.moves.flatMap((mv, i) => (savedMistake({ fen: parsed.fens[i], played: mv.san, source: 'engine', repertoire: 'chesscom' }, kept) ? [i] : [])) : []);
   });
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();

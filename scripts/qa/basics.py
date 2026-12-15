@@ -810,26 +810,29 @@ def mix(b):
 def moments(b):
     """After a game against the bot (Fool's mate given away): the moment is found, solved as "find it yourself" (the move
     played refuted on the board, the hint in three steps), linked to its lesson, and saved in My mistakes with the link."""
-    ctx, pg = open_basics(b, 'moments')
-    open_lesson(pg, 'Your first full game')
-    status = lambda: pg.locator('.basics .status-text').inner_text()
-    # Fool's mate: f3, and after e5 (or e6) g4 allows Qh4#; the bot does not always answer e5, so a game is started
-    # again until it does
-    for _ in range(25):
-        move(pg, 'f2f3', 0.3)
-        wait_until(lambda: status() == 'Your move' and pg.locator('.basics .status .pill').inner_text() == 'Move 2', 15)
-        time.sleep(0.8)  # the bot's piece is on its square once it has moved there
-        if pg.locator('#basics-board [data-square=e5] [data-piece=bP], #basics-board [data-square=e6] [data-piece=bP]').count(): break
-        resign(pg)
-        pg.locator('.basics .panel-buttons button', has_text='Play again').click(); time.sleep(0.6)
-    r.check(pg.locator('#basics-board [data-square=f3] [data-piece=wP]').count() == 1, 'moments: a game with f3 and e5 (or e6)')
-    move(pg, 'g2g4', 0.5)
-    if status() == 'Sure?':  # the safety question at the low levels: the mate is allowed anyway
-        pg.locator('.basics .panel-buttons button', has_text='Play it anyway').click(); time.sleep(0.3)
-    wait_until(lambda: status() != 'The bot is thinking…', 15)
-    if not pg.locator('.basics .panel-buttons button.primary', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
-        resign(pg)
-    r.check(wait_until(lambda: pg.locator('.basics-moments-go').count() > 0, 60), 'moments: "Find it yourself" after the game', info(pg))
+    def fools_mate(tag):
+        ctx, pg = open_basics(b, tag)
+        open_lesson(pg, 'Your first full game')
+        status = lambda: pg.locator('.basics .status-text').inner_text()
+        # Fool's mate: f3, and after e5 (or e6) g4 allows Qh4#; the bot does not always answer e5, so a game is started
+        # again until it does
+        for _ in range(25):
+            move(pg, 'f2f3', 0.3)
+            wait_until(lambda: status() == 'Your move' and pg.locator('.basics .status .pill').inner_text() == 'Move 2', 15)
+            time.sleep(0.8)  # the bot's piece is on its square once it has moved there
+            if pg.locator('#basics-board [data-square=e5] [data-piece=bP], #basics-board [data-square=e6] [data-piece=bP]').count(): break
+            resign(pg)
+            pg.locator('.basics .panel-buttons button', has_text='Play again').click(); time.sleep(0.6)
+        r.check(pg.locator('#basics-board [data-square=f3] [data-piece=wP]').count() == 1, 'moments: a game with f3 and e5 (or e6)')
+        move(pg, 'g2g4', 0.5)
+        if status() == 'Sure?':  # the safety question at the low levels: the mate is allowed anyway
+            pg.locator('.basics .panel-buttons button', has_text='Play it anyway').click(); time.sleep(0.3)
+        wait_until(lambda: status() != 'The bot is thinking…', 15)
+        if not pg.locator('.basics .panel-buttons button.primary', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
+            resign(pg)
+        r.check(wait_until(lambda: pg.locator('.basics-moments-go').count() > 0, 60), 'moments: "Find it yourself" after the game', info(pg))
+        return ctx, pg
+    ctx, pg = fools_mate('moments')
     r.check('1 moment to look at again' in info(pg), 'moments: one moment, counted on the end card', info(pg))
     pg.locator('.basics-moments-go').click(); time.sleep(0.5)
     r.check('In the game you played g4' in info(pg), 'moments: the position before the move, and the move played', info(pg))
@@ -866,6 +869,16 @@ def moments(b):
     r.check(dl.count() == 1 and 'Defending against threats' in dl.inner_text(), 'moments: the link to the lesson in My mistakes')
     dl.click(); time.sleep(1)
     r.check(pg.locator('.basics-title').count() == 1 and pg.locator('.basics-title').inner_text() == 'Defending against threats', 'moments: it opens the lesson in Learn')
+    ctx.close()
+    # the review of the same game: its big mistake is the moment, in practice already, not a second position
+    ctx, pg = fools_mate('moments-review')
+    pg.locator('.basics button', has_text='Review this game').first.click(); pg.wait_for_selector('.game-review-head', timeout=15000)
+    practice = lambda: pg.locator('.branch-added', has_text='added to practice').count()
+    add = lambda: pg.locator('button:visible', has_text='to practice').count()
+    wait_until(lambda: practice() or add(), 90)
+    r.check(practice() == 1 and add() == 0, 'moments: the review of the game says its mistake is in practice already')
+    rows = pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).map(m => m.repertoire + ' ' + m.played)")
+    r.check(rows == ['basics g4'], 'moments: one entry in My mistakes for it', str(rows))
     ctx.close()
 
 

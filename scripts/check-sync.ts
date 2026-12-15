@@ -39,6 +39,47 @@ assert.equal(mm.find((x: { fen: string }) => x.fen === 'B').box, 3);
   assert.equal(JSON.parse(mergeSides(side(gone), side(back)).data[P + 'mistakes'])[0].deleted, undefined);
 }
 
+// one position found twice (the bot's moment, then the game's review): an updated app keeps one entry, under its first
+// name; one not updated yet, on the same account, keeps two. Neither may lose or rename what the other has
+{
+  const kept = new Map<string, string>();
+  Object.assign(globalThis, { localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v) } });
+  const { saveMistake } = await import('../src/mistakes.ts');
+  type M = { fen: string; repertoire: string; at: number; due: number; misses: number; box: number; reviewed?: number };
+  const KEY = P + 'mistakes';
+  const fen = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
+  const other = fen.replace('2 3', '0 3'); // the same position by another order of moves
+  const moment = { fen, repertoire: 'basics', source: 'engine' as const, played: 'a3', correct: 'Bb5' };
+  const review = { ...moment, fen: other, repertoire: 'chesscom' };
+  const side = (x: unknown) => ({ data: { [KEY]: j(x) }, stamps: {} });
+  const merge = (x: M[], y: M[]) => {
+    const [one, two] = [mergeSides(side(x), side(y)), mergeSides(side(y), side(x))].map((s) => JSON.parse(s.data[KEY]) as M[]);
+    const order = (l: M[]) => j([...l].sort((p, q) => p.repertoire.localeCompare(q.repertoire)));
+    assert.equal(order(one), order(two), 'the same on both devices');
+    return one;
+  };
+  const names = (l: M[]) => l.map((m) => `${m.repertoire}|${m.fen}`).sort();
+  const now = Date.now();
+  const before = [{ ...moment, at: now - 1000, due: 1, box: 2, misses: 1, reviewed: now - 500 }] as M[]; // on both devices
+  // updated: the mistake found again is the same entry, and wins over the copy of before on the other device
+  kept.set(KEY, j(before));
+  saveMistake(review);
+  const updated = JSON.parse(kept.get(KEY)!) as M[];
+  const one = merge(updated, before);
+  assert.deepEqual(names(one), [`basics|${fen}`]);
+  assert.equal(one[0].misses, 2);
+  // not updated: it added an entry of its own; both stay, on both devices
+  const older = [...before, { ...review, at: now + 5, due: now, box: 0, misses: 1 }] as M[];
+  const both = merge(updated, older);
+  assert.deepEqual(names(both), [`basics|${fen}`, `chesscom|${other}`]);
+  // then found again in the updated app: the review's own entry, no third one, and it wins there
+  kept.set(KEY, j(both));
+  saveMistake(review);
+  const again = merge(JSON.parse(kept.get(KEY)!) as M[], both);
+  assert.deepEqual(names(again), names(both));
+  assert.equal(again.find((m) => m.repertoire === 'chesscom')!.misses, 2);
+}
+
 // mastery: per line, the later run
 m = mergeSides(
   { data: { [P + 'mastery']: j({ london: { L1: { tries: 2, clean: 1, last: 0, at: 5 }, L2: { tries: 1, clean: 0, last: 3, at: 9 } } }) }, stamps: {} },

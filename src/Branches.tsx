@@ -6,14 +6,13 @@ import { REPERTOIRES, moveLabel, repName } from './repertoire';
 import { addCustomLine, withCustom } from './customLines';
 import { useHiddenRepertoires } from './hiddenReps';
 import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
-import { MISTAKES_CHANGED, loadMistakes, saveMistake } from './mistakes';
+import { MISTAKES_CHANGED, loadMistakes, savedMistake, saveMistake } from './mistakes';
 import { ltr } from './chessUtils';
 import { msg, tr, useLang } from './i18n';
 import { useEngineFailed } from './useEngineFailed';
 
 const SHOW = 5;
 const ANSWER_PLIES = 5; // the answer, then two more moves for each side
-const queuedKeys = () => new Set(loadMistakes().map((m) => `${m.repertoire}|${m.fen}`));
 const gamesLabel = (n: number) => (n === 1 ? tr('1 game') : tr(msg`${n} games`));
 
 /**
@@ -49,9 +48,9 @@ export default function Branches({
   const [busy, setBusy] = useState<string | null>(null);
   const [added, setAdded] = useState<{ repId: string; moves: string; answer: string }[]>([]);
   // positions already in "My mistakes" show "Added" (also after a reload): practicing one again would reset its progress
-  const [queued, setQueued] = useState(queuedKeys);
+  const [queued, setQueued] = useState(loadMistakes);
   useEffect(() => {
-    const refresh = () => setQueued(queuedKeys());
+    const refresh = () => setQueued(loadMistakes());
     window.addEventListener(MISTAKES_CHANGED, refresh);
     return () => window.removeEventListener(MISTAKES_CHANGED, refresh);
   }, []);
@@ -170,8 +169,8 @@ export default function Branches({
           <ul className="branch-list">
             {dv.mine.slice(0, SHOW).map((d) => {
               const key = `${d.repId}|${d.fen}|${d.played}`;
-              const queuedKey = `${d.repId}|${d.fen}`;
-              const done = queued.has(queuedKey);
+              // there, and with the line's answer (the engine's entry for this position may ask for another move)
+              const done = d.expected.includes(savedMistake({ fen: d.fen, played: d.played, source: 'book', repertoire: d.repId }, queued)?.correct ?? '');
               return (
                 <li key={key}>
                   <span>

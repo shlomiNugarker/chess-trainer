@@ -1943,7 +1943,7 @@ def empty(b):
 def firstload(b):
     """A name typed and loaded for the first time: its games are asked for once (a second load began when the name was
     stored, a whole download where the browser keeps no copies)."""
-    game = {'url': 'https://www.chess.com/game/live/1', 'pgn': '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000,
+    game = {'url': 'https://www.chess.com/game/live/1', 'pgn': '[Event "Live Chess"]\n[Result "1-0"]\n\n1. d4 d5 2. Bf4 Nf6 3. a3 e6 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000,
             'white': {'username': 'firstload-qa', 'rating': 900, 'result': 'win'}, 'black': {'username': 'other', 'rating': 900, 'result': 'resigned'}}
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850})
     ctx.add_init_script("Object.defineProperty(window, 'caches', { value: { open: () => Promise.reject(new Error('refused')), delete: () => Promise.resolve(false), keys: () => Promise.resolve([]), match: () => Promise.resolve(undefined) } })")
@@ -1958,6 +1958,19 @@ def firstload(b):
     r.check(len(asked) == len(set(asked)) and len(asked) == 2 and pg.locator('.recent-game').count() == 1, 'My games: a first name loaded asks for its games once', ' '.join(u.split('/player/')[-1] for u in asked))
     pg.reload(); pg.wait_for_selector('.recent-game', timeout=20000)
     r.check(True, 'My games: after a reload the games of the name kept load by themselves')
+    # "Here you left the line", at a position My mistakes has from a game (the engine's answer, other move counters): the
+    # line's answer is not there yet; "Practice" gives it to that entry, not to a second one, and practice starts on it
+    pg.evaluate('''() => localStorage.setItem('chess-trainer:mistakes', JSON.stringify([
+      { fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2', played: 'h4', correct: 'c4', source: 'engine', repertoire: 'chesscom', at: 1, box: 0, due: 1 },
+      { fen: 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 4 9', played: 'h4', correct: 'Nc3', source: 'engine', repertoire: 'chesscom', at: 2, box: 0, due: 2 }]))''')
+    pg.reload(); pg.wait_for_selector('.branches-card li button', timeout=20000)
+    go = pg.locator('.branches-card li button')
+    r.check(go.count() == 1 and go.inner_text().strip() == 'Practice', 'left the line: a position there with another answer is not "Added"', str(go.all_inner_texts()))
+    go.click(); wait_until(lambda: 'Added' in go.inner_text(), 5)
+    rows = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).map(m => [m.repertoire, m.source, m.correct, m.fen.split(' ')[5]].join(' '))")
+    r.check('Added' in go.inner_text() and rows == ['chesscom engine c4 2', 'chesscom book e3 9'], 'left the line: "Practice" gives that entry the line\'s answer, no second one', str(rows))
+    go.click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.6)
+    r.check('played a3' in text(pg, '.panel-info:visible').replace('\u2068', '').replace('\u2069', ''), 'left the line: "Added - practice" starts on it', text(pg, '.panel-info:visible')[:120])
     ctx.close()
 
 

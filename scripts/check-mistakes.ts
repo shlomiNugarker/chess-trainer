@@ -7,7 +7,7 @@ const kept = new Map<string, string>();
 Object.assign(globalThis, {
   localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) },
 });
-const { altTolerance, deleteMistake, knownMistake, loadMistakes, recordReview, saveMistake } = await import('../src/mistakes.ts');
+const { altTolerance, deleteMistake, knownMistake, loadMistakes, recordReview, savedMistake, saveMistake, todaysMistakes } = await import('../src/mistakes.ts');
 const DAY = 86_400_000;
 const now = Date.now();
 const reset = () => kept.clear();
@@ -32,6 +32,65 @@ deleteMistake(big);
 assert.equal(knownMistake(big, now - DAY), true, 'removed after the game: it stays removed');
 assert.equal(knownMistake(other, now + DAY), false, 'played again after it was removed: it comes back');
 assert.equal(loadMistakes().length, 0);
+reset();
+
+// one position, one entry, whichever screen finds it; the entry keeps its position and its set (its name in the sync)
+const entries = () => loadMistakes().map((m) => [m.repertoire, m.source, m.correct, m.misses]);
+// the bot's moment, then the same mistake added from the review of that game
+const moment = { fen: FEN, played: 'a3', correct: 'Bb5', source: 'engine' as const, repertoire: 'basics', lesson: 'b4' };
+saveMistake(moment);
+assert.ok(savedMistake(big), 'the review says it is added');
+saveMistake(big);
+assert.deepEqual(entries(), [['basics', 'engine', 'Bb5', 2]]);
+assert.equal(loadMistakes()[0].lesson, 'b4', 'its lesson stays');
+reset();
+// the same position by another order of moves (other counters)
+const [d4, nf3] = ['rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3', 'rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 3'];
+const line = { played: 'a3', correct: 'Bf4', source: 'book' as const, repertoire: 'london' };
+saveMistake({ ...line, fen: d4 });
+saveMistake({ ...line, fen: nf3 });
+assert.deepEqual(entries(), [['london', 'book', 'Bf4', 2]]);
+assert.equal(loadMistakes()[0].fen, d4, 'the entry keeps its own FEN');
+assert.equal(todaysMistakes(0, Date.now(), nf3)[0].fen, d4, '"Practice" finds it by the position');
+// a line's answer stays, when the engine would have another
+saveMistake({ ...big, fen: nf3, correct: 'c4' });
+assert.deepEqual(entries(), [['london', 'book', 'Bf4', 3]]);
+// the engine calls the line's own move the mistake: another thing to learn, an entry of its own
+saveMistake({ ...big, fen: d4, played: 'Bf4', correct: 'c4' });
+assert.deepEqual(entries(), [['london', 'book', 'Bf4', 3], ['chesscom', 'engine', 'c4', 1]]);
+reset();
+// found in a game first, then in training: the line's answer, under the set it has
+saveMistake({ ...big, fen: d4, correct: 'c4' });
+saveMistake({ ...line, fen: d4 });
+assert.deepEqual(entries(), [['chesscom', 'book', 'Bf4', 2]]);
+reset();
+// other openings and puzzles keep their own
+saveMistake({ ...line, fen: d4 });
+saveMistake({ ...line, fen: d4, repertoire: 'qga' });
+saveMistake({ ...line, fen: d4, source: 'puzzle', repertoire: 'puzzle' });
+assert.equal(loadMistakes().length, 3);
+saveMistake({ ...big, fen: d4 });
+assert.equal(loadMistakes().length, 3);
+reset();
+// a hidden opening is out of practice: a mistake of a game there would be saved and never asked
+saveMistake({ ...line, fen: d4 });
+kept.set('chess-trainer:hidden-repertoires', '["london"]');
+assert.equal(savedMistake({ ...big, fen: d4 }), undefined);
+saveMistake({ ...big, fen: d4 });
+assert.equal(loadMistakes().length, 2);
+reset();
+// a removed entry comes back as itself; with one in practice beside it (from before), that one is used
+saveMistake(moment);
+deleteMistake(moment);
+assert.equal(savedMistake(big), undefined);
+saveMistake(big);
+assert.deepEqual(entries(), [['basics', 'engine', 'Bb5', 1]]);
+reset();
+// two entries kept by an older version stay two: the exact one is updated, nothing is deleted
+const old = (m: object) => ({ ...m, at: 1, box: 2, due: 1, misses: 1 });
+kept.set('chess-trainer:mistakes', JSON.stringify([old(moment), old(big)]));
+saveMistake(big);
+assert.deepEqual(loadMistakes().map((m) => [m.repertoire, m.box, m.misses]), [['basics', 2, 1], ['chesscom', 0, 2]]);
 reset();
 
 console.log('check-mistakes: all good');
