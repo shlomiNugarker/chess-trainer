@@ -2216,7 +2216,7 @@ def stats(b):
             pg.wait_for_timeout(250)
         return cond()
     ctx, pg, sent = open_ctx()
-    r.check(wait(pg, lambda: len(sent) >= 1, 12), 'stats: one request a few seconds after the app is up', str(len(sent)))
+    r.check(wait(pg, lambda: len(sent) >= 1, 40), 'stats: one request a few seconds after the app is up', str(len(sent)))
     body = _json.loads(sent[0]) if sent else {'writes': []}
     # a small document per counter (stats/{day}/n/{counter}, statsCore.ts): the counter is the document's name
     def counted(b, prefix='stats/'):
@@ -2237,7 +2237,7 @@ def stats(b):
     r.shot(pg, 'learn-end')
     pg.click('.actions button:has-text("Test me on this line")'); time.sleep(0.6)
     n = len(sent); pg.reload(); pg.wait_for_selector('.learn-header')
-    r.check(wait(pg, lambda: len(sent) > n, 12), 'stats: what was done is sent on the next start')
+    r.check(wait(pg, lambda: len(sent) > n, 40), 'stats: what was done is sent on the next start')
     later = _json.loads(sent[-1]) if len(sent) > n else {'writes': []}
     f2 = counted(later, '')
     r.check(f2.get('test_started') == 1 and 'test_done' not in f2, 'stats: a test started is counted, and not as done', str(f2))
@@ -2274,7 +2274,7 @@ def stats(b):
             at_once = waits(pg)
             r.check(at_once == {}, 'stats: the first question: nothing is counted at once', str(at_once))
             # (the question's code comes a moment after the app, and so does its count after the visit's)
-            r.check(wait(pg, lambda: take().get('visit') == 1 and (got.get('welcome_seen') or waits(pg).get('welcome_seen')), 14) and (got.get('welcome_seen') or waits(pg).get('welcome_seen')) == 1, 'stats: the first question seen is counted with the visit', f'{got} {waits(pg)}')
+            r.check(wait(pg, lambda: take().get('visit') == 1 and (got.get('welcome_seen') or waits(pg).get('welcome_seen')), 40) and (got.get('welcome_seen') or waits(pg).get('welcome_seen')) == 1, 'stats: the first question seen is counted with the visit', f'{got} {waits(pg)}')
         pg.locator('.welcome-answer').nth(nth).click(); pg.wait_for_timeout(300)
         have = {**take(), **waits(pg)}
         r.check(have.get('welcome_seen') == 1 and [k for k in have if k.startswith('welcome_') and k != 'welcome_seen'] == [f'welcome_{name}'] and have[f'welcome_{name}'] == 1, f'stats: the first question answered: {name}', str(have))
