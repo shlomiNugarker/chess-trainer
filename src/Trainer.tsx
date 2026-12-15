@@ -22,7 +22,7 @@ import { useFitBoard } from './useFitBoard';
 import { useSidePanel } from './useSidePanel';
 import { dialogOpen, useDialog } from './useDialog';
 import { useSheetSwipe } from './useSheetSwipe';
-import { msg, tr, trKey, useLang } from './i18n';
+import { msg, requireExplanations, tr, trKey, useLang } from './i18n';
 import { go, useNav } from './nav';
 import { loadGame, saveGame } from './savedGame';
 import { count } from './stats';
@@ -89,6 +89,7 @@ const practiceCount = () => practiceMistakes().length;
 
 /** `onLearn`: opens Learn on a repertoire's line (the ★ branch just added from a game). */
 export default function Trainer({ trainRequest, active = true, onLearn }: { trainRequest?: TrainRequest | null; active?: boolean; onLearn?: (repertoireId: string, moves: string) => void }) {
+  requireExplanations(); // the openings' names and notes, in Hebrew: loaded on demand (i18n.ts)
   const [saved] = useState(loadGame); // the game a reload interrupted, continued once the engines are up
   // the mode is a setting like the others (kept after a game ends and the app reopens); a game a reload interrupted
   // goes on in its own mode

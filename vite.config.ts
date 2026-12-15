@@ -65,7 +65,8 @@ function englishPage() {
 
 /**
  * The Hebrew page (/) asks for the Hebrew texts with the app's code: they were asked for only once that code ran, one
- * more round trip of an empty screen on a phone. Not on /en.
+ * more round trip of an empty screen on a phone. Not on /en. Only the dictionary: the openings' texts (repertoire.he,
+ * 58KB) come when a screen that shows them opens (i18n.ts requireExplanations).
  */
 function hebrewFirst() {
   return {
@@ -74,8 +75,8 @@ function hebrewFirst() {
     transformIndexHtml: {
       order: 'post' as const,
       handler(html: string, ctx: { bundle?: Record<string, { type: string; facadeModuleId?: string | null }> }) {
-        const files = Object.entries(ctx.bundle ?? {}).filter(([, c]) => c.type === 'chunk' && /[\\/]src[\\/]lang[\\/](repertoire\.)?he\.ts$/.test(c.facadeModuleId ?? ''));
-        if (files.length !== 2) throw new Error(`hebrew-first: ${files.length} Hebrew files, not 2`);
+        const files = Object.entries(ctx.bundle ?? {}).filter(([, c]) => c.type === 'chunk' && /[\\/]src[\\/]lang[\\/]he\.ts$/.test(c.facadeModuleId ?? ''));
+        if (files.length !== 1) throw new Error(`hebrew-first: ${files.length} Hebrew dictionaries, not 1`);
         return html.replace('</head>', files.map(([f]) => `  <link rel="modulepreload" crossorigin href="/${f}" data-he>\n  `).join('') + '</head>');
       },
     },

@@ -99,11 +99,15 @@ export default function App() {
   // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
   const [storedLearnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
   // one of the two views: another value stored (another version, a damaged copy) left the Learn tab empty
-  const learnView: LearnView = storedLearnView === 'basics' ? 'basics' : 'openings';
+  // a link's view from the first render (the effect below keeps it): a link to a lesson rendered the openings for a
+  // moment first, and they asked for the openings' texts (Hebrew: 58KB) that the lesson does not need
+  const linkedView = useRef<LearnView | null>(basicsLinked() ? 'basics' : openedFromLink || linkMissing ? 'openings' : null);
+  const learnView: LearnView = linkedView.current ?? (storedLearnView === 'basics' ? 'basics' : 'openings');
   useEffect(() => {
     if (basicsLinked()) setLearnView('basics');
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
     else if (openedFromLink || linkMissing) setLearnView('openings');
+    linkedView.current = null; // kept now: the choices from here on are the stored ones
   }, [setLearnView]);
   // Play: someone who chose no opening (a beginner of Basics, or a new visitor who went straight to the tab) is offered
   // the friendly bot first (PlayChoice.tsx), not the training of an opening never chosen. Not once the training was
@@ -252,13 +256,15 @@ export default function App() {
                     </Suspense>
                   )
                 : <PlayChoice onBot={openBot} onTraining={() => setTrainingOpen(true)} />
-              : <Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} />}
+              : <Suspense fallback={null}><Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} /></Suspense>}
           </ErrorBoundary>
         </div>
       )}
       {opened.has('review') && (
         <div hidden={screen !== 'review'}>
           <ErrorBoundary where="review">
+          {/* the screens with openings' names wait for them (Hebrew: loaded on demand, i18n.ts) */}
+          <Suspense fallback={null}>
           <Review
             active={screen === 'review'}
             onTrain={(repertoireId, focus) => {
@@ -268,6 +274,7 @@ export default function App() {
             onDrill={(gameUrl) => openPractice('mistakes', gameUrl)}
             onLearn={openLearnLine}
           />
+          </Suspense>
           </ErrorBoundary>
         </div>
       )}
@@ -280,6 +287,7 @@ export default function App() {
       )}
       {screen === 'learn' && learnView === 'openings' && (
         <ErrorBoundary where="learn">
+        <Suspense fallback={null}>
         <Learn
           switcher={learnSwitch}
           onBasics={(answer) => {
@@ -294,10 +302,12 @@ export default function App() {
           }}
           onDrill={() => openPractice('mistakes')}
         />
+        </Suspense>
         </ErrorBoundary>
       )}
       {screen === 'drill' && (
         <ErrorBoundary where="practice">
+          <Suspense fallback={null}>
           <Practice
             view={practiceView}
             onView={setPracticeView}
@@ -305,6 +315,7 @@ export default function App() {
             first={drillFirst}
             onLesson={openLesson} // the link of a moment from a game against the bot
           />
+          </Suspense>
         </ErrorBoundary>
       )}
       {feedbackAt !== null && (

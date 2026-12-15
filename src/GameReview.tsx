@@ -23,7 +23,7 @@ import { useClickToMove } from './useClickToMove';
 import { readSession, useStored, writeSession } from './storage';
 import { engineMove, moveOf, useLiveAnalysis, type Explore } from './useExplore';
 import { dialogOpen } from './useDialog';
-import { formatDate, msg, tr, trKey, useLang } from './i18n';
+import { formatDate, msg, requireExplanations, tr, trKey, useLang } from './i18n';
 import { count } from './stats';
 import StepIcon from './StepIcon';
 
@@ -114,6 +114,7 @@ type Props = {
 
 /** One game, move by move: engine evaluation, a label for every move, accuracy, and where it left the lines. */
 export default function GameReview({ game, username, active, onClose, onLearn, onDrill }: Props) {
+  requireExplanations(); // the openings' names, in Hebrew: loaded on demand (i18n.ts)
   useLang();
   const parsed = useMemo(() => parseGame(game.pgn), [game.pgn]);
   const reps = useMemo(() => REPERTOIRES.map(withCustom), []);

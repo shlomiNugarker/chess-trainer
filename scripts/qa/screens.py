@@ -1297,6 +1297,25 @@ def errors(b):
 
 @section('lang')
 def languages(b):
+    # Hebrew: the openings' texts come on demand (i18n.ts requireExplanations): Learn and Play wait for them, and the
+    # first name shown is already Hebrew (no English one first); a lesson's first load does not ask for them
+    for where in ('learn', 'play'):
+        c = b.new_context(locale='he-IL', viewport={'width': 390, 'height': 844}, service_workers='block')
+        c.add_init_script("""localStorage.setItem('chess-trainer:openings-chosen', 'true'); localStorage.setItem('chess-trainer:guide-dismissed', 'true');
+          window.__first = null; new MutationObserver(() => { const e = document.querySelector('.opening-btn, .trainer .settings-toggle, .trainer .status-text');
+            if (e && e.textContent.trim() && window.__first === null) window.__first = e.textContent.trim(); }).observe(document, { subtree: true, childList: true, characterData: true });""")
+        p = c.new_page(); r.watch(p, f'explained-{where}'); asked = []
+        p.on('request', lambda q: asked.append(q.url) if 'repertoire.he' in q.url else None)
+        p.goto(a.url + f'/?lang=he&tab={where}'); p.wait_for_selector('.learn-header, .trainer', timeout=60000); time.sleep(1.5)
+        first = p.evaluate('window.__first') or ''
+        r.check(bool(re.search('[\u0590-\u05ff]', first)) and len(asked) == 1, f'Hebrew, {where}: the openings\' texts come on demand, the first name shown is Hebrew', f'{first[:40]} ({len(asked)} asked)')
+        c.close()
+    # (no service worker here: it keeps every file of the build for offline, the page did not ask for them)
+    c = b.new_context(locale='he-IL', viewport={'width': 390, 'height': 844}, service_workers='block'); p = c.new_page(); asked = []
+    p.on('request', lambda q: asked.append(q.url) if 'repertoire.he' in q.url else None)
+    p.goto(a.url + '/?lang=he&basics=1'); p.wait_for_selector('#basics-board [data-square=e4]', timeout=60000); time.sleep(1.5)
+    r.check(not asked, 'Hebrew, a lesson opened first: the openings\' texts are not downloaded', str(len(asked)))
+    c.close()
     """Spanish: chosen by the browser, every screen, kept after a reload, offline, and what happens when its texts cannot load."""
     src = (pathlib.Path(__file__).resolve().parents[2] / 'src/lang/es.ts').read_text(encoding='utf-8')
     # English sentences that must not show (explanations of openings stay English, so only the interface's own texts)

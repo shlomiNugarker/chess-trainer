@@ -31,7 +31,7 @@ import { repName } from './repertoire';
 import { SOLUTION_SHOWN, saveMistake } from './mistakes';
 import { DAILY_GOAL, dayStreak, recordPuzzleDay, usePuzzlesToday, daysLabel } from './daily';
 import { readSession, useStored, writeSession } from './storage';
-import { msg, tr } from './i18n';
+import { msg, requireExplanations, tr } from './i18n';
 import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
@@ -475,6 +475,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const themes = themeNames(puzzle, mode === 'theme' && !rush ? theme : undefined);
   const side = me === 'w' ? tr('White') : tr('Black');
   // "From my openings": which of them the puzzle comes from (one the user plays first)
+  if (mode === 'openings') requireExplanations(); // the opening's name, in Hebrew loaded on demand (i18n.ts)
   const fromRep = mode === 'openings' ? myOpenings().find((r) => puzzle.openings.includes(r.id) && r.userColor === me) : undefined;
   // a mate the user chose to look for: how many moves is part of the task (elsewhere it would give the puzzle away)
   const mateTheme = mode === 'theme' && (theme === 'mate' || theme.startsWith('mateIn') || theme === 'backRankMate');

@@ -27,10 +27,12 @@ export const LANGS: { id: Lang; locale: string; dir: 'ltr' | 'rtl' }[] = [
 type Texts = { dict: Dict; explanations: Explanations | null };
 const LOADERS: Partial<Record<Lang, () => Promise<Texts>>> = {
   es: async () => ({ dict: (await import('./lang/es.ts')).default, explanations: null }),
-  he: async () => {
-    const [dict, lines] = await Promise.all([import('./lang/he.ts'), import('./lang/repertoire.he.ts')]);
-    return { dict: dict.default, explanations: lines.default };
-  },
+  // the openings' texts (363KB) come on demand: Basics and Practice need none of them (requireExplanations)
+  he: async () => ({ dict: (await import('./lang/he.ts')).default, explanations: null }),
+};
+/** The opening lines' texts of a language, loaded when a screen that shows them opens. */
+const EXPLAINED: Partial<Record<Lang, () => Promise<Explanations>>> = {
+  he: async () => (await import('./lang/repertoire.he.ts')).default,
 };
 
 /** The language's name in the language itself. */
@@ -114,7 +116,7 @@ async function load(next: Lang) {
   if (!get) return show(next, null);
   try {
     const t = await get();
-    if (wanted === next) show(next, t); // not if another language was chosen meanwhile
+    if (wanted === next) show(next, { ...t, explanations: t.explanations ?? explained.get(next) ?? null }); // not if another language was chosen meanwhile
   } catch {
     /* not loaded: the language shown now stays, and the choice is tried again at the next start */
   }
@@ -182,10 +184,41 @@ export function tr(en: string | Msg, context?: string): string {
   return typeof en === 'string' ? text : text.replace(/\{(\d+)\}/g, (_, i: string) => apart(en.values[Number(i)]));
 }
 
+const explaining = new Map<Lang, Promise<void>>();
+const explained = new Map<Lang, Explanations>(); // loaded: kept for a switch back to the language
+const unexplained = new Set<Lang>(); // could not be loaded (offline, the first time): the names stay in English
+
+function loadExplanations(l: Lang): Promise<void> {
+  let p = explaining.get(l);
+  if (!p) {
+    p = EXPLAINED[l]!()
+      .then((e) => {
+        explained.set(l, e);
+        if (lang === l && texts) show(l, { ...texts, explanations: e });
+      })
+      .catch(() => {
+        unexplained.add(l);
+        explaining.delete(l); // tried again next time a screen asks
+      });
+    explaining.set(l, p);
+  }
+  return p;
+}
+
+/**
+ * For a screen that shows openings' names and notes: in a language that has them (Hebrew), it waits for them (it
+ * throws the promise, for React's Suspense), so no English name flashes before its translation. Not loaded (offline):
+ * the screen shows, in English.
+ */
+export function requireExplanations() {
+  if (!EXPLAINED[lang] || texts?.explanations || unexplained.has(lang)) return;
+  throw loadExplanations(lang);
+}
+
 /** The opening lines in the current language; null: in English (src/repertoire.ts). */
 export const explanations = () => texts?.explanations ?? null;
 /** Are the explanations of the openings in the current language? */
-export const hasExplanations = () => lang === 'en' || explanations() !== null;
+export const hasExplanations = () => lang === 'en' || explanations() !== null || (!!EXPLAINED[lang] && !unexplained.has(lang)); // or on their way
 
 export const dir = () => info(lang).dir;
 

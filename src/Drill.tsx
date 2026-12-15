@@ -5,7 +5,7 @@ import { BoardA11y } from './BoardA11y';
 import { Engine, winPercent } from './engine';
 import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
-import { formatDate, msg, tr } from './i18n';
+import { formatDate, msg, requireExplanations, tr } from './i18n';
 import { gamePage, isLocalGame } from './chesscom';
 import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
@@ -244,6 +244,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
   const arrows: Arrow[] = right && ((answer && !answer.ok) || (hint >= 2 && !answer)) ? [uciToArrow(right, GREEN_ARROW)] : [];
   const squareStyles = hint && !answer && right ? { ...clickStyles, [right.slice(0, 2)]: { ...clickStyles[right.slice(0, 2)], backgroundColor: HINT_SQUARE } } : clickStyles;
   const rep = REPERTOIRES.find((r) => r.id === current.repertoire);
+  if (rep) requireExplanations(); // the opening's name, in Hebrew loaded on demand (i18n.ts)
 
   return (
     <>

@@ -19,7 +19,7 @@ import {
 } from './reviewStats';
 import { ltr } from './chessUtils';
 import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
-import { formatDate, locale, msg, tr, useLang } from './i18n';
+import { formatDate, locale, msg, requireExplanations, tr, useLang } from './i18n';
 import { count } from './stats';
 import { useEngineFailed } from './useEngineFailed';
 
@@ -53,6 +53,7 @@ type Props = {
 };
 
 export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
+  requireExplanations(); // the openings' names, in Hebrew: loaded on demand (i18n.ts)
   // games from Chess.com or Lichess: each site keeps its own username
   const [site, setSite] = useStored<Site>('games-site', 'chesscom');
   const [chesscomUser, setChesscomUser] = useStored('chesscom-user', '');

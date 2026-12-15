@@ -6,7 +6,7 @@ import { BoardA11y } from './BoardA11y';
 import { explanationsNote, movesOf, REPERTOIRES, lineMoves, lineText, moveLabel, posKey, repName } from './repertoire';
 import { FeedbackLink } from './FeedbackLink';
 import { addCustomLine, importPgn, loadCustom, removeCustomLine, useRepertoire, withCustom, type CustomLine, type ImportResult } from './customLines';
-import { hasExplanations, msg, tr, useLang } from './i18n';
+import { hasExplanations, msg, requireExplanations, tr, useLang } from './i18n';
 import { SOLUTION_SHOWN, saveMistake, todaysMistakes, useMistakeCount } from './mistakes';
 import { dialogOpen } from './useDialog';
 import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, ltr, uciToArrow } from './chessUtils';
@@ -337,6 +337,9 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
       </div>
     );
 
+  // past the first question, the openings' names and notes: in Hebrew loaded on demand (i18n.ts), awaited here so no
+  // English name shows first
+  requireExplanations();
 
   // the first visit: which openings do you play — the whole screen, before the board
   if (showPicker)
