@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,firstload,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,fits,firstload,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -246,7 +246,7 @@ def puzzles(pg):
         puzzle_mode(pg, m); time.sleep(1.5)
         r.check(solving(status(pg)) and not pg.locator('.drill-empty').count(), f'puzzle mode "{m}" loads', status(pg))
         r.check(('Find mate in' in status(pg)) == (m == 'Mates'), f'"{m}" says how many moves the mate takes only there', status(pg))
-        meta = text(pg, '.drill-meta:visible') if pg.locator('.drill-meta:visible').count() else ''
+        meta = text(pg, '.puzzle-from:visible') if pg.locator('.puzzle-from:visible').count() else ''
         r.check(('From your opening' in meta) == (m == 'From my openings'), f'"{m}" names the opening only there', meta)
     pg.click('button:visible:has-text("Skip")'); time.sleep(1)
     r.check(solving(status(pg)), 'skip loads another puzzle')
@@ -1958,6 +1958,24 @@ def empty(b):
         ctx.close()
 
 
+@section('fits')
+def fits(b):
+    """What has room on the screen is whole, with no scroll in a box: low phones, every language."""
+    OVER = "s => { const e = document.querySelector(s); return e ? e.scrollHeight - e.clientHeight : null }"
+    def phone(lang, w, h, seed=None, path=''):
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+        ctx.add_init_script("(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('chess-trainer:' + k, JSON.stringify(v)); })(" + json.dumps({'guide-dismissed': True, **(seed or {})}) + ")")
+        pg = ctx.new_page(); r.watch(pg, f'fits-{lang}-{w}'); pg.goto(f'{a.url}/?lang={lang}{path}'); pg.wait_for_selector('.tabs', timeout=60000)
+        return ctx, pg
+    for lang in ('he', 'en', 'es'):
+        for w, h in ((375, 667), (360, 640)):
+            ctx, pg = phone(lang, w, h, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(1)
+            level = pg.evaluate(OVER, 'aside[data-puzzle-id]')
+            pg.locator('.puzzle-modes .chip').nth(1).click(); pg.wait_for_selector('.puzzle-from', timeout=10000); time.sleep(1.2)
+            r.check(level == 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: puzzles for my level and from my openings, no scroll in the panel', f"{level} {pg.evaluate(OVER, 'aside[data-puzzle-id]')} {text(pg, '.solution-note')}")
+            ctx.close()
+
+
 @section('firstload')
 def firstload(b):
     """A name typed and loaded for the first time: its games are asked for once (a second load began when the name was
@@ -2486,6 +2504,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); firstload(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); fits(b); firstload(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

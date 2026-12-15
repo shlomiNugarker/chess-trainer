@@ -1604,6 +1604,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .rush-chip.active { color: var(--warn); }
 
 
+.solution-note { display: flex; gap: 4px; }
+.puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.puzzle-from + span { flex: none; }
+
 /* daily goal */
 .daily-pill.done, .today .daily-btn.done { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .daily-done { color: var(--accent); font-weight: 600; }

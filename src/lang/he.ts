@@ -582,6 +582,7 @@ const he: Record<string, string> = {
   'In the puzzle you skipped this position.': 'בפאזל דילגתם על העמדה הזו.',
   'In the puzzle you asked for the solution here.': 'בפאזל ביקשתם כאן את הפתרון.',
   'In the test you asked for a hint here.': 'במבחן ביקשתם כאן רמז.',
+  'The solution counts as a miss': 'הפתרון נחשב כפספוס',
   'Showing the solution counts as a miss for your rating.': 'הצגת הפתרון נחשבת כפספוס בדירוג.',
   'Please do not write a name, phone or email: the feedback does not need them.': 'בבקשה בלי שם, טלפון או מייל: המשוב לא צריך אותם.',
   'That looks like an email or a phone number: it would be sent as written.': 'זה נראה כמו מייל או מספר טלפון: הוא יישלח כמו שהוא כתוב.',

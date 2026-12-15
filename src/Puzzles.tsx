@@ -471,6 +471,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   Object.assign(squareStyles, clickStyles);
   const arrows: Arrow[] = wrong ? [uciToArrow(wrong, GREEN_ARROW)] : [];
   const done = finished;
+  const solutionCosts = !rush && status === 'solving' && !failed;
   const missedNow = status === 'solving' && missed > 0;
   const themes = themeNames(puzzle, mode === 'theme' && !rush ? theme : undefined);
   const side = me === 'w' ? tr('White') : tr('Black');
@@ -565,7 +566,6 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
               <span className="pill">{tr(msg`Puzzle ${puzzle.rating}`)}</span>
             )}
           </div>
-          {fromRep && <div className="muted drill-meta">{tr(msg`From your opening: ${repName(fromRep)}`)}</div>}
 
           {!wrong && missed > 0 && status === 'solving' && (
             <div className="card feedback tone-error puzzle-feedback">
@@ -644,7 +644,13 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           </div>
 
           {/* the solution costs rating like a wrong move: said before it is asked for, not after */}
-          {!rush && status === 'solving' && !failed && <p className="muted small-print solution-note">{tr('Showing the solution counts as a miss for your rating.')}</p>}
+          {/* with the opening the puzzle comes from, on one line (two did not fit a low phone: the panel scrolled) */}
+          {(fromRep || solutionCosts) && (
+            <p className="muted small-print solution-note">
+              {fromRep && <span className="puzzle-from">{tr(msg`From your opening: ${repName(fromRep)}`)}</span>}
+              {solutionCosts && <span>{fromRep ? `· ${tr('The solution counts as a miss')}` : tr('Showing the solution counts as a miss for your rating.')}</span>}
+            </p>
+          )}
           {modeChips('panel')}
           <div className="muted puzzle-stats">
             {/* on a phone the rating and the days in a row are here: the header row keeps the switch and today's goal in view */}
