@@ -635,12 +635,17 @@ def welcome(b):
     ctx.close()
     # a first visit from a link to Basics, on the low windows of a browser inside another app: "Start" is in sight, also
     # after another lesson was picked on the map
-    for w, h in ((360, 640), (390, 664), (320, 568), (375, 812)):
+    for w, h in ((360, 640), (390, 664), (320, 568), (375, 812), (375, 667)):
         for lang in ('he', 'en', 'es'):
             ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, first_visit=True)
             pg = ctx.new_page(); r.watch(pg, f'link-{w}-{lang}'); pg.goto(f'{a.url}/?lang={lang}&basics=1'); pg.wait_for_selector('.basics-pick'); time.sleep(0.4)
             seen = lambda: pg.evaluate("(() => { const b = document.querySelector('.basics-pick button.primary').getBoundingClientRect(); return b.top >= 0 && b.bottom <= document.querySelector('.tabs').getBoundingClientRect().top; })()")
-            first = seen(); pg.locator('.basics-node').nth(10).click(); time.sleep(0.4)
+            first = seen(); pg.locator('.basics-node').nth(10).click(); time.sleep(0.6)
+            if w in (360, 375, 320) and lang in ('he', 'en'):  # lessons 12-17, low in the map: the card whole, its title too
+                for n in range(11, 17):
+                    pg.locator('.basics-node').nth(n).click(); time.sleep(0.6)
+                    top = pg.evaluate("(() => { const c = document.querySelector('.basics-pick').getBoundingClientRect(), s = document.querySelector('.basics-pick button.primary').getBoundingClientRect(); return [Math.round(c.top), Math.round(s.bottom), Math.round(document.querySelector('.tabs').getBoundingClientRect().top)]; })()")
+                    r.check(top[0] >= 0 and top[1] <= top[2], f'link to Basics, {w}x{h} {lang}: lesson {n + 1} picked low in the map, its card whole (title and Start)', str(top))
             picked = pg.locator('.basics-pick-title').inner_text()
             r.check(first and (seen() or h > 760) and pg.evaluate("document.documentElement.scrollWidth <= innerWidth"), f'link to Basics, {w}x{h} {lang}: "Start" in sight, also for a lesson picked', picked)
             ctx.close()

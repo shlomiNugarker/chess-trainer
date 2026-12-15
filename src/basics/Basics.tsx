@@ -189,7 +189,9 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
     const card = pickCard.current, start = card?.querySelector('button.primary');
     const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
     const end = bar > 100 ? bar : innerHeight;
-    if (card && start && (start.getBoundingClientRect().top < 0 || start.getBoundingClientRect().bottom > end)) card.scrollIntoView({ block: 'nearest', behavior: glide() });
+    // to the card's top (8px under the screen's edge): to Start's nearest edge, the card's title was left above the screen
+    if (card && start && (card.getBoundingClientRect().top < 0 || start.getBoundingClientRect().bottom > end))
+      window.scrollBy({ top: card.getBoundingClientRect().top - 8, behavior: glide() });
   }, [picked]);
   const fit = useFitBoard<HTMLElement>();
   const offerInstall = daysUsed() >= 2;
