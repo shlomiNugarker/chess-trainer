@@ -513,6 +513,15 @@ def voice(b):
 @section('playtab')
 def playtab(b):
     """Play for someone of Basics who chose no opening: the friendly bot is offered, not the training of an opening."""
+    # the two options, each a card with what it is (the training was a bare button), both in view, one green
+    OPTIONS = """(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight, o = [...document.querySelectorAll('.play-option')];
+      return [o.length, o.map(c => (c.querySelector('p')?.textContent.trim().length ?? 0) > 30 && c.getBoundingClientRect().bottom <= end + 0.5), document.querySelectorAll('.play-choice button.primary').length]; })()"""
+    for w, h, lang in ((390, 844, 'he'), (390, 844, 'en'), (390, 844, 'es'), (375, 667, 'he'), (375, 667, 'en'), (375, 667, 'es')):
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, first_visit=True)
+        pg = ctx.new_page(); r.watch(pg, f'playchoice-{lang}-{w}'); pg.goto(f'{a.url}/?lang={lang}&tab=play'); pg.wait_for_selector('.play-choice', timeout=20000); time.sleep(0.4)
+        got = pg.evaluate(OPTIONS)
+        r.check(got[0] == 2 and all(got[1]) and got[2] == 1, f'play tab, {w}x{h} {lang}: two options, each with what it is, in view, one green', str(got))
+        ctx.close()
     for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es'), (360, 640, 'es')):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
         ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")  # the feedback link, as the live site

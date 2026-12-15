@@ -2195,9 +2195,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .welcome h2 { margin: 0; }
 .welcome-brand { display: none; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 2px; border-bottom: 1px solid var(--border); font-size: 18px; font-weight: 700; }
 @media (max-width: 600px) { .welcome-brand { display: flex; } }
-.play-choice { margin-top: 12px; }
-.play-choice p { margin: 0; color: var(--text-2); }
-.play-choice button { min-height: 48px; }
+/* Play for a beginner: two options, each a card with what it is (the training was a bare button with no word on it) */
+.play-choice { display: flex; flex-direction: column; gap: 12px; max-width: 560px; margin: 12px auto 0; }
+.play-option { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
+.play-option h2 { margin: 0; font-size: 18px; }
+.play-option p { margin: 0; color: var(--text-2); }
+.play-option .play-option-level { color: var(--text-3); font-size: 13px; }
+.play-option button { min-height: 48px; }
 .welcome-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; }
 .welcome-answer strong { font-size: 17px; }
 .welcome-answer span { font-size: 14px; }
