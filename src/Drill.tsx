@@ -22,7 +22,7 @@ const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
 /** `first`: the game whose positions come first (opened from its review), or the position (FEN); `head`: Practice's switch, in the header row. */
-export default function Drill({ first, head, onLesson }: { first?: string; head?: ReactNode; onLesson?: (id: string) => void }) {
+export default function Drill({ first, head, onLesson, onPuzzles }: { first?: string; head?: ReactNode; onLesson?: (id: string) => void; onPuzzles?: () => void }) {
   const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);
   const [fen, setFen] = useState(queue[0]?.fen ?? new Chess().fen());
@@ -202,7 +202,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
         <div className="empty-mark" aria-hidden>♞</div>
         <h2>
           {solved
-            ? tr(msg`Well done! You solved ${solved} exercises.`)
+            ? solved === 1 ? tr('Well done! You solved 1 exercise.') : tr(msg`Well done! You solved ${solved} exercises.`)
             : !all.length && !inHidden
               ? tr('No saved mistakes yet') // a first visit: nothing was done, so nothing to celebrate
               : tr('Nothing to review today 🎉')}
@@ -229,6 +229,7 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
               : tr(msg`${inHidden} positions are saved in openings you have hidden. They come back when you show the opening in Learn.`)}
           </p>
         )}
+        {onPuzzles && <button className="primary" onClick={onPuzzles}>{tr('To the puzzles')}</button>}
       </div>
       </>
     );
