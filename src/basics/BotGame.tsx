@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { Chess, validateFen, type Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
@@ -48,6 +48,15 @@ const LEVEL_NAMES: Record<Level, string> = {
 };
 const key = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The move that leads from one position to the next ('?': none), each found once: a long game is not replayed at every render. */
+const sansFound = new Map<string, string>();
+function sanBetween(from: string, to: string): string {
+  const pair = `${from}>${to}`;
+  let san = sansFound.get(pair);
+  if (san === undefined) sansFound.set(pair, (san = game(from).moves({ verbose: true }).find((x) => key(x.after) === key(to))?.san ?? '?'));
+  return san;
+}
 
 type Result = { result: 'win' | 'loss' | 'draw'; reason: () => string };
 type Feedback = { tone: 'ok' | 'error' | 'info'; text: () => string } | null;
@@ -197,13 +206,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   /** The game just ended, in the game review of My games (every move graded, a position to practice), as Play's
    *  "Review this game": its moves found again from the positions kept; Back returns here, to a new game. */
   const fromStart = before.length >= 2 && key(before[0]) === key(START);
+  const sans = before.map((from, i) => sanBetween(from, before[i + 1] ?? fen)); // the moves so far
+  const movesList = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (movesList.current) movesList.current.scrollTop = movesList.current.scrollHeight; }, [fen, feedback, confirmResign]);
   const reviewThisGame = () => {
     if (!result || !fromStart) return;
     const g = new Chess(START);
-    for (const next of [...before.slice(1), fen]) {
-      const m = g.moves({ verbose: true }).find((x) => key(x.after) === key(next));
-      if (!m) break;
-      g.move(m.san);
+    for (const san of sans) {
+      if (san === '?') break;
+      g.move(san);
     }
     const game: GameSummary = {
       url: `local:${Date.now()}`,
@@ -553,6 +564,21 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             {feedback && phase !== 'over' && (
               <div className={`card ${feedback.tone === 'error' ? 'feedback tone-error' : 'notice'}`}>
                 <span>{feedback.text()}</span>
+              </div>
+            )}
+            {/* the game's moves, on a computer only: the panel had half of it empty. In the text's slot, so the buttons stay */}
+            {phase !== 'over' && sans.length > 0 && (
+              <div className="bot-moves" dir="ltr" translate="no" ref={movesList}>
+                {Array.from({ length: Math.ceil(sans.length / 2) }, (_, n) => (
+                  <Fragment key={n}>
+                    <span className="bot-moves-pair">
+                      <span className="move-no">{n + 1}.</span>
+                      {sans.slice(2 * n, 2 * n + 2).map((san, i) => (
+                        <Fragment key={i}>{' '}<span className={2 * n + i === sans.length - 1 ? 'last' : undefined}>{san}</span></Fragment>
+                      ))}
+                    </span>{' '}
+                  </Fragment>
+                ))}
               </div>
             )}
             {phase === 'over' && checklist && (

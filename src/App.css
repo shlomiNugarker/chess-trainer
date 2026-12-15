@@ -2304,6 +2304,13 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .bot-review-game::after { content: ''; position: absolute; inset: -12px -6px; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 .bot-on-board-icon { display: none; }
+.bot-moves { display: none; }
+@media (min-width: 901px) {
+  .bot-moves { display: block; flex: 1 1 0; min-height: 48px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface); font-size: 13px; line-height: 1.7; color: var(--text-2); }
+  .bot-moves-pair { white-space: nowrap; margin-inline-end: 8px; }
+  .bot-moves .last { color: var(--text); font-weight: 600; }
+  .bot-moves .move-no { color: var(--text-3); font-weight: 400; }
+}
 @media (max-width: 600px) {
   /* the game against the bot on a phone: its four buttons in one row (a long name on two lines), "On the board" an icon
      in the status row; "Resign" and the link were on rows behind the tab bar */
