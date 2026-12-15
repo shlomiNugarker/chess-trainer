@@ -384,6 +384,8 @@ const es: Record<string, string> = {
   'Loading games… {0}': 'Cargando partidas… {0}',
   'Based on your last {0} games (since {1}).': 'Basado en tus últimas {0} partidas (desde el {1}).',
   'No standard chess games found for this user.': 'No se encontraron partidas de ajedrez estándar de este usuario.',
+  'Play on {0}? Switch to {1}': '¿Juegas en {0}? Cambia a {1}',
+  'Check the spelling of the username: it is the one in your profile’s address.': 'Revisa cómo se escribe el usuario: es el que aparece en la dirección de tu perfil.',
   'All': 'Todas',
   'Bullet': 'Bala',
   'Blitz': 'Blitz',

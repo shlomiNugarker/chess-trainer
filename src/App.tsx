@@ -18,7 +18,7 @@ const Privacy = lazy(() => import('./Privacy'));
 const PlayBot = lazy(() => import('./basics/Basics').then((m) => ({ default: m.PlayBot }))); // Basics' bot, in Play
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
 import { todaysMistakes, useMistakeCount } from './mistakes';
-import { readStored, useStored, writeSession, writeStored } from './storage';
+import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
 import { linkMissing, openedFromLink } from './sharedLine';
 import { dir, msg, tr, useLang } from './i18n';
 import { DAILY_GOAL, daysPlayed, usePuzzlesToday } from './daily';
@@ -101,18 +101,23 @@ export default function App() {
   const due = useMistakeCount(dueCount);
   const linesDue = useLinesDue(screen);
   // Learn: openings (as before) or Basics; the choice is kept on this device, and a link to Basics opens it
-  const [storedLearnView, setLearnView] = useStored<LearnView>('learn-view', 'openings');
+  const [storedLearnView, storeLearnView] = useStored<LearnView>('learn-view', 'openings');
+  // Basics shown for this visit to Learn only (a game against the bot, tried from My games): not a choice, so not stored
+  const [basicsVisit, setBasicsVisit] = useState(() => readSession('basics-visit', false));
+  const visitBasics = (on: boolean) => { setBasicsVisit(on); writeSession('basics-visit', on || null); };
+  useEffect(() => { if (screen !== 'learn') visitBasics(false); }, [screen]);
+  const setLearnView = (v: LearnView) => { visitBasics(false); storeLearnView(v); };
   // one of the two views: another value stored (another version, a damaged copy) left the Learn tab empty
   // a link's view from the first render (the effect below keeps it): a link to a lesson rendered the openings for a
   // moment first, and they asked for the openings' texts (Hebrew: 58KB) that the lesson does not need
   const linkedView = useRef<LearnView | null>(basicsLinked() ? 'basics' : openedFromLink || linkMissing ? 'openings' : null);
-  const learnView: LearnView = linkedView.current ?? (storedLearnView === 'basics' ? 'basics' : 'openings');
+  const learnView: LearnView = linkedView.current ?? (basicsVisit || storedLearnView === 'basics' ? 'basics' : 'openings');
   useEffect(() => {
-    if (basicsLinked()) setLearnView('basics');
+    if (basicsLinked()) storeLearnView('basics');
     // a link to a line (or to one the app no longer has, which Learn explains): the openings, not Basics
-    else if (openedFromLink || linkMissing) setLearnView('openings');
+    else if (openedFromLink || linkMissing) { visitBasics(false); storeLearnView('openings'); }
     linkedView.current = null; // kept now: the choices from here on are the stored ones
-  }, [setLearnView]);
+  }, [storeLearnView]);
   // Play: someone who chose no opening (a beginner of Basics, or a new visitor who went straight to the tab) is offered
   // the friendly bot first (PlayChoice.tsx), not the training of an opening never chosen. Not once the training was
   // opened (asked for here, from a line, from My games), nor over a game to go on or a line learned
@@ -134,10 +139,11 @@ export default function App() {
     !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
     !hasAnyMastery() && !loadGame();
   if (screen === 'play' && !offerBot && !trainerShown) setTrainerShown(true); // it stays: a game under way is not put away
-  /** Opens a lesson of Basics: Basics reads which one when it opens. */
-  const openLesson = (id: string) => {
+  /** Opens a lesson of Basics: Basics reads which one when it opens. `visit`: what Learn opens on stays as it was. */
+  const openLesson = (id: string, { visit = false } = {}) => {
     writeSession('basics-lesson', id);
-    setLearnView('basics');
+    if (visit) visitBasics(true);
+    else setLearnView('basics');
     goTo('learn');
   };
   const learnSwitch = <LearnSwitch view={learnView} onView={setLearnView} />;
@@ -277,6 +283,7 @@ export default function App() {
             }}
             onDrill={(gameUrl) => openPractice('mistakes', gameUrl)}
             onLearn={openLearnLine}
+            onBot={() => openLesson('a16', { visit: true })} // no games yet: the beginners' bot (lesson 16, the first full game)
           />
           </Suspense>
           </ErrorBoundary>

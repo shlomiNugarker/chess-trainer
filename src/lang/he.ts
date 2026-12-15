@@ -402,6 +402,8 @@ const he: Record<string, string> = {
   'Connecting to Chess.com…': 'מתחבר ל-Chess.com…',
   'Based on your last {0} games (since {1}).': 'הסקירה מבוססת על {0} המשחקים האחרונים (מאז {1}).',
   'No standard chess games found for this user.': 'לא נמצאו משחקי שחמט רגיל למשתמש הזה.',
+  'Play on {0}? Switch to {1}': 'משחקים ב-{0}? עברו ל-{1}',
+  'Check the spelling of the username: it is the one in your profile’s address.': 'בדקו את איות שם המשתמש: זה השם שבכתובת של הפרופיל שלכם.',
   'All': 'הכל',
   'The 3 most important things to improve': '3 הדברים הכי חשובים לשפר',
   'Train this opening': 'התאמנו על הפתיחה',

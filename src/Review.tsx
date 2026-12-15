@@ -50,15 +50,17 @@ type Props = {
   onTrain: (repertoireId: string, focus?: string[]) => void;
   onDrill: (gameUrl?: string) => void; // gameUrl: from that game's review, its positions first
   onLearn: (repertoireId: string, moves: string) => void;
+  onBot?: () => void; // a user with no games: a game against the beginners' bot
 };
 
-export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
+export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Props) {
   requireExplanations(); // the openings' names, in Hebrew: loaded on demand (i18n.ts)
   // games from Chess.com or Lichess: each site keeps its own username
   const [site, setSite] = useStored<Site>('games-site', 'chesscom');
   const [chesscomUser, setChesscomUser] = useStored('chesscom-user', '');
   const [lichessUser, setLichessUser] = useStored('lichess-user', '');
   const username = site === 'lichess' ? lichessUser : chesscomUser;
+  const otherSite: Site = site === 'lichess' ? 'chesscom' : 'lichess';
   const [input, setInput] = useState(username);
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [loading, setLoading] = useState<{ fraction: number; count: number } | null>(null);
@@ -377,12 +379,26 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
           <div className="notice" role="alert">
             {error.say()}
             {/* the games of the name loaded before are still here: say whose they are */}
-            {games && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
+            {games && games.length > 0 && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
+          </div>
+        )}
+        {/* no games in the archive (a new account, a name of another site, a typo): ways forward, and what the screen
+            gives once there are games (it showed only one line, with Refresh). Read out by the status line above */}
+        {games && !games.length && !loading && (
+          <div className="notice review-empty">
+            <p>{tr('No standard chess games found for this user.')}</p>
+            {onBot && (
+              <div className="buttons">
+                <button className="primary" onClick={onBot}>♟ {tr('Play a game against the bot')}</button>
+              </div>
+            )}
+            <button className="link review-other-site" onClick={() => switchSite(otherSite)}>{tr(msg`Play on ${SITE_NAMES[otherSite]}? Switch to ${SITE_NAMES[otherSite]}`)}</button>
+            <p className="muted">{tr('Check the spelling of the username: it is the one in your profile’s address.')}</p>
           </div>
         )}
         {/* also after a load that failed (a name mistyped): the card stayed, and the screen jumped to the bar of loaded
             games, with nothing loaded and what the screen offers gone */}
-        {!games && !loading && (
+        {!loading && !games?.length && (
           <div className="card review-intro">
             <strong>{tr('What you get from your games')}</strong>
             <ul>
@@ -393,7 +409,6 @@ export default function Review({ active, onTrain, onDrill, onLearn }: Props) {
             <p className="muted">{tr('Only your public games are read, and they are analyzed on this device.')}</p>
           </div>
         )}
-        {games && !games.length && <div className="notice">{tr('No standard chess games found for this user.')}</div>}
 
         {games && games.length > 0 && <RecentGames games={games} onReview={openReview} />}
 

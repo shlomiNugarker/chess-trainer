@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -1883,6 +1883,50 @@ def translated(b):
     ctx.close()
 
 
+# a user whose archive is empty (Chess.com answers, with no games): the line, three ways forward and what the screen gives
+EMPTY_JS = """(() => { const t = document.querySelector('.tabs').getBoundingClientRect().top, seen = (s) => { const e = document.querySelector(s); if (!e) return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.bottom <= t + 0.5; };
+  return [seen('.review-empty p'), seen('.review-empty button.primary'), seen('.review-other-site'), seen('.review-empty p.muted'), !!document.querySelector('.review-intro')]; })()"""
+
+
+@section('empty')
+def empty(b):
+    for lang, w, h in (('he', 360, 640), ('en', 360, 640), ('es', 360, 640), ('he', 390, 844), ('en', 390, 844), ('es', 390, 844)):
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); pg = ctx.new_page(); r.watch(pg, f'empty-{lang}-{w}')
+        pg.route('https://api.chess.com/pub/player/nogames-qa/**', lambda route: route.fulfill(status=200, body='{"archives": []}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+        pg.goto(a.url + f'/?lang={lang}'); pg.wait_for_selector('.tabs', timeout=60000); tab(pg, 2); pg.wait_for_selector('.review input', timeout=10000)
+        pg.fill('.review input', 'nogames-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.review-empty', timeout=20000); time.sleep(0.6)
+        got = pg.evaluate(EMPTY_JS)
+        r.check(all(got[:4]) and got[4], f'My games, no games ({lang} {w}x{h}): the line, the bot, Lichess and the spelling in view, and what the screen gives', str(got))
+        if lang == 'en' and h == 640:
+            link = pg.locator('.review-other-site').inner_text()
+            pg.locator('.review-other-site').click(); time.sleep(0.4)
+            r.check('Lichess' in link and pg.locator('.games-site button.active').inner_text().strip() == 'Lichess', 'My games, no games: the link selects Lichess', link)
+            # the same way back, from Lichess with no games
+            pg.route('https://lichess.org/**', lambda route: route.fulfill(status=200, body='\n' if '/api/games/' in route.request.url else '{}', headers={'content-type': 'application/x-ndjson', 'access-control-allow-origin': '*'}))
+            pg.fill('.review input', 'nogames-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.review-empty', timeout=20000)
+            link = pg.locator('.review-other-site').inner_text()
+            pg.locator('.review-other-site').click(); time.sleep(0.4)
+            r.check('Chess.com' in link and pg.locator('.games-site button.active').inner_text().strip() == 'Chess.com', 'My games, no games on Lichess: the link selects Chess.com', link)
+            wait_until(lambda: pg.locator('.review-empty').count() > 0, 20)
+            # the line is read out once
+            said = pg.evaluate("[...document.querySelectorAll('.review [role=status], .review [role=alert]')].filter(e => e.textContent.includes('No standard chess games')).length")
+            r.check(said == 1, 'My games, no games: the line is in one live region', str(said))
+            # a second name, mistyped: the error does not promise games below
+            pg.route('https://api.chess.com/pub/player/nosuch-qa/**', lambda route: route.fulfill(status=404, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+            pg.fill('.review input', 'nosuch-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.review .notice[role=alert]', timeout=20000)
+            err = pg.locator('.review .notice[role=alert]').inner_text()
+            r.check('Below' not in err, 'My games, no games, then a name not found: no "Below: the games of"', err)
+            r.errors[:] = [e for e in r.errors if not (e.startswith('[empty') and '404' in e)]  # the browser logs the 404 of the unknown user
+            pg.fill('.review input', 'nogames-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.review-empty', timeout=20000)
+            pg.locator('.review-empty button.primary').click(); pg.wait_for_selector('.basics-level', timeout=15000)
+            r.check(pg.get_attribute('.basics', 'data-exercise') == 'a16.1', 'My games, no games: the button opens the bot', str(pg.get_attribute('.basics', 'data-exercise')))
+            # trying the bot does not change what Learn opens on; a reload during the game stays on it
+            pg.reload(); pg.wait_for_selector('.basics-level', timeout=15000)
+            tab(pg, 3); tab(pg, 0); time.sleep(1)
+            r.check(pg.locator('.basics').count() == 0 and 'basics' not in str(pg.evaluate("localStorage.getItem('chess-trainer:learn-view')")), 'My games, no games: after the bot, Learn opens on what it did before', str(pg.evaluate("localStorage.getItem('chess-trainer:learn-view')")))
+        ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -2372,6 +2416,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()
