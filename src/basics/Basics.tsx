@@ -10,6 +10,7 @@ import LessonPlayer from './LessonPlayer';
 import BotGame from './BotGame';
 import Placement from './Placement';
 import { mixedReview } from './mix';
+import { glide } from '../motion';
 import { Stars } from './Stars';
 import { continueWith, lessonState, nextLesson, readProgress, recordExercise, useProgress, type Progress } from './progress';
 import { InstallCard } from '../InstallCard';
@@ -176,6 +177,18 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
   const go = continueWith(progress);
   const [trackIdx, setTrackIdx] = useState(() => Math.max(0, TRACKS.findIndex((t) => t.id === (go?.lesson.track ?? 'a'))));
   const [picked, setPicked] = useState<string | null>(go?.lesson.id ?? null);
+  // a dot tapped low in the map of a low phone: the lesson's card (above the map, not sticky) comes into view with its
+  // "Start", not left scrolled away
+  const pickCard = useRef<HTMLDivElement>(null);
+  const pickedBefore = useRef(picked);
+  useEffect(() => {
+    if (pickedBefore.current === picked) return;
+    pickedBefore.current = picked;
+    const card = pickCard.current, start = card?.querySelector('button.primary');
+    const bar = document.querySelector('.tabs')?.getBoundingClientRect().top ?? innerHeight;
+    const end = bar > 100 ? bar : innerHeight;
+    if (card && start && (start.getBoundingClientRect().top < 0 || start.getBoundingClientRect().bottom > end)) card.scrollIntoView({ block: 'nearest', behavior: glide() });
+  }, [picked]);
   const fit = useFitBoard<HTMLElement>();
   const offerInstall = daysUsed() >= 2;
   const fresh = !Object.keys(progress).length;
@@ -238,7 +251,7 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
         </section>
         <aside className="basics-home-side">
           {sel && selState && (
-            <div className="card basics-pick">
+            <div className="card basics-pick" ref={pickCard}>
               <span className="basics-pick-label">
                 {go?.lesson.id === sel.id ? (go.started ? tr('Continue') : tr('Start here')) : tr(msg`Lesson ${sel.order}`)}
               </span>
