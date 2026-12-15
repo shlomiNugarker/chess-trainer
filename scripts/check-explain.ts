@@ -12,6 +12,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { captureResult, gainOn } from '../src/basics/see.ts';
 import { factsOf, type Fact } from '../src/basics/facts.ts';
+import { explain } from '../src/basics/explain.ts';
+import { whyNot } from '../src/basics/judge.ts';
 import { game, illegalReason } from '../src/basics/rules.ts';
 
 const problems: string[] = [];
@@ -29,7 +31,10 @@ const CASES: [string, string, string, Fact['kind'] | null, (f: Fact) => boolean]
   ['a skewer allowed', '7k/r7/8/8/4K3/8/7P/4Q3 w - - 0 1', 'h2h3', 'skewerAllowed', (f) => f.kind === 'skewerAllowed' && f.move === 'Re7+' && f.behind.square === 'e1'],
   ['a pin to the king allowed', 'r7/5k2/8/8/8/8/4Q2P/4K3 w - - 0 1', 'h2h3', 'pinAllowed', (f) => f.kind === 'pinAllowed' && f.pinned.square === 'e2'],
   ['the queen leaves the knight unprotected', '4k3/8/8/8/1b6/2N5/3Q4/4K3 w - - 0 1', 'd2h6', 'leftHanging', (f) => f.kind === 'leftHanging' && f.square === 'c3' && f.by.square === 'b4'],
-  ['a free knight not taken', '4k3/8/8/3n4/8/8/7P/3RK3 w - - 0 1', 'h2h3', 'freeMissed', (f) => f.kind === 'freeMissed' && f.square === 'd5'],
+  ['a bishop let at a protected rook: taking back is not enough', '6k1/1b6/2P5/8/4R3/5P2/8/6K1 w - - 0 1', 'c6c7', 'leftHanging', (f) => f.kind === 'leftHanging' && f.square === 'e4' && f.guarded],
+  ['a knight its pinned guard cannot protect', '4r1k1/8/2p5/8/4B3/2N5/8/4K3 w - - 0 1', 'c3d5', 'hangsMoved', (f) => f.kind === 'hangsMoved' && !f.guarded],
+  ['a free knight not taken', '4k3/8/8/3n4/8/8/7P/3RK3 w - - 0 1', 'h2h3', 'freeMissed', (f) => f.kind === 'freeMissed' && f.square === 'd5' && f.free],
+  ['a protected queen a pawn could take: not for free', '4k3/8/4p3/3q4/2P5/8/7P/4K3 w - - 0 1', 'h2h3', 'freeMissed', (f) => f.kind === 'freeMissed' && !f.free && /won material by taking/.test(explain(f))],
   ['the first move of a game', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'e2e4', null, () => true],
   ['a check is answered first: nothing claimed', '4k3/8/8/3n4/8/8/8/R3K3 w - - 0 1', 'a1a8', null, () => true],
   ['a pawn left to be taken is not the point', '4k3/8/8/3n4/8/2P5/1P6/4K3 w - - 0 1', 'b2b4', null, () => true],
@@ -63,6 +68,11 @@ assert.equal(gainOn('4r1k1/8/2p5/3N4/4B3/8/8/4K3 w - - 0 1', 'd5', 'b'), 3, 'a p
 assert.equal(gainOn('8/8/8/3k4/3Q4/8/3R4/4K3 w - - 0 1', 'd4', 'b'), 0, 'the king does not take a protected piece');
 assert.equal(captureResult('1r2k3/P7/8/8/8/8/8/4K3 w - - 0 1', 'a7', 'b8'), 13, 'a capture that promotes');
 assert.equal(captureResult('4k3/8/8/2Pp4/8/8/8/4K3 w - d6 0 1', 'c5', 'd6'), 1, 'en passant takes a pawn');
+
+// what is said of a lost piece is true of it: "nothing protects it" only when it cannot be taken back (b6.1, f3: the
+// pawn protects the knight, and a pawn still takes it)
+assert.match(whyNot('6k1/5ppp/8/3p4/4N3/8/5PPP/6K1 w - - 0 1', 'f2', 'f3', 'safe'), /taking back does not make up/, 'a protected knight is not "left unprotected"');
+assert.match(whyNot('6k1/5ppp/8/3p4/4N3/8/5PPP/6K1 w - - 0 1', 'g1', 'f1', 'safe'), /left unprotected/, 'an unprotected one is');
 
 // why a move is not legal, with kings on the board
 const why = (fen: string, uci: string) => illegalReason(fen, uci.slice(0, 2), uci.slice(2, 4));

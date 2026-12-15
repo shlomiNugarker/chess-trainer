@@ -7,7 +7,7 @@ import { meetsRule, play, ruleWhy } from './rules.ts';
 import { factsOf, type Fact } from './facts.ts';
 import { explain } from './explain.ts';
 import { game } from './rules.ts';
-import { cheapestTaker, gainOn } from './see.ts';
+import { canTakeBack, cheapestTaker, gainOn } from './see.ts';
 
 const DANGER = new Set<Fact['kind']>(['mateAllowed', 'hangsMoved', 'leftHanging', 'badTrade']);
 
@@ -28,9 +28,7 @@ export function danger(fen: string, from: string, to: string): Fact | null {
     if (gainOn(played.fen, p.square, them) <= 0) continue;
     const by = cheapestTaker(played.fen, p.square, them);
     if (!by) continue;
-    return p.square === to
-      ? { kind: 'hangsMoved', piece: p.type, square: p.square, by, guarded: false }
-      : { kind: 'leftHanging', piece: p.type, square: p.square, by };
+    return { kind: p.square === to ? 'hangsMoved' : 'leftHanging', piece: p.type, square: p.square, by, guarded: canTakeBack(played.fen, p.square, them) };
   }
   return null;
 }

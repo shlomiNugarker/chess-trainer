@@ -8,7 +8,7 @@
 
 import type { Chess, Square } from 'chess.js';
 import { game, play, withTurn } from './rules.ts';
-import { VALUE, captureResult, cheapestTaker, gainOn } from './see.ts';
+import { VALUE, canTakeBack, captureResult, cheapestTaker, gainOn } from './see.ts';
 
 export type Piece = { piece: string; square: string };
 
@@ -16,12 +16,12 @@ export type Fact =
   | { kind: 'mateAllowed'; move: string } // after the move the opponent mates with `move` (SAN)
   | { kind: 'mateMissed'; move: string } // the move that would have mated
   | { kind: 'badTrade'; gave: string; got: string; on: string } // a capture that loses material in the end
-  | { kind: 'hangsMoved'; piece: string; square: string; by: Piece; guarded: boolean } // the piece moved can be won
-  | { kind: 'leftHanging'; piece: string; square: string; by: Piece } // another piece can be won now
+  | { kind: 'hangsMoved'; piece: string; square: string; by: Piece; guarded: boolean } // the piece moved can be won (guarded: it can be taken back, and that is not enough)
+  | { kind: 'leftHanging'; piece: string; square: string; by: Piece; guarded: boolean } // another piece can be won now
   | { kind: 'forkAllowed'; move: string; by: Piece; targets: Piece[] } // the opponent's move attacks two at once
   | { kind: 'skewerAllowed'; move: string; by: Piece; front: Piece; behind: Piece }
   | { kind: 'pinAllowed'; move: string; by: Piece; pinned: Piece }
-  | { kind: 'freeMissed'; piece: string; square: string; with: Piece }; // a capture that won material, not played
+  | { kind: 'freeMissed'; piece: string; square: string; with: Piece; free: boolean }; // a capture that won material, not played (free: the whole piece, with nothing given back)
 
 type Color = 'w' | 'b';
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
@@ -98,7 +98,7 @@ export function factsOf(fen: string, from: string, to: string): Fact[] {
       if (captureResult(fen, from, to) < 0) out.push({ kind: 'badTrade', gave: move.piece, got: move.captured, on: to });
     } else if (move.piece !== 'k' && gainOn(after, to, them) > 0) {
       const by = cheapestTaker(after, to, them);
-      if (by) out.push({ kind: 'hangsMoved', piece: move.promotion ?? move.piece, square: to, by, guarded: g.attackers(to as Square, me).length > 0 });
+      if (by) out.push({ kind: 'hangsMoved', piece: move.promotion ?? move.piece, square: to, by, guarded: canTakeBack(after, to, them) });
     }
     // 5. another piece left to be won (not one that could already be won before the move)
     const board = boardOf(g);
@@ -109,7 +109,7 @@ export function factsOf(fen: string, from: string, to: string): Fact[] {
       if (p.square === to || p.piece === 'k' || p.piece === 'p' || !g.attackers(p.square as Square, them).length) continue;
       if (gainOn(after, p.square, them) > 0 && gainOn(turned, p.square, them) <= 0) {
         const by = cheapestTaker(after, p.square, them);
-        if (by) out.push({ kind: 'leftHanging', piece: p.piece, square: p.square, by });
+        if (by) out.push({ kind: 'leftHanging', piece: p.piece, square: p.square, by, guarded: canTakeBack(after, p.square, them) });
       }
     }
     // 6.-7. the opponent's next move: a fork, a skewer, a pin to the king (candidates by a look at the board first)
@@ -174,8 +174,9 @@ export function factsOf(fen: string, from: string, to: string): Fact[] {
       const g3 = game(fen);
       const real = g3.move(san);
       if (real.from === from && real.to === to) continue;
-      if (captureResult(fen, real.from, real.to) >= VALUE.n) {
-        out.push({ kind: 'freeMissed', piece: target.type, square: real.to, with: { piece: real.piece, square: real.from } });
+      const won = captureResult(fen, real.from, real.to);
+      if (won >= VALUE.n) {
+        out.push({ kind: 'freeMissed', piece: target.type, square: real.to, with: { piece: real.piece, square: real.from }, free: won >= VALUE[target.type] });
         break;
       }
     }

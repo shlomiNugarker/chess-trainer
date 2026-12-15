@@ -16,8 +16,9 @@ import { spoken } from '../src/speech.ts';
 const P = { piece: 'n', square: 'e5' };
 const facts = [
   { kind: 'hangsMoved', piece: 'n', square: 'e5', by: P, guarded: false },
-  { kind: 'leftHanging', piece: 'n', square: 'e5', by: P },
-  { kind: 'freeMissed', piece: 'n', square: 'e5', with: P },
+  { kind: 'leftHanging', piece: 'n', square: 'e5', by: P, guarded: false },
+  { kind: 'freeMissed', piece: 'n', square: 'e5', with: P, free: true },
+  { kind: 'freeMissed', piece: 'q', square: 'e5', with: P, free: false },
   { kind: 'badTrade', gave: 'q', got: 'n', on: 'e5' },
   { kind: 'mateAllowed', move: 'Qh4#' },
   { kind: 'mateSoon', moves: 2 },
@@ -29,7 +30,7 @@ const facts = [
   { kind: 'skewerAllowed', move: 'Rd1', by: P, front: P, behind: P },
   { kind: 'losesMaterial', pawns: 2, better: 'Nf3' },
 ] as EngineFact[];
-const want = ['b1', 'b1', 'b1', 'b2', 'b6', 'b6', 'b6', 'b5', 'b8', 'b7', 'b9', 'b9', 'b4'];
+const want = ['b1', 'b1', 'b1', 'b2', 'b2', 'b6', 'b6', 'b6', 'b5', 'b8', 'b7', 'b9', 'b9', 'b4'];
 facts.forEach((f, i) => assert.equal(lessonOf(f), want[i], f.kind));
 for (const id of new Set(want)) {
   const lesson = LESSONS.find((l) => l.id === id);
@@ -124,6 +125,9 @@ const plain = moves(['g2g4', 'e7e5', 'a2a3', 'a7a6'], {
 });
 for (const m of plain) lines[m.fen] = [{ uci: 'e2e4', cp: 0, mate: null, pv: ['e2e4'] }];
 assert.deepEqual((await chooseMoments(engine, plain)).map((m) => m.ply), [2]);
+
+// a capture missed, of a piece that may be protected (a pawn could take a queen): its hint does not say "unprotected"
+assert.doesNotMatch(momentsLesson([{ ...plain[0], fact: { kind: 'freeMissed', piece: 'q', square: 'e5', with: P, free: false }, answers: ['e2e4'], lesson: null }], 'test').exercises[0].hint!, /unprotected/);
 
 // read aloud: moves and squares in words, the print marks gone (in English: the dictionary is not loaded here)
 assert.equal(spoken('You played ⁨Nf3⁩. After this move, Qh4# is checkmate.'), 'You played knight to f 3. After this move, queen to h 4 is checkmate.');

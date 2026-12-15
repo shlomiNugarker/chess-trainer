@@ -21,8 +21,9 @@ export function lessonOf(f: EngineFact): string | null {
   switch (f.kind) {
     case 'hangsMoved':
     case 'leftHanging':
-    case 'freeMissed':
       return 'b1';
+    case 'freeMissed':
+      return f.free ? 'b1' : 'b2'; // a protected piece worth taking: a trade to count
     case 'badTrade':
       return 'b2';
     case 'mateAllowed':
@@ -45,7 +46,7 @@ export function lessonOf(f: EngineFact): string | null {
 const HINT: Record<EngineFact['kind'], string> = {
   hangsMoved: trKey('Before you move a piece, check: is its new square safe?'),
   leftHanging: trKey('One of your pieces is in danger. Which one?'),
-  freeMissed: trKey('A black piece is unprotected. Can you take it?'),
+  freeMissed: trKey('One of your captures wins material. Which one?'), // not "unprotected": a queen a pawn can take is worth it too
   badTrade: trKey('Before you take, count: who attacks and who protects?'),
   mateAllowed: trKey('What does the bot threaten? Defend first.'),
   mateSoon: trKey('What does the bot threaten? Defend first.'),

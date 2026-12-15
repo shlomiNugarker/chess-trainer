@@ -93,6 +93,21 @@ export function cheapestTaker(fen: string, square: string, color: 'w' | 'b'): { 
   return null;
 }
 
+/**
+ * Once `by` takes on `square`, can it be taken back? Played out: a pinned guard does not, nor a king into check.
+ * `false`: the piece there is lost for nothing.
+ */
+export function canTakeBack(fen: string, square: string, by: 'w' | 'b'): boolean {
+  const taker = cheapestTaker(fen, square, by);
+  if (!taker) return false;
+  const g = game(withTurn(fen, by));
+  return !!take(g, taker.square, square) && capturesOn(g, square).some((a) => {
+    if (!take(g, a.from, square)) return false;
+    g.undo();
+    return true;
+  });
+}
+
 /** The pieces of the same color as the one on `square` that guard it. */
 export function defendersOf(fen: string, square: string): { square: string; piece: string }[] {
   const p = game(fen).get(square as Square);
