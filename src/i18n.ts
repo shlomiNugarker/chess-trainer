@@ -59,16 +59,22 @@ export function langFromSearch(search: string): { lang: Lang | null; rest: strin
   return { lang: isLang(asked) ? asked : null, rest: rest ? `?${rest}` : '' };
 }
 
+const atEnglishPage = () => typeof window !== 'undefined' && /^\/en\/?$/.test(location.pathname);
+
+/** Another language than English: the address is not /en any more, or a reload would bring English back. */
+function leaveEnglishPage(next: Lang) {
+  if (next !== 'en' && atEnglishPage()) history.replaceState(history.state, '', `/${location.search}${location.hash}`);
+}
+
 /**
  * A link's language wins, and is kept like a choice made in the app; the parameter leaves the address bar. /en (the
- * English link: its page shows English when shared, see vite.config.ts) is ?lang=en, and leaves it too.
+ * English link: its page shows English when shared, see vite.config.ts) is ?lang=en, but stays in the address bar:
+ * Google runs the app, and took the move from /en to / for a redirect, so the English page was never in its results.
  */
 function fromLink(): Lang | null {
-  const en = /^\/en\/?$/.test(location.pathname);
   const { lang: asked, rest } = langFromSearch(location.search);
-  if (rest === location.search && !en) return null;
-  history.replaceState(history.state, '', (en ? '/' : location.pathname) + rest + location.hash);
-  const lang = asked ?? (en ? 'en' : null);
+  if (rest !== location.search) history.replaceState(history.state, '', location.pathname + rest + location.hash);
+  const lang = asked ?? (atEnglishPage() ? 'en' : null);
   if (!lang) return null;
   try {
     localStorage.setItem(KEY, JSON.stringify(lang));
@@ -112,6 +118,7 @@ function show(next: Lang, t: Texts | null) {
 /** Shows `next` as soon as its texts are loaded; if they cannot be (first time, offline), the app stays as it is. */
 async function load(next: Lang) {
   wanted = next;
+  leaveEnglishPage(next);
   const get = LOADERS[next];
   if (!get) return show(next, null);
   try {
