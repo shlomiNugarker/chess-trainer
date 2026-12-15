@@ -138,6 +138,28 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
   return dev;
 }
 
+/**
+ * What firestore.rules can take of a queue at `now`: known counters, of a day from 90 days ago to 2 ahead (an hour less
+ * on each side, for a clock that is a little off) and of a week of last year to next. One request sends them all, and one
+ * that cannot be taken (a device back after months, a clock that was wrong) had the whole of it refused, today's too.
+ */
+export function sendable(q: Queue, now: number): Queue {
+  const hour = 3600 * 1000;
+  const dayOk = (k: string) => {
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(k) ? Date.parse(`${k}T00:00:00Z`) : NaN;
+    return at > now - 90 * DAY + hour && at < now + 2 * DAY - hour;
+  };
+  const year = new Date(now).getUTCFullYear();
+  const weekOk = (k: string) => /^\d{4}-W\d{2}$/.test(k) && Math.abs(Number(k.slice(0, 4)) - year) <= 1;
+  const take = (from: Queue['day'], ok: (k: string) => boolean, known: readonly string[]) =>
+    Object.fromEntries(
+      Object.entries(from)
+        .filter(([k]) => ok(k))
+        .map(([k, c]) => [k, Object.fromEntries(Object.entries(c).filter(([name]) => known.includes(name)))]),
+    );
+  return { day: take(q.day, dayOk, DAY_COUNTERS), cohort: take(q.cohort, weekOk, COHORT_COUNTERS) };
+}
+
 /** The most one request adds to a counter (firestore.rules allows no more): a very busy day is counted up to it. */
 export const MAX_STEP = 100;
 

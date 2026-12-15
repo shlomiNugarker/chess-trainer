@@ -37,7 +37,7 @@ export default function FeedbackWindow({ where, onClose }: { where: string; onCl
     return (
       <Sheet title={tr('Tell us')} onClose={onClose} className="feedback-sheet">
         <p className="feedback-thanks" role="status">
-          {state === 'sent' ? tr('Thank you! We read every one.') : tr('Thank you! It will be sent when you are online.')}
+          {state === 'sent' ? tr('Thank you! We read every one.') : tr('Thank you! It could not be sent now. It is kept on this device, and the app will try again later.')}
         </p>
         <button className="primary sheet-wide" onClick={onClose}>{tr('Close')}</button>
       </Sheet>

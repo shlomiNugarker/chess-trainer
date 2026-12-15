@@ -7,6 +7,8 @@
 
 import { firebaseConfig } from './cloudConfig';
 import { readStored, writeStored } from './storage';
+import { storageLost } from './memoryStorage';
+import { TRY_AGAIN_AFTER, fateOf, tokenOf } from './requestFate';
 import { errorReport, readErrorLog } from './errorLog';
 
 export const MAX_TEXT = 500;
@@ -62,39 +64,87 @@ const readQueue = (): Feedback[] =>
     return !!x && typeof x === 'object' && !Array.isArray(x) && Object.values(x).every((v) => v === undefined || typeof v === 'string');
   });
 
+/** One feedback is the same one wherever it is read: its text, with the moment it was written (expireAt). */
+const keyOf = (f: Feedback) => JSON.stringify(Object.entries(f).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+/**
+ * The name of its document: made of the feedback itself, nothing of the user or the device. One that is sent again (the
+ * page closed before the answer came, or two tabs sent it) is the same document, which cannot be written twice.
+ */
+export function docId(f: Feedback): string {
+  const text = keyOf(f);
+  return [1, 2, 3].map((seed) => {
+    let h = seed * 0x9e3779b1;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x5bd1e995) ^ (h >>> 13);
+    return ((h ^ (h >>> 15)) >>> 0).toString(16).padStart(8, '0');
+  }).join('');
+}
+
+/** Being sent by this page now: what comes up to send the queue leaves them alone. */
+const inFlight = new Set<string>();
+
 async function post(f: Feedback): Promise<'sent' | 'refused' | 'later'> {
   const id = project();
   if (!id) return 'refused';
-  const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
+  const key = firebaseConfig.apiKey ? `&key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
+  const mine = keyOf(f);
+  inFlight.add(mine);
   try {
-    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents/feedback${key}`, {
+    const headers = await (await import('./appCheck')).appCheckHeaders().catch(() => ({}));
+    const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents/feedback?documentId=${docId(f)}${key}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(await (await import('./appCheck')).appCheckHeaders()) },
+      headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(feedbackDoc(f)),
       credentials: 'omit',
     });
-    return res.ok ? 'sent' : res.status === 400 || res.status === 403 ? 'refused' : 'later';
+    return res.status === 409 ? 'sent' : fateOf(res.status, tokenOf(headers)); // 409: it is there already
   } catch {
     return 'later'; // offline
+  } finally {
+    inFlight.delete(mine);
   }
 }
 
-/** Sends a feedback: sent now, or (offline, the server busy) kept on the device to go the next time. */
+const MAX_WAITING = 10;
+/** Kept on the device (true), or not: a browser that keeps nothing, or a full one. */
+function enqueue(f: Feedback): boolean {
+  writeStored('feedback-queue', [...readQueue(), f].slice(-MAX_WAITING));
+  return !storageLost && readQueue().some((x) => keyOf(x) === keyOf(f));
+}
+const dequeue = (f: Feedback) => {
+  const left = readQueue().filter((x) => keyOf(x) !== keyOf(f)); // read again: another one may have come meanwhile
+  if (left.length !== readQueue().length) writeStored('feedback-queue', left);
+};
+
+let againSoon = false;
+/** Another try in this visit, once: App Check's token may be there by then. */
+function tryAgainSoon() {
+  if (againSoon) return;
+  againSoon = true;
+  setTimeout(() => void flushFeedback(), TRY_AGAIN_AFTER);
+}
+
+/**
+ * Sends a feedback: sent now, or (offline, the server busy, no token of App Check) kept on the device for another try. It
+ * is kept before it is sent, as the answer may take a while and the page may be closed. What cannot be kept was not sent.
+ */
 export async function sendFeedback(f: Feedback): Promise<'sent' | 'queued' | 'refused'> {
+  const kept = enqueue(f);
   const r = await post(f);
-  if (r === 'later') {
-    writeStored('feedback-queue', [...readQueue(), f].slice(-10));
+  if (r === 'later' && kept) {
+    tryAgainSoon();
     return 'queued';
   }
-  return r;
+  dequeue(f);
+  return r === 'sent' ? 'sent' : 'refused';
 }
 
-/** What waits on the device, sent (once the app is up). */
+/** What waits on the device, sent (once the app is up); each one leaves the queue when it is sent, or refused for good. */
 export async function flushFeedback() {
-  const waiting = readQueue();
-  if (!waiting.length || !project()) return;
-  writeStored('feedback-queue', []);
-  const left: Feedback[] = [];
-  for (const f of waiting) if ((await post(f)) === 'later') left.push(f);
-  if (left.length) writeStored('feedback-queue', [...left, ...readQueue()].slice(-10));
+  if (!project()) return;
+  for (const f of readQueue()) {
+    if (inFlight.has(keyOf(f)) || !readQueue().some((x) => keyOf(x) === keyOf(f))) continue; // being sent, or sent meanwhile
+    if ((await post(f)) === 'later') tryAgainSoon();
+    else dequeue(f);
+  }
 }

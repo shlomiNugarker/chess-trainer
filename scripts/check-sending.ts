@@ -1,0 +1,188 @@
+// What leaves the device, and what comes to it, when something fails: the counts and the feedback (no network, App
+// Check's token missing, a page closed in the middle), and the sync on a device with no room. The app's own modules, with
+// the network, App Check and Firebase as stand-ins (app-modules.ts).
+//   node --experimental-strip-types scripts/check-sending.ts
+import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import { local, session } from './app-modules.ts';
+
+globalThis.APP_ENV = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'demo-chess', VITE_FIREBASE_APP_ID: 'a', VITE_RECAPTCHA_SITE_KEY: 's', VITE_ON_VERCEL: '1' };
+const world = globalThis as unknown as { token: string | null; cloud: unknown; onUser: (u: unknown) => void };
+world.token = null;
+globalThis.APP_STUBS = {
+  '/src/appCheck.ts': "export const appCheckHeaders = async () => (globalThis.token ? { 'X-Firebase-AppCheck': globalThis.token } : {}); export const startAppCheck = async () => null;",
+  // the account's document, as the merge function leaves it
+  '/src/firebase.ts': `export const watchUser = (cb) => (globalThis.onUser = cb); export const signOut = async () => {};
+    export const mergeDoc = async (uid, merge) => { const next = merge(globalThis.cloud); if (next) globalThis.cloud = next; };`,
+};
+mock.timers.enable({ apis: ['setTimeout'] });
+const turns = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
+/** The requests that went out, and the answer they get: a status, or no network. */
+type Sent = { url: string; token: boolean; body: string };
+let sent: Sent[] = [];
+let answer: (s: Sent) => number | 'offline' = () => 200;
+globalThis.fetch = (async (url: string, init: RequestInit) => {
+  const s = { url, token: 'X-Firebase-AppCheck' in (init.headers as object), body: String(init.body) };
+  sent.push(s);
+  const a = answer(s);
+  if (a === 'offline') throw new TypeError('Failed to fetch');
+  return new Response('{}', { status: a });
+}) as typeof fetch;
+/** App Check enforced: a request without the token is refused. */
+const enforced = (s: Sent) => (s.token ? 200 : 403);
+const P = 'chess-trainer:';
+const read = (k: string) => JSON.parse(local.getItem(P + k) ?? 'null');
+
+// ---- the counts ----
+const stats = await import('../src/stats.ts');
+const queued = () => Object.values((read('stats-queue')?.day ?? {}) as Record<string, Record<string, number>>).reduce((n, d) => n + (d.puzzle_solved ?? 0), 0);
+for (const status of [403, 401]) {
+  local.items.clear();
+  sent = [];
+  world.token = null;
+  answer = (s) => (s.token ? 200 : status);
+  stats.count('puzzle_solved');
+  await stats.flush();
+  assert.equal(queued(), 1, `${status} without a token: the counts wait`);
+  if (status === 403) {
+    assert.equal(sent.length, 1);
+    await stats.flush(); // the page hidden: another without a token would be refused too, and be lost if the page closes
+    assert.equal(sent.length, 1, 'no second request without a token in this page');
+    world.token = 't';
+    mock.timers.tick(65_000); // the token came: tried again by itself
+    await turns();
+    assert.deepEqual([sent.length, queued()], [2, 0], 'sent with the token, once');
+  } else {
+    world.token = 't';
+    await stats.flush();
+    assert.equal(queued(), 0);
+  }
+}
+// with a token, a refusal is for good; a server that fails is not
+answer = () => 403;
+stats.count('puzzle_solved');
+await stats.flush();
+assert.equal(queued(), 0, 'refused with a token: dropped');
+answer = () => 503;
+stats.count('puzzle_solved');
+await stats.flush();
+assert.equal(queued(), 1, 'the server failing: they wait');
+// the cap holds, also for what comes back
+local.setItem(P + 'stats-queue', JSON.stringify({ day: { [new Date().toISOString().slice(0, 10)]: { puzzle_solved: 150 } }, cohort: {} }));
+for (let i = 0; i < 40; i++) stats.count('puzzle_solved');
+await stats.flush();
+assert.ok(queued() <= 200);
+// a day the rules refuse (months old, a clock that was wrong) does not take today's counts with it
+answer = () => 200;
+sent = [];
+local.items.clear();
+stats.count('puzzle_solved');
+const q = read('stats-queue');
+local.setItem(P + 'stats-queue', JSON.stringify({ day: { ...q.day, '2020-01-01': { visit: 1 }, '2099-01-01': { visit: 1 } }, cohort: { ...q.cohort, '2020-W01': { new: 1 } } }));
+await stats.flush();
+assert.equal(sent.length, 1);
+assert.ok(sent[0].body.includes('puzzle_solved') && !/2020-|2099-/.test(sent[0].body), 'only the days that can be taken');
+assert.equal(read('stats-queue') && Object.keys(read('stats-queue').day).length, 0);
+
+// ---- a feedback ----
+const fb = await import('../src/feedback.ts');
+const write = (text: string) => fb.makeFeedback({ text, where: 'qa', lang: 'en', withErrors: false });
+const waiting = () => ((read('feedback-queue') ?? []) as { text: string }[]).map((x) => x.text);
+const start = (a: typeof answer, token: string | null = 't') => { local.items.clear(); sent = []; answer = a; world.token = token; };
+start(() => 200);
+assert.equal(await fb.sendFeedback(write('one')), 'sent');
+assert.deepEqual(waiting(), []);
+// on the device before the request: a page closed while it is out loses nothing, and the same one sent again is the same
+// document (the server has it already: 409)
+let during: string[] = [];
+start(() => { during = waiting(); return 200; });
+const two = write('two');
+await fb.sendFeedback(two);
+assert.deepEqual(during, ['two']);
+local.setItem(P + 'feedback-queue', JSON.stringify([two])); // closed before the answer: it is still there
+answer = () => 409;
+await fb.flushFeedback();
+assert.equal(new Set(sent.map((s) => s.url)).size, 1, 'the same document');
+assert.match(sent[0].url, /documentId=[0-9a-f]{24}&/);
+assert.deepEqual(waiting(), []);
+assert.notEqual(fb.docId(two), fb.docId({ ...two, text: 'three' }));
+assert.equal(fb.docId(two), fb.docId(JSON.parse(JSON.stringify(two))));
+// no token, and App Check enforced: it waits, and goes by itself when the token is there
+start(enforced, null);
+assert.equal(await fb.sendFeedback(write('four')), 'queued');
+assert.deepEqual(waiting(), ['four']);
+world.token = 't';
+mock.timers.tick(65_000);
+await turns();
+assert.deepEqual([waiting(), sent.length], [[], 2]);
+// refused with a token: said, and not sent again behind the user's back
+start(() => 403);
+assert.equal(await fb.sendFeedback(write('five')), 'refused');
+assert.deepEqual(waiting(), []);
+// offline on a device with no room: it is not kept, so it is not "kept on this device"
+start(() => 'offline');
+local.room = 10;
+assert.equal(await fb.sendFeedback(write('six')), 'refused');
+local.room = Infinity;
+// the app comes up while one is being sent: it is not sent twice, and one written during the sending stays
+start(() => 200);
+const seven = write('seven');
+await Promise.all([fb.sendFeedback(seven), fb.flushFeedback()]);
+assert.equal(sent.length, 1, 'in one request');
+start(() => 'offline');
+for (let i = 0; i < 12; i++) await fb.sendFeedback(write(`f${i}`));
+assert.equal(waiting().length, 10, 'ten at most, the latest');
+let later: Promise<unknown> | null = null;
+answer = () => { later ??= fb.sendFeedback(write('meanwhile')); return 200; };
+await fb.flushFeedback();
+await later;
+assert.deepEqual(waiting(), []);
+assert.equal(new Set(sent.filter((s) => s.body.includes('meanwhile')).map((s) => s.url)).size, 1);
+// one refused in the middle of the queue does not stop the others
+start(() => 200);
+local.setItem(P + 'feedback-queue', JSON.stringify([write('a'), write('bad'), write('c')]));
+answer = (s) => (s.body.includes('bad') ? 400 : s.body.includes('"c"') ? 503 : 200);
+await fb.flushFeedback();
+assert.deepEqual(waiting(), ['c']);
+
+// ---- the sync, on a device whose storage is full ----
+local.items.clear();
+session.items.clear();
+let reloads = 0;
+Object.assign(globalThis.location, { reload: () => void reloads++ });
+const when = (k: string, t: number) => ({ [k]: t });
+world.cloud = { data: { 'chesscom-user': '"the-new-name"', mistakes: JSON.stringify([{ fen: 'x'.repeat(4000), repertoire: 'r', at: 5, due: 5 }]) }, stamps: { ...when('chesscom-user', 200), ...when('mistakes', 200) }, updatedAt: 1 };
+local.setItem(P + 'cloud-signed-in', '1');
+local.setItem(P + 'cloud-owner', 'me');
+local.setItem(P + 'cloud-last-sync', '1');
+local.setItem(P + 'chesscom-user', '"old"');
+local.setItem(P + 'sync-stamps', JSON.stringify({ [P + 'chesscom-user']: 100 }));
+const cloud = await import('../src/cloud.ts');
+cloud.startCloud();
+await turns();
+const size = () => [...local.items].reduce((n, [k, v]) => n + k.length + v.length, 0);
+local.room = size() + 200; // room for the name, not for the positions
+world.onUser({ uid: 'me', name: '', email: '', photo: '' });
+await turns();
+assert.equal(reloads, 1, 'what did fit is shown: one reload');
+for (let page = 0; page < 5; page++) await cloud.sync(true);
+assert.equal(reloads, 1, 'and no more of them');
+assert.equal(local.getItem(P + 'mistakes'), null);
+assert.equal(read('sync-stamps')[P + 'mistakes'], undefined, 'what was not kept has no new stamp');
+// no room for anything: the newer name of the cloud stays the newer one
+local.setItem(P + 'chesscom-user', '"old"');
+local.setItem(P + 'sync-stamps', JSON.stringify({ [P + 'chesscom-user']: 100 }));
+local.room = size() - 1;
+for (let page = 0; page < 5; page++) await cloud.sync(true);
+assert.equal(reloads, 1);
+assert.equal((world.cloud as { data: Record<string, string> }).data['chesscom-user'], '"the-new-name"');
+assert.equal(read('cloud-last-sync'), 1, 'not called a sync');
+// room again: all of it comes
+local.room = Infinity;
+await cloud.sync(true);
+assert.equal(reloads, 2);
+assert.deepEqual([read('chesscom-user'), read('mistakes').length], ['the-new-name', 1]);
+
+mock.timers.reset();
+console.log('check-sending: all good');
+process.exit(0);

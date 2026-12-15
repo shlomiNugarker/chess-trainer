@@ -1569,7 +1569,7 @@ const es: Record<string, string> = {
   "Something unclear? Tell us": "¿Algo no está claro? Cuéntanos",
   "Tell us": "Cuéntanos",
   "Thank you! We read every one.": "¡Gracias! Leemos cada comentario.",
-  "Thank you! It will be sent when you are online.": "¡Gracias! Se enviará cuando tengas conexión.",
+  "Thank you! It could not be sent now. It is kept on this device, and the app will try again later.": "¡Gracias! No se pudo enviar ahora. Queda guardado en este dispositivo, y la app lo intentará de nuevo más tarde.",
   "What was good, what was unclear, what is missing?": "¿Qué estuvo bien, qué no quedó claro, qué falta?",
   "How was it?": "¿Qué tal?",
   "Not good": "No está bien",

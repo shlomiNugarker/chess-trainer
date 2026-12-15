@@ -1583,7 +1583,7 @@ const he: Record<string, string> = {
   "Something unclear? Tell us": "משהו לא ברור? ספרו לנו",
   "Tell us": "ספרו לנו",
   "Thank you! We read every one.": "תודה! אנחנו קוראים כל משוב.",
-  "Thank you! It will be sent when you are online.": "תודה! המשוב יישלח כשתהיו מחוברים לאינטרנט.",
+  "Thank you! It could not be sent now. It is kept on this device, and the app will try again later.": "תודה! לא הצלחנו לשלוח עכשיו. המשוב נשמר במכשיר הזה, והאפליקציה תנסה לשלוח אותו שוב מאוחר יותר.",
   "What was good, what was unclear, what is missing?": "מה היה טוב, מה לא היה ברור, ומה חסר?",
   "How was it?": "איך היה?",
   "Not good": "לא טוב",
