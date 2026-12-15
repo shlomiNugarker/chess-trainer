@@ -26,11 +26,11 @@ export default function Privacy({ onClose }: { onClose: () => void }) {
 
           <h3>{tr('Without signing in')}</h3>
           <p>{tr('Your progress (lines, puzzles, rating, mistakes and settings, with the Chess.com or Lichess username you typed) is kept in this browser, on this device. It is not sent anywhere, except as described below.')}</p>
-          <p>{tr('If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are never sent anywhere.')}</p>
+          <p>{tr('If something goes wrong in the app, its last errors are kept on this device too, so that you can copy them into a bug report from the settings. They are not sent anywhere, unless you choose to attach them to a feedback.')}</p>
 
           <h3>{tr('With Google sign-in')}</h3>
           <p>
-            {tr('Only to keep your devices in sync, your progress is stored in Google Firebase (Cloud Firestore) under your Google user id, in users/{uid}, which only you can read. To sign you in, Firebase Authentication keeps your Google account (name, email and the link to your profile picture); the picture is loaded from Google to show it in the app. Nothing is shared with anyone. Without signing in, nothing is sent to Firebase.')}
+            {tr('Only to keep your devices in sync, your progress is stored in Google Firebase (Cloud Firestore) under your Google user id, in users/{uid}, which only you can read. To sign you in, Firebase Authentication keeps your Google account (name, email and the link to your profile picture); the picture is loaded from Google to show it in the app. Nothing is shared with anyone. Without signing in, your progress is not sent to Firebase; only the usage counts and the feedback are, as explained below.')}
           </p>
 
           <h3>Chess.com</h3>

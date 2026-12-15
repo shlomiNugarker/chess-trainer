@@ -2,7 +2,7 @@ import { readStored, writeStored } from './storage';
 import { sessionLost } from './memoryStorage';
 
 /**
- * The app's last errors, kept on this device only (never sent anywhere, never synced: see LOCAL_ONLY in syncMerge.ts),
+ * The app's last errors, kept on this device only (never synced: see LOCAL_ONLY in syncMerge.ts; sent only with a feedback whose writer ticked it),
  * so that someone reporting a problem can copy them from the settings.
  */
 export type ErrorEntry = { at: number; where: string; message: string; stack?: string };

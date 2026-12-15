@@ -6,11 +6,12 @@ import assert from 'node:assert/strict';
 import { mock } from 'node:test';
 import { local, session } from './app-modules.ts';
 
-globalThis.APP_ENV = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'demo-chess', VITE_FIREBASE_APP_ID: 'a', VITE_RECAPTCHA_SITE_KEY: 's', VITE_ON_VERCEL: '1' };
+globalThis.APP_ENV = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'demo-chess', VITE_FIREBASE_APP_ID: 'a', VITE_RECAPTCHA_SITE_KEY: 's', VITE_ON_VERCEL: '1', PROD: '1' };
 const world = globalThis as unknown as { token: string | null; cloud: unknown; onUser: (u: unknown) => void };
 world.token = null;
 globalThis.APP_STUBS = {
   '/src/appCheck.ts': "export const appCheckHeaders = async () => (globalThis.token ? { 'X-Firebase-AppCheck': globalThis.token } : {}); export const startAppCheck = async () => null;",
+  '/@vercel/analytics/dist/index.mjs': 'export const inject = (o) => (globalThis.views = o);',
   // the account's document, as the merge function leaves it
   '/src/firebase.ts': `export const watchUser = (cb) => (globalThis.onUser = cb); export const signOut = async () => {};
     export const mergeDoc = async (uid, merge) => { const next = merge(globalThis.cloud); if (next) globalThis.cloud = next; };`,
@@ -83,6 +84,29 @@ await stats.flush();
 assert.equal(sent.length, 1);
 assert.ok(sent[0].body.includes('puzzle_solved') && !/2020-|2099-/.test(sent[0].body), 'only the days that can be taken');
 assert.equal(read('stats-queue') && Object.keys(read('stats-queue').day).length, 0);
+
+// ---- the page views (Vercel's script: it knows nothing of the app's switch) ----
+const views = globalThis as unknown as { views?: { beforeSend: (e: unknown) => unknown } };
+const { startPageViews } = await import('../src/pageViews.ts');
+const view = { type: 'pageview', url: 'https://app.example/' };
+local.items.clear();
+stats.setStatsOff(true);
+await startPageViews();
+assert.equal(views.views, undefined, 'turned off: not loaded');
+stats.setStatsOff(false);
+Object.assign(navigator, { globalPrivacyControl: true });
+await startPageViews();
+assert.equal(views.views, undefined, 'the browser asks not to be tracked: not loaded');
+Object.assign(navigator, { globalPrivacyControl: false });
+const loading = startPageViews();
+stats.setStatsOff(true);
+await loading;
+assert.equal(views.views, undefined, 'turned off while it was on its way');
+stats.setStatsOff(false);
+await startPageViews();
+assert.equal(views.views!.beforeSend(view), view);
+stats.setStatsOff(true);
+assert.equal(views.views!.beforeSend(view), null, 'turned off in an open page: nothing more goes');
 
 // ---- a feedback ----
 const fb = await import('../src/feedback.ts');

@@ -20,7 +20,7 @@ registerHooks({
   },
   load(url, context, next) {
     const stub = Object.entries(globalThis.APP_STUBS ?? {}).find(([file]) => url.endsWith(file));
-    if (stub) return { format: 'module-typescript', shortCircuit: true, source: stub[1] };
+    if (stub) return { format: url.endsWith('.ts') ? 'module-typescript' : 'module', shortCircuit: true, source: stub[1] };
     if (!url.includes('/src/') || !url.split('?')[0].endsWith('.ts')) return next(url, context);
     return { format: 'module-typescript', shortCircuit: true, source: `import.meta.env = globalThis.APP_ENV ?? {};${readFileSync(fileURLToPath(url.split('?')[0]), 'utf8')}` };
   },

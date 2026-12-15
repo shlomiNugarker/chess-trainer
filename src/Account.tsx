@@ -243,7 +243,7 @@ function StatsRow() {
   );
 }
 
-/** Only when something went wrong on this device: its errors, to copy into a bug report (they are never sent). */
+/** Only when something went wrong on this device: its errors, to copy into a bug report (sent only with a feedback, when ticked there). */
 function ErrorLogRow() {
   const [count, setCount] = useState(() => readErrorLog().length);
   const [copied, setCopied] = useState(false);

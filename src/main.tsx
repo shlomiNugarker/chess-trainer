@@ -18,6 +18,7 @@ import { startFocusKeeper } from './focusKeeper'
 import { startClickGuard } from './clickGuard'
 import { installErrorHandlers } from './errorLog'
 import { startTranslated } from './translated'
+import { startPageViews } from './pageViews'
 
 installErrorHandlers() // first: an error while starting is logged too
 
@@ -35,9 +36,7 @@ void Promise.all([langReady, migrated]).then(() =>
   ),
 )
 
-// anonymous page views, no cookies (Vercel Web Analytics; see the privacy page). Only where Vercel serves it, so a
-// local build has no failing request
-if (import.meta.env.PROD && import.meta.env.VITE_ON_VERCEL === '1') void import('@vercel/analytics').then(({ inject }) => inject())
+void startPageViews().catch(() => {}) // the analytics' file did not come: nothing to say
 
 // installable app + offline (production only: the dev server must never be served from a cache)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
