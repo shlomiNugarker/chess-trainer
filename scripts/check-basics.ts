@@ -72,6 +72,14 @@ for (const lesson of [...LESSONS, PLACEMENT])
       const list = Array.isArray(ex.answers) ? ex.answers : [];
       for (const a of list) if (!move(ex.fen, a)) fail(ex, `the answer ${a} is not legal`);
       if (ex.kind === 'find' && !rule && !list.length) fail(ex, 'no answer');
+      // the answers win material: a refused move that wins as much would be a right answer called wrong (a discovered
+      // check took two bishop moves and refused five as good)
+      if (ex.kind === 'find' && list.length && list.every((a) => move(ex.fen, a))) {
+        const worst = Math.min(...list.map((a) => wins(ex.fen, a.slice(0, 2), a.slice(2, 4))));
+        if (worst > 0)
+          for (const x of game(ex.fen).moves({ verbose: true }))
+            if (!list.includes(x.from + x.to) && (!ex.only || x.piece === ex.only) && wins(ex.fen, x.from, x.to) >= worst) fail(ex, `${x.san} is refused, and wins as much as the answers`);
+      }
       if (rule) {
         // a rule: some legal move meets it, and (to be a lesson) not every one does
         const meeting = game(ex.fen).moves({ verbose: true }).filter((x) => meets(ex.fen, x.from, x.to, rule));
@@ -122,7 +130,22 @@ for (const lesson of [...LESSONS, PLACEMENT])
       try {
         if (ex.pre) g.move({ from: ex.pre.slice(0, 2), to: ex.pre.slice(2, 4), promotion: 'q' });
         if (g.turn() !== 'w') fail(ex, 'White must move first in the line');
-        for (const m of ex.line ?? []) g.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] ?? 'q' });
+        for (const [i, m] of (ex.line ?? []).entries()) {
+          g.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] ?? 'q' });
+          // a line written by hand (a puzzle's are the engine's): Black cannot simply win the piece just moved (a
+          // "perpetual check" gave the queen to a rook, and the line had Black move its king instead)
+          if (!ex.puzzle && i % 2 === 0 && gainOn(g.fen(), m.slice(2, 4), 'b') > 0) fail(ex, `after ${m} Black wins the piece on ${m.slice(2, 4)}`);
+        }
+        // and what is said of a wrong move there is of a move that can be played in it
+        if (!ex.puzzle) {
+          const h = game(ex.fen);
+          const mine = new Set<string>();
+          for (const [i, m] of (ex.line ?? []).entries()) {
+            if (i % 2 === 0) for (const x of h.moves({ verbose: true })) mine.add(x.from + x.to);
+            h.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] ?? 'q' });
+          }
+          for (const m of Object.keys(ex.refutes ?? {})) if (m !== '*' && !mine.has(m)) fail(ex, `the refuted move ${m} is not a move of the line`);
+        }
       } catch {
         fail(ex, 'a move of the line is not legal');
       }

@@ -794,12 +794,15 @@ export const LESSONS: Lesson[] = [
         praise: trKey('Stalemate: White has no move and is not in check. Black threw the win away.'),
       },
       {
-        id: 'b11.2', kind: 'line', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('Black is ahead. Save a draw: check, and check again.'), line: ['e1e8', 'g8h7', 'e8e4', 'h7g8', 'e4e8'],
-        hint: trKey('Check from e8, then from e4: the king has nowhere to hide.'), praise: trKey('Check forever: a draw.'),
-        refutes: { '*': { why: trKey('That is not a check: Black gets a free move, and Black is far ahead. Give check, every move.') } },
+        id: 'b11.2', kind: 'line', fen: '6k1/6p1/8/8/8/8/qr4PP/4Q2K w - - 0 1', goal: trKey('Black is ahead. Save a draw: check, and check again.'), line: ['e1e8', 'g8h7', 'e8h5', 'h7g8', 'h5e8'],
+        hint: trKey('Check from e8, then from h5: the king has nowhere to hide.'), praise: trKey('Check forever: a draw.'),
+        refutes: {
+          e8e4: { why: trKey('After a check from e4 the king gets out to h6. A check from h5 sends it back.') },
+          '*': { why: trKey('That is not a check: Black gets a free move, and Black is far ahead. Give check, every move.') },
+        },
       },
       {
-        id: 'b11.3', kind: 'choice', fen: '6k1/5pp1/7p/8/1r6/8/q5PP/4Q2K w - - 0 1', goal: trKey('You give check again and again, and Black cannot escape it. What is the game?'), answer: 'b',
+        id: 'b11.3', kind: 'choice', fen: '6k1/6p1/8/8/8/8/qr4PP/4Q2K w - - 0 1', goal: trKey('You give check again and again, and Black cannot escape it. What is the game?'), answer: 'b',
         options: WHICH(trKey('A win for Black'), trKey('A draw'), trKey('A win for White'), { a: trKey('Black is ahead, but cannot escape the checks: a draw.'), c: trKey('White does not mate: the checks only save a draw.') }),
         praise: trKey('A draw by perpetual check.'),
       },
