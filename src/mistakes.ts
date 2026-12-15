@@ -35,9 +35,10 @@ export const MAX_BOX = INTERVALS.length;
 
 /**
  * An engine mistake's other right answers: a move that loses less than this (win%). 10, but less than half of what the
- * mistake itself lost when that is known: a mistake of 7% is saved too, and a move nearly as bad was "good too".
+ * mistake itself lost when that is known: a mistake of 12% is saved too, and a move nearly as bad was "good too". Not
+ * under 4: the engine's short search is that far off, and refused moves as good as its own.
  */
-export const altTolerance = (drop?: number) => (drop === undefined ? 10 : Math.min(10, drop / 2));
+export const altTolerance = (drop?: number) => (drop === undefined ? 10 : Math.min(10, Math.max(4, drop / 2)));
 
 /** Fired on window whenever the store changes, so counters elsewhere can refresh. */
 export const MISTAKES_CHANGED = 'chess-trainer:mistakes-changed';

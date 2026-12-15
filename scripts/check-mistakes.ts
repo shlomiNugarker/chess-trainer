@@ -15,7 +15,8 @@ const reset = () => kept.clear();
 // another move than the engine's: up to 10%, and at most half of what the mistake lost
 assert.equal(altTolerance(), 10);
 assert.equal(altTolerance(40), 10);
-assert.equal(altTolerance(7), 3.5);
+assert.equal(altTolerance(12), 6);
+assert.equal(altTolerance(5), 4); // not under the engine's own noise
 
 // a game analyzed again: its mistake is not counted twice, practice is not started over, a removed position stays removed
 const FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3';
