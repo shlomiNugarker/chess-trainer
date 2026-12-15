@@ -47,6 +47,11 @@ button.primary {
 
 button.ghost { background: transparent; }
 @media (hover: hover) { button.ghost:hover:not(:disabled) { background: var(--surface-2); } }
+/* the buttons of a panel's row, one rule (lessons, the bot, puzzles, My mistakes): the step forward is green (one per
+   row), a help is drawn as a button (surface-2, a border: Hint, Show solution, On the board, Undo), and leaving or
+   giving up is quiet (no fill, no border, still 44px on a phone: I know this, Skip, Lessons, Resign, Remove) */
+button.quiet { background: transparent; border-color: transparent; color: var(--text-2); }
+@media (hover: hover) { button.quiet:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
 
 button.small { padding: 3px 10px; font-size: 12px; }
 
@@ -1957,7 +1962,7 @@ button.link.danger { color: var(--error); }
 .review-intro ul { margin: 0; padding-inline-start: 20px; color: var(--text-2); font-size: 14px; line-height: 1.7; }
 .review-intro p { margin: 0; }
 .install-row p { margin: 0; font-size: 13px; line-height: 1.5; }
-.remove-position { margin-inline-start: auto; color: var(--text-3); }
+.remove-position { margin-inline-start: auto; }
 .remove-short { display: none; }
 @media (max-width: 600px) {
   .remove-position { position: relative; }

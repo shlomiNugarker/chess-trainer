@@ -619,25 +619,25 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
               rush.over ? (
                 <>
                   <button className="primary" onClick={startRush}>⚡ {tr('Again')}</button>
-                  <button onClick={() => changeMode(mode)}>{tr('Back to puzzles')}</button>
+                  <button className="quiet" onClick={() => changeMode(mode)}>{tr('Back to puzzles')}</button>
                 </>
               ) : (
                 <>
-                  <button className="ghost" onClick={() => puzzle && rushMiss(puzzle, '—')} disabled={status !== 'solving'}>{tr('Skip')}</button>
-                  <button className="ghost" onClick={() => endRush(rush)}>{tr('End the rush')}</button>
+                  <button className="quiet" onClick={() => puzzle && rushMiss(puzzle, '—')} disabled={status !== 'solving'}>{tr('Skip')}</button>
+                  <button className="quiet" onClick={() => endRush(rush)}>{tr('End the rush')}</button>
                 </>
               )
             ) : done ? (
               <button className="primary" onClick={() => nextPuzzle()}>{tr('Next puzzle ›')}</button>
             ) : (
               <>
-                <button className="ghost" onClick={showHint} disabled={status !== 'solving' || hint >= 2 || !!wrong}>
+                <button onClick={showHint} disabled={status !== 'solving' || hint >= 2 || !!wrong}>
                   💡 {hint ? tr('Another hint') : tr('Hint')}
                 </button>
-                <button className="ghost" onClick={showSolution} disabled={status === 'intro'}>
+                <button onClick={showSolution} disabled={status === 'intro'}>
                   {tr('Show solution')}
                 </button>
-                <button className="ghost" onClick={() => nextPuzzle()}>{tr('Skip')}</button>
+                <button className="quiet" onClick={() => nextPuzzle()}>{tr('Skip')}</button>
               </>
             )}
           </div>

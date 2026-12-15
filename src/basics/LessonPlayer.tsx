@@ -885,7 +885,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <>
                   {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
                   <button className={next ? '' : 'primary'} onClick={() => { setStars([]); setSkipped(false); begin(0); }}>{tr('Again')}</button>
-                  <button className="ghost" onClick={onBack}>{tr(backLabel)}</button>
+                  <button className="quiet" onClick={onBack}>{tr(backLabel)}</button>
                 </>
               ) : phase === 'solved' ? (
                 <>
@@ -896,7 +896,7 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={retry}>{tr('Try again', 'basics')}</button>
               ) : exam && ex?.kind !== 'choice' ? (
-                <button className="ghost" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
+                <button onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
               ) : ex?.kind === 'choice' ? (
                 // a question: its answers are the buttons
                 ex.options?.map((o) => (
@@ -906,11 +906,11 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 <>
                   {/* the quick check promises "three right, no hint": a hint there ended it, and it was said only after */}
                   {!test && <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>}
-                  <button className={skipOffer ? 'ghost basics-retry-start' : 'ghost'} onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  <button className={skipOffer ? 'basics-retry-start' : undefined} onClick={retry} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
                   {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
                       card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}
-                  {skipOffer && <button className="ghost basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}
-                  <button className="ghost" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
+                  {skipOffer && <button className="quiet basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}
+                  <button onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
                 </>
               )}
             </div>

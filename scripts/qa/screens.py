@@ -968,8 +968,35 @@ COORD_JS = """(() => { const b = [...document.querySelectorAll('.board')].find(e
   return [s.length, Math.max(...s.map(e => parseFloat(getComputedStyle(e).fontSize))), Math.round(b.getBoundingClientRect().width)]; })()"""
 
 
+# a row's buttons: [primaries, [the look of each: fill / border / colour / height]] (one rule on every screen: the step
+# forward green, a help a button with a border, leaving quiet)
+ROW_JS = """(sel) => { const row = [...document.querySelectorAll(sel)].find(e => e.offsetParent); if (!row) return null;
+  const bs = [...row.querySelectorAll('button')].filter(e => e.offsetParent);
+  return [bs.filter(e => e.classList.contains('primary')).length, bs.map(e => { const s = getComputedStyle(e);
+    return [e.textContent.trim().slice(0, 14), s.backgroundColor, s.borderTopColor, s.color, Math.round(e.getBoundingClientRect().height)]; })]; }"""
+
+
 @section('phone')
 def phone(b):
+    # the panels' buttons at 390x844 he: one green at most, Hint drawn the same in a lesson, a puzzle and My mistakes,
+    # the quiet ones (Skip, Remove, I know this) 44px high
+    looks = {}
+    ctx = b.new_context(locale='he-IL', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    ctx.add_init_script("""localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', played: 'a3', correct: 'Bc4',
+      source: 'book', repertoire: 'italian', at: 1, box: 0, due: 1 }])); localStorage.setItem('chess-trainer:guide-dismissed', 'true');""")
+    pg = ctx.new_page(); r.watch(pg, 'weights'); pg.goto(a.url + '/?basics=1'); pg.wait_for_selector('#basics-board [data-square]', timeout=60000); time.sleep(0.8)
+    if pg.locator('.basics-path').count(): pg.locator('.basics-node').nth(1).click(); pg.locator('.basics-pick button.primary').click(); time.sleep(0.8)
+    looks['lesson'] = pg.evaluate(ROW_JS, '.basics .panel-buttons .buttons')
+    tab(pg, 3); pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(1.5)
+    looks['puzzle'] = pg.evaluate(ROW_JS, 'aside[data-puzzle-id] .panel-buttons .buttons')
+    pg.locator('.segmented button').nth(1).click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.8)
+    looks['mistakes'] = pg.evaluate(ROW_JS, '.practice .panel-buttons .buttons')
+    ctx.close()
+    hint = {k: v[1][0][1:3] for k, v in looks.items() if v}  # the first button of each row is Hint
+    r.check(all(v and v[0] <= 1 for v in looks.values()) and len(set(map(tuple, hint.values()))) == 1 and len(hint) == 3,
+            'buttons at 390x844 he: one green at most in a row, Hint drawn the same in a lesson, a puzzle and My mistakes', str(hint))
+    quiet = [x for v in looks.values() if v for x in v[1] if x[1] == 'rgba(0, 0, 0, 0)' and x[2] == 'rgba(0, 0, 0, 0)']
+    r.check(quiet and all(x[4] >= 44 for x in quiet), 'buttons at 390x844 he: the quiet ones (no fill, no border) are 44px high', str([x[0] + ':' + str(x[4]) for x in quiet]))
     # a short phone: My mistakes' three buttons in one row of 44px (Hint, Show answer, Remove), and a puzzle's result
     # with no scroll in the panel (the modes give their place to its card: it scrolled 57px, the modes under the tab bar)
     seed = """localStorage.setItem('chess-trainer:mistakes', JSON.stringify([{ fen: 'r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', played: 'a3', correct: 'Bc4',

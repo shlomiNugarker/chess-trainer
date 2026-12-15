@@ -612,7 +612,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                   ) : (
                     <button className="primary" onClick={newGame}>{tr('Play again')}</button>
                   )}
-                  <button className="ghost" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>
+                  <button className="quiet" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>
                 </>
               ) : phase === 'confirm' && pending ? (
                 <>
@@ -623,9 +623,9 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 <>
                   <button onClick={hint} disabled={phase !== 'play'} title={tr('Hint')}>💡 {tr('Hint')}</button>
                   <button onClick={showThreat} disabled={phase !== 'play'} title={tr('What does the bot threaten?')}>⚠ {tr('Threat?')}</button>
-                  <button className="ghost" onClick={undo} disabled={undos <= 0 || before.length < 2 || phase === 'confirm'} title={undos === Infinity ? tr('Take back your move') : tr('Take back your move (once a game)')}>↶ {tr('Undo')}</button>
+                  <button onClick={undo} disabled={undos <= 0 || before.length < 2 || phase === 'confirm'} title={undos === Infinity ? tr('Take back your move') : tr('Take back your move (once a game)')}>↶ {tr('Undo')}</button>
                   <button
-                    className={confirmResign ? 'ghost basics-resign confirm-new' : 'ghost basics-resign'}
+                    className={confirmResign ? 'quiet basics-resign confirm-new' : 'quiet basics-resign'}
                     onClick={() => {
                       if (!confirmResign) return setConfirmResign(true);
                       setConfirmResign(false);

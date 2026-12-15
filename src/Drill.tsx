@@ -357,14 +357,14 @@ export default function Drill({ first, head, onLesson }: { first?: string; head?
             <button className="primary" onClick={next}>{tr('Next')}</button>
           ) : (
             <>
-              <button className="ghost" onClick={showHint} disabled={checking || hint >= 2 || !right}>💡 {hint ? tr('Another hint') : tr('Hint')}</button>
-              <button className="ghost" onClick={reveal} disabled={checking}>{tr('Show answer')}</button>
+              <button onClick={showHint} disabled={checking || hint >= 2 || !right}>💡 {hint ? tr('Another hint') : tr('Hint')}</button>
+              <button onClick={reveal} disabled={checking}>{tr('Show answer')}</button>
             </>
           )}
           {/* the next position can be removed too, right after one was (Undo brings back the last one) */}
           {/* on a phone "Remove" only: with the hint the three did not fit one row (English, Spanish), and the second row
               pushed the position's text down; the whole name stays for screen readers */}
-          <button className="ghost remove-position" onClick={remove} disabled={checking}>
+          <button className="quiet remove-position" onClick={remove} disabled={checking}>
             <span className="remove-long">{tr('Remove from practice')}</span><span className="remove-short" aria-hidden>{tr('Remove')}</span>
           </button>
         </div>
