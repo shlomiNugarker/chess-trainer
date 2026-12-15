@@ -70,6 +70,7 @@ npm test        # just the checks:
                 #   scripts/check-review.ts       review logic (Chess.com and Lichess) and the move-by-move game review
                 #   scripts/check-puzzles.ts      every puzzle in public/puzzles-v5.json is legal; every repertoire and theme has puzzles
                 #   scripts/check-sync.ts         merge rules for syncing between devices, and the day streak
+                #   scripts/check-mistakes.ts     My mistakes: one entry for a position, and what counts as a new mistake or a right move
                 #   scripts/check-mastery.ts      lines to refresh (spaced repetition of the repertoire)
                 #   scripts/check-stats.ts        the anonymous counters, and that firestore.rules matches them
                 #   scripts/check-human-moves.ts  the opponent's choice by rating, and the data file if present

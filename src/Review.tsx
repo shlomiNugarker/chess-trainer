@@ -4,7 +4,7 @@ import { glide } from './motion';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
-import { saveMistake } from './mistakes';
+import { knownMistake, saveMistake } from './mistakes';
 import Branches from './Branches';
 import { isReviewed, storedReviews, storedAccuracy } from './gameAnalysis';
 import { REPERTOIRES } from './repertoire';
@@ -256,7 +256,9 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       if (!a) continue;
       for (const m of a.mistakes) {
         if (m.drop < DRILL_DROP) continue; // only the big mistakes become drills
-        saveMistake({ fen: m.fen, played: m.played, correct: m.best, source: 'engine', repertoire: 'chesscom', drop: m.drop, gameUrl: m.gameUrl });
+        const mistake = { fen: m.fen, played: m.played, correct: m.best, source: 'engine' as const, repertoire: 'chesscom', drop: m.drop, gameUrl: m.gameUrl };
+        // not again: added from the game's review, or the analysis of another device (analyses stay on the device, mistakes sync)
+        if (!knownMistake(mistake, recent[i].endTime)) saveMistake(mistake);
       }
       saveAnalysis(a);
       results.push(a);

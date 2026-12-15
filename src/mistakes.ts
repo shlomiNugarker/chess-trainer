@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { HIDDEN_CHANGED, hiddenIds } from './hiddenReps.ts';
 import { dueToday } from './days.ts';
 import { validateFen } from 'chess.js';
+import { posKey } from './repertoire.ts';
 import { isObject, readJson } from './storage.ts';
 
 export type Mistake = {
@@ -86,6 +87,17 @@ export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
   else if (existing) Object.assign(existing, m, { at: now, box: 0, due: now, misses: (existing.misses ?? 1) + 1 });
   else all.push({ ...m, at: now, box: 0, due: now, misses: 1 });
   store(all);
+}
+
+/**
+ * A mistake found in a game played at `playedAt`: nothing to save? Yes when it is kept already from that game, or when its
+ * position was practiced or removed after the game (an old game analyzed again, or on another device, would start the
+ * practice over, and bring back what was removed).
+ */
+export function knownMistake(m: Pick<Mistake, 'fen' | 'repertoire' | 'gameUrl'>, playedAt: number): boolean {
+  const key = posKey(m.fen);
+  const same = loadAll().filter((x) => x.repertoire === m.repertoire && posKey(x.fen) === key);
+  return same.some((x) => (!!x.gameUrl && x.gameUrl === m.gameUrl) || (x.reviewed ?? 0) >= playedAt);
 }
 
 /** The mistakes to practice: all but those of hidden openings (they stay saved, and come back with the opening). */
