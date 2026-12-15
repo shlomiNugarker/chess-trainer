@@ -1,6 +1,6 @@
 """QA: the Play screen (English, desktop) — opening training in every repertoire (the book, then the coach),
 leaving the line, a regular game (hint, take back, new game), and state that must not leak between
-positions and screens (`states`).
+positions and screens (`states`), the computer's level (`level`).
 
     python scripts/qa/play.py [--url URL] [--only sicilian,qga]
 """
@@ -211,6 +211,40 @@ with sync_playwright() as p:
             r.check(count() == was + 1, 'the "To review" count follows a mistake saved on another screen', f'{was} -> {count()}')
         except Exception as e:
             r.check(False, 'states', str(e).splitlines()[0][:200]); r.shot(pg2, 'play-states')
+    if not a.only or 'level' in a.only:
+        # the computer's level is sent to its engine before its first search, whichever way Play is reached: kept ready
+        # behind another tab, then opened, it was not, and "Level 3" played at full strength
+        SPY = """(() => { window.__engines = []; const post = Worker.prototype.postMessage, stop = Worker.prototype.terminate;
+          Worker.prototype.postMessage = function (m) { let e = window.__engines.find((x) => x.w === this); if (!e) window.__engines.push(e = { w: this, said: [] }); e.said.push(String(m)); return post.apply(this, arguments); };
+          Worker.prototype.terminate = function () { const e = window.__engines.find((x) => x.w === this); if (e) e.gone = true; return stop.apply(this, arguments); }; })()"""
+        # the opponent's engine is the one that searches for 400ms here (Regular game); what it heard of its level before that
+        HEARD = """() => window.__engines.filter((e) => e.said.some((s) => s === 'go movetime 400')).map((e) => ({ gone: !!e.gone,
+          before: e.said.slice(0, e.said.indexOf('go movetime 400')).filter((s) => s.includes('Skill Level')), all: e.said.filter((s) => s.includes('Skill Level')) }))"""
+        def regular(lp):
+            settings(lp, mode='play', color='b')
+            return wait_until(lambda: any(not e['gone'] for e in lp.evaluate(HEARD)), 40)
+        for how in ('straight', 'behind another tab'):
+            try:
+                ctx3 = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, first_visit=True); ctx3.add_init_script(SPY)
+                lp = ctx3.new_page(); r.watch(lp, f'level-{how}'); lp.goto(a.url); lp.wait_for_selector('.welcome', timeout=60000)
+                if how == 'straight':
+                    lp.click('[data-tab=play]'); lp.locator('.play-option button').last.click()
+                else:
+                    lp.click('[data-tab=play]'); lp.wait_for_selector('.play-choice'); lp.click('[data-tab=learn]')
+                    lp.locator('.welcome-answer').last.click(); lp.click('.start-three'); time.sleep(0.5)
+                    lp.click('[data-tab=drill]'); wait_until(lambda: lp.locator('.trainer').count() == 1, 10)
+                    r.check(lp.locator('.trainer').count() == 1, 'level: Play is kept ready behind Practice', str(lp.locator('.trainer').count()))
+                    lp.click('[data-tab=play]')
+                lp.wait_for_selector('.trainer .status-text'); started = regular(lp); heard = [e for e in lp.evaluate(HEARD) if not e['gone']]
+                r.check(started and len(heard) == 1 and heard[0]['before'][-1:] == ['setoption name Skill Level value 3'], f'level, Play opened {how}: level 3 is sent before the first search', str(heard))
+                # changed while another tab is shown later, and after a reload: the new engine hears the new level first
+                lp.evaluate("localStorage.setItem('chess-trainer:skill', '7')"); lp.reload(); lp.wait_for_selector('.trainer .status-text', timeout=20000)
+                regular(lp); heard = [e for e in lp.evaluate(HEARD) if not e['gone']]
+                r.check(len(heard) == 1 and heard[0]['before'][-1:] == ['setoption name Skill Level value 7'], f'level, Play opened {how}: engines started again hear the level kept', str(heard))
+                ctx3.close()
+            except Exception as e:
+                r.check(False, f'level, {how}: crashed', str(e).splitlines()[0][:200])
+
     if not a.only or 'human' in a.only:
         try:  # the opponent by what players play (fake numbers: after 1.d4 in the London, Nf6 almost always)
             AFTER_D4 = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -'

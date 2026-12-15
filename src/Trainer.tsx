@@ -208,8 +208,11 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     stopped.current = false;
     opponent.current = new Engine();
     coach.current = new Engine();
+    // the level, before any search: the effect below may have run already, with no engine to tell (Play kept hidden behind
+    // another tab, then opened), and the engine plays at full strength until it is told
+    void opponent.current.setOption('Skill Level', skill);
     coach.current.ready.then(() => setEngineReady(true));
-  }, [active]);
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       opponent.current?.terminate();
