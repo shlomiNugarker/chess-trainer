@@ -2270,6 +2270,15 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-level-why:focus-visible { opacity: 1; background: transparent; outline: 2px solid var(--accent); }
 /* after a game against the bot: one move praised; a moment's link to its lesson (also in My mistakes) */
 .basics-praise { font-weight: 500; }
+/* a computer with room (a classroom's laptop and its projector): the lesson's words larger, in the panel's empty room.
+   The text slot grows with them, so the longest cards are still whole */
+@media (min-width: 1100px) and (min-height: 700px) {
+  .screen.basics { --info-h: 300px; }
+  .screen.basics .status-text { font-size: 19px; line-height: 1.35; }
+  .screen.basics .panel-info > .card { font-size: 17px; line-height: 1.5; }
+  .screen.basics .panel-info > .card :is(span, p, li, .link):not(.stars, .stars *, .pill, .feedback-link *) { font-size: inherit; }
+  .screen.basics .panel-buttons > .buttons > button { font-size: 16px; min-height: 44px; }
+}
 /* read aloud: a small button at the end of the status row */
 .basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; position: relative; }
 /* a finger's size to tap (it is drawn 25px high, in the status row): the area around it takes the tap too */
