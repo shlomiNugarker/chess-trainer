@@ -129,11 +129,13 @@ assert.deepEqual((await chooseMoments(engine, plain)).map((m) => m.ply), [2]);
 // a capture missed, of a piece that may be protected (a pawn could take a queen): its hint does not say "unprotected"
 assert.doesNotMatch(momentsLesson([{ ...plain[0], fact: { kind: 'freeMissed', piece: 'q', square: 'e5', with: P, free: false }, answers: ['e2e4'], lesson: null }], 'test').exercises[0].hint!, /unprotected/);
 
-// a won ending: from "mate in 8" to +700 is not "loses about 8 pawns"; a winning position thrown away still is a loss
+// a won ending: from "mate in 8" to +500 (what the engine gives there) or +700 is not "loses about 8 pawns"; a winning position thrown away still is a loss
 const ending = '2k5/5R2/8/2K5/8/8/8/8 w - - 0 1';
 const afterRf1 = play(ending, 'f7', 'f1')!.fen;
 lines[ending] = [{ uci: 'c5d6', cp: null, mate: 7, pv: ['c5d6'] }];
 lines[afterRf1] = [{ uci: 'c8d7', cp: -700, mate: null, pv: ['c8d7'] }];
+assert.deepEqual((await moveCost(engine, ending, 'f7', 'f1'))?.facts, []);
+lines[afterRf1] = [{ uci: 'c8d7', cp: -500, mate: null, pv: ['c8d7'] }];
 assert.deepEqual((await moveCost(engine, ending, 'f7', 'f1'))?.facts, []);
 lines[afterRf1] = [{ uci: 'c8d7', cp: -50, mate: null, pv: ['c8d7'] }];
 assert.equal((await moveCost(engine, ending, 'f7', 'f1'))?.facts[0]?.kind, 'losesMaterial');

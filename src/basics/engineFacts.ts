@@ -94,8 +94,10 @@ export async function moveCost(engine: Engine, fen: string, from: string, to: st
   if (!out.length && missed) out.push(missed);
 
   // nothing found for sure: the plain sentence, when the move lost at least a pawn. Not while still won by far: a mate
-  // counts as 1500, so a king's step in a won ending (from "mate in 8" to +700) was "this move loses about 8 pawns"
-  if (!out.length && drop >= 100 && cpAfter < 600) out.push({ kind: 'losesMaterial', pawns: Math.max(1, Math.round(Math.min(drop, 900) / 100)), better: sanOf(fen, before.bestMove) });
+  // counts as 1500, so a king's step in a won ending (from "mate in 8" to +700) was "this move loses about 8 pawns".
+  // From a mate the engine often scores such an ending +400 to +599 at this depth: the limit is lower there
+  const won = before.mate !== null && before.mate > 0 ? 300 : 600;
+  if (!out.length && drop >= 100 && cpAfter < won) out.push({ kind: 'losesMaterial', pawns: Math.max(1, Math.round(Math.min(drop, 900) / 100)), better: sanOf(fen, before.bestMove) });
   return cost;
 }
 
