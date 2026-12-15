@@ -631,6 +631,11 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   store.clear();
   answer = (_, s) => never(s);
   assert.match((await load(200) as { failed: string }).failed, /Cannot reach Lichess/, 'never an answer: said, after four tries');
+  // all the 500 asked for are here and the connection does not close: done, with one request
+  store.clear();
+  const many = Array.from({ length: 500 }, (_, i) => lg({ id: `m${i}`, createdAt: 900_000 - i }));
+  answer = (_, s) => stream(many, s, { open: true });
+  assert.deepEqual(await load(20), { n: 500, stale: false, asked: ['until -'] }, 'all the games are here');
   // the request for correspondence games stalls, after the new games came: they are kept
   store.clear();
   answer = (_, s) => stream([{ ...g4, speed: 'correspondence' }], s);

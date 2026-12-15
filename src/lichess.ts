@@ -276,6 +276,12 @@ export async function fetchLichessGames(
         rest = parts.pop() ?? '';
         parts.forEach((l) => take(l));
         onProgress(want ? Math.min(1, read / want) : 1, kept.games.length + fresh.length);
+        // all that was asked for is here: a connection that does not close is not waited for (it ended as an error)
+        if (read >= max) {
+          rest = '';
+          void reader.cancel().catch(() => {});
+          break;
+        }
       }
       take(rest, false);
       live.end();
