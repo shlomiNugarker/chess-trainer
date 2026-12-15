@@ -145,6 +145,7 @@ export default function Basics({ head, onDrill, onOpenings }: { head: ReactNode;
         lesson={lesson}
         head={head}
         next={next ? () => setLessonId(next.id) : undefined}
+        nextLesson={next ?? undefined}
         onBack={() => setLessonId(null)}
         onExercise={solvedExercise}
         // passed the quick check: every exercise counts as done (two stars; the three answered keep theirs)

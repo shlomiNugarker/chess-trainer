@@ -445,6 +445,20 @@ def layout(b):
     tap(pg, 'e4', 0.6)
     r.check(wait_until(lambda: phase_solved(pg), 3) and not red('a1'), 'layout: the right square then: solved, no tint left', str(exercise(pg)))
     ctx.close()
+    # the end of lesson 1: on a phone with room the stars first, then the next lesson (The rook) at the card's end; a low
+    # phone drops that block first; never a scroll in the slot
+    a1 = next(l for l in LESSONS if l['id'] == 'a1')
+    for lang, w, h in (('he', 390, 844), ('en', 390, 844), ('es', 390, 844), ('he', 375, 667), ('en', 360, 640), ('es', 360, 640)):
+        ctx, pg = open_basics(b, f'layout-end-{lang}-{w}x{h}', w, h, True, lang=lang)
+        if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
+        open_lesson(pg, pg.locator('.basics-node-name').first.inner_text().strip())
+        for n, ex in enumerate(a1['exercises']):
+            before = exercise(pg); solve(pg, ex, 'end')
+            if n < len(a1['exercises']) - 1: next_exercise(pg, before)
+        wait_until(lambda: pg.locator('.lesson-done').count() > 0, 4); time.sleep(1.2)
+        got = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'), n = document.querySelector('.lesson-done-next'), s = document.querySelector('.lesson-done-stars'); return [i.scrollHeight - i.clientHeight, n ? n.querySelector('b').textContent : null, s ? getComputedStyle(s).display : null]; })()")
+        r.check(got[0] <= 1 and (got[1] and got[2] == 'block' if h > 760 else True), f'layout {lang} {w}x{h}: lesson 1 done, the card whole{", stars first, the next lesson named" if h > 760 else ""}', str(got))
+        ctx.close()
     # lesson 1's first exercise at 360x640: no scroll in the panel (4px in English: "Start over" on two lines made the row 54px)
     for lang in ('en', 'he', 'es'):
         ctx, pg = open_basics(b, f'layout-a1-{lang}', 360, 640, True, lang=lang)

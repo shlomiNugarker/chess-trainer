@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
@@ -134,10 +134,11 @@ function answerMove(ex: Exercise, fen: string, left: string[], step: number): Li
   return null;
 }
 
-export default function LessonPlayer({ lesson, head, next, onBack, onExercise, onSkip, exam, backLabel = trKey('Lessons'), onLesson }: {
+export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, onExercise, onSkip, exam, backLabel = trKey('Lessons'), onLesson }: {
   lesson: Lesson;
   head: ReactNode;
   next?: () => void;
+  nextLesson?: Lesson; // said on the end card: what comes next
   onBack: () => void;
   backLabel?: string; // where Back goes ("Lessons"; the moments of a game: "The game")
   onLesson?: (id: string) => void; // opens another lesson (the link of a moment of a game)
@@ -714,6 +715,14 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
   useEffect(() => {
     if (finished) return revealAboveTabs(() => document.querySelector<HTMLElement>('.basics .lesson-done'));
   }, [finished]);
+  // the next lesson's block on the end card, as much of it as fits (the card whole in its slot, no scroll inside):
+  // 0 its title and what it teaches, 1 its title only, 2 none
+  const [nextCut, setNextCut] = useState(0);
+  useLayoutEffect(() => {
+    if (!finished) return setNextCut(0);
+    const i = infoRef.current;
+    if (i && nextCut < 2 && i.querySelector('.lesson-done-next') && i.scrollHeight > i.clientHeight + 1) setNextCut(nextCut + 1);
+  });
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
   const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
@@ -860,8 +869,12 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
             )}
             {finished && (
               <div className="card notice tone-ok basics-done lesson-done">
+                {/* the stars large and first, then the title; the next lesson at the end (it filled the empty room above
+                    the buttons; a low phone drops it first) */}
+                {!skipped && <div className="lesson-done-stars" aria-hidden><Stars n={average(stars)} /></div>}
                 <strong>
-                  {lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')} {!skipped && <Stars n={average(stars)} />}
+                  <span className="lesson-done-title">{lesson.id === 'game' ? tr('That was every moment') : tr('Lesson complete')}</span>{' '}
+                  {!skipped && <span className="lesson-done-inline-stars"><Stars n={average(stars)} /></span>}
                   {/* on a phone the status row is hidden at the end (it only repeated the stars): read aloud is here */}
                   {/* on a phone "Tell us" is here: under the buttons it was behind the tab bar */}
                   {!exam && <FeedbackLink where={`basics:${lesson.id}`} label={tr('Tell us')} className="feedback-in-card" />}
@@ -876,6 +889,13 @@ export default function LessonPlayer({ lesson, head, next, onBack, onExercise, o
                 {ex?.say && feedback && <span>{feedback.text()}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
+                {next && nextLesson && nextCut < 2 && (
+                  <div className="lesson-done-next">
+                    <span className="muted">{tr('Next:')}</span>
+                    <b>{tr(nextLesson.title)}</b>
+                    {nextCut === 0 && <span className="lesson-done-next-intro">{tr(nextLesson.intro)}</span>}
+                  </div>
+                )}
               </div>
             )}
           </div>
