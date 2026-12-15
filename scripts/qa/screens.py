@@ -308,6 +308,10 @@ def puzzles(pg):
     pg.click('.puzzle-header .chips button:has-text("Rush")'); time.sleep(2)
     r.check('⚡' in text(pg, '.rush-clock') and ':' in text(pg, '.rush-clock'), 'rush: the clock and the strikes in the status line', text(pg, '.rush-clock'))
     res = solve_puzzle(pg, 'clean'); time.sleep(0.8)
+    # its chip tapped again while it runs: nothing (it wiped the score and went on with the old clock)
+    clock = text(pg, '.rush-clock'); pg.click('.puzzle-header .chips button:has-text("Rush")'); time.sleep(0.6)
+    secs = lambda s: (lambda m: int(m[1]) * 60 + int(m[2]) if m else -1)(re.search(r'(\d):(\d\d)', s))
+    r.check(0 <= secs(clock) - secs(text(pg, '.rush-clock')) <= 4, 'rush: the chip tapped again, the clock goes on', f"{clock} -> {text(pg, '.rush-clock')}")
     for _ in range(3):
         wait_until(lambda: solving(status(pg)), 10); pg.click('button:visible:has-text("Skip")'); time.sleep(0.6)
     over = text(pg, '.rush-over')

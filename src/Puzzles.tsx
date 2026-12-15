@@ -246,7 +246,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     start(p);
   };
   const startRush = () => {
-    if (!all) return;
+    if (!all || (rush && !rush.over)) return; // one is running: its chip began a new score on the same clock
     const r: Rush = { startAt: Date.now() + 600, strikes: 0, score: 0, target: rushStart(loadStats().rating), used: [], missed: [], over: false };
     setNow(Date.now());
     rushPuzzle(r);
