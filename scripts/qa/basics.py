@@ -564,6 +564,11 @@ def playtab(b):
         r.check(ask and ask[0].startswith('seen'), f'the bot\'s game, {w}px {lang}: the first tap of Resign says to tap again', str(ask))
         pg.locator('.basics-resign').click(); time.sleep(1.5)
         r.check(pg.locator('.basics .status.status-neutral').count() == 1 and pg.locator('.basics-level-why').count() == 0, f'the bot\'s game, {w}px {lang}: resigned, the status dot is not the green of a win, the level can change')
+        # the end card whole in its slot, its verdict first (with "Review this game" on a line of its own the slot scrolled
+        # 39px and opened at its bottom, the verdict out of view)
+        wait_until(lambda: pg.locator('.bot-moments-line .muted').count() > 0, 20); time.sleep(0.6)
+        end = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'), c = [...document.querySelectorAll('.basics .basics-done')].pop(); return [i.scrollHeight - i.clientHeight, Math.round(c.firstElementChild.getBoundingClientRect().top - i.getBoundingClientRect().top)]; })()")
+        r.check((end[0] <= 1 or w < 360) and end[1] >= 0, f'the bot\'s game, {w}px {lang}: resigned, the end card whole with its verdict in view (at 320px the verdict first, a few px to scroll)', str(end))
         seen = pg.evaluate(SEEN, '.basics .feedback-link')
         r.check(seen and all(x.startswith('seen') for x in seen), f'the bot\'s game, {w}px {lang}: over, its feedback link in view', str(seen))
         # the game graded move by move, as after a game in Play: the review of My games, against "Bot 200"; Back: a new game

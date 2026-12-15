@@ -575,19 +575,27 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
                 {review && review !== 'looking' && review.praise && <span className="basics-praise">👍 {review.praise.text()}</span>}
-                {review && review !== 'looking' && (
-                  <span className="muted bot-moments-line">
-                    {review.moments.length === 0
-                      ? tr('No big mistakes in this game.')
-                      : review.moments.length === 1
-                        ? tr('1 moment to look at again: find a better move.')
-                        : tr(msg`${review.moments.length} moments to look at again: find a better move.`)}
+                {/* the moments, and the game graded move by move as after a game in Play, on one line: as a line of its
+                    own (44px for a finger) the link put the card 39px past its slot on a phone, the verdict scrolled away */}
+                {(review && review !== 'looking') || (!opening && fromStart) ? (
+                  <span className="bot-moments-line">
+                    {review && review !== 'looking' && (
+                      <span className="muted">
+                        {review.moments.length === 0
+                          ? tr('No big mistakes in this game.')
+                          : review.moments.length === 1
+                            ? tr('1 moment to look at again: find a better move.')
+                            : tr(msg`${review.moments.length} moments to look at again: find a better move.`)}
+                      </span>
+                    )}
+                    {!opening && fromStart && (
+                      <>
+                        {' '}
+                        <button className="link bot-review-game" onClick={reviewThisGame}>{tr('Review this game ›')}</button>
+                      </>
+                    )}
                   </span>
-                )}
-                {/* every move graded, as after a game in Play (the end card offered only "Play again" and "Lessons") */}
-                {!opening && fromStart && (
-                  <button className="link bot-review-game" onClick={reviewThisGame}>{tr('Review this game ›')}</button>
-                )}
+                ) : null}
               </div>
             )}
           </div>

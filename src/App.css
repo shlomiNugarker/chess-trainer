@@ -2251,11 +2251,16 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .basics-done > strong:has(> .basics-speak-done), .basics-done > strong:has(> .feedback-in-card) { display: flex; align-items: center; gap: 2px; }
   .basics-done .basics-speak-done { display: inline-block; margin-inline-start: auto; }
   .screen.basics .lesson-done { gap: 4px; padding-block: 10px; } /* the longest (the fork, a lesson of track B) by 6px */
+  .screen.basics .basics-done { gap: 4px; padding-block: 10px; } /* a game's end too: its verdict and its line in the slot, no scroll */
+  .screen.basics .bot-moments-line { font-size: 14px; line-height: 1.35; }
 }
 .basics-bonus { margin-inline-start: 6px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--accent-soft, rgba(95, 179, 107, 0.18)); }
 .basics-mix-from { padding-block: 4px; } /* a line (where the puzzle is from): the slot on a short phone had 4px to spare in Spanish */
 .basics-mix-from .basics-lesson-link { margin-top: 0; }
-.basics-lesson-link, .drill-lesson, .bot-review-game { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
+.basics-lesson-link, .drill-lesson { align-self: flex-start; margin-top: 6px; font-size: 14px; text-align: start; }
+/* "Review this game ›" at the end of the moments' line: text-sized, its finger's area around it (::after) */
+.bot-review-game { display: inline; min-height: 0; padding: 0; font-size: 14px; position: relative; white-space: nowrap; }
+.bot-review-game::after { content: ''; position: absolute; inset: -12px -6px; }
 .basics-on-board { align-self: flex-start; font-size: 13px; }
 .bot-on-board-icon { display: none; }
 @media (max-width: 600px) {
