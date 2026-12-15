@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,firstload,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -1931,6 +1931,28 @@ def empty(b):
         ctx.close()
 
 
+@section('firstload')
+def firstload(b):
+    """A name typed and loaded for the first time: its games are asked for once (a second load began when the name was
+    stored, a whole download where the browser keeps no copies)."""
+    game = {'url': 'https://www.chess.com/game/live/1', 'pgn': '[Event "Live Chess"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000,
+            'white': {'username': 'firstload-qa', 'rating': 900, 'result': 'win'}, 'black': {'username': 'other', 'rating': 900, 'result': 'resigned'}}
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 850})
+    ctx.add_init_script("Object.defineProperty(window, 'caches', { value: { open: () => Promise.reject(new Error('refused')), delete: () => Promise.resolve(false), keys: () => Promise.resolve([]), match: () => Promise.resolve(undefined) } })")
+    asked = []
+    def api(route):
+        asked.append(route.request.url)
+        body = {'games': [game]} if '/games/20' in route.request.url else {'archives': ['https://api.chess.com/pub/player/firstload-qa/games/2025/12']}
+        route.fulfill(status=200, body=json.dumps(body), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'})
+    pg = ctx.new_page(); r.watch(pg, 'firstload'); pg.route('https://api.chess.com/**', api)
+    pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000); tab(pg, 2); pg.wait_for_selector('.review input', timeout=10000)
+    pg.fill('.review input', 'firstload-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.recent-game', timeout=20000); time.sleep(2.5)
+    r.check(len(asked) == len(set(asked)) and len(asked) == 2 and pg.locator('.recent-game').count() == 1, 'My games: a first name loaded asks for its games once', ' '.join(u.split('/player/')[-1] for u in asked))
+    pg.reload(); pg.wait_for_selector('.recent-game', timeout=20000)
+    r.check(True, 'My games: after a reload the games of the name kept load by themselves')
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -2420,6 +2442,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); firstload(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

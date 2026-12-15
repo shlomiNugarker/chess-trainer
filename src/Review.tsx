@@ -116,6 +116,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
   const load = async (name: string, from: Site = site, keepReview = false, force = true) => {
     const user = usernameOf(name);
     if (!user) return;
+    autoLoaded.current = true; // a first name typed and loaded becomes the stored one: not a reason to load it again
     if (user !== name) setInput(user); // a profile's link pasted: the name in it
     const key = `${from}:${user.toLowerCase()}`;
     const stamps = readStored<Record<string, number>>('games-fetched', {});
