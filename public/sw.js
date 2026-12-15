@@ -28,16 +28,28 @@ async function buildFiles() {
   }
 }
 
+let newest = 0; // the last version on its way: an older one whose files took longer does not take its place
+
+/**
+ * Keeps a page of the app, with all the files of its version. The files first, and the page only when they are all here:
+ * until then the page kept before it, with its own files, is what opens offline (the new one was put first, and a
+ * connection lost before its files came left a page with no code). A file that does not come ends it here; what did come
+ * stays, and the next visit brings the rest.
+ */
 async function cacheIndex(cache, res) {
-  const html = await res.clone().text();
-  await cache.put('/', res);
-  const linked = assetsOf(html);
+  const linked = assetsOf(await res.clone().text());
+  if (!linked.length) return; // not the app's page (a Wi-Fi's sign-in page)
   const all = await buildFiles();
   // the manifest belongs to this version only if it names everything the page links to
   const complete = all !== null && linked.every((a) => all.includes(a));
+  // its list is not known (a deploy at this very moment, the connection): the version kept whole is the better one
+  // offline; with none kept yet, the page and what it links to
+  if (!complete && (await cache.match('/'))) return;
+  const turn = ++newest;
   const keep = new Set(complete ? [...linked, ...all] : linked);
-  // fetch the current version's files
   await Promise.all([...keep].map((a) => cache.match(a).then((hit) => hit || cache.add(a))));
+  if (turn !== newest) return;
+  await cache.put('/', res);
   // drop the old versions' files (only when the full list is known: never a chunk the page may still load)
   if (!complete) return;
   for (const req of await cache.keys()) {
@@ -51,7 +63,9 @@ self.addEventListener('install', (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(CORE.slice(1));
-      await cacheIndex(cache, await fetch('/', { cache: 'no-store' }));
+      const page = await fetch('/', { cache: 'no-store' });
+      if (!page.ok) throw new Error(`install: ${page.status}`); // the server's error page is not the app: the browser tries again
+      await cacheIndex(cache, page);
       await self.skipWaiting();
     })(),
   );
