@@ -158,10 +158,17 @@ export const DAILY_REVIEWS = 20;
 const startOfDay = (now: number) => new Date(now).setHours(0, 0, 0, 0);
 
 /**
+ * What the practice starts with: a game's URL, a position's FEN or 'basics'; or, from a game's review, that game and the
+ * FENs of its mistakes (one found by the bot's moments or by an opening's training does not name the game), with the
+ * position asked for (`fen`) before them.
+ */
+export type DrillFirst = string | { game: string; fens: string[]; fen?: string };
+
+/**
  * Today's practice: positions answered wrong today come back, and new ones as long as fewer than DAILY_REVIEWS (plus
  * `extra`, after "Keep going") positions were practiced today.
  */
-export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a game's URL, a position's FEN or 'basics' */): Mistake[] {
+export function todaysMistakes(extra = 0, now = Date.now(), first?: DrillFirst): Mistake[] {
   const today = startOfDay(now);
   const doneToday = practiceMistakes().filter((m) => (m.reviewed ?? 0) >= today).length;
   const due = dueMistakes(now);
@@ -173,11 +180,13 @@ export function todaysMistakes(extra = 0, now = Date.now(), first?: string /* a 
   // `first` can also be a position (FEN, from "Where your games leave your lines"): that one first, even if not due yet.
   // 'basics' ("Review N positions" in Basics): the day's positions of Basics first, then the openings'.
   if (first === 'basics') return [...day.filter((m) => m.repertoire === first), ...day.filter((m) => m.repertoire !== first)];
-  const isFirst = (m: Mistake) => m.gameUrl === first || samePosition(m.fen, first);
-  const here = practiceMistakes().filter((m) => samePosition(m.fen, first));
-  here.sort((a, b) => Number(b.source === 'book') - Number(a.source === 'book')); // the line's question first: it was asked for
-  const fromFirst = [...here, ...due.filter((m) => m.gameUrl === first && !samePosition(m.fen, first))];
-  return [...fromFirst, ...day.filter((m) => !isFirst(m))];
+  const { game, fens, fen } = typeof first === 'string' ? { game: first, fens: [], fen: first } : first;
+  const here = fen ? practiceMistakes().filter((m) => samePosition(m.fen, fen)) : [];
+  // two questions of one position: the one asked for first, the line's ("Where your games leave your lines") or the game's
+  const line = typeof first === 'string' ? -1 : 1;
+  here.sort((a, b) => line * (Number(a.source === 'book') - Number(b.source === 'book')));
+  const ofGame = due.filter((m) => m.gameUrl === game || fens.some((f) => samePosition(m.fen, f)));
+  return [...new Map([...here, ...ofGame, ...day].map((m) => [`${m.fen}|${m.repertoire}`, m])).values()]; // each once, at its first place
 }
 
 /** Leitner step: correct -> next box and a longer wait; wrong -> back to box 0, due again now. */

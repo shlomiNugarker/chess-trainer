@@ -8,7 +8,7 @@ import EvalBar from './EvalBar';
 import { REPERTOIRES } from './repertoire';
 import { shortName } from './openingGroups';
 import { withCustom } from './customLines';
-import { loadMistakes, savedMistake, saveMistake } from './mistakes';
+import { loadMistakes, savedMistake, saveMistake, type DrillFirst } from './mistakes';
 import {
   MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
@@ -109,7 +109,7 @@ type Props = {
   active: boolean; // the tab is showing (a hidden board must not animate, and keys belong to the visible tab)
   onClose: () => void;
   onLearn: (repertoireId: string, moves: string) => void;
-  onDrill: (gameUrl: string) => void; // My mistakes, starting with this game's positions
+  onDrill: (first: DrillFirst) => void; // My mistakes, starting with this game's positions
 };
 
 /** One game, move by move: engine evaluation, a label for every move, accuracy, and where it left the lines. */
@@ -392,6 +392,9 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     }
     setSaved(next);
   };
+  /** My mistakes, this game's first; from a move's own link, that move's position before them. */
+  const practice = (ply?: number) =>
+    onDrill({ game: game.url, fens: [...saved].map((p) => parsed.fens[p]), ...(ply !== undefined && { fen: parsed.fens[ply] }) });
   const realMistakes = myMistakes.filter((m) => m.drop >= DRILL_DROP); // like "My review"; a smaller one can be added by its own button
   // without "(White)" / "(Black)": the sentence sits inside brackets already
   const repLabel = book ? shortName(REPERTOIRES.find((r) => r.id === book.repId)!) : '';
@@ -564,7 +567,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                       )}
                     </div>
                     {!inLine && saved.has(coachMove.ply) && (
-                      <p className="branch-added">✓ {tr('Added to practice')} · <button className="link" onClick={() => onDrill(game.url)}>{tr('Practice ›')}</button></p>
+                      <p className="branch-added">✓ {tr('Added to practice')} · <button className="link" onClick={() => practice(coachMove.ply)}>{tr('Practice ›')}</button></p>
                     )}
                   </div>
                 )}
@@ -709,7 +712,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               )}
               {realMistakes.length > 0 && !progress && (
                 realMistakes.every((m) => saved.has(m.ply)) ? (
-                  <p className="branch-added">✓ {tr('Your mistakes were added to practice')} · <button className="link" onClick={() => onDrill(game.url)}>{tr('Practice ›')}</button></p>
+                  <p className="branch-added">✓ {tr('Your mistakes were added to practice')} · <button className="link" onClick={() => practice()}>{tr('Practice ›')}</button></p>
                 ) : (
                   <>
                     <button onClick={() => save(realMistakes)}>

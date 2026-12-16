@@ -4,7 +4,7 @@ import { glide } from './motion';
 import { fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
-import { knownMistake, saveMistake } from './mistakes';
+import { knownMistake, saveMistake, type DrillFirst } from './mistakes';
 import Branches from './Branches';
 import { isReviewed, storedReviews, storedAccuracy } from './gameAnalysis';
 import { REPERTOIRES } from './repertoire';
@@ -48,7 +48,7 @@ const kindLabel = (k: 'blunder' | 'mistake' | 'inaccuracy') =>
 type Props = {
   active: boolean; // the tab is showing
   onTrain: (repertoireId: string, focus?: string[]) => void;
-  onDrill: (gameUrl?: string) => void; // gameUrl: from that game's review, its positions first
+  onDrill: (first?: DrillFirst) => void; // first: from a game's review, its positions first
   onLearn: (repertoireId: string, moves: string) => void;
   onBot?: () => void; // a user with no games: a game against the beginners' bot
 };

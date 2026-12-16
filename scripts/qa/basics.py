@@ -955,6 +955,11 @@ def moments(b):
     r.check(practice() == 1 and add() == 0, 'moments: the review of the game says its mistake is in practice already')
     rows = pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).map(m => m.repertoire + ' ' + m.played)")
     r.check(rows == ['basics g4'], 'moments: one entry in My mistakes for it', str(rows))
+    # "Practice" there starts with it, before the positions that were waiting
+    pg.evaluate("""() => { const k = 'chess-trainer:mistakes', l = JSON.parse(localStorage.getItem(k)); l.unshift({ fen: 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', played: 'a3', correct: 'e3', source: 'book', repertoire: 'london', at: 1, box: 0, due: 1 }); localStorage.setItem(k, JSON.stringify(l)); }""")
+    pg.locator('.branch-added button').first.click(); pg.wait_for_selector('.drill-meta', timeout=15000); time.sleep(0.6)
+    said = pg.locator('.practice .panel-info').inner_text()
+    r.check('From a game against the bot' in said and 'g4' in said, 'moments: "Practice" in the review starts with that position', said[:160])
     ctx.close()
 
 

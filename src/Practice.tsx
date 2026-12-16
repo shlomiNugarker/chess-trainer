@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { msg, tr } from './i18n';
+import type { DrillFirst } from './mistakes';
 import Loading from './Loading';
 
 export type PracticeView = 'puzzles' | 'mistakes';
@@ -9,7 +10,7 @@ const Drill = lazy(() => import('./Drill'));
 const Puzzles = lazy(() => import('./Puzzles'));
 
 /** The "Practice" tab: puzzles, and the spaced-repetition review of your own mistakes. */
-export default function Practice({ view, onView, due, first, onLesson }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: string; onLesson?: (id: string) => void }) {
+export default function Practice({ view, onView, due, first, onLesson }: { view: PracticeView; onView: (v: PracticeView) => void; due: number; first?: DrillFirst; onLesson?: (id: string) => void }) {
   // the switch sits in the screen's own header row (one row of the same height on every tab: the board does not move)
   const head = (
     <div className="segmented" role="tablist">

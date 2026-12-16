@@ -98,6 +98,19 @@ assert.equal(savedMistake({ ...big, fen: d4 }), undefined);
 saveMistake({ ...big, fen: d4 });
 assert.equal(loadMistakes().length, 2);
 reset();
+// "Practice" in a game's review: that game's positions first, also one that the bot's moment keeps, with no game's name
+const game = 'local:1';
+const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+saveMistake({ ...line, fen: nf3 }); // the day's, before them
+saveMistake(moment);
+saveMistake({ ...big, fen: start, played: 'a3', correct: 'e4', gameUrl: game });
+const starts = (first: Parameters<typeof todaysMistakes>[2]) => todaysMistakes(0, Date.now(), first).map((m) => m.correct);
+assert.deepEqual(starts({ game, fens: [start, FEN] }), ['Bb5', 'e4', 'Bf4']);
+assert.deepEqual(starts({ game, fens: [start, FEN], fen: start }), ['e4', 'Bb5', 'Bf4'], 'the move asked for');
+recordReview({ fen: FEN, repertoire: 'basics' }, true);
+assert.deepEqual(starts({ game, fens: [start, FEN] }), ['e4', 'Bf4'], 'one known today is not asked again');
+assert.deepEqual(starts({ game, fens: [start, FEN], fen: FEN }), ['Bb5', 'e4', 'Bf4'], 'but when it is asked for');
+reset();
 // a removed entry comes back as itself; with one in practice beside it (from before), that one is used
 saveMistake(moment);
 deleteMistake(moment);

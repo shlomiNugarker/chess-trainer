@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { Chessboard, type Arrow } from 'react-chessboard';
 import { BoardA11y } from './BoardA11y';
 import { Engine, winPercent } from './engine';
-import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, altTolerance, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type Mistake } from './mistakes';
+import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, altTolerance, deleteMistake, dueMistakes, loadMistakes, practiceMistakes, recordReview, restoreMistake, todaysMistakes, type DrillFirst, type Mistake } from './mistakes';
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, requireExplanations, tr } from './i18n';
 import { gamePage, isLocalGame } from './chesscom';
@@ -21,8 +21,8 @@ const HINT_SQUARE = 'rgba(106, 167, 232, 0.55)';
 
 type Answer = { ok: boolean; shown?: boolean; text: () => string }; // said at render: it follows a change of language
 
-/** `first`: the game whose positions come first (opened from its review), or the position (FEN); `head`: Practice's switch, in the header row. */
-export default function Drill({ first, head, onLesson, onPuzzles }: { first?: string; head?: ReactNode; onLesson?: (id: string) => void; onPuzzles?: () => void }) {
+/** `first`: what comes first (a game, opened from its review, or a position: mistakes.ts); `head`: Practice's switch, in the header row. */
+export default function Drill({ first, head, onLesson, onPuzzles }: { first?: DrillFirst; head?: ReactNode; onLesson?: (id: string) => void; onPuzzles?: () => void }) {
   const [queue, setQueue] = useState<Mistake[]>(() => todaysMistakes(0, Date.now(), first));
   const [index, setIndex] = useState(0);
   const [fen, setFen] = useState(queue[0]?.fen ?? new Chess().fen());

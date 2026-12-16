@@ -17,7 +17,7 @@ const Account = lazy(() => import('./Account')); // the settings panel and the p
 const Privacy = lazy(() => import('./Privacy'));
 const PlayBot = lazy(() => import('./basics/Basics').then((m) => ({ default: m.PlayBot }))); // Basics' bot, in Play
 const FeedbackWindow = lazy(() => import('./FeedbackWindow'));
-import { todaysMistakes, useMistakeCount } from './mistakes';
+import { todaysMistakes, useMistakeCount, type DrillFirst } from './mistakes';
 import { readSession, readStored, useStored, writeSession, writeStored } from './storage';
 import { linkMissing, openedFromLink } from './sharedLine';
 import { dir, msg, tr, useLang } from './i18n';
@@ -83,7 +83,7 @@ export default function App() {
   const [storedPracticeView, setPracticeView] = useStored<PracticeView>('practice-view', 'puzzles');
   const practiceView: PracticeView = storedPracticeView === 'mistakes' ? 'mistakes' : 'puzzles';
   // the game whose positions My mistakes starts with: "Practice ›" in its review; for that visit only
-  const [drillFirst, setDrillFirst] = useState<string | undefined>();
+  const [drillFirst, setDrillFirst] = useState<DrillFirst | undefined>();
   if (drillFirst && screen !== 'drill' && opened.has('drill')) setDrillFirst(undefined);
   /** Opens the Practice tab on puzzles or on the review of your mistakes (`first`: that game's positions first, or that position). */
   /** Opens Learn on a repertoire's line: a ★ branch added in My games or in Play. */
@@ -94,7 +94,7 @@ export default function App() {
     setLearnView('openings'); // the line, not Basics when it was open there last
     goTo('learn');
   };
-  const openPractice = (v: PracticeView, first?: string) => {
+  const openPractice = (v: PracticeView, first?: DrillFirst) => {
     setPracticeView(v);
     setDrillFirst(first);
     goTo('drill');
@@ -289,7 +289,7 @@ export default function App() {
               setTrainRequest({ repertoireId, focus, nonce: Date.now() });
               goTo('play');
             }}
-            onDrill={(gameUrl) => openPractice('mistakes', gameUrl)}
+            onDrill={(first) => openPractice('mistakes', first)}
             onLearn={openLearnLine}
             onBot={() => openLesson('a16', { visit: true })} // no games yet: the beginners' bot (lesson 16, the first full game)
           />
