@@ -1335,17 +1335,21 @@ def errors(b):
     r.check(missing == 0 and fell() >= 1, 'errors: it is not counted as a screen that fell; one that threw is', f'{missing} {fell()}')
     # a file of the app that does not come: gone from the server (a new version was deployed: 404) reloads the page
     # once; a network failure (offline) does not, and the app goes on as it is. No service worker: it would serve the file
-    def lang_file_fails(how):
+    def lang_file_fails(how, reloads=False):
         c = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900}, service_workers='block'); p2 = c.new_page()
         c.route('**/assets/es-*.js', how)
         p2.goto(a.url); p2.wait_for_selector('.tabs', timeout=60000)
-        p2.evaluate("window.__same = 1")
-        pick_lang(p2, 'es'); p2.wait_for_timeout(2500)  # not time.sleep: the route answers only while Playwright runs
-        same = p2.evaluate("window.__same === 1")
+        loads = []; p2.on('load', lambda _: loads.append(1))
+        pick_lang(p2, 'es')
+        end = time.time() + 30
+        while reloads and not loads and time.time() < end: p2.wait_for_timeout(100)  # not time.sleep: the route answers only while Playwright runs
+        p2.wait_for_timeout(4000)  # a second one, or one that should not come
         c.close()
-        return same
-    r.check(lang_file_fails(lambda route: route.abort()), 'errors: a file that fails on the network does not reload the page')
-    r.check(not lang_file_fails(lambda route: route.fulfill(status=404, body='')), 'errors: a file gone from the server (a new version) reloads the page, once')
+        return len(loads)
+    n = lang_file_fails(lambda route: route.abort())
+    r.check(n == 0, 'errors: a file that fails on the network does not reload the page', str(n))
+    n = lang_file_fails(lambda route: route.fulfill(status=404, body=''), True)
+    r.check(n == 1, 'errors: a file gone from the server (a new version) reloads the page, once', str(n))
     ctx.close()
 
 
@@ -1958,10 +1962,6 @@ def empty(b):
         ctx.close()
 
 
-@section('fits')
-def fits(b):
-    """What has room on the screen is whole, with no scroll in a box: low phones, every language."""
-    OVER = "s => { const e = document.querySelector(s); return e ? e.scrollHeight - e.clientHeight : null }"
 def long_names(lang):
     """The two longest names of openings, as the app writes them."""
     raw = (ROOT / ('src/lang/repertoire.he.ts' if lang == 'he' else 'src/repertoire.ts')).read_text(encoding='utf-8')
@@ -1970,6 +1970,10 @@ def long_names(lang):
     return sorted((n.replace("\\'", "'") for n in names), key=len)[-2:]
 
 
+@section('fits')
+def fits(b):
+    """What has room on the screen is whole, with no scroll in a box: low phones, every language."""
+    OVER = "s => { const e = document.querySelector(s); return e ? e.scrollHeight - e.clientHeight : null }"
     def phone(lang, w, h, seed=None, path=''):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
         ctx.add_init_script("(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('chess-trainer:' + k, JSON.stringify(v)); })(" + json.dumps({'guide-dismissed': True, **(seed or {})}) + ")")
@@ -1989,10 +1993,6 @@ def long_names(lang):
             past = pg.evaluate("document.querySelector('.rush-over .buttons').getBoundingClientRect().bottom - document.querySelector('.rush-over').getBoundingClientRect().bottom")
             r.check(light >= 4.5 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: its chip read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
             ctx.close()
-        # My mistakes done: one exercise is "one", and the way on is there
-        one = {'fen': 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'played': 'a3', 'correct': 'e3', 'source': 'book', 'repertoire': 'london', 'at': 1, 'box': 0, 'due': 1}
-        ctx, pg = phone(lang, 390, 844, {'mistakes': [one], 'practice-view': 'mistakes'}, '&tab=drill'); pg.wait_for_selector('.drill-meta', timeout=30000)
-        pg.click('[data-square=e2]:visible'); pg.click('[data-square=e3]:visible'); time.sleep(1.5); pg.locator('.practice button.primary').first.click(); pg.wait_for_selector('.drill-empty')
         # with room, the name of the opening a puzzle comes from is whole, the longest ones too (it was cut to share a line)
         for w, h in ((390, 844), (412, 915), (1280, 850), (1366, 768)):
             ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600); ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')"); pg = ctx.new_page(); r.watch(pg, f'fits-from-{lang}-{w}')
@@ -2002,6 +2002,10 @@ def long_names(lang):
                 if name: pg.evaluate("n => { const e = document.querySelector('.puzzle-from'), t = e.firstChild; t.nodeValue = t.nodeValue.split(': ')[0] + ': ' + n }", name); time.sleep(0.2)
                 seen.append(pg.evaluate("(() => { const n = document.querySelector('.solution-note'), box = n.getBoundingClientRect(), p = document.querySelector('aside[data-puzzle-id]'); return [Math.max(...[...n.children].map(e => { const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); return Math.max(e.clientWidth ? e.scrollWidth - e.clientWidth : 0, box.left - t.left, t.right - box.right) })), p.scrollHeight - p.clientHeight] })()"))
             r.check(all(cut <= 1 and over <= 0 for cut, over in seen), f'fits {lang} {w}x{h}: the opening a puzzle comes from, its name whole, no scroll in the panel', f"{seen} {text(pg, '.solution-note')}"); ctx.close()
+        # My mistakes done: one exercise is "one", and the way on is there
+        one = {'fen': 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'played': 'a3', 'correct': 'e3', 'source': 'book', 'repertoire': 'london', 'at': 1, 'box': 0, 'due': 1}
+        ctx, pg = phone(lang, 390, 844, {'mistakes': [one], 'practice-view': 'mistakes'}, '&tab=drill'); pg.wait_for_selector('.drill-meta', timeout=30000)
+        pg.click('[data-square=e2]:visible'); pg.click('[data-square=e3]:visible'); time.sleep(1.5); pg.locator('.practice button.primary').first.click(); pg.wait_for_selector('.drill-empty')
         said = text(pg, '.drill-empty h2'); go = pg.locator('.drill-empty button')
         r.check('{' not in said and go.count() == 1 and 'primary' in go.get_attribute('class') and (lang != 'en' or said == 'Well done! You solved 1 exercise.'), f'fits {lang}: My mistakes done: one exercise, and one button', f'{said} / {go.all_inner_texts()}')
         go.click(); r.check(pg.wait_for_selector('aside[data-puzzle-id]', timeout=20000) is not None, f'fits {lang}: it leads to the puzzles')
