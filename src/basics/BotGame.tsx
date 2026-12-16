@@ -46,6 +46,8 @@ const LEVEL_NAMES: Record<Level, string> = {
   800: trKey('Bot 800'),
   1000: trKey('Bot 1000'),
 };
+/** The take-backs of a game: one from 600 on. */
+const undosOf = (level: number) => (level >= 600 ? 1 : Infinity);
 const key = (fen: string) => fen.split(' ').slice(0, 4).join(' ');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -127,7 +129,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   const [arrows, setArrows] = useState<Arrow[]>([]);
   const [dots, setDots] = useState<string[]>([]);
   const [pending, setPending] = useState<{ from: string; to: string; fact: Fact } | null>(null);
-  const [undos, setUndos] = useState(kept ? (kept.undos ?? Infinity) : level >= 600 ? 1 : Infinity);
+  const [undos, setUndos] = useState(kept ? (kept.undos ?? Infinity) : undosOf(level));
   const [hinted, setHinted] = useState(kept?.hinted ?? 0);
   // the game's moves of the learner, each with its cost (found in the background); after the game, its moments
   const moves = useRef<GameMove[]>(kept?.moves ?? []);
@@ -165,6 +167,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   }, [fen, before, phase, result, checklist, hinted, undos, last, lesson.id]);
   useEffect(
     () => () => {
+      turn.current++; // the bot's move on its way is not played here any more (a mate in it counted the loss now, and again when the game was taken up)
       botEngine.current?.terminate();
       coach.current?.terminate();
     },
@@ -240,10 +243,12 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   const lookBack = async () => {
     const id = gameId.current;
     setReview('looking');
-    await Promise.all(costs.current);
     const played = moves.current;
-    const moments = await chooseMoments(coachEngine(), played);
+    const coach = coachEngine();
+    // an engine that did not start has nothing to say of the game: the line goes ("Looking at your game…" stayed for good)
+    const moments = await Promise.race([Promise.all(costs.current).then(() => chooseMoments(coach, played)), coach.gaveUp.then(() => null)]);
     if (id !== gameId.current) return; // a new game started meanwhile
+    if (!moments) return setReview(null);
     momentMistakes(moments).forEach(saveMistake); // each moment comes back in My mistakes
     for (const m of moments) if (m.fact.kind === 'losesMaterial') count('explain_fallback'); // no fact found for sure: the plain sentence
     setReview({ moments, praise: praiseOfGame(played, moments), id });
@@ -380,7 +385,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
     setReview(null);
     setReviewing(false);
     setHinted(0);
-    setUndos(level >= 600 ? 1 : Infinity);
+    setUndos(undosOf(level));
     setChecklist(null);
   };
 
@@ -500,7 +505,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             aria-label={tr('The bot’s level')}
             value={level}
             disabled={levelLocked}
-            onChange={(e) => chooseLevel(Number(e.target.value) as Level)}
+            onChange={(e) => {
+              const l = Number(e.target.value) as Level;
+              chooseLevel(l);
+              setUndos(undosOf(l)); // chosen before the game began: its take-backs are this level's
+            }}
           >
             {LEVELS.map((l) => (
               <option key={l} value={l}>{tr(LEVEL_NAMES[l])}</option>
@@ -657,6 +666,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                   <button onClick={undo} disabled={undos <= 0 || before.length < 2 || phase === 'confirm'} title={undos === Infinity ? tr('Take back your move') : tr('Take back your move (once a game)')}>↶ {tr('Undo')}</button>
                   <button
                     className={confirmResign ? 'quiet basics-resign confirm-new' : 'quiet basics-resign'}
+                    disabled={before.length < 2} // no game yet: it completed the lesson, and was a loss against the bot
                     onClick={() => {
                       if (!confirmResign) return setConfirmResign(true);
                       setConfirmResign(false);
