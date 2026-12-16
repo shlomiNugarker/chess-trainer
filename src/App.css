@@ -2293,6 +2293,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .screen.basics .panel-info > .card :is(span, p, li, .link):not(.stars, .stars *, .pill, .feedback-link *) { font-size: inherit; }
   .screen.basics .panel-buttons > .buttons > button { font-size: 16px; min-height: 44px; }
 }
+/* past a phone in Spanish the bot's four at 14px, each whole on one line (360px of panel cut "¿Amenaza?" at 16px) */
+@media (min-width: 601px) { .screen.basics .panel-buttons > .buttons.bot-buttons:lang(es) > button { font-size: 14px; padding-inline: 2px; white-space: nowrap; } }
 /* read aloud: a small button at the end of the status row */
 .basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; position: relative; }
 /* a finger's size to tap (it is drawn 25px high, in the status row): the area around it takes the tap too */
