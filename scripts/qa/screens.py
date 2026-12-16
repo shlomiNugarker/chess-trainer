@@ -1,6 +1,6 @@
 """QA: Learn extras, Practice (puzzles, my mistakes), My review, account and language, phone layouts, offline.
 
-    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,fits,firstload,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
+    python scripts/qa/screens.py [--url URL] [--only learn,puzzles,mistakes,review,empty,fits,firstload,mygames,explore,account,refresh,share,lichess,a11y,feedback,cleardevice,phone,touch,errors,lang,offline]
                                  [--chesscom USER] [--account-url URL]
 
 The review section loads real games from Chess.com; the account panel needs a build with Firebase configured,
@@ -2057,6 +2057,31 @@ def firstload(b):
     ctx.close()
 
 
+@section('mygames')
+def mygames(b):
+    """My games follows what changes around it: how many games are analyzed, a branch added in Learn, a last game with no moves."""
+    def g(i, moves): return {'url': f'https://www.chess.com/game/live/{i}', 'pgn': f'[Event "x"]\n[Result "1-0"]\n\n{moves} 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000 + i,
+                             'white': {'username': 'mygames-qa', 'rating': 900, 'result': 'win'}, 'black': {'username': f'p{i}', 'rating': 900, 'result': 'resigned'}}
+    games = [g(i, '1. d4 d5 2. Bf4 h5 3. e3') for i in range(12)] + [g(12, '')]
+    slip = lambda i: {'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'moveNumber': 1, 'played': 'a3', 'best': 'e4', 'bestUci': 'e2e4', 'drop': 30, 'kind': 'blunder', 'phase': 'opening', 'gameUrl': f'https://www.chess.com/game/live/{i}'}
+    kept = {'v': 1, 'games': {f'https://www.chess.com/game/live/{i}': {'url': f'https://www.chess.com/game/live/{i}', 'userMoves': 3, 'mistakes': [slip(i)], 'at': 1} for i in range(12)}}
+    ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
+    ctx.add_init_script("(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('chess-trainer:' + k, JSON.stringify(v)); })(" + json.dumps({'guide-dismissed': True, 'analyses': kept}) + ")")
+    pg = ctx.new_page(); r.watch(pg, 'mygames')
+    pg.route('https://api.chess.com/**', lambda route: route.fulfill(status=200, body=json.dumps({'games': games} if '/games/20' in route.request.url else {'archives': ['https://api.chess.com/pub/player/mygames-qa/games/2025/12']}), headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+    pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.tabs', timeout=60000); tab(pg, 2); pg.fill('.review input', 'mygames-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('#deep', timeout=20000); time.sleep(0.8)
+    ten = text(pg, '#deep'); pg.select_option('#deep select', '20'); time.sleep(0.4); twenty = text(pg, '#deep'); pg.select_option('#deep select', '5'); time.sleep(0.4); five = text(pg, '#deep')
+    n = lambda t: (lambda m: int(m[1]) if m else -1)(re.search(r'(\d+)\s*Blunders', t))
+    r.check([n(ten), n(twenty), n(five)] == [10, 12, 5], 'My games: the results follow the number of games chosen', str([n(ten), n(twenty), n(five)]))
+    off = lambda: pg.locator('.branches-card button:has-text("Add a branch")').count()
+    r.check(wait_until(lambda: off() == 1, 15), 'My games: an opponent move with no line', str(off()))
+    pg.evaluate("() => { localStorage.setItem('chess-trainer:custom-lines', JSON.stringify({ london: [{ moves: 'd4 d5 Bf4 h5 e3', dev: '2...h5', at: 1 }] })); window.dispatchEvent(new Event('chess-trainer:custom-lines-changed')); }")
+    r.check(wait_until(lambda: off() == 0, 15), 'My games: a branch added elsewhere, and the move has its line', str(off()))
+    pg.locator('.recent-games-head button').click(); pg.wait_for_selector('.game-review-head', timeout=15000)
+    r.check('p11' in text(pg, '.game-review-head'), 'My games: "Review my last game" opens the last one with moves', text(pg, '.game-review-head'))
+    ctx.close()
+
+
 @section('lichess')
 def lichess(b):
     """Games from Lichess, against a stand-in for its API (no network; Lichess also refuses headless browsers): the site
@@ -2549,6 +2574,6 @@ with sync_playwright() as p:
     learn(pg); testhint(pg); mistakes(pg); puzzles(pg); review(pg)  # mistakes first: the puzzle section adds its own
     ctx.close()
     explore(b)
-    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); fits(b); firstload(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
+    install(b); privacy(b); account(b); refresh(b); share(b); newversion(b); backup(b); stale(b); calls(b); swipe(b); translated(b); lichess(b); empty(b); fits(b); firstload(b); mygames(b); a11y(b); stats(b); feedback(b); cleardevice(b); layout(b); importcard(b); rows(b); goal(b); damaged(b); phone(b); touch(b); errors(b); languages(b); fonts(b); offline(b)
     b.close()
 r.done()

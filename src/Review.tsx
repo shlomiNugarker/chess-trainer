@@ -45,6 +45,14 @@ function updatedAgo(at: number): string {
 const kindLabel = (k: 'blunder' | 'mistake' | 'inaccuracy') =>
   ({ blunder: tr('Blunders'), mistake: tr('Mistakes'), inaccuracy: tr('Inaccuracies') })[k];
 
+/** An analysis with something in it (a game that cannot be read is kept as an empty one, so it is not tried again). */
+const readable = (a: GameAnalysis | undefined): a is GameAnalysis => !!a && a.userMoves > 0;
+/** The analyses kept of the last `n` games, oldest first (null: none). */
+function analyzedOf(games: GameSummary[], n: number): GameAnalysis[] | null {
+  const known = lastPlayed(games, n).reverse().map((g) => getAnalysis(g.url)).filter(readable);
+  return known.length ? known : null;
+}
+
 type Props = {
   active: boolean; // the tab is showing
   onTrain: (repertoireId: string, focus?: string[]) => void;
@@ -149,8 +157,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       setStale(!!stale);
       setTimeClass('all');
       // results of an earlier engine pass show at once
-      const known = lastPlayed(all, deepCount).reverse().map((g) => getAnalysis(g.url)).filter((a): a is GameAnalysis => !!a);
-      if (known.length) setDeep(known);
+      setDeep(analyzedOf(all, deepCount));
     } catch (e) {
       if (token.signal.aborted) return;
       count('games_load_failed');
@@ -213,7 +220,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       .map((g) => ({ t: g.endTime, acc: storedAccuracy(g, reviews[g.url], reps) }))
       .filter((x): x is { t: number; acc: number } => x.acc !== null);
     return { chesscom, own: accuracyByMonth(ownItems, 1), ownGames: ownItems.length };
-  }, [filtered, reviewing]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filtered, reviewing, deep]); // eslint-disable-line react-hooks/exhaustive-deps -- an analysis stores a review too
   const deepSummary = useMemo(() => (deep?.length ? summarizeDeep(deep) : null), [deep]);
   // recent games without a stored analysis (deep changes whenever one is added)
   const pending = useMemo(
@@ -243,7 +250,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       // analyzed before: reuse it (its mistakes are already in the drill)
       const known = getAnalysis(recent[i].url);
       if (known) {
-        results.push(known);
+        if (readable(known)) results.push(known);
         setDeep([...results]);
         continue;
       }
@@ -253,7 +260,10 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
         onPosition: (pos, posTotal) => !run.cancelled && setDeepProgress({ game: i + 1, total: recent.length, pos, posTotal }),
       });
       if (run.cancelled) return;
-      if (!a) continue;
+      if (!a) {
+        saveAnalysis({ url: recent[i].url, userMoves: 0, mistakes: [] }); // a game that cannot be read: not "1 new game" for ever
+        continue;
+      }
       for (const m of a.mistakes) {
         if (m.drop < DRILL_DROP) continue; // only the big mistakes become drills
         const mistake = { fen: m.fen, played: m.played, correct: m.best, source: 'engine' as const, repertoire: 'chesscom', drop: m.drop, gameUrl: m.gameUrl };
@@ -515,7 +525,12 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
                 {tr('Stockfish goes over each of your moves and finds mistakes. Every big mistake goes to "Practice → My mistakes". It takes 10 to 30 seconds per game; a game already analyzed is not analyzed again.')}
               </p>
               <div className="buttons">
-                <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => setDeepCount(Number(e.target.value))} disabled={deepRunning}>
+                <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => {
+                  // the results of this many games, of those analyzed already (they stayed those of the count before)
+                  const n = Number(e.target.value);
+                  setDeepCount(n);
+                  setDeep(analyzedOf(filtered, n));
+                }} disabled={deepRunning}>
                   {[5, 10, 20].map((n) => (
                     <option key={n} value={n}>{tr(msg`Last ${n} games`)}</option>
                   ))}
@@ -593,7 +608,8 @@ function RecentGames({ games, onReview }: { games: GameSummary[]; onReview: (g: 
     <section className="card recent-games">
       <div className="recent-games-head">
         <h2>{tr('Game review')}</h2>
-        <button className="primary" onClick={() => onReview(recent[0])}>{tr('Review my last game')}</button>
+        {/* the last one with moves: one left before a move has nothing to review */}
+        <button className="primary" onClick={() => onReview(recent.find((g) => g.moveCount > 0) ?? recent[0])}>{tr('Review my last game')}</button>
       </div>
       <p className="muted">
         {tr('Every move gets the engine’s verdict (book, best, inaccuracy, mistake, blunder), with the better move and both players’ accuracy. No daily limit — the engine runs on your device.')}

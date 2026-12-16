@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import type { GameSummary } from './chesscom';
 import { Engine } from './engine';
 import { REPERTOIRES, moveLabel, repName } from './repertoire';
-import { addCustomLine, withCustom } from './customLines';
+import { CUSTOM_CHANGED, addCustomLine, loadCustom, withCustom } from './customLines';
 import { useHiddenRepertoires } from './hiddenReps';
 import { findDeviationsChunked, knownDeviations, movesText, type OpponentDeviation, type UserDeviation } from './deviations';
 import { MISTAKES_CHANGED, loadMistakes, savedMistake, saveMistake } from './mistakes';
@@ -29,7 +29,12 @@ export default function Branches({
   onDrill: (first?: string) => void; // first: the position to start with
 }) {
   useLang();
-  const [version, setVersion] = useState(0); // bumps after a branch is added, so it leaves the list
+  const [version, setVersion] = useState(0); // bumps when a branch is added or removed, here or in Learn (My games stays open behind it)
+  useEffect(() => {
+    const bump = () => setVersion((v) => v + 1);
+    window.addEventListener(CUSTOM_CHANGED, bump);
+    return () => window.removeEventListener(CUSTOM_CHANGED, bump);
+  }, []);
   // the openings shown in Learn only: a hidden one is out of the way here too (its positions would not come up)
   const { hidden } = useHiddenRepertoires();
   const reps = useMemo(() => REPERTOIRES.filter((r) => !hidden.includes(r.id)).map(withCustom), [version, hidden]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -46,7 +51,8 @@ export default function Branches({
   }, [known, games, reps]);
   const dv = known ?? (late?.games === games && late.reps === reps ? late.dv : null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [added, setAdded] = useState<{ repId: string; moves: string; answer: string }[]>([]);
+  const [addedHere, setAdded] = useState<{ repId: string; moves: string; answer: string }[]>([]);
+  const added = addedHere.filter((x) => loadCustom(x.repId).some((c) => c.moves === x.moves)); // one removed since is not "added"
   // positions already in "My mistakes" show "Added" (also after a reload): practicing one again would reset its progress
   const [queued, setQueued] = useState(loadMistakes);
   useEffect(() => {
@@ -104,7 +110,6 @@ export default function Branches({
       // an answer that starts with Black's move gets its number too ("3...d5", not "d5")
       if (d.prefix.length % 2 === 1) shown[0] = `${(d.prefix.length + 1) / 2}...${shown[0]}`;
       setAdded((x) => [...x, { repId: d.repId, moves: moves.join(' '), answer: shown.join(' ') }]);
-      setVersion((v) => v + 1);
     } catch {
       setFailed(true);
     } finally {

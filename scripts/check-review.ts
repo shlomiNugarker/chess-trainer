@@ -258,6 +258,7 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
 {
   const { parseGame, dropOf, classify, cpLossOf, isGreat, isMiss, moveAccuracy, gameAccuracy, bookInfo, buildReview, analyzePositions } = await import('../src/gameAnalysis.ts');
   assert.equal(parseGame('[Event "x"]\n\n*'), null); // no moves
+  assert.equal(parseGame('[Event "x"]\n[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 30"]\n\n30... Kd7 31. e4 *'), null, 'from a set-up position'); // its numbers are not a game's
   const g = parseGame('1. e4 c5 2. Nf3 e6 3. Qe2 Qh4 4. Nxh4 1-0')!;
   assert.equal(g.moves.length, 7);
   assert.equal(g.fens.length, 8);

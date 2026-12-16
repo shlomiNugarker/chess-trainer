@@ -373,9 +373,9 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
       if (r.userColor === 'b') {
         setStatus('opponent');
         // opponentMove closes over the current book; for a repertoire switch we play the first move directly
-        const first = buildBook(r).get(posKey(new Chess().fen())) ?? ['e4'];
+        const replies = buildBook(r).get(posKey(new Chess().fen())) ?? ['e4']; // the book's own list (shared): not changed
         const wanted = focus.current?.[0];
-        if (wanted && first.includes(wanted)) first.splice(0, first.length, wanted);
+        const first = wanted && replies.includes(wanted) ? [wanted] : replies;
         const id = gameId.current;
         setTimeout(() => {
           if (id !== gameId.current) return;

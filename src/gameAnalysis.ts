@@ -27,7 +27,8 @@ export function parseGame(pgn: string): ParsedGame | null {
     return null; // unusual PGN (custom start position, variant) — not reviewable
   }
   const moves = c.history({ verbose: true });
-  if (!moves.length) return null;
+  // from a set-up position: its move numbers and sides are not those of a game from the start
+  if (!moves.length || moves[0].before !== new Chess().fen()) return null;
   return { moves, fens: [moves[0].before, ...moves.map((m) => m.after)] };
 }
 
