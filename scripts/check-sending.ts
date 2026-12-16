@@ -12,6 +12,7 @@ world.token = null;
 globalThis.APP_STUBS = {
   '/src/appCheck.ts': "export const appCheckHeaders = async () => (globalThis.token ? { 'X-Firebase-AppCheck': globalThis.token } : {}); export const startAppCheck = async () => null;",
   '/@vercel/analytics/dist/index.mjs': 'export const inject = (o) => (globalThis.views = o);',
+  '/src/earlyChanges.ts': 'export const takeEarlyChanges = () => globalThis.early ?? [];', // (the real one: at the end)
   // the account's document, as the merge function leaves it
   '/src/firebase.ts': `export const watchUser = (cb) => (globalThis.onUser = cb); export const signOut = async () => {};
     export const mergeDoc = async (uid, merge) => { const next = merge(globalThis.cloud); if (next) globalThis.cloud = next; };`,
@@ -254,6 +255,29 @@ assert.equal(local.getItem(P + 'cloud-joined'), null);
 world.cloud = null;
 await c.sync(true);
 assert.equal(doc(), null);
+
+// a setting changed by a link while the modules load (its language, a hidden opening shown): it has the time of its change
+{
+  Storage.prototype.setItem = plainSet;
+  local.items.clear();
+  local.room = Infinity;
+  local.items.set(P + 'lang', '"en"');
+  local.items.set(P + 'sync-stamps', JSON.stringify({ [P + 'lang']: 100, [P + 'sound']: 100 }));
+  const early = (await import('../src/earlyChanges.ts?real' as string)) as typeof import('../src/earlyChanges.ts');
+  const before = Date.now();
+  local.setItem(P + 'lang', '"he"');
+  local.setItem(P + 'sound', 'true');
+  local.setItem(P + 'screen', '"learn"'); // this device's own
+  local.setItem(P + 'lang', '"he"'); // the same again: no change
+  const changes = early.takeEarlyChanges();
+  assert.deepEqual(changes.map(([k]) => k), ['lang', 'sound', 'screen'].map((k) => P + k));
+  assert.equal(Storage.prototype.setItem, plainSet, 'the storage is as it was');
+  (globalThis as { early?: unknown }).early = changes;
+  const c = (await import('../src/cloud.ts?early' as string)) as typeof cloud;
+  c.startCloud();
+  const stamps = read('sync-stamps');
+  assert.ok(stamps[P + 'lang'] >= before && stamps[P + 'sound'] >= before && !(P + 'screen' in stamps));
+}
 
 mock.timers.reset();
 console.log('check-sending: all good');

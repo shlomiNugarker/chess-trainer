@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from 'react';
 import { cloudEnabled } from './cloudConfig';
 import { count } from './stats';
+import { takeEarlyChanges } from './earlyChanges';
 import { ASIDE, PREFIX, applyMerged, asNewDevice, isSynced, mergeSides, type Side } from './syncMerge';
 import type { CloudUser } from './firebase';
 
@@ -37,6 +38,7 @@ const PUSH_DELAY = 3000;
 const MAX_DOC_BYTES = 1_000_000;
 const TOO_BIG = new Error('too much to sync');
 
+const earlyChanges = takeEarlyChanges(); // and the storage's own setItem is back, for nativeSet
 const nativeSet = Storage.prototype.setItem;
 const get = (k: string) => {
   try {
@@ -156,6 +158,10 @@ function firebase() {
 /** Called once at startup. */
 export function startCloud() {
   if (!cloudEnabled) return;
+  const stamps = readStamps();
+  const changed = earlyChanges.filter(([k]) => isSynced(k));
+  for (const [k, at] of changed) stamps[k] = Math.max(at, (stamps[k] ?? 0) + 1);
+  if (changed.length) set(STAMPS, JSON.stringify(stamps));
   installHook();
   // reconnect a signed-in user (or finish a redirect sign-in) without making everyone else load Firebase
   if (get(SIGNED_IN) || get(SIGNING_IN)) {
