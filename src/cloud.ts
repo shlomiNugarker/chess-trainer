@@ -19,6 +19,16 @@ const SIGNING_IN = PREFIX + 'cloud-signing-in';
 const STAMPS = PREFIX + 'sync-stamps';
 const LAST_SYNC = PREFIX + 'cloud-last-sync';
 const OWNER = PREFIX + 'cloud-owner'; // the account (uid) this device's data belongs to
+/**
+ * Has this device met the account's data? LAST_SYNC says when all of it was last here, which a full storage may put off
+ * for good: the device counted as new each time, so a setting changed here was put back, and data deleted on another
+ * device was written to the cloud again. NOT_YET is written with the account's name, before anything is uploaded; the
+ * others take its place, the same length, so there is always room for them.
+ */
+const JOINED = PREFIX + 'cloud-joined';
+const [NOT_YET, MET, MET_WITH_STAMPS] = ['0', '1', '2']; // MET: the stamps did not fit, so settings are still the cloud's to say
+const met = () => !!get(LAST_SYNC) || [MET, MET_WITH_STAMPS].includes(get(JOINED) ?? '');
+const knowsStamps = () => !!get(LAST_SYNC) || get(JOINED) === MET_WITH_STAMPS;
 // the account (uid) whose cloud data is being deleted: nothing is uploaded for it any more (survives the trip to
 // Google's page on phones, after which the deletion continues)
 const DELETING = PREFIX + 'cloud-deleting';
@@ -259,6 +269,7 @@ function forgetAccount() {
   remove(DELETING);
   remove(SIGNED_IN);
   remove(OWNER);
+  remove(JOINED);
   remove(LAST_SYNC);
   pageOwner = null;
 }
@@ -302,18 +313,22 @@ let pageOwner: string | null = null;
  * Returns false, changing nothing, if there is no room to keep the data aside.
  */
 function switchOwner(from: string, to: string): boolean {
-  const aside = JSON.stringify({ ...localSide(), lastSync: get(LAST_SYNC) });
+  const aside = JSON.stringify({ ...localSide(), lastSync: get(LAST_SYNC), joined: get(JOINED) });
   set(ASIDE + from, aside);
   if (get(ASIDE + from) !== aside) return false;
   for (const k of Object.keys(localSide().data)) if (k !== PREFIX + 'lang' && k !== PREFIX + 'sound') remove(k);
   remove(STAMPS);
+  remove(JOINED);
   remove(LAST_SYNC);
   try {
-    const back = JSON.parse(get(ASIDE + to) ?? 'null') as (Side & { lastSync: string | null }) | null;
+    const back = JSON.parse(get(ASIDE + to) ?? 'null') as (Side & { lastSync: string | null; joined?: string | null }) | null;
     remove(ASIDE + to); // first, so there is room for the data itself
     if (back) {
       for (const [k, v] of Object.entries(back.data)) set(k, v);
-      set(STAMPS, JSON.stringify(back.stamps));
+      const stamps = JSON.stringify(back.stamps);
+      set(STAMPS, stamps);
+      const was = back.joined ?? NOT_YET;
+      if (back.lastSync || was !== NOT_YET) set(JOINED, was === MET_WITH_STAMPS && get(STAMPS) === stamps ? MET_WITH_STAMPS : MET);
       if (back.lastSync && Object.entries(back.data).every(([k, v]) => get(k) === v)) set(LAST_SYNC, back.lastSync);
     }
   } catch {
@@ -339,6 +354,7 @@ function ownData(uid: string): boolean {
   }
   pageOwner = uid;
   if (get(OWNER) !== uid) set(OWNER, uid); // the first sign-in here: what is on the device joins the account
+  if (get(JOINED) === null) set(JOINED, NOT_YET);
   return true;
 }
 
@@ -391,6 +407,11 @@ export function sync(reloadOnChange: boolean): Promise<void> {
       update({ status: 'offline' });
       return;
     }
+    // not a byte of room, not even to remember that the two met: nothing is uploaded, and the data stays here
+    if (!met() && get(JOINED) !== NOT_YET) {
+      update({ status: 'too-big' });
+      return;
+    }
     update({ status: 'syncing' });
     try {
       const fb = await firebase();
@@ -401,13 +422,13 @@ export function sync(reloadOnChange: boolean): Promise<void> {
       await withTimeout(SYNC_TIMEOUT, fb.mergeDoc(user.uid, (remoteDoc) => {
         if (!stillHere()) return null;
         // never bring deleted data back: a device that synced before finds no document only after a deletion
-        if (!remoteDoc && get(LAST_SYNC)) {
+        if (!remoteDoc && met()) {
           goneElsewhere = true;
           return null;
         }
         const remote: Side = { data: addPrefix(remoteDoc?.data), stamps: addPrefix(remoteDoc?.stamps) };
         // the first sync of this device: what is in the account wins over the settings found here
-        local = get(LAST_SYNC) ? localSide() : asNewDevice(localSide());
+        local = knowsStamps() ? localSide() : asNewDevice(localSide());
         merged = mergeSides(local, remote);
         const remoteChanged = !remoteDoc || Object.entries(merged.data).some(([k, v]) => remote.data[k] !== v);
         if (!remoteChanged) return null;
@@ -424,9 +445,12 @@ export function sync(reloadOnChange: boolean): Promise<void> {
         return;
       }
 
+      if (!knowsStamps()) set(JOINED, MET);
       const stamps = readStamps();
       const { changed: localChanged, full } = applyMerged(merged, local, stamps, { get, set });
-      set(STAMPS, JSON.stringify(stamps));
+      const kept = JSON.stringify(stamps);
+      set(STAMPS, kept);
+      if (get(STAMPS) === kept) set(JOINED, MET_WITH_STAMPS);
 
       if (full) update({ status: 'device-full' }); // not synced: the cloud has more than this device could keep
       else {

@@ -1,7 +1,7 @@
 // Checks the merge rules used to sync progress between devices (src/syncMerge.ts).
 // node --experimental-strip-types scripts/check-sync.ts
 import assert from 'node:assert/strict';
-import { asNewDevice, isSynced, mergeSides } from '../src/syncMerge.ts';
+import { applyMerged, asNewDevice, isSynced, mergeSides } from '../src/syncMerge.ts';
 import { streakOf } from '../src/streak.ts';
 import { basicsStart } from '../src/puzzleStart.ts';
 
@@ -78,6 +78,25 @@ assert.equal(mm.find((x: { fen: string }) => x.fen === 'B').box, 3);
   const again = merge(JSON.parse(kept.get(KEY)!) as M[], both);
   assert.deepEqual(names(again), names(both));
   assert.equal(again.find((m) => m.repertoire === 'chesscom')!.misses, 2);
+}
+
+// a value that did not fit on this device keeps the time it had before the sync, or -1 at a device's first one: the
+// cloud's value goes on winning over the old one here, with a time of its own or without
+{
+  const K = P + 'skill';
+  const remote = { data: { [K]: '7' }, stamps: {} as Record<string, number> };
+  for (const first of [true, false]) {
+    const here = { data: { [K]: '3' }, stamps: first ? {} : { [K]: 50 } };
+    const before = first ? asNewDevice(here) : here;
+    const cloud = first ? remote : { ...remote, stamps: { [K]: 60 } };
+    const kept = { [K]: '3' };
+    const stamps: Record<string, number> = { ...here.stamps };
+    const full = applyMerged(mergeSides(before, cloud), before, stamps, { get: (k) => kept[k as typeof K] ?? null, set: () => {} });
+    assert.deepEqual(full, { changed: false, full: true });
+    assert.equal(stamps[K], first ? -1 : 50);
+    assert.equal(mergeSides({ data: kept, stamps }, cloud).data[K], '7', 'the next sync: still the cloud');
+  }
+  assert.ok(!isSynced(P + 'cloud-joined'));
 }
 
 // mastery: per line, the later run

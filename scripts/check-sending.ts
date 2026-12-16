@@ -4,7 +4,7 @@
 //   node --experimental-strip-types scripts/check-sending.ts
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
-import { local, session } from './app-modules.ts';
+import { Storage, local, session } from './app-modules.ts';
 
 globalThis.APP_ENV = { VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: 'demo-chess', VITE_FIREBASE_APP_ID: 'a', VITE_RECAPTCHA_SITE_KEY: 's', VITE_ON_VERCEL: '1', PROD: '1' };
 const world = globalThis as unknown as { token: string | null; cloud: unknown; onUser: (u: unknown) => void };
@@ -17,6 +17,7 @@ globalThis.APP_STUBS = {
     export const mergeDoc = async (uid, merge) => { const next = merge(globalThis.cloud); if (next) globalThis.cloud = next; };`,
 };
 mock.timers.enable({ apis: ['setTimeout'] });
+const plainSet = Storage.prototype.setItem; // before cloud.ts wraps it
 const turns = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
 /** The requests that went out, and the answer they get: a status, or no network. */
 type Sent = { url: string; token: boolean; body: string };
@@ -206,6 +207,53 @@ local.room = Infinity;
 await cloud.sync(true);
 assert.equal(reloads, 2);
 assert.deepEqual([read('chesscom-user'), read('mistakes').length], ['the-new-name', 1]);
+
+// ---- the first sync of a device, with no room for all of the account's data ----
+type Doc = { data: Record<string, string>; stamps: Record<string, number> } | null;
+const doc = () => world.cloud as Doc;
+/** A page opened on a device signing in for the first time, with `room` left after what it has. */
+async function firstSignIn(page: string, room: number) {
+  local.items.clear();
+  local.room = Infinity;
+  session.items.clear();
+  Storage.prototype.setItem = plainSet;
+  for (const [k, v] of [['skill', '3'], ['cloud-signed-in', '1'], ['cloud-owner', 'me']]) local.items.set(P + k, v);
+  world.cloud = { data: { skill: '7', mistakes: JSON.stringify([{ fen: 'x'.repeat(4000), repertoire: 'r', at: 5, due: 5 }]) }, stamps: { skill: 200 }, updatedAt: 1 };
+  const c = (await import(`../src/cloud.ts?${page}`)) as typeof cloud;
+  c.startCloud();
+  await turns();
+  local.room = size() + room;
+  world.onUser({ uid: 'me', name: '', email: '', photo: '' });
+  await turns();
+  return c;
+}
+// the account's setting wins once, at the first sync; changed here after it, it stays changed, here and in the cloud
+let c = await firstSignIn('small', 400);
+assert.deepEqual([read('skill'), read('mistakes'), read('cloud-last-sync')], [7, null, null], 'the setting fitted, the positions did not');
+local.setItem(P + 'skill', '5');
+await c.sync(true);
+assert.deepEqual([read('skill'), doc()!.data.skill], [5, '5'], 'changed here after the first sync: not put back');
+// the account deleted on another device: this one, which never had room for all of it, does not write it again
+world.cloud = null;
+await c.sync(true);
+await turns();
+assert.equal(doc(), null, 'deleted data does not come back');
+assert.equal(read('cloud-signed-in'), null);
+assert.equal(read('skill'), 5, 'the progress here stays');
+// a setting that did not fit: the cloud's stays the one that counts, also when neither has a time
+c = await firstSignIn('setting', 400);
+world.cloud = { data: { 'chesscom-user': JSON.stringify('n'.repeat(900)) }, stamps: {}, updatedAt: 1 };
+local.items.set(P + 'chesscom-user', '"old"');
+for (const k of ['cloud-joined', 'cloud-last-sync', 'sync-stamps']) local.items.delete(P + k);
+for (let i = 0; i < 3; i++) await c.sync(true);
+assert.equal(doc()!.data['chesscom-user'].length, 902, 'the old value here does not replace it');
+// not a byte of room: nothing is uploaded that could not be remembered
+c = await firstSignIn('none', 0);
+assert.equal(doc()!.data.skill, '7');
+assert.equal(local.getItem(P + 'cloud-joined'), null);
+world.cloud = null;
+await c.sync(true);
+assert.equal(doc(), null);
 
 mock.timers.reset();
 console.log('check-sending: all good');
