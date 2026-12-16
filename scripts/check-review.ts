@@ -605,11 +605,13 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
     }));
   const never = (signal: AbortSignal) => new Promise<Response>((_, no) => { if (signal.aborted) no(new Error('aborted')); signal.addEventListener('abort', () => no(new Error('aborted'))); });
   const [g5, g4, g3] = [5_000, 4_000, 3_000].map((t) => lg({ id: `s${t}`, createdAt: t }));
+  const twin = lg({ id: 'twin', createdAt: 4_000 });
+  let counts = [() => Response.json({ count: { all: 3 } })] as ((s: AbortSignal) => Response | Promise<Response>)[];
   let answer: (u: URL, signal: AbortSignal, n: number) => Response | Promise<Response>;
   let n = 0;
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     const u = new URL(url);
-    if (u.pathname.startsWith('/api/user/')) return Response.json({ count: { all: 3 } });
+    if (u.pathname.startsWith('/api/user/')) return (counts.length > 1 ? counts.shift()! : counts[0])(init.signal!);
     asked.push(`until ${u.searchParams.get('until') ?? '-'}${u.searchParams.get('perfType') ?? ''}`);
     return answer(u, init.signal!, ++n);
   }) as typeof fetch;
@@ -621,8 +623,8 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
     return over ? p.then((r) => ({ n: r.games.length, stale: !!r.stale, asked: [...asked] }), (e: Error) => ({ failed: e.message, asked: [...asked] })) : 'still waiting';
   };
   store.clear();
-  answer = (_, s, i) => (i === 1 ? stream([g5, g4], s, { open: true }) : stream([g3], s));
-  assert.deepEqual(await load(60), { n: 3, stale: false, asked: ['until -', 'until 3999'] }, 'a stream that stops: the rest is asked for');
+  answer = (_, s, i) => (i === 1 ? stream([g5, g4], s, { open: true }) : stream([g4, twin, g3], s)); // (g4 again, and one of the same moment)
+  assert.deepEqual(await load(60), { n: 4, stale: false, asked: ['until -', 'until 4000'] }, 'a stream that stops: the rest is asked for');
   store.clear();
   answer = (_, s, i) => (i === 1 ? never(s) : stream([g5, g4, g3], s));
   assert.deepEqual(await load(60), { n: 3, stale: false, asked: ['until -', 'until -'] }, 'no answer: asked again');
@@ -643,6 +645,19 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
   assert.equal((await load(10) as { n: number }).n, 1);
   answer = (u, s) => (u.searchParams.has('perfType') ? never(s) : stream([g5], s));
   assert.deepEqual(await load(60), { n: 2, stale: false, asked: ['until -', 'until 4000correspondence'] }, 'the new games stay');
+  // the first request, how many games there are: a stall is asked again, once; an unknown name is not
+  store.clear();
+  answer = (_, s) => stream([g5], s);
+  const ok = counts[0];
+  counts = [never, ok];
+  assert.equal((await load(60) as { n: number }).n, 1, 'the count stalled once');
+  store.clear();
+  counts = [never];
+  assert.match((await load(100) as { failed: string }).failed, /Cannot reach Lichess/);
+  store.clear();
+  counts = [() => new Response('', { status: 404 }), ok];
+  assert.match((await load(5) as { failed: string }).failed, /No Lichess user/);
+  counts = [ok];
   // the other site chosen while it waits: it ends at once, with no other try
   store.clear();
   answer = (_, s) => stream([g5], s, { open: true });

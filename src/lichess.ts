@@ -79,6 +79,9 @@ export function summarizeLichess(g: LichessGame, username: string): GameSummary 
   };
 }
 
+/** The request did not get through (not an answer that says no). */
+class NoAnswer extends GamesError {}
+
 /** A connection that gives nothing for this long has stalled (a phone changing networks): it is dropped and asked again. */
 const STALL_MS = 30_000;
 
@@ -104,11 +107,17 @@ function watch(signal: AbortSignal) {
 
 /** The user's number of games (and whether the user exists). */
 async function gameCount(user: string, signal: AbortSignal): Promise<number> {
-  const live = watch(signal);
-  try {
-    return await askCount(user, live.signal);
-  } finally {
-    live.end();
+  // a second try, as the games themselves have: one stall here failed the whole first load
+  for (let attempt = 0; ; attempt++) {
+    const live = watch(signal);
+    try {
+      return await askCount(user, live.signal);
+    } catch (e) {
+      if (!(e instanceof NoAnswer) || attempt > 0 || signal.aborted || navigator.onLine === false) throw e;
+    } finally {
+      live.end();
+    }
+    await pause(attempt);
   }
 }
 
@@ -117,7 +126,7 @@ async function askCount(user: string, signal: AbortSignal): Promise<number> {
   try {
     res = await fetch(`${SITE}/api/user/${encodeURIComponent(user)}`, { signal });
   } catch {
-    throw new GamesError(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
+    throw new NoAnswer(() => tr('Cannot reach Lichess. Check your internet connection and try again.'));
   }
   if (res.status === 404) throw noSuchUser();
   if (!res.ok) throw new GamesError(() => tr(msg`Lichess returned an error (${res.status}). Try again in a moment.`));
@@ -220,11 +229,12 @@ export async function fetchLichessGames(
   // the games come newest first: a connection cut in the middle (a phone, a weak Wi-Fi) goes on from the oldest one
   // read, a few times, instead of losing them all (a first load is one long request, about 20 games a second)
   let oldest = Infinity;
+  const got = new Map<string, number>(); // id -> when it began: the games of the very moment of the cut come again, counted once
   for (let attempt = 0; ; attempt++) {
     const again = () => attempt < NET_TRIES - 1 && !cancel?.aborted && navigator.onLine !== false;
-    const q = new URLSearchParams({ max: String(max - read), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
+    const q = new URLSearchParams({ max: String(max - read + [...got.values()].filter((t) => t === oldest).length), pgnInJson: 'true', opening: 'true', accuracy: 'true', clocks: 'false', evals: 'false' });
     if (kept.since) q.set('since', String(kept.since + 1));
-    if (oldest < Infinity) q.set('until', String(oldest - 1));
+    if (oldest < Infinity) q.set('until', String(oldest)); // (two games of one millisecond, and the cut between them: the second was lost)
     let res: Response;
     const live = watch(stop.signal); // this attempt's: a stall ends it, and the next one goes on from the oldest game read
     try {
@@ -256,7 +266,8 @@ export async function fetchLichessGames(
         if (whole) return;
         throw e;
       }
-      if (!g || typeof g !== 'object' || typeof g.createdAt !== 'number') return;
+      if (!g || typeof g !== 'object' || typeof g.createdAt !== 'number' || got.has(g.id)) return;
+      got.set(g.id, g.createdAt);
       read++;
       since = Math.max(since, g.createdAt);
       oldest = Math.min(oldest, g.createdAt);
