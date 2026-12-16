@@ -1458,7 +1458,7 @@ const he: Record<string, string> = {
   "Jump to a square that attacks the rook and the bishop.": "קפצו למשבצת שתוקפת את הצריח ואת הרץ.",
   "You have no move left: a draw. Keep the way open for one of your pawns.": "לא נשאר לכם מהלך: תיקו. השאירו דרך פתוחה לאחד הרגלים שלכם.",
   "Tap a black piece.": "הקישו על כלי שחור.",
-  "A king is never taken. Look at the other black pieces.": "מלך אף פעם לא מוכה. הסתכלו על הכלים השחורים האחרים.",
+  "A king is never taken. Look at the other black pieces.": "את המלך אף פעם לא מכים. הסתכלו על הכלים השחורים האחרים.",
   "From there it attacks b6 and f8.": "משם הוא תוקף את b6 ואת f8.",
   "Both attacked: one of them is yours.": "שניהם מותקפים: אחד מהם שלכם.",
   "A pin: a piece cannot move without exposing a bigger one behind it. A skewer: the big one is in front, and when it moves, the one behind is lost.": "ריתוק: כלי לא יכול לזוז בלי לחשוף כלי גדול יותר מאחוריו. שיפוד: הגדול מלפנים, וכשהוא זז, זה שמאחוריו אבד.",
