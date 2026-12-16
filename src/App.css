@@ -1897,12 +1897,12 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
     aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
     aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
-    /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"), the status line above it
-       ("The rush is over · ✕✕✕ · 3") and the rating's line under the buttons give it their room (it scrolled 63px) */
-    aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
     /* (its pinned row within the card's own 8px: past them it drew a dark strip under the card) */
     aside[data-puzzle-id] > .panel-info > .rush-over > .buttons:last-child { margin: 6px 0 -8px; padding-bottom: 8px; bottom: -8px; }
   }
+  /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"); the status line above it and
+     the rating's line give it their room (the panel scrolled, 63px on a low phone; on a tall one the modes were cut) */
+  aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */

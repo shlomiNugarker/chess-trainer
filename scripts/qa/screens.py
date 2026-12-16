@@ -1994,6 +1994,10 @@ def fits(b):
             ctx, pg = phone(lang, 360, 640); pg.add_style_tag(content=f'html {{ -webkit-text-size-adjust: {zoom}% !important; text-size-adjust: {zoom}% !important }}'); time.sleep(0.4)
             cut = pg.evaluate("[...document.querySelectorAll('.tab-label')].filter(e => e.scrollHeight > e.getBoundingClientRect().height + 1 || e.scrollWidth > e.clientWidth || e.getBoundingClientRect().bottom > innerHeight).map(e => e.innerText)")
             r.check(not cut and pg.evaluate("document.querySelector('.tabs').offsetHeight") == 60, f'fits {lang}: the names in the tab bar at {zoom}% text', str(cut)); ctx.close()
+        ctx, pg = phone(lang, 390, 844, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(0.8); pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
+        for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
+        pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
+        r.check(pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} 390x844: a rush over, the panel whole', str(pg.evaluate(OVER, 'aside[data-puzzle-id]'))); ctx.close()
     # a long opponent name is cut at its end, also in Hebrew, in the list and in the review; the review's controls fit a finger
     names = ('bob', 'ZubenkoPetrovichMafiozi_the_second')
     games = [{'url': f'https://www.chess.com/game/live/{i}', 'pgn': '[Event "x"]\n[Result "1-0"]\n\n1. d4 d5 2. Bf4 Nf6 3. e3 e6 1-0', 'time_class': 'blitz', 'rules': 'chess', 'rated': True, 'end_time': 1764600000 + i,
