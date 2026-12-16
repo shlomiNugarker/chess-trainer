@@ -98,7 +98,7 @@ def next_exercise(pg, before):
         try: nxt.first.click(timeout=2000)
         except Exception: pass
     wait_until(lambda: exercise(pg) != before, 4)
-    time.sleep(0.3)
+    time.sleep(0.5)  # a press within 400ms of a new exercise does nothing (the second tap of a double one)
 
 
 @section('lessons')
@@ -811,6 +811,11 @@ def placement(b):
     ctx, pg = placement_run(b, ['p6'], 'placement-fork')
     res = pg.locator('.basics-placement').inner_text()
     r.check('5/6' in res and 'The knight fork' in res and pg.locator('.basics-placement button', has_text='openings').count() == 0, 'placement: only the fork missed, the lesson on the knight fork', res[-160:])
+    # (the map had lesson 16 as "Start here", the first one not done)
+    pg.locator('.basics-placement button', has_text='Lessons').click(); pg.wait_for_selector('.basics-path'); pick = pg.locator('.basics-pick').inner_text()
+    r.check('The knight fork' in pick and 'Start here' in pick, 'placement: back on the map without starting, the same lesson is offered', pick.replace(chr(10), ' | ')[:160])
+    pg.reload(); pg.wait_for_selector('.basics-path')
+    r.check('The knight fork' in pg.locator('.basics-pick').inner_text(), 'placement: and after a reload')
     ctx.close()
 
 
