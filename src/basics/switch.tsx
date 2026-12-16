@@ -10,12 +10,16 @@ export type LearnView = 'openings' | 'basics';
  * What Learn opens on when it was never chosen on this device (the choice is the device's, it does not sync): Basics for
  * who has done something there and chose no opening, as on a new device after a sign-in, after a backup was restored, or
  * after a first game against the bot in Play; a child landed on "which openings do you play?". Else the openings, whose
- * first visit asks.
+ * first visit asks. An opening trained in Play without being chosen counts as one too: its moves learned, a branch added,
+ * a position of it in My mistakes.
  */
 export function defaultLearnView(): LearnView {
-  const inOpenings = readStored('openings-chosen', false) || hiddenIds().length > 0 || hasAnyMastery();
-  if (inOpenings) return 'openings';
-  return Object.keys(readStored<object>('basics', {})).length > 0 || loadMistakes().some((m) => m.repertoire === 'basics') ? 'basics' : 'openings';
+  if (readStored('openings-chosen', false) || hiddenIds().length > 0 || hasAnyMastery()) return 'openings';
+  const some = (key: string) => Object.values(readStored<Record<string, unknown>>(key, {})).some((x) => !!x && typeof x === 'object' && Object.keys(x).length > 0);
+  const mistakes = loadMistakes();
+  const own = new Set(['basics', 'chesscom', 'puzzle']); // not of an opening
+  if (some('learned') || some('custom-lines') || mistakes.some((m) => !own.has(m.repertoire))) return 'openings';
+  return Object.keys(readStored<object>('basics', {})).length > 0 || mistakes.some((m) => m.repertoire === 'basics') ? 'basics' : 'openings';
 }
 
 /** A link to Basics (?basics=1, as shared or in the docs): Learn opens on it. */
