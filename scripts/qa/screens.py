@@ -1962,6 +1962,14 @@ def empty(b):
 def fits(b):
     """What has room on the screen is whole, with no scroll in a box: low phones, every language."""
     OVER = "s => { const e = document.querySelector(s); return e ? e.scrollHeight - e.clientHeight : null }"
+def long_names(lang):
+    """The two longest names of openings, as the app writes them."""
+    raw = (ROOT / ('src/lang/repertoire.he.ts' if lang == 'he' else 'src/repertoire.ts')).read_text(encoding='utf-8')
+    names = [m[1] or m[2] for m in re.finditer(r'''^    name: (?:'((?:[^'\\]|\\.)+)'|"([^"]+)")''', raw, re.M)]
+    if lang == 'es': names = [n.replace('(White)', '(Blancas)').replace('(Black)', '(Negras)') for n in names]
+    return sorted((n.replace("\\'", "'") for n in names), key=len)[-2:]
+
+
     def phone(lang, w, h, seed=None, path=''):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
         ctx.add_init_script("(s => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('chess-trainer:' + k, JSON.stringify(v)); })(" + json.dumps({'guide-dismissed': True, **(seed or {})}) + ")")
@@ -1985,6 +1993,15 @@ def fits(b):
         one = {'fen': 'rnbqkb1r/ppp1pppp/5n2/3p4/3P1B2/8/PPP1PPPP/RN1QKBNR w KQkq - 2 3', 'played': 'a3', 'correct': 'e3', 'source': 'book', 'repertoire': 'london', 'at': 1, 'box': 0, 'due': 1}
         ctx, pg = phone(lang, 390, 844, {'mistakes': [one], 'practice-view': 'mistakes'}, '&tab=drill'); pg.wait_for_selector('.drill-meta', timeout=30000)
         pg.click('[data-square=e2]:visible'); pg.click('[data-square=e3]:visible'); time.sleep(1.5); pg.locator('.practice button.primary').first.click(); pg.wait_for_selector('.drill-empty')
+        # with room, the name of the opening a puzzle comes from is whole, the longest ones too (it was cut to share a line)
+        for w, h in ((390, 844), (412, 915), (1280, 850), (1366, 768)):
+            ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600); ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true')"); pg = ctx.new_page(); r.watch(pg, f'fits-from-{lang}-{w}')
+            pg.goto(f'{a.url}/?lang={lang}&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); pg.locator('.practice .chips .chip:visible').nth(1).click(); pg.wait_for_selector('.puzzle-from', timeout=10000); time.sleep(1)
+            seen = []
+            for name in (None, *long_names(lang)):
+                if name: pg.evaluate("n => { const e = document.querySelector('.puzzle-from'), t = e.firstChild; t.nodeValue = t.nodeValue.split(': ')[0] + ': ' + n }", name); time.sleep(0.2)
+                seen.append(pg.evaluate("(() => { const n = document.querySelector('.solution-note'), box = n.getBoundingClientRect(), p = document.querySelector('aside[data-puzzle-id]'); return [Math.max(...[...n.children].map(e => { const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); return Math.max(e.clientWidth ? e.scrollWidth - e.clientWidth : 0, box.left - t.left, t.right - box.right) })), p.scrollHeight - p.clientHeight] })()"))
+            r.check(all(cut <= 1 and over <= 0 for cut, over in seen), f'fits {lang} {w}x{h}: the opening a puzzle comes from, its name whole, no scroll in the panel', f"{seen} {text(pg, '.solution-note')}"); ctx.close()
         said = text(pg, '.drill-empty h2'); go = pg.locator('.drill-empty button')
         r.check('{' not in said and go.count() == 1 and 'primary' in go.get_attribute('class') and (lang != 'en' or said == 'Well done! You solved 1 exercise.'), f'fits {lang}: My mistakes done: one exercise, and one button', f'{said} / {go.all_inner_texts()}')
         go.click(); r.check(pg.wait_for_selector('aside[data-puzzle-id]', timeout=20000) is not None, f'fits {lang}: it leads to the puzzles')

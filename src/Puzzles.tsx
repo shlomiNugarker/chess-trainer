@@ -647,7 +647,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           {/* with the opening the puzzle comes from, on one line (two did not fit a low phone: the panel scrolled) */}
           {(fromRep || solutionCosts) && (
             <p className="muted small-print solution-note">
-              {fromRep && <span className="puzzle-from">{tr(msg`From your opening: ${repName(fromRep)}`)}</span>}
+              {fromRep && <span className="puzzle-from">{tr(msg`From your opening: ${repName(fromRep)}`)}</span>}{' '}
               {solutionCosts && <span>{fromRep ? `· ${tr('The solution counts as a miss')}` : tr('Showing the solution counts as a miss for your rating.')}</span>}
             </p>
           )}

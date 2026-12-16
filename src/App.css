@@ -1612,10 +1612,6 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .rush-clock { font-size: 15px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 
 
-.solution-note { display: flex; gap: 4px; }
-.puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.puzzle-from + span { flex: none; }
-
 /* daily goal */
 .daily-pill.done, .today .daily-btn.done { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .daily-done { color: var(--accent); font-weight: 600; }
@@ -1886,7 +1882,10 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     .chips.puzzle-modes { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
     .chips.puzzle-modes::-webkit-scrollbar { display: none; }
     .chips.puzzle-modes > .chip { flex: none; min-height: 44px; padding-block: 4px; padding-inline: 12px; overflow: visible; }
-    .solution-note { margin: 0; font-size: 12px; line-height: 1.3; }
+    /* one line here only, the opening's name giving way; with more room it wraps, whole */
+    .solution-note { display: flex; gap: 4px; margin: 0; font-size: 12px; line-height: 1.3; }
+    .puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .puzzle-from + span { flex: none; }
     .chips.puzzle-modes { margin-top: 0; }
     /* the rating's line too, without a scroll inside the panel (it was 24px short, and under the tab bar) */
     aside[data-puzzle-id] { gap: 6px; padding-bottom: 0; }
