@@ -2288,7 +2288,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 /* a computer with room (a classroom's laptop and its projector): the lesson's words larger, in the panel's empty room.
    The text slot grows with them, so the longest cards are still whole */
 @media (min-width: 1100px) and (min-height: 700px) {
-  .screen.basics { --info-h: 300px; }
+  .screen.basics { --info-h: 320px; }
   .screen.basics .status-text { font-size: 19px; line-height: 1.35; }
   .screen.basics .panel-info > .card { font-size: 17px; line-height: 1.5; }
   .screen.basics .panel-info > .card :is(span, p, li, .link):not(.stars, .stars *, .pill, .feedback-link *) { font-size: inherit; }
