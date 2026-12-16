@@ -22,7 +22,7 @@ import { isSpeaking, speak, stopSpeaking, useCanSpeak } from '../speech';
 import { explain } from './explain';
 import { factsOf, type Fact } from './facts';
 import { danger, meets, replyFor, whyNot } from './judge';
-import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, missText, PIECE_NAMES, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
+import { kingReply, pawnWarReply, battleReply, game, illegalReason, isProtected, legalMove, missText, PIECE_NAMES, whiteIsStuck, pawnsReply, piecesOf, play, solveStars, withTurn } from './rules';
 
 const average = (xs: number[]) => (xs.length ? Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) : 0);
 
@@ -77,6 +77,9 @@ function missing(ex: Exercise, before: string, to: string, after: string): strin
   if (outs.every((o) => !!board.get(o.a.slice(2, 4) as Square)) && !board.get(to as Square)) return tr('That move captures nothing.');
   return null;
 }
+
+/** Where a line begins: its position, after the opponent's first move when there is one. */
+const lineStart = (ex: Exercise) => (ex.pre ? play(ex.fen, ex.pre.slice(0, 2), ex.pre.slice(2, 4))!.fen : game(ex.fen).fen());
 
 const AT_KEY = 'basics-at';
 const EXAM_KEY = 'basics-exam';
@@ -160,7 +163,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   // a wrong square or piece tapped, tinted while its message shows ("That is a1." marked nothing): until the next tap
   const [missed, setMissed] = useState<string | null>(null);
   const [stars, setStars] = useState<number[]>(start.stars);
-  const [firstWrong, setFirstWrong] = useState<string | null>(null); // the first wrong move of this exercise (SAN), for My mistakes
+  const [firstWrong, setFirstWrong] = useState<{ san: string; fen: string; right?: string } | null>(null); // the first wrong move of this exercise, for My mistakes: where it was played, and (a line) the line's move there
   // "Already know this?": a few exercises of the lesson; all of them right at once, and the lesson is done
   const [test, setTest] = useState<number[] | null>(null);
   const [skipped, setSkipped] = useState(false);
@@ -274,6 +277,16 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     setLeft(ex.stars ?? []);
   };
 
+  /** "Start over": a line from its first move (after a wrong one, "Try again" goes on from where it was). */
+  const startOver = () => {
+    retry();
+    if (ex?.kind !== 'line') return;
+    const start = lineStart(ex);
+    setStep(0);
+    setStepFen(start);
+    setFen(start);
+  };
+
   /** Once more for three stars: the last result is taken back, and the exercise starts clean. */
   const redo = () => {
     setStars((s) => s.slice(0, -1));
@@ -379,8 +392,10 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   const opponentMoves = (f: string, plies: number, facts: Fact[] = []) => {
     if (!ex) return;
     const reply = { pawns: pawnsReply, battle: battleReply, pawnWar: pawnWarReply, king: kingReply }[(ex.opponent ?? 'battle') as 'battle'](f); // (the bot plays in BotGame)
+    const stuck = () => wrong(() => tr('You have no move left: a draw. Keep the way open for one of your pawns.'));
     if (!reply) {
       setFen(withTurn(f, 'w')); // Black cannot move: White goes on
+      if (whiteIsStuck(f)) return stuck();
       setPhase('play');
       return;
     }
@@ -392,6 +407,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     if (ex.opponent === 'pawns' && move.promotion) return wrong(() => tr('A pawn reached the last row and became a queen. Stop the pawns before they get there.'), reply);
     if (ex.opponent === 'pawnWar' && move.promotion) return wrong(() => tr('A black pawn reached the last row first. Stop the pawns that run, or run faster.'), reply);
     if (piecesOf(res.fen, 'w').size === 0) return wrong(() => tr('All your pieces were taken. Keep them protected, and try again.'), reply);
+    if (ex.opponent !== 'king' && whiteIsStuck(res.fen)) return stuck();
     if (plies >= MAX_PLIES) return wrong(() => tr('A draw: it went on too long. Try again, and go after the black pieces.'));
     if (move.captured && ex.opponent === 'pawnWar') {
       // a pawn war goes on after a pawn is lost: it is a race, not a battle
@@ -462,17 +478,17 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     if (ex.kind === 'find' || ex.kind === 'avoid') {
       setFen(after.fen);
       const rule = typeof ex.answers === 'string' ? ex.answers : null;
-      const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meets(fen, from, to, rule) : !!ex.answers?.includes(uci);
+      const good = ex.kind === 'avoid' ? !ex.refutes?.[uci] : rule ? meets(fen, from, to, rule) || !!ex.also?.includes(uci) : !!ex.answers?.includes(uci);
       if (good) {
         // found only after two mistakes or the full hint: it comes back in My mistakes (positions with both kings:
         // the practice screen plays them as they are)
         const kings = game(ex.fen).findPiece({ type: 'k', color: 'w' }).length && game(ex.fen).findPiece({ type: 'k', color: 'b' }).length;
         if (kings && ex.kind === 'find' && lesson.id !== 'game' && (fails >= 2 || hint >= 2)) // a moment of a game is saved already
-          saveMistake({ fen: ex.fen, played: firstWrong ?? after.move.san, correct: after.move.san, source: 'basics', repertoire: 'basics', ...(rule ? { rule } : {}) });
+          saveMistake({ fen: ex.fen, played: firstWrong?.san ?? after.move.san, correct: after.move.san, source: 'basics', repertoire: 'basics', ...(rule ? { rule } : {}) });
         solved(1);
         return true;
       }
-      setFirstWrong((w) => w ?? after.move.san);
+      setFirstWrong((w) => w ?? { san: after.move.san, fen });
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
       const second = fails >= 1; // the fix is said only after a second mistake: first, what happened and why
       const before = fen;
@@ -513,11 +529,10 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
         const n = step + 1;
         if (n >= line.length || game(after.fen).isCheckmate()) {
           if (fails >= 2 || hint >= 2) {
-            // missed twice: it comes back in My mistakes, from the line's first move
-            const first = game(ex.pre ? play(ex.fen, ex.pre.slice(0, 2), ex.pre.slice(2, 4))!.fen : ex.fen);
-            const start = first.fen();
-            const san = first.move({ from: line[0].slice(0, 2), to: line[0].slice(2, 4), promotion: 'q' }).san;
-            saveMistake({ fen: start, played: firstWrong ?? san, correct: san, source: 'basics', repertoire: 'basics' });
+            // missed twice: it comes back in My mistakes, at the move that was missed (help only: at the line's first)
+            const start = lineStart(ex);
+            const san = firstWrong?.right ?? game(start).move({ from: line[0].slice(0, 2), to: line[0].slice(2, 4), promotion: 'q' }).san;
+            saveMistake({ fen: firstWrong?.fen ?? start, played: firstWrong?.san ?? san, correct: san, source: 'basics', repertoire: 'basics' });
           }
           solved(1);
           return true;
@@ -536,7 +551,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
         });
         return true;
       }
-      setFirstWrong((w) => w ?? after.move.san);
+      const right = line[step];
+      setFirstWrong((w) => w ?? { san: after.move.san, fen, right: right && play(fen, right.slice(0, 2), right.slice(2, 4))?.move.san });
       const f = danger(fen, from, to);
       // a piece lost: said; else what the exercise says of a wrong move (or "not this one"), and the hint after a second
       const r = ex.refutes?.[uci] ?? ex.refutes?.['*'];
@@ -606,6 +622,11 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     }
     const sq = args.square;
     setMissed(null);
+    // one of White's own, where a black piece is asked for: not an answer
+    if (!ex.pickSquares && !ex.pickBy && args.piece?.pieceType[0] === 'w') {
+      setFeedback({ tone: 'info', text: () => tr('Tap a black piece.') });
+      return;
+    }
     if (ex.picks?.includes(sq)) {
       if (picked.includes(sq)) return;
       const all = [...picked, sq];
@@ -709,8 +730,18 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   // pointer: detail 0) is never held back
   const cardAt = useRef(0);
   useEffect(() => { if (finished) cardAt.current = performance.now(); }, [finished]);
+  // the same, shorter, whenever the buttons change under the finger: an answer judged ("Try again" came at once, and its
+  // press wiped the why unread), or the next exercise come by itself ("Next" was its "Hint", which costs a star)
+  const changedAt = useRef(0);
+  const judged = phase === 'wrong' || phase === 'solved' ? phase : '';
+  const first = useRef(true);
+  useEffect(() => {
+    if (!first.current) changedAt.current = performance.now();
+    first.current = false;
+  }, [idx, judged]);
   const holdSecondTap = (e: MouseEvent) => {
-    if (finished && e.detail > 0 && performance.now() - cardAt.current < 600) { e.preventDefault(); e.stopPropagation(); }
+    const now = performance.now();
+    if (e.detail > 0 && ((finished && now - cardAt.current < 600) || now - changedAt.current < 400)) { e.preventDefault(); e.stopPropagation(); }
   };
   // a lesson's first exercise, before a move: its name, what it teaches, and "Already know this?" (a test of its last 3)
   const opening = !exam && lesson.id !== 'mix' && lesson.id !== 'game' && idx === 0 && moves === 0 && phase === 'play' && !feedback && !test && ex?.kind !== 'game';
@@ -940,7 +971,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                 <>
                   {/* the quick check promises "three right, no hint": a hint there ended it, and it was said only after */}
                   {!test && <button onClick={askHint} disabled={phase !== 'play'}>💡 {tr('Hint')}</button>}
-                  <button className={skipOffer ? 'basics-retry-start' : undefined} onClick={() => retry()} disabled={phase !== 'play' || (moves === 0 && !picked.length)}>{tr('Start over')}</button>
+                  <button className={skipOffer ? 'basics-retry-start' : undefined} onClick={startOver} disabled={phase !== 'play' || (moves === 0 && !picked.length && !step)}>{tr('Start over')}</button>
                   {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
                       card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}
                   {skipOffer && <button className="quiet basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}

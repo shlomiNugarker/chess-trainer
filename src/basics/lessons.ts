@@ -31,6 +31,7 @@ export type Exercise = {
   guards?: [string, string][]; // and who protects (green)
   only?: string; // the one kind of piece moved in this exercise ('r')
   answers?: string[] | Rule; // moves as 'a1h1', or a rule
+  also?: string[]; // moves that are right beside the rule (they do what the goal asks, though a pawn is lost)
   refutes?: Record<string, { reply?: string; why: string; fix?: string }>; // fix: said after a second mistake only
   picks?: string[];
   pickSquares?: true; // the picks are squares (empty ones too); a wrong one is named
@@ -406,7 +407,7 @@ export const LESSONS: Lesson[] = [
       { id: 'a10.2', kind: 'find', fen: '4r1k1/8/8/8/8/8/7R/4K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('Which of your pieces can stand between the rook and the king?'), praise: trKey('Blocked: the rook no longer reaches the king.') },
       { id: 'a10.3', kind: 'find', fen: '7k/8/8/8/4q3/2N5/8/4K3 w - - 0 1', goal: trKey('Your king is in check. Capture the piece that gives check.'), answers: 'escape:capture', hint: trKey('The queen gives check. Who can capture it?'), praise: trKey('Captured: the check is gone, with the queen.') },
       { id: 'a10.4', kind: 'find', fen: '7k/8/8/8/8/3n4/8/4KB2 w - - 0 1', goal: trKey('Your king is in check. Get out of it, any way you like.'), answers: 'escape', hint: trKey('A knight check cannot be blocked: move the king, or capture the knight.'), praise: trKey('Out of check.') },
-      { id: 'a10.5', kind: 'find', fen: '7k/8/8/8/1b6/8/2P5/1N2K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('The bishop checks along a diagonal: stand on it.'), praise: trKey('Blocked on the diagonal.') },
+      { id: 'a10.5', kind: 'find', fen: '7k/8/8/8/1b6/8/1P6/1N2K3 w - - 0 1', goal: trKey('Your king is in check. Block it: put a piece between.'), answers: 'escape:block', hint: trKey('The bishop checks along a diagonal: stand on it.'), praise: trKey('Blocked on the diagonal.') },
       { id: 'a10.6', kind: 'find', fen: '7k/8/8/8/8/8/4r3/3BK3 w - - 0 1', goal: trKey('Your king is in check. Capture the piece that gives check.'), answers: 'escape:capture', praise: trKey('Captured: no more check.') },
       { id: 'a10.7', kind: 'find', fen: '3r3k/8/8/8/8/8/8/4K2r w - - 0 1', goal: trKey('Your king is in check. Move it to a safe square.'), answers: 'escape', hint: trKey('Not every square is safe: the other rook watches the d-column.'), praise: trKey('Out of check, and not into another one.') },
       // a block that does not lose the blocker: the knight next to the king (a queen on e5 was taken by the rook for nothing)
@@ -706,7 +707,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('A king shut in by its own pawns can be mated on its back row: give yours a window (a pawn moved in front of it).'),
     exercises: [
       { id: 'b5.1', kind: 'find', fen: '6k1/5ppp/8/8/8/8/8/4R1K1 w - - 0 1', goal: trKey('Give checkmate on the back row.'), answers: 'mate', arrow: ['e1', 'e8'], hint: trKey('Follow the green arrow.'), praise: trKey('The pawns shut their own king in.') },
-      { id: 'b5.2', kind: 'find', fen: 'r5k1/5ppp/8/7N/8/8/5PPP/6K1 w - - 0 1', goal: trKey('Black threatens mate on your back row. Stop it.'), answers: 'safe', hint: trKey('Give your king a window: move a pawn in front of it.'), praise: trKey('Your king has a way out now.') },
+      { id: 'b5.2', kind: 'find', fen: 'r5k1/5ppp/8/7N/8/8/5PPP/6K1 w - - 0 1', goal: trKey('Black threatens mate on your back row. Stop it.'), answers: 'safe', hint: trKey('Give your king a window: move a pawn in front of it.'), praise: trKey('Mate stopped.') },
       ...puzzles('b5', 'backRank', 0, 3),
       ...puzzles('b5', 'mate2', 0, 3),
     ],
@@ -720,7 +721,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('After every move of your opponent, ask what it threatens. Then move away, protect, or block.'),
     exercises: [
       { id: 'b6.1', kind: 'find', fen: '6k1/5ppp/8/3p4/4N3/8/5PPP/6K1 w - - 0 1', goal: trKey('The pawn attacks your knight. Save it.'), answers: 'safe', hint: trKey('A square that no black piece attacks.'), praise: trKey('Saved.') },
-      { id: 'b6.2', kind: 'find', fen: '6k1/1b3ppp/8/6q1/8/8/5PPP/3R2K1 w - - 0 1', goal: trKey('Black threatens mate. Stop it.'), answers: 'safe', hint: trKey('The queen and the bishop both aim at g2.'), praise: trKey('Mate stopped.') },
+      { id: 'b6.2', kind: 'find', fen: '6k1/1b3ppp/8/6q1/8/8/5PPP/3R2K1 w - - 0 1', goal: trKey('Black threatens mate. Stop it.'), answers: 'safe', also: ['f2f3'], hint: trKey('The queen and the bishop both aim at g2.'), praise: trKey('Mate stopped.') },
       ...puzzles('b6', 'defense', 0, 5),
     ],
   },
@@ -733,7 +734,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('A double attack: one move attacks two things, and only one can be saved. Look for checks that also attack.'),
     exercises: [
       { id: 'b7.1', kind: 'find', fen: '6k1/8/8/r7/8/8/8/3Q2K1 w - - 0 1', goal: trKey('Check the king and attack the rook, with one queen move.'), answers: ['d1d8'], hint: trKey('A check from the back row also looks along the diagonal.'), praise: trKey('Check, and the rook is attacked: the king moves, the rook falls.') },
-      { id: 'b7.2', kind: 'find', fen: '6k1/8/2n1r3/8/3P4/8/8/3Q2K1 w - - 0 1', goal: trKey('One pawn move attacks two black pieces. Find it.'), answers: ['d4d5'], hint: trKey('A pawn attacks the two squares diagonally in front of it.'), praise: trKey('A pawn fork: the knight or the rook is lost.') },
+      { id: 'b7.2', kind: 'find', fen: '6k1/8/2n1r3/8/3P4/8/5PPP/3Q2K1 w - - 0 1', goal: trKey('One pawn move attacks two black pieces. Find it.'), answers: ['d4d5'], hint: trKey('A pawn attacks the two squares diagonally in front of it.'), praise: trKey('A pawn fork: the knight or the rook is lost.') },
       { id: 'b7.3', kind: 'find', fen: '6k1/8/1b4n1/8/8/8/8/3R3K w - - 0 1', goal: trKey('Put your rook where it attacks both black pieces.'), answers: ['d1d6'], hint: trKey('Both stand on the same row.'), praise: trKey('Both are attacked, and Black can save only one.') },
       ...puzzles('b7', 'fork', 0, 5),
     ],
@@ -747,7 +748,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('A knight fork: a jump that attacks two pieces at once. Look where the knight can attack the king and the queen.'),
     exercises: [
       { id: 'b8.1', kind: 'find', fen: '3q3k/8/8/4N3/8/8/8/6K1 w - - 0 1', goal: trKey('Fork the king and the queen with your knight.'), answers: ['e5f7'], hint: trKey('Which square does the knight attack both from?'), praise: trKey('Check, and the queen is attacked: a royal fork.') },
-      { id: 'b8.2', kind: 'find', fen: 'k2r4/6b1/8/8/3N4/8/8/6K1 w - - 0 1', goal: trKey('Jump to a square that attacks the rook and the bishop.'), answers: ['d4e6'], hint: trKey('From there it attacks d8 and g7.'), praise: trKey('Both attacked: one of them is yours.') },
+      { id: 'b8.2', kind: 'find', fen: '5rk1/5ppp/1b6/4N3/8/6P1/PP3PKP/8 w - - 0 1', goal: trKey('Jump to a square that attacks the rook and the bishop.'), answers: ['e5d7'], hint: trKey('From there it attacks b6 and f8.'), praise: trKey('Both attacked: one of them is yours.') },
       ...puzzles('b8', 'knightFork', 0, 5),
     ],
   },
@@ -859,7 +860,7 @@ export const PLACEMENT: Lesson = {
   exercises: [
     {
       id: 'p1', kind: 'pick', fen: '6k1/5ppp/8/8/6b1/8/8/4K3 w - - 0 1', goal: trKey('Tap the black piece that nobody protects.'), picks: ['g4'], pickOne: true,
-      pickWrong: trKey('The black king protects it.'),
+      pickWrong: trKey('The black king protects it.'), pickWhy: { g8: trKey('A king is never taken. Look at the other black pieces.') },
     },
     { id: 'p2', kind: 'find', fen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', goal: trKey('Give checkmate in one move.'), answers: 'mate' },
     { id: 'p3', kind: 'find', fen: '4k3/8/8/8/8/5n2/8/R3K2R w KQ - 0 1', goal: trKey('Your king is in check. Get out of it.'), answers: 'escape' },

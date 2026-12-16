@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed,learnview]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed,learnview,slips]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -73,7 +73,8 @@ def move(pg, uci, wait=0.45):
 
 
 def resign(pg):
-    """'Resign' asks first ('Resign?' for 3 seconds): the second tap, past the double-tap guard (450ms), resigns."""
+    """'Resign' asks first ('Resign?' for 3 seconds): the second tap, past the double-tap guard (450ms), resigns. It is off until
+    both sides have moved (the click waits for it)."""
     pg.locator('.basics-resign').click(); time.sleep(0.6)
     pg.locator('.basics-resign').click(); time.sleep(0.3)
 
@@ -1067,6 +1068,55 @@ def hints(b):
     ctx.close()
 
 
+@section('slips')
+def slips(b):
+    """Small slips: what a tap too soon does, a line started over, a blocked pawn war, a wrong piece of the placement test."""
+    def at(pg, lid, i):
+        pg.evaluate("([l, i]) => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: l, idx: i, stars: Array(i).fill(3) })) }", [lid, i])
+        pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+    button = lambda pg, name: pg.locator('.basics .panel-buttons button', has_text=name)
+    piece = lambda pg, sq: pg.locator(f'#basics-board [data-square={sq}] [data-piece]').count()
+    ctx, pg = open_basics(b, 'slips')
+    # the pawn war, every way blocked
+    at(pg, 'a7', 8)
+    for u in ('b2b3', 'd2d3', 'c2c4', 'd3c4', 'b3b4'): move(pg, u, 1.3) if piece(pg, u[:2]) else None
+    blocked = pg.evaluate("[...document.querySelectorAll('#basics-board [data-piece=wP]')].length")
+    if 'no move left' not in info(pg): r.note(f'  (the pawns were not all blocked this way: {blocked} left, {info(pg)[:80]})')
+    else: r.check(button(pg, 'Try again').count() == 1, 'slips: the pawn war with no move left is said, and tried again', info(pg)[:120])
+    # a wrong answer, and a tap half a moment later where "Try again" came: the why stays
+    q = next((l['id'], n, e) for l in LESSONS for n, e in enumerate(l['exercises']) if e['kind'] == 'choice' and l['id'] == 'a11')
+    at(pg, q[0], q[1]); wrong = next(o for o in q[2]['options'] if f'choose:{o}' != q[2]['steps'][0])
+    pg.locator('.basics .panel-buttons button').nth(q[2]['options'].index(wrong)).click()
+    pg.evaluate("() => { const b = document.querySelector('.basics .panel-buttons button.primary'); if (b) b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 900, clientY: 700 })); }")
+    time.sleep(0.2); r.check(button(pg, 'Try again').count() == 1 and pg.locator('.basics .feedback').count() == 1, 'slips: a tap right after a wrong answer does not wipe the why', info(pg)[:100])
+    time.sleep(0.4); button(pg, 'Try again').click(); time.sleep(0.3)
+    r.check(button(pg, 'Try again').count() == 0, 'slips: and a moment later "Try again" does', info(pg)[:80])
+    # a line: after its first move and a wrong second one, "Try again" stays there, "Start over" goes to its start
+    at(pg, 'b11', 1); move(pg, 'e1e8', 1.4); move(pg, 'e8e4', 1.6)
+    r.check('h6' in info(pg), 'slips: a line, a wrong second move', info(pg)[:120])
+    button(pg, 'Try again').click(); time.sleep(0.6); there = piece(pg, 'e8')
+    button(pg, 'Start over').click(); time.sleep(0.6)
+    r.check(there == 1 and piece(pg, 'e1') == 1 and piece(pg, 'g8') == 1, 'slips: "Try again" goes on from that move, "Start over" from the line\'s first', f'{there} {piece(pg, "e1")}')
+    move(pg, 'e1e8', 1.4); move(pg, 'e8e4', 1.6); button(pg, 'Try again').click(); time.sleep(0.6)
+    move(pg, 'e8h5', 1.4); move(pg, 'h5e8', 1.0)
+    kept = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]').map(m => [m.fen.split(' ')[0], m.played, m.correct])")
+    r.check(kept == [['4Q3/6pk/8/8/8/8/qr4PP/7K', 'Qe4+', 'Qh5+']], 'slips: My mistakes keeps the position where the move was missed', str(kept))
+    # the bot: no resigning before a game; a level chosen before the first move brings its take-backs
+    at(pg, 'a16', 0)
+    r.check(button(pg, 'Resign').is_disabled(), 'slips: no game yet, nothing to resign')
+    pg.locator('.basics-level-select').select_option('600'); time.sleep(0.3)
+    move(pg, 'e2e4', 0.3); wait_until(lambda: button(pg, 'Undo').is_enabled(), 20); time.sleep(0.4); button(pg, 'Undo').click(); time.sleep(0.5)
+    move(pg, 'd2d4', 0.3); wait_until(lambda: pg.locator('.basics .status-text').inner_text() == 'Your move', 20); time.sleep(0.4)
+    r.check(button(pg, 'Undo').is_disabled(), 'slips: the bot at 600, chosen before the game: one take-back')
+    ctx.close()
+    # the placement test: the white king is not an answer; the black one is, with its own why
+    ctx, pg = open_basics(b, 'slips-placement')
+    pg.evaluate("() => sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('placement'))"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+    tap(pg, 'e1'); r.check('Tap a black piece' in info(pg) and 'nobody protects' in info(pg), 'slips: the placement test: a tap on White\'s king is not an answer', info(pg)[:100])
+    tap(pg, 'g8'); r.check('A king is never taken' in info(pg), 'slips: and on Black\'s king: a king is never taken', info(pg)[:100])
+    ctx.close()
+
+
 @section('learnview')
 def learnview(b):
     """What Learn opens on when it was never chosen on this device: Basics for who did something there and chose no opening
@@ -1181,7 +1231,7 @@ with sync_playwright() as p:
         return ctx
     b.new_context = map_context
     link(raw_context)
-    hints(b); missed(b); learnview(b)
+    hints(b); missed(b); learnview(b); slips(b)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

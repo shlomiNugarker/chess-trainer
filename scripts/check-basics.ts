@@ -11,12 +11,14 @@ import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart, type Exercise } f
 import { factsOf } from '../src/basics/facts.ts';
 import { danger, meets } from '../src/basics/judge.ts';
 import { openingChecklist, openingNote } from '../src/basics/opening.ts';
-import { battleReply, boardState, game, isProtected, kingReply, legalMove, missText, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { battleReply, boardState, game, isProtected, kingReply, legalMove, missText, whiteIsStuck, pawnWarReply, pawnsReply, piecesOf, play, solveStars, withTurn } from '../src/basics/rules.ts';
+import { continueWith } from '../src/basics/progress.ts';
 import { VALUE, gainOn } from '../src/basics/see.ts';
 import type { Square } from 'chess.js';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const problems: string[] = [];
+const assert = (ok: boolean, what: string) => ok || problems.push(what);
 const ids = new Set<string>();
 const fail = (ex: Exercise, what: string) => problems.push(`${ex.id}: ${what}`);
 const move = (fen: string, uci: string) => legalMove(fen, uci.slice(0, 2), uci.slice(2, 4));
@@ -72,6 +74,7 @@ for (const lesson of [...LESSONS, PLACEMENT])
       const list = Array.isArray(ex.answers) ? ex.answers : [];
       for (const a of list) if (!move(ex.fen, a)) fail(ex, `the answer ${a} is not legal`);
       if (ex.kind === 'find' && !rule && !list.length) fail(ex, 'no answer');
+      for (const a of ex.also ?? []) if (!rule || !move(ex.fen, a) || meets(ex.fen, a.slice(0, 2), a.slice(2, 4), rule)) fail(ex, `${a}, right beside the rule, is not legal or meets it`);
       // the answers win material: a refused move that wins as much would be a right answer called wrong (a discovered
       // check took two bishop moves and refused five as good)
       if (ex.kind === 'find' && list.length && list.every((a) => move(ex.fen, a))) {
@@ -300,6 +303,19 @@ for (const l of LESSONS) {
   if (l.soon ? l.exercises.length : !l.exercises.length) problems.push(`${l.id}: ${l.soon ? 'soon, but has exercises' : 'has no exercises'}`);
   if (!l.soon && !l.learned) problems.push(`${l.id}: no "learned" sentence`);
   for (const ex of l.exercises) if (!ex.id.startsWith(`${l.id}.`) && !ex.id.startsWith(`${l.id}:`)) problems.push(`${ex.id}: not an exercise of ${l.id}`);
+}
+
+// the pawn war with every pawn blocked: White has no move, and it is said (not at the start, nor with a way open)
+assert(whiteIsStuck('8/8/8/8/1p2p3/1P2P3/8/8 w - - 0 1') && !whiteIsStuck('8/ppp5/8/8/8/8/1PPP4/8 w - - 0 1') && !whiteIsStuck('8/8/8/8/1p6/1P6/2P5/8 w - - 0 1'), 'whiteIsStuck');
+
+// the map offers what the placement test said to start with, until it is begun; a lesson in the middle comes first
+{
+  const of = (id: string, tries: number) => Object.fromEntries(LESSONS.find((l) => l.id === id)!.exercises.map((e) => [e.id, { best: 1, at: 1, tries }]));
+  const known = Object.assign({}, ...LESSONS.filter((l) => l.track === 'a' && l.order < 16).map((l) => of(l.id, 0)));
+  const next = (p: object, start: string | null) => continueWith(p as never, start)?.lesson.id;
+  assert(next(known, 'b8') === 'b8' && next(known, null) === 'a16', 'after the placement test: its lesson');
+  assert(next({ ...known, ...of('b8', 1) }, 'b8') === 'a16', 'once done: the first one not started');
+  assert(next({ ...known, 'b2.1': { best: 3, at: 1, tries: 1 } }, 'b8') === 'b2', 'a lesson in the middle first');
 }
 
 // the placement test: every position names a lesson that exists (or track b), and the lessons it names come in order

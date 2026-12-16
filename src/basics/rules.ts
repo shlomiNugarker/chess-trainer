@@ -306,6 +306,9 @@ export function ruleWhy(fen: string, from: string, to: string, rule: Rule): stri
   }
 }
 
+/** White to move, and no move: the pawns are all blocked (a game without kings has no other end for it). */
+export const whiteIsStuck = (fen: string) => !game(withTurn(fen, 'w')).moves().length;
+
 /**
  * A lone king (Black) running from mate: it takes a piece left unprotected, else goes where it keeps the most room
  * (away from the edge, with the most moves after); against a pawn, it goes in front of it instead, to stop it. Always
