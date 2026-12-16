@@ -45,11 +45,16 @@ export const OPEN_LESSONS = LESSONS.filter((l) => !l.soon).sort((a, b) => a.trac
 /** The lesson after this one that is built (none: the next ones are still to come). */
 export const nextLesson = (lesson: Lesson): Lesson | undefined => OPEN_LESSONS[OPEN_LESSONS.indexOf(lesson) + 1];
 
-/** Where to go on: a lesson started and not finished, else the first one not started (null: all done). */
-export function continueWith(p: Progress): { lesson: Lesson; started: boolean } | null {
+/**
+ * Where to go on: a lesson started and not finished, else the one the placement test said to start with (`start`, until it
+ * is begun), else the first one not started (null: all done).
+ */
+export function continueWith(p: Progress, start: string | null = null): { lesson: Lesson; started: boolean } | null {
   const states = OPEN_LESSONS.map((lesson) => ({ lesson, ...lessonState(lesson, p) }));
   const half = states.find((s) => s.done > 0 && s.done < s.total);
   if (half) return { lesson: half.lesson, started: true };
+  const placed = states.find((s) => s.lesson.id === start && s.done === 0);
+  if (placed) return { lesson: placed.lesson, started: false };
   // a bonus lesson not started does not hold back the next ones (it is the next lesson after the one before it)
   const fresh = states.find((s) => s.done === 0 && !s.lesson.bonus) ?? states.find((s) => s.done === 0);
   return fresh ? { lesson: fresh.lesson, started: false } : null;

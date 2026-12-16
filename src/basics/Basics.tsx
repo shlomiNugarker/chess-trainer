@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { go as goNav, replace as replaceNav, useNav } from '../nav';
 import { dir, msg, tr, trKey } from '../i18n';
-import { readSession, writeSession } from '../storage';
+import { readSession, readStored, writeSession } from '../storage';
 import { count } from '../stats';
 import { dayStreak, daysLabel, daysUsed, recordActiveDay } from '../daily';
 import { todaysMistakes, useMistakeCount } from '../mistakes';
@@ -178,7 +178,7 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
   head: ReactNode; progress: Progress; due: number; streak: number; canMix: boolean;
   onLesson: (id: string) => void; onDrill: () => void; onOpenings: () => void;
 }) {
-  const go = continueWith(progress);
+  const go = continueWith(progress, readStored<string | null>('basics-start', null));
   const [trackIdx, setTrackIdx] = useState(() => Math.max(0, TRACKS.findIndex((t) => t.id === (go?.lesson.track ?? 'a'))));
   const [picked, setPicked] = useState<string | null>(go?.lesson.id ?? null);
   // a dot tapped low in the map of a low phone: the lesson's card (above the map, not sticky) comes into view with its
@@ -198,6 +198,7 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
   const fit = useFitBoard<HTMLElement>();
   const offerInstall = daysUsed() >= 2;
   const fresh = !Object.keys(progress).length;
+  const begun = Object.values(progress).some((r) => r.tries > 0); // not only known, from the placement test
   const gameDone = !!progress['a16.1'];
   // track B finished: on to the openings
   const trackDone = LESSONS.filter((l) => l.track === 'b').every((l) => lessonState(l, progress).stars !== null);
@@ -259,7 +260,7 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
           {sel && selState && (
             <div className="card basics-pick" ref={pickCard}>
               <span className="basics-pick-label">
-                {go?.lesson.id === sel.id ? (go.started ? tr('Continue') : fresh ? tr('Start here') : tr('Continue here')) : tr(msg`Lesson ${sel.order}`)}
+                {go?.lesson.id === sel.id ? (go.started ? tr('Continue') : begun ? tr('Continue here') : tr('Start here')) : tr(msg`Lesson ${sel.order}`)}
               </span>
               <strong className="basics-pick-title">
                 {tr(sel.title)}

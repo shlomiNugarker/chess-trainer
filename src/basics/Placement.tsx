@@ -4,7 +4,7 @@ import { count } from '../stats';
 import { LESSONS, PLACEMENT, PLACEMENT_LESSON, placementStart } from './lessons';
 import LessonPlayer from './LessonPlayer';
 import { readProgress, recordExercise } from './progress';
-import { readSession, writeSession } from '../storage';
+import { readSession, writeSession, writeStored } from '../storage';
 
 /** The lessons before the start, marked done (one star each: known, not practiced here), so the map shows where you are. */
 function markKnown(start: string) {
@@ -52,6 +52,7 @@ export default function Placement({ head, onBack, onLesson, onOpenings }: {
         exam={(answers) => {
           const start = placementStart(answers);
           markKnown(start.lesson);
+          writeStored('basics-start', start.openings ? null : start.lesson); // the map offers it first
           count('placement_done');
           setRight(answers);
           writeSession(RESULT_KEY, answers);
