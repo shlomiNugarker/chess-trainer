@@ -608,7 +608,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('Pawn 1, knight 3, bishop 3, rook 5, queen 9. Before taking, ask what you give back.'),
     exercises: [
       {
-        id: 'b2.1', kind: 'choice', fen: '8/8/8/3n4/8/8/3R4/8 w - - 0 1', goal: trKey('Which is worth more: your rook or the black knight?'), answer: 'a',
+        id: 'b2.1', kind: 'choice', fen: '8/8/8/3n4/8/8/3R4/8 w - - 0 1', goal: trKey('Which is worth more?'), answer: 'a',
         options: WHICH(trKey('The rook'), trKey('The knight'), trKey('The same'), { b: trKey('The rook is worth 5, the knight 3.'), c: trKey('The rook is worth 5, the knight 3.') }), praise: trKey('Right: rook 5, knight 3.'),
       },
       {
@@ -633,7 +633,7 @@ export const LESSONS: Lesson[] = [
     track: 'b',
     order: 3,
     title: trKey('Opening principles'),
-    intro: trKey('A good start without memorizing: pawns to the center, knights and bishops out, castle, and the queen stays home a little.'),
+    intro: trKey('A good start: pawns to the center, knights and bishops out, castle, and the queen home for now.'),
     learned: trKey('In the opening: the center, your knights and bishops out, castling, and each piece once before any piece twice.'),
     exercises: [
       {
@@ -679,7 +679,7 @@ export const LESSONS: Lesson[] = [
     track: 'b',
     order: 4,
     title: LINKED_TITLES.b4,
-    intro: trKey('Before every move, look for these three first: checks, captures and threats, yours and your opponent’s.'),
+    intro: trKey('Before every move, look first for checks, captures and threats, yours and your opponent’s.'),
     learned: trKey('Checks, captures, threats: look for them before every move, for both sides.'),
     exercises: [
       {
@@ -777,7 +777,7 @@ export const LESSONS: Lesson[] = [
     intro: trKey('Move one piece out of the way, and the piece behind it attacks. Two threats in one move.'),
     learned: trKey('A discovered attack: one piece moves away, the one behind it attacks, and the piece that moved attacks too.'),
     exercises: [
-      { id: 'b10.1', kind: 'find', fen: 'q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', goal: trKey('Move the bishop: the rook gives check, and the bishop wins the queen.'), answers: ['e4a8', 'e4b7', 'e4c6', 'e4d5', 'e4f3', 'e4g2', 'e4h1'], hint: trKey('Any bishop move gives check. Which one also attacks the queen?'), praise: trKey('A discovered check: Black must answer the check, and the queen is lost.') },
+      { id: 'b10.1', kind: 'find', fen: 'q3k3/8/8/8/4B3/8/8/4R1K1 w - - 0 1', goal: trKey('Move the bishop: the rook gives check. Win the queen.'), answers: ['e4a8', 'e4b7', 'e4c6', 'e4d5', 'e4f3', 'e4g2', 'e4h1'], hint: trKey('Any bishop move gives check. Which one also attacks the queen?'), praise: trKey('A discovered check: Black must answer the check, and the queen is lost.') },
       ...puzzles('b10', 'discovered', 0, 3),
       ...puzzles('b10', 'deflection', 0, 3),
     ],
@@ -791,7 +791,7 @@ export const LESSONS: Lesson[] = [
     learned: trKey('Losing? Look for a check that never ends, or a stalemate. Winning? Leave the king a square.'),
     exercises: [
       {
-        id: 'b11.1', kind: 'choice', fen: '7k/8/8/8/8/7p/5q1P/7K w - - 0 1', goal: trKey('White to move. White is far behind. What is it?'), answer: 'stalemate', verify: 'state', options: STATES,
+        id: 'b11.1', kind: 'choice', fen: '7k/8/8/8/8/7p/5q1P/7K w - - 0 1', goal: trKey('White to move, far behind. What is it?'), answer: 'stalemate', verify: 'state', options: STATES,
         praise: trKey('Stalemate: White has no move and is not in check. Black threw the win away.'),
       },
       {

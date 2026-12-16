@@ -495,19 +495,29 @@ def layout(b):
         for lid in ('a2', 'a16', 'a17', 'b9'):
             pg.evaluate("l => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.removeItem('chess-trainer:basics-at') }", lid); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
             got.append(pg.evaluate("(() => { const f = s => parseFloat(getComputedStyle(document.querySelector('.basics ' + s)).fontSize), i = document.querySelector('.basics .panel-info'); return [f('.status-text'), f('.panel-info > .card'), f('.panel-buttons .buttons button'), i.scrollHeight - i.clientHeight] })()"))
-        big = all(g[:3] == [19, 17, 16] for g in got)
+        big = all(g[:3] == [19, 17, 14 if lang == 'es' and i == 1 else 16] for i, g in enumerate(got))  # (the bot's four in Spanish: 14px)
         r.check(big == (w >= 1100) and all(g[3] <= 0 for g in got), f'layout {lang} {w}x{h}: the lesson\'s words {"large" if w >= 1100 else "as before"}, no scroll in the slot', str(got))
         ctx.close()
-    # Spanish at 360px: the first card of every lesson of track B whole; the bot's four buttons on one line each
-    ctx, pg = open_basics(b, 'layout-es-360', 360, 640, True, lang='es'); bad = []
-    for lid in [l['id'] for l in LESSONS if l['id'][0] == 'b'] + ['a16']:
-        pg.evaluate("l => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.removeItem('chess-trainer:basics-at') }", lid); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.4)
-        over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
-        if over > 0: bad.append(f'{lid}: {over}px')
-    r.check(not bad, 'layout es 360x640: the first card of every lesson of "Getting better" whole', '; '.join(bad))
-    lines = pg.evaluate("[...document.querySelectorAll('.bot-buttons button')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return [Math.round(g.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)), e.scrollWidth <= e.clientWidth] })")
-    r.check(lines == [[1, True]] * 4, 'layout es 360x640: the bot\'s four buttons on one line each, none cut', str(lines))
-    ctx.close()
+    # a low phone: the first card of every lesson of track B whole, in every language; the bot's four buttons whole, on one
+    # line each (on a phone only Spanish at 360px is held to one), there and on computers, the panel at its narrowest too
+    open_at = lambda pg, lid: (pg.evaluate("l => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify(l)); sessionStorage.removeItem('chess-trainer:basics-at') }", lid), pg.reload(), pg.wait_for_selector('#basics-board [data-square]'), time.sleep(0.4))
+    LINES = "[...document.querySelectorAll('.bot-buttons button')].map(e => { const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(), c = e.getBoundingClientRect(); return [Math.round(t.height / parseFloat(getComputedStyle(e).lineHeight)), e.scrollWidth <= e.clientWidth && t.left >= c.left && t.right <= c.right] })"
+    for lang in ('es', 'en', 'he'):
+        for w, h in ((360, 640), (375, 667)):
+            ctx, pg = open_basics(b, f'layout-cards-{lang}-{w}', w, h, True, lang=lang); bad = []
+            for lid in [l['id'] for l in LESSONS if l['id'][0] == 'b'] + ['a16']:
+                open_at(pg, lid)
+                over = pg.evaluate("(() => { const i = document.querySelector('.basics .panel-info'); return i.scrollHeight - i.clientHeight })()")
+                if over > 0: bad.append(f'{lid}: {over}px')
+            r.check(not bad, f'layout {lang} {w}x{h}: the first card of every lesson of "Getting better" whole', '; '.join(bad))
+            lines = pg.evaluate(LINES)
+            r.check(len(lines) == 4 and all(x[1] for x in lines) and (lang != 'es' or w != 360 or all(x[0] == 1 for x in lines)), f'layout {lang} {w}x{h}: the bot\'s four buttons, none cut', str(lines))
+            ctx.close()
+        ctx, pg = open_basics(b, f'layout-bot-{lang}', 1280, 850, lang=lang); open_at(pg, 'a16')
+        for w, h in ((1280, 850), (1100, 800), (1100, 700), (1280, 1024), (1440, 1000), (1366, 768), (1280, 720), (1000, 800)):
+            pg.set_viewport_size({'width': w, 'height': h}); time.sleep(0.6); lines = pg.evaluate(LINES)
+            r.check(lines == [[1, True]] * 4, f'layout {lang} {w}x{h}: the bot\'s four buttons on one line each, none cut', str(lines))
+        ctx.close()
     # the bot's game on a computer: its moves listed, the last one marked, the buttons in their place
     for lang, w, h in (('he', 1280, 850), ('en', 1440, 900), ('es', 1280, 850), ('en', 390, 844)):
         ctx, pg = open_basics(b, f'layout-moves-{lang}-{w}', w, h, w < 600, lang=lang)
