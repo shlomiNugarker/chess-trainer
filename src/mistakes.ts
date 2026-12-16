@@ -18,7 +18,8 @@ export type Mistake = {
   repertoire: string; // repertoire id, 'chesscom' for mistakes found in the user's own games, 'puzzle' for puzzles
   puzzleId?: string; // Lichess puzzle id (source 'puzzle')
   drop?: number; // win% lost (engine mistakes)
-  gameUrl?: string; // chess.com game the mistake came from
+  gameUrl?: string; // chess.com game the mistake came from (the last one)
+  games?: string[]; // all of them, the last GAMES_KEPT: a game analyzed again is not counted again
   at: number; // timestamp
   box: number; // Leitner box, 0 = new / failed
   due: number; // next review time
@@ -32,6 +33,7 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Days until the next review after a correct answer, by the box the mistake moves into. */
 const INTERVALS = [1, 3, 7, 14, 30];
 export const MAX_BOX = INTERVALS.length;
+const GAMES_KEPT = 10;
 
 /**
  * An engine mistake's other right answers: a move that loses less than this (win%). 10, but less than half of what the
@@ -120,6 +122,8 @@ export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
   if (existing) {
     // the line's answer stays the answer: the engine's may be another move as good
     const line = existing.source === 'book' && m.source !== 'book' && existing.correct !== m.played;
+    const games = [...new Set([...(existing.games ?? [existing.gameUrl]), m.gameUrl])].filter((u): u is string => !!u).slice(-GAMES_KEPT);
+    if (games.length > 1) m = { ...m, games };
     m = { ...m, fen: existing.fen, repertoire: existing.repertoire, ...(line ? { correct: existing.correct, source: existing.source } : {}) };
   }
   if (existing?.deleted) Object.assign(existing, m, { at: now, box: 0, due: now, misses: 1, deleted: undefined }); // a new mistake there
@@ -136,7 +140,7 @@ export function saveMistake(m: Omit<Mistake, 'at' | 'box' | 'due'>) {
 export function knownMistake(m: Found & Pick<Mistake, 'gameUrl'>, playedAt: number): boolean {
   const hidden = hiddenIds();
   const same = loadAll().filter((x) => isFor(x, m, hidden));
-  return same.some((x) => (!!x.gameUrl && x.gameUrl === m.gameUrl) || (x.reviewed ?? 0) >= playedAt);
+  return same.some((x) => (!!m.gameUrl && (x.gameUrl === m.gameUrl || !!x.games?.includes?.(m.gameUrl))) || (x.reviewed ?? 0) >= playedAt);
 }
 
 /** The mistakes to practice: all but those of hidden openings (they stay saved, and come back with the opening). */
