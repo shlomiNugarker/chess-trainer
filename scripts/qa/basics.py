@@ -28,6 +28,7 @@ def section(name):
             r.note(f'--- {name}')
             try: fn(*x)
             except Exception as e: r.check(False, f'{name}: crashed', str(e).splitlines()[0][:220])
+        run.itself = fn  # for a section that is another one with something changed
         return run
     return deco
 
@@ -145,7 +146,7 @@ def lessons(b, phone=False):
 
 @section('phone')
 def phone(b):
-    lessons(b, True)
+    lessons.itself(b, True)  # (through its own --only, "phone" alone checked nothing, and passed)
 
 
 @section('keyboard')
