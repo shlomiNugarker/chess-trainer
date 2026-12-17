@@ -1283,6 +1283,8 @@ const he: Record<string, string> = {
   "Six quick positions show where to start.": "שש עמדות קצרות יראו מאיפה להתחיל.",
   "I already play": "כבר משחקים",
   "Choose your openings and learn their lines.": "בחרו את הפתיחות שלכם ולמדו את הקווים שלהן.",
+  "Or solve a puzzle": "או פתרו פאזל",
+  "White to move: mate in one. Can you find it?": "לבן משחק: מט במהלך אחד. מוצאים?",
   "Children": "ילדים",
   "Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.": "\"יסודות\" (לומדים שחמט מאפס) מתאים גם לילדים: אין חשבון לפתוח, אין צ'אט, אין פרסומות ואין מה לקנות. ההתקדמות נשמרת במכשיר. מ\"יסודות\" נספרים רק \"שיעור הושלם היום\", \"משחק נגד הבוט שוחק היום\" וכדומה, כמו שאר המונים: בלי שם ובלי מזהה.",
   "Known": "ידוע",

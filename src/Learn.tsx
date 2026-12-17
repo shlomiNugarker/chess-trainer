@@ -58,12 +58,14 @@ type Props = {
   switcher?: ReactNode;
   /** The first visit's answer, to Basics: the first lesson (a beginner) or the placement test (knows the rules). */
   onBasics?: (answer: Exclude<WelcomeAnswer, 'player'>) => void;
+  /** The puzzle offered under the first question: opens it in Practice. */
+  onPuzzle?: (id: string) => void;
 };
 
 const dueCount = () => todaysMistakes().length;
 const shortNameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
-export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
+export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
@@ -334,7 +336,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics }: Props) {
             <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
           </div>
         )}
-        <Welcome onAnswer={(a) => (a === 'player' ? setPlayerSaid(true) : onBasics!(a))} />
+        <Welcome onAnswer={(a) => (a === 'player' ? setPlayerSaid(true) : onBasics!(a))} onPuzzle={onPuzzle} />
       </div>
     );
 

@@ -68,7 +68,7 @@ npm test        # just the checks:
                 #   scripts/check-i18n.ts         every text of the interface is translated
                 #   scripts/check-lines.ts        every repertoire line is legal and fully translated, and reads back from its PGN export
                 #   scripts/check-review.ts       review logic (Chess.com and Lichess) and the move-by-move game review
-                #   scripts/check-puzzles.ts      every puzzle in public/puzzles-v5.json is legal; every repertoire and theme has puzzles
+                #   scripts/check-puzzles.ts      every puzzle in public/puzzles-v5.json is legal; every repertoire and theme has puzzles; the first screen's puzzle is in it, as pictured
                 #   scripts/check-sync.ts         merge rules for syncing between devices, and the day streak
                 #   scripts/check-mistakes.ts     My mistakes: one entry for a position, and what counts as a new mistake or a right move
                 #   scripts/check-sending.ts      the counts, the feedback and the sync when the network, App Check or the storage fail

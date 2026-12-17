@@ -1267,6 +1267,8 @@ const es: Record<string, string> = {
   "Six quick positions show where to start.": "Seis posiciones rápidas muestran por dónde empezar.",
   "I already play": "Ya juego",
   "Choose your openings and learn their lines.": "Elige tus aperturas y aprende sus líneas.",
+  "Or solve a puzzle": "O resuelve un problema",
+  "White to move: mate in one. Can you find it?": "Juegan las blancas: mate en 1. ¿Lo encuentras?",
   "Children": "Niños",
   "Basics (learning chess from zero) suits children too: there is no account to open, no chat, no ads and nothing to buy. The progress stays on the device. Of Basics we count only “a lesson was finished today”, “a game against the bot was played today” and the like, like the rest of the counts: no name and no id.": "Fundamentos (aprender ajedrez desde cero) también sirve para niños: no hay cuenta que abrir, ni chat, ni anuncios, ni nada que comprar. El progreso se queda en el dispositivo. De Fundamentos solo contamos «hoy se terminó una lección», «hoy se jugó una partida contra el bot» y similares, como el resto de los contadores: sin nombre ni identificador.",
   "Known": "Sabida",

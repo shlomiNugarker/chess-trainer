@@ -1,8 +1,10 @@
-// Checks public/puzzles-v5.json: every puzzle's moves are legal from its FEN, plus a few counts.
+// Checks public/puzzles-v5.json: every puzzle's moves are legal from its FEN, plus a few counts; and the puzzle of the
+// first screen (src/basics/welcomePuzzle.ts): in the file, its board the one pictured, a mate in one for White.
 // node --experimental-strip-types scripts/check-puzzles.ts
 import { readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { REPERTOIRES } from '../src/repertoire.ts';
+import { WELCOME_PUZZLE } from '../src/basics/welcomePuzzle.ts';
 
 const rows: [string, string, string, number, string, string][] = JSON.parse(readFileSync('public/puzzles-v5.json', 'utf8'));
 let ok = true;
@@ -46,4 +48,16 @@ for (const [, , , rating, t] of rows) for (const x of t.split(' ')) if (PICKER.i
 for (const t of PICKER)
   for (let b = 700; b <= 2100; b += 200)
     if ((perBand.get(`${t} ${b}`) ?? 0) < 40) { console.error(`FEW PUZZLES for the theme ${t} at ${b}: ${perBand.get(`${t} ${b}`) ?? 0}`); ok = false; }
+// the first screen's puzzle: after a new puzzle file its card would open another one, or show another position
+const welcome = rows.find(([id]) => id === WELCOME_PUZZLE.id);
+if (!welcome) { console.error(`THE FIRST SCREEN'S PUZZLE ${WELCOME_PUZZLE.id} is not in the file`); ok = false; }
+else {
+  const moves = welcome[2].split(' ');
+  const g = new Chess(welcome[1]);
+  g.move({ from: moves[0].slice(0, 2), to: moves[0].slice(2, 4), promotion: moves[0][4] });
+  if (g.fen() !== WELCOME_PUZZLE.fen) { console.error(`THE FIRST SCREEN'S PICTURE is not the puzzle's board: ${WELCOME_PUZZLE.fen}, the file has ${g.fen()}`); ok = false; }
+  if (WELCOME_PUZZLE.last.join('') !== moves[0].slice(0, 4)) { console.error(`THE FIRST SCREEN'S PICTURE marks ${WELCOME_PUZZLE.last}, the last move is ${moves[0]}`); ok = false; }
+  const matesIn1 = g.moves().filter((m) => m.endsWith('#'));
+  if (g.turn() !== 'w' || moves.length !== 2 || matesIn1.length !== 1) { console.error(`THE FIRST SCREEN says "White to move: mate in one": ${g.turn()} to move, ${moves.length - 1} moves, mates: ${matesIn1}`); ok = false; }
+}
 process.exit(ok ? 0 : 1);

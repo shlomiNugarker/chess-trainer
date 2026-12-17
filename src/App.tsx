@@ -315,6 +315,10 @@ export default function App() {
             writeStored('welcome-answer', answer); // the first puzzles' level of a beginner (puzzleStart.ts)
             setLearnView('basics');
           }}
+          onPuzzle={(id) => {
+            writeSession('puzzle', id); // Practice opens on it, as on the one left in the middle (Puzzles.tsx)
+            openPractice('puzzles');
+          }}
           onTrain={(repertoireId, focus) => {
             setTrainRequest({ repertoireId, focus, nonce: Date.now() });
             goTo('play');

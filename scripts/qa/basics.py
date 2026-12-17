@@ -583,11 +583,11 @@ def layout(b):
         ctx.close()
 
 
-def first_visit(b, tag, w=1280, h=850, mobile=False):
+def first_visit(b, tag, w=1280, h=850, mobile=False, lang='en'):
     """A first visit to the app (nothing kept): the welcome screen asks whether you play."""
     ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=mobile, has_touch=mobile, first_visit=True)
     pg = ctx.new_page(); r.watch(pg, tag)
-    pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.welcome', timeout=60000)
+    pg.goto(a.url + f'/?lang={lang}'); pg.wait_for_selector('.welcome', timeout=60000)
     return ctx, pg
 
 
@@ -743,6 +743,49 @@ def welcome(b):
     ctx, pg = first_visit(b, 'welcome-player')
     pg.locator('.welcome-answer').nth(2).click()
     r.check(pg.wait_for_selector('.opening-picker', timeout=5000) is not None, 'welcome: "I already play" leads to the opening picker')
+    ctx.close()
+    # the puzzle under the answers: whole and in sight, nothing cut, at every size; a low window has its words only
+    CARD = """(() => { const R = (e) => e.getBoundingClientRect(), c = document.querySelector('.welcome-puzzle'), pic = c.querySelector('.board-picture'), t = R(document.querySelector('.tabs'));
+      const words = [...document.querySelectorAll('.welcome, .welcome *')].filter((e) => !e.closest('svg') && e.clientWidth);
+      return { card: [R(c).top, R(c).bottom], end: t.top > 100 ? t.top : innerHeight, page: [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth],
+        cut: words.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName),
+        picture: pic.offsetParent ? R(pic).left < R(c.querySelector('strong')).left ? 'left' : 'right' : 'none', answers: document.querySelectorAll('.welcome-answer').length }; })()"""
+    for w, h in ((390, 844), (390, 664), (375, 667), (360, 640), (1280, 850), (360, 639), (360, 560), (320, 568), (740, 360)):
+        for lang in ('he', 'en', 'es'):
+            ctx, pg = first_visit(b, f'welcome-puzzle-{w}x{h}-{lang}', w, h, w < 1000, lang); time.sleep(0.4)
+            m = pg.evaluate(CARD); side = 'none' if h < 640 else 'left' if lang == 'he' else 'right'
+            ok = m['answers'] == 3 and not m['cut'] and m['page'][1] <= 0 and m['picture'] == side
+            if (w, h) in ((320, 568), (740, 360)):  # the page may scroll: the card is reached whole
+                pg.evaluate('scrollTo(0, document.documentElement.scrollHeight)'); time.sleep(0.2); m['card'] = pg.evaluate(CARD)['card']
+            else: ok = ok and m['page'][0] <= 0
+            r.check(ok and m['card'][0] >= 0 and m['card'][1] <= m['end'], f'welcome: the puzzle under the answers, {w}x{h} {lang}: whole, nothing cut, the picture {side}', str(m))
+            ctx.close()
+    # a tap opens the puzzle pictured; Back is the question again; solved, the question comes without it
+    board = lambda pg: pg.evaluate("[...document.querySelectorAll('#puzzle-board [data-square] [data-piece]')].map((e) => e.closest('[data-square]').dataset.square + e.dataset.piece).sort().join()")
+    ctx, pg = first_visit(b, 'welcome-puzzle', 390, 664, True, 'he')
+    pictured = pg.evaluate("[...document.querySelectorAll('.board-picture [data-pictured]')].map((e) => e.dataset.pictured).sort().join()")
+    place = pg.evaluate("""(() => { const p = document.querySelector('.board-picture').getBoundingClientRect(), k = document.querySelector('[data-pictured=c1wR]').getBoundingClientRect();
+      return [Math.round((k.left - p.left) / p.width * 8), Math.round((p.bottom - k.bottom) / p.height * 8)]; })()""")
+    r.check(pictured.count(',') == 14 and place == [2, 0], 'welcome: the picture in Hebrew: 15 pieces, c1 the third square from the left in the lowest row', f'{place} {pictured}')
+    pg.locator('.welcome-puzzle').tap(); pg.wait_for_selector('[data-puzzle-id]', timeout=30000)
+    r.check(pg.get_attribute('[data-puzzle-id]', 'data-puzzle-id') == '3Lr2z' and pg.get_attribute('.tab.active', 'data-tab') == 'drill', 'welcome: the puzzle tapped opens in Practice', str(pg.get_attribute('[data-puzzle-id]', 'data-puzzle-id')))
+    r.check(wait_until(lambda: board(pg) == pictured, 5), 'welcome: its board is the one pictured', board(pg))
+    pg.go_back(); pg.wait_for_selector('.welcome')
+    r.check(pg.locator('.welcome-answer').count() == 3 and pg.locator('.welcome-puzzle').count() == 1, 'welcome: Back from the puzzle: the question again')
+    pg.locator('.welcome-puzzle').tap(); pg.wait_for_selector('[data-puzzle-id="3Lr2z"]'); wait_until(lambda: board(pg) == pictured, 5); time.sleep(0.4)
+    for sq in ('c1', 'c8'): pg.locator(f'#puzzle-board [data-square={sq}]').click(); time.sleep(0.3)
+    solved = wait_until(lambda: pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:puzzles') || '{}').solved") == 1, 5)
+    pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome')
+    r.check(solved and pg.locator('.welcome-answer').count() == 3 and pg.locator('.welcome-puzzle').count() == 0, 'welcome: the puzzle solved by c1, c8; the question then comes without it')
+    ctx.close()
+    # with the keyboard: one stop after the three answers, its name its words; nothing in the picture is reached
+    ctx, pg = first_visit(b, 'welcome-puzzle-keys')
+    pg.locator('.welcome-answer').nth(2).focus(); pg.keyboard.press('Tab')
+    here = pg.evaluate("document.activeElement.className"); pg.keyboard.press('Tab')
+    r.check(here == 'welcome-puzzle' and pg.evaluate("!document.activeElement.closest('.welcome')"), 'welcome: the puzzle is one stop of Tab', here)
+    r.check(pg.get_by_role('button', name='Or solve a puzzle White to move: mate in one. Can you find it?').count() == 1, 'welcome: the puzzle named by its title and its line')
+    pg.locator('.welcome-puzzle').focus(); pg.keyboard.press('Enter')
+    r.check(pg.wait_for_selector('[data-puzzle-id="3Lr2z"]', timeout=30000) is not None, 'welcome: the puzzle opened by Enter')
     ctx.close()
     # a first visit from a link to Basics, on the low windows of a browser inside another app: "Start" is in sight, also
     # after another lesson was picked on the map
