@@ -122,6 +122,8 @@ row('saw "Do you already know how to play?"', 'welcome_seen', news);
 row('  answered: just starting', 'welcome_beginner', n('welcome_seen'), 'of those who saw it');
 row('  answered: I know the rules', 'welcome_rules', n('welcome_seen'), 'of those who saw it');
 row('  answered: I already play', 'welcome_player', n('welcome_seen'), 'of those who saw it');
+row('  opened the puzzle instead', 'welcome_puzzle', n('welcome_seen'), 'of those who saw it');
+row('  left by another tab', 'welcome_tab', n('welcome_seen'), 'of those who saw it');
 row('chose openings', 'openings_chosen', news);
 row('  the three recommended', 'openings_recommended', n('openings_chosen'), 'of those who chose');
 row('  their own', 'openings_own', n('openings_chosen'), 'of those who chose');

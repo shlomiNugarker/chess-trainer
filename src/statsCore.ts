@@ -43,6 +43,8 @@ export const DAY_COUNTERS = [
   'screen_error', 'engine_failed', 'page_translated', 'lang_changed',
   // "I know this" / "Already know this?" pressed, and its quick check passed (the lesson counted as done)
   'basics_skip_tried', 'basics_skip_passed',
+  // 17 Dec 2026: the first visit's question left without an answer, by the puzzle under it or by another tab (FIRST_WAY)
+  'welcome_puzzle', 'welcome_tab',
 ] as const;
 /**
  * The counters of the old layout (all of a day in one document): versions of the app still cached on devices send
@@ -59,7 +61,12 @@ export type Event = Exclude<Counter, 'visit' | 'new' | 'returned_w1' | 'active_w
 /** What counts as coming back to learn (the main measure: back in the first week, and learning). */
 const LEARNING = new Set<Counter>(['test_done', 'game_finished', 'puzzle_solved', 'mistake_reviewed', 'refresh_done', 'basics_lesson_done', 'bot_game_done']);
 /** Counted once per device ever: the first steps of a new user. */
-const ONCE = new Set<Counter>(['openings_recommended', 'openings_own', 'openings_all', 'line_first_mastered', 'basics_done_a1', 'basics_done_a4', 'basics_done_a8', 'basics_done_a12', 'basics_done_a17', 'welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
+const ONCE = new Set<Counter>(['openings_recommended', 'openings_own', 'openings_all', 'line_first_mastered', 'basics_done_a1', 'basics_done_a4', 'basics_done_a8', 'basics_done_a12', 'basics_done_a17', 'welcome_seen', 'welcome_beginner', 'welcome_rules', 'welcome_player', 'welcome_puzzle', 'welcome_tab', 'openings_chosen', 'line_viewed', 'basics_started', 'basics_done_a2', 'basics_done_a6', 'basics_done_a10', 'basics_done_a14', 'basics_done_b1', 'basics_done_b6', 'basics_done_b12', 'basics_first_game', 'basics_first_win', 'placement_done']);
+/**
+ * How a device first left the first visit's question: one of these, once, so together they are never more than those who
+ * saw it. (Someone who went to another tab, came back and answered left it by the tab.)
+ */
+const FIRST_WAY: Counter[] = ['welcome_beginner', 'welcome_rules', 'welcome_player', 'welcome_puzzle', 'welcome_tab'];
 
 /** `last`: when something was last counted on this device (kept on it, never sent). */
 export type Device = { first?: string; last?: number; days?: string[]; once?: string[]; returned?: boolean; active?: boolean; described?: string; used?: { day: string; ms: number } };
@@ -125,7 +132,7 @@ export function record(device: Device, q: Queue, event: Counter | null, now: num
   }
   if (event) {
     if (ONCE.has(event)) {
-      if (dev.once!.includes(event)) return dev;
+      if (dev.once!.includes(event) || (FIRST_WAY.includes(event) && FIRST_WAY.some((w) => dev.once!.includes(w)))) return dev;
       dev.once = [...dev.once!, event];
     }
     add(q, 'day', today, event);

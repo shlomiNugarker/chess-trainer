@@ -68,6 +68,23 @@ assert.deepEqual(nq.cohort['2026-W50'], { new: 1, returned: 1, active: 1 });
 dev = record(dev, queue, 'line_viewed', at('2026-12-06'));
 assert.equal(queue.day['2026-12-06'].line_viewed, undefined);
 
+// the first visit's question: how it was left, once and one way only, so the ways are never more than those who saw it
+{
+  const wq = q();
+  let d = record({}, wq, 'welcome_seen', at('2026-12-17'));
+  for (const way of ['welcome_tab', 'welcome_beginner', 'welcome_puzzle', 'welcome_tab'] as const) {
+    d = record(d, wq, 'welcome_seen', at('2026-12-17'));
+    d = record(d, wq, way, at('2026-12-17'));
+  }
+  assert.deepEqual(wq.day['2026-12-17'], { new: 1, visit: 1, welcome_seen: 1, welcome_tab: 1 });
+  for (const way of ['welcome_beginner', 'welcome_rules', 'welcome_player', 'welcome_puzzle', 'welcome_tab'] as const) {
+    const one = q();
+    record(record({}, one, way, at('2026-12-17')), one, way, at('2026-12-18'));
+    assert.equal(one.day['2026-12-17'][way], 1, way);
+    assert.equal(one.day['2026-12-18'][way], undefined, way);
+  }
+}
+
 // back only on day 8: not "in the first week"
 queue = q();
 let late = record({}, queue, null, at('2026-12-01'));

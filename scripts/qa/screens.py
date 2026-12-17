@@ -2388,6 +2388,22 @@ def stats(b):
         have = {**take(), **waits(pg)}
         r.check(have.get('welcome_seen') == 1 and [k for k in have if k.startswith('welcome_') and k != 'welcome_seen'] == [f'welcome_{name}'] and have[f'welcome_{name}'] == 1, f'stats: the first question answered: {name}', str(have))
         ctx.close()
+    # 17 Dec 2026: the question left by the puzzle under it, or by another tab, within its 5 seconds: seen, and that way
+    # only. The settings open over it, which leaves nothing; an answer after a tab is not one more
+    for name, way in (('puzzle', '.welcome-puzzle'), ('tab', '.tab[data-tab=play]'), ('tab', '.tab[data-tab=drill]')):
+        ctx = b.new_context(locale='en-US', viewport={'width': 390, 'height': 780}, first_visit=True)
+        ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
+        ctx.route('https://firestore.googleapis.com/**', lambda route: route.abort())  # nothing goes: what waits is read
+        pg = ctx.new_page(); pg.goto(a.url + '/?lang=en'); pg.wait_for_selector('.welcome', timeout=60000)
+        if way.startswith('.tab'):
+            pg.click('.account-tab'); pg.wait_for_timeout(500); pg.keyboard.press('Escape'); pg.wait_for_timeout(500); pg.click('.tab[data-tab=learn]')
+            early = {k for k in waits(pg) if k.startswith('welcome_')} - {'welcome_seen'}
+            r.check(not early, f'stats: the first question under the settings, or its own tab tapped ({way}): not left', str(early))
+        pg.click(way); pg.wait_for_timeout(500)
+        ways = lambda: {k: v for k, v in waits(pg).items() if k.startswith('welcome_')}
+        first = ways(); pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_timeout(300)
+        r.check(first == ways() == {'welcome_seen': 1, f'welcome_{name}': 1}, f'stats: the first question left by {way}: counted once, with "seen", and an answer after it is not one more', f'{first} {ways()}')
+        ctx.close()
     # 12 Dec 2026: where an arrival came from, the time in sight, a test left, help in a puzzle, a screen that fell
     queued = lambda pg: pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}'); const out = {}; for (const d of Object.values(q.day || {})) for (const [k, v] of Object.entries(d)) out[k] = (out[k] || 0) + v; return out; })()")
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})

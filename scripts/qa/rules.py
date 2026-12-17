@@ -53,6 +53,12 @@ res['every counter again'] = counters(f'{DAY[5]}', {f: 1 for f in every})
 res['counter: too big'] = counters(f'{DAY[5]}', {'visit': 101})
 res['counter: down'] = counters(f'{DAY[5]}', {'visit': -1})
 res['counter: unknown'] = counters(f'{DAY[5]}', {'uid': 1})
+# the question of the first visit left by the puzzle or by a tab (17 Dec 2026); one counter the rules do not know loses the
+# whole request; and a version of the app still cached, which sends a day in one document, is taken as before
+res['welcome_puzzle, welcome_tab: taken'] = counters(f'{DAY[5]}', {'welcome_seen': 1, 'welcome_puzzle': 1, 'welcome_tab': 1})
+res['welcome_puzzle beside an unknown one: refused'] = counters(f'{DAY[5]}', {'welcome_puzzle': 1, 'welcome_other': 1})
+res['an old version, a day in one document: taken'] = commit(f'stats/{DAY[1]}', {'visit': 1, 'new': 1, 'lang_he': 1, 'phone': 1, 'welcome_seen': 1, 'welcome_player': 1, 'puzzle_solved': 3})
+res['the new ones in the old layout: refused'] = commit(f'stats/{DAY[1]}', {'welcome_puzzle': 1})
 res['counter: cohort'] = counters(f'{WEEK}', {'new': 1, 'returned': 1}, 'cohorts')
 res['counter: other field'] = commit(None, None, {'writes': [{'transform': {'document': f'projects/demo-chess/databases/(default)/documents/stats/{DAY[5]}/n/visit', 'fieldTransforms': [{'fieldPath': 'x', 'increment': {'integerValue': '1'}}]}}]})
 res['counter: read'] = get(f'stats/{DAY[5]}/n/visit')
