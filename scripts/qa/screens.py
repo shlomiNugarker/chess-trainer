@@ -1780,6 +1780,7 @@ def swipe(b):
         cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
         time.sleep(0.5)
     def center(pg, sel):
+        pg.wait_for_selector(sel, timeout=30000)  # a tab's code comes after the tab bar: Learn about half a second later
         pg.evaluate("s => document.querySelector(s).scrollIntoView({ block: 'center' })", sel); time.sleep(0.3)  # as a finger would, above the tab bar
         box = pg.locator(sel).first.bounding_box()
         return box['x'] + box['width'] / 2, box['y'] + min(box['height'] / 2, 40)
