@@ -81,6 +81,9 @@ export function countVisit(lang: string) {
   update(null, extra.filter((c) => (DAY_COUNTERS as readonly string[]).includes(c)));
 }
 
+/** The times this page was left (pagehide), also into the back-forward cache: a request out at one is not put back. */
+let pagehides = 0;
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => void pagehides++);
 let sending = false;
 /** A request without App Check's token was refused in this page: App Check is enforced, and another without one is not sent. */
 let refusedBare = false;
@@ -113,13 +116,7 @@ export async function flush() {
   // delivers it) never runs the code after it, and the same counts would go again on the next visit. A failure puts
   // them back.
   writeStored('stats-queue', emptyQueue());
-  // A page left while it is out (a reload, another address, also into the back-forward cache) has its fetch rejected
-  // just after pagehide, though keepalive still delivers the request: put back then, the next page sent the same counts
-  // again. So they are not (a failure at that moment is lost, as with a closed tab). Its own flag: a later request's
-  // failure in a page that came back is put back.
-  let left = false;
-  const leave = () => (left = true);
-  window.addEventListener('pagehide', leave);
+  const hidesBefore = pagehides;
   try {
     const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
@@ -139,9 +136,15 @@ export async function flush() {
       }
     }
   } catch {
-    if (!left) putBack(q); // offline: next time
+    // offline: next time. But a page left while it is out (a reload, another site, also into the back-forward cache)
+    // has its fetch rejected too, though keepalive still delivers it: put back then, the next page sent the same counts
+    // again. The rejection may come in the middle of pagehide's listeners (another site), so it is decided a task later:
+    // a page being left never runs it, one back from the back-forward cache runs it with the pagehide counted, and an
+    // open page that is offline runs it at once. (A failure at the moment of leaving is lost, as with a closed tab.)
+    setTimeout(() => {
+      if (pagehides === hidesBefore) putBack(q);
+    }, 0);
   } finally {
-    window.removeEventListener('pagehide', leave);
     sending = false;
   }
 }

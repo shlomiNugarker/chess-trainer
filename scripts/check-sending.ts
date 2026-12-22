@@ -70,16 +70,37 @@ answer = () => 503;
 stats.count('puzzle_solved');
 await stats.flush();
 assert.equal(queued(), 1, 'the server failing: they wait');
-// a page reloaded or left while the request is out: keepalive delivers it, but the page's fetch is rejected just after
-// pagehide; put back, the next page would send the same counts again
+// a page reloaded or left while the request is out: keepalive delivers it, but the page's fetch is rejected too; put
+// back, the next page would send the same counts again. A reload: the rejection after pagehide.
 answer = () => { window.dispatchEvent(new Event('pagehide')); return 'offline'; };
 stats.count('puzzle_solved');
 await stats.flush();
-assert.equal(queued(), 0, 'left while out: not put back');
+mock.timers.tick(0);
+assert.equal(queued(), 0, 'reloaded while out: not put back');
+// another site: the rejection in the middle of pagehide's listeners, so its catch runs before a listener added after an
+// earlier one (Firebase's, an extension's)
+{
+  const plain = globalThis.fetch;
+  let reject = () => {};
+  globalThis.fetch = (() => new Promise((_, no) => (reject = () => no(new TypeError('Failed to fetch'))))) as typeof fetch;
+  stats.count('puzzle_solved');
+  const out = stats.flush();
+  await turns();
+  reject();
+  await turns(); // the catch, between two listeners
+  window.dispatchEvent(new Event('pagehide'));
+  await out;
+  assert.equal(queued(), 0, 'left for another site while out: not put back');
+  mock.timers.tick(0); // the page back from the back-forward cache runs what was waiting
+  assert.equal(queued(), 0, 'nor once it is back from the back-forward cache');
+  globalThis.fetch = plain;
+}
+// that page, now open and offline: a new request's counts wait
 answer = () => 'offline';
 stats.count('puzzle_solved');
 await stats.flush();
-assert.equal(queued(), 1, 'offline in an open page, after a page that left and came back: they wait');
+mock.timers.tick(0);
+assert.equal(queued(), 1, 'offline in an open page, after a page that came back: they wait');
 // the cap holds, also for what comes back
 local.setItem(P + 'stats-queue', JSON.stringify({ day: { [new Date().toISOString().slice(0, 10)]: { puzzle_solved: 150 } }, cohort: {} }));
 for (let i = 0; i < 40; i++) stats.count('puzzle_solved');
