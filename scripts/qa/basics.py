@@ -524,7 +524,9 @@ def layout(b):
         ctx, pg = open_basics(b, f'layout-moves-{lang}-{w}', w, h, w < 600, lang=lang)
         pg.evaluate("() => { sessionStorage.setItem('chess-trainer:basics-lesson', JSON.stringify('a16')); sessionStorage.removeItem('chess-trainer:basics-at') }"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
         tops, mine = set(), lambda: pg.evaluate("(() => { const s = document.querySelector('.basics .status'); return s.classList.contains('status-user') || s.classList.contains('status-paused') })()")
-        for u in ('e2e3', 'd2d3', 'c2c3', 'a2a3', 'h2h3'):
+        there = lambda sq: pg.locator(f'#basics-board [data-square={sq}] [data-piece]').count()
+        for _ in range(5):  # five quiet pawn moves; the bot's own are its choice, and a bishop on h3 stood in the way of h3
+            u = next(x for x in ('e2e3', 'd2d3', 'c2c3', 'a2a3', 'h2h3', 'b2b3', 'f2f3', 'g2g3') if pg.locator(f'#basics-board [data-square={x[:2]}] [data-piece=wP]').count() and not there(x[2:]))
             tops.add(pg.evaluate("Math.round(document.querySelector('.bot-buttons').getBoundingClientRect().top)")); move(pg, u, 0.3)
             if pg.locator('.bot-buttons').count() == 0: pg.locator('.basics .panel-buttons .buttons button').nth(1).click()
             wait_until(lambda: not mine(), 1); wait_until(mine, 25); time.sleep(0.5)
