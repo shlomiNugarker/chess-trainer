@@ -2405,17 +2405,25 @@ def stats(b):
         r.check(first == ways() == {'welcome_seen': 1, f'welcome_{name}': 1}, f'stats: the first question left by {way}: counted once, with "seen", and an answer after it is not one more', f'{first} {ways()}')
         ctx.close()
     # 12 Dec 2026: where an arrival came from, the time in sight, a test left, help in a puzzle, a screen that fell
-    queued = lambda pg: pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}'); const out = {}; for (const d of Object.values(q.day || {})) for (const [k, v] of Object.entries(d)) out[k] = (out[k] || 0) + v; return out; })()")
+    waiting_now = lambda pg: pg.evaluate("(() => { const q = JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || '{}'); const out = {}; for (const d of Object.values(q.day || {})) for (const [k, v] of Object.entries(d)) out[k] = (out[k] || 0) + v; return out; })()")
+    # the counts leave the queue the moment their request goes, and come back when it fails (stats.ts, flush): read
+    # while it is out, the queue is empty, and a page left then (here: reloaded) loses them, where a real one's request
+    # goes on (keepalive). So the queue is read once the page's request went and its counts are back; it only grows,
+    # so a count twice still shows as 2
+    went = []
+    def queued(pg, sends=0):
+        wait(pg, lambda: len(went) >= sends and bool(waiting_now(pg)), 20)
+        return waiting_now(pg)
     ctx = b.new_context(locale='en-US', viewport={'width': 1280, 'height': 900})
     ctx.add_init_script("localStorage.setItem('chess-trainer:guide-dismissed', 'true'); localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")
-    ctx.route('https://firestore.googleapis.com/**', lambda route: route.abort())  # nothing goes: what waits is read
+    ctx.route('https://firestore.googleapis.com/**', lambda route: (went.append(1), route.abort()))  # nothing goes: what waits is read
     pg = ctx.new_page(); pg.clock.install()
     pg.goto(a.url + '/?lang=en&utm_source=fb-homeschool'); pg.wait_for_selector('.learn-header'); pg.clock.run_for(6000)
-    r.check(queued(pg).get('from_fb_homeschool') == 1, 'stats: an arrival from the parents\' post', str(queued(pg)))
+    q = queued(pg, 1); r.check(q.get('from_fb_homeschool') == 1, 'stats: an arrival from the parents\' post', str(q))
     pg.reload(); pg.wait_for_selector('.learn-header'); pg.clock.run_for(6000)
-    r.check(queued(pg).get('from_fb_homeschool') == 1 and 'utm_source' in pg.url, 'stats: a reload is not another arrival', str(queued(pg)))
+    q = queued(pg, 2); r.check(q.get('from_fb_homeschool') == 1 and 'utm_source' in pg.url, 'stats: a reload is not another arrival', f'{q} {pg.url}')
     pg.clock.run_for(125_000)
-    r.check(queued(pg).get('used_2m') == 1 and 'used_5m' not in queued(pg), 'stats: two minutes in sight', str(queued(pg)))
+    q = queued(pg); r.check(q.get('used_2m') == 1 and 'used_5m' not in q, 'stats: two minutes in sight', str(q))
     pg.click('.actions button:has-text("Test me on this line")'); pg.clock.run_for(1500)
     pg.click('[data-square="a2"]'); pg.click('[data-square="a3"]'); pg.clock.run_for(800)
     pg.click('.learn .feedback button.primary'); pg.clock.run_for(500)
