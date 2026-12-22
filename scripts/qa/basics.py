@@ -345,8 +345,11 @@ def mistakes(b):
     """An exercise found only after two mistakes comes back in My mistakes, and is answered there by its rule."""
     ctx, pg = open_basics(b, 'mistakes')
     open_lesson(pg, 'Checkmate')
-    for _ in range(2):  # to the first "find" exercise (a11.3: mate in one on the back rank)
-        pg.locator('.basics .panel-buttons button').nth(0 if exercise(pg) == 'a11.1' else 1).click(); time.sleep(1.6)
+    for _ in range(2):  # to the first "find" exercise (a11.3: mate in one on the back rank). A right answer goes on by
+        # itself in about 1.5s, and a tap in the first 400ms of the next exercise does nothing (14fd0e5): wait for it
+        before = exercise(pg)
+        pg.locator('.basics .panel-buttons button').nth(0 if before == 'a11.1' else 1).click()
+        wait_until(lambda: exercise(pg) != before, 5); time.sleep(0.6)
     r.check(exercise(pg) == 'a11.3', 'mistakes: at the mate in one', exercise(pg))
     for _ in range(2):
         move(pg, 'g1h1', 0.4)  # not mate
