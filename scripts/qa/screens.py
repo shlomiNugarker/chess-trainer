@@ -966,7 +966,10 @@ def goal(b):
           return [Math.round(d.getBoundingClientRect().bottom), Math.round(end)] }"""
         box = pg.evaluate(BOX, '.daily-done')
         r.check(met and box and box[0] <= box[1], f'goal, {w}px: the day\'s goal reached, its line in view above the tab bar', f'{res} {box}')
-        # a rush ended (three skips): its card, with "Add the missed to My mistakes", came in behind the tab bar too
+        # a rush ended (three skips): its card, with "Add the missed to My mistakes", came in behind the tab bar too. (On
+        # a low phone the solved puzzle's card takes the modes' place, d2a586e: they are back with the next puzzle)
+        if not pg.locator('.rush-chip:visible').count() and h <= 700:
+            pg.locator('.panel-buttons button:visible:has-text("Next puzzle")').first.click(); pg.wait_for_selector('.rush-chip:visible', timeout=10000)
         pg.locator('.rush-chip:visible').first.click(); time.sleep(1.5)
         for _ in range(3): pg.locator('.panel-buttons button:visible:has-text("Skip")').first.click(); time.sleep(1.2)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(1)
