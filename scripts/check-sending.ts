@@ -70,6 +70,16 @@ answer = () => 503;
 stats.count('puzzle_solved');
 await stats.flush();
 assert.equal(queued(), 1, 'the server failing: they wait');
+// a page reloaded or left while the request is out: keepalive delivers it, but the page's fetch is rejected just after
+// pagehide; put back, the next page would send the same counts again
+answer = () => { window.dispatchEvent(new Event('pagehide')); return 'offline'; };
+stats.count('puzzle_solved');
+await stats.flush();
+assert.equal(queued(), 0, 'left while out: not put back');
+answer = () => 'offline';
+stats.count('puzzle_solved');
+await stats.flush();
+assert.equal(queued(), 1, 'offline in an open page, after a page that left and came back: they wait');
 // the cap holds, also for what comes back
 local.setItem(P + 'stats-queue', JSON.stringify({ day: { [new Date().toISOString().slice(0, 10)]: { puzzle_solved: 150 } }, cohort: {} }));
 for (let i = 0; i < 40; i++) stats.count('puzzle_solved');

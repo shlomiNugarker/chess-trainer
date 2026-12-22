@@ -113,6 +113,13 @@ export async function flush() {
   // delivers it) never runs the code after it, and the same counts would go again on the next visit. A failure puts
   // them back.
   writeStored('stats-queue', emptyQueue());
+  // A page left while it is out (a reload, another address, also into the back-forward cache) has its fetch rejected
+  // just after pagehide, though keepalive still delivers the request: put back then, the next page sent the same counts
+  // again. So they are not (a failure at that moment is lost, as with a closed tab). Its own flag: a later request's
+  // failure in a page that came back is put back.
+  let left = false;
+  const leave = () => (left = true);
+  window.addEventListener('pagehide', leave);
   try {
     const key = firebaseConfig.apiKey ? `?key=${encodeURIComponent(firebaseConfig.apiKey)}` : '';
     const res = await fetch(`https://firestore.googleapis.com/v1/projects/${id}/databases/(default)/documents:commit${key}`, {
@@ -132,8 +139,9 @@ export async function flush() {
       }
     }
   } catch {
-    putBack(q); // offline: next time
+    if (!left) putBack(q); // offline: next time
   } finally {
+    window.removeEventListener('pagehide', leave);
     sending = false;
   }
 }
