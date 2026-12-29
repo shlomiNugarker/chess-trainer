@@ -305,7 +305,11 @@ def puzzles(pg):
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(0.8)
     # the rush: one solved, three skips end it; the score, the best, the missed ones to My mistakes; no rating change
     before = rating()
-    pg.click('.puzzle-header .chips button:has-text("Rush")'); time.sleep(2)
+    # its chip says what a rush is first: the puzzle on the board stays, and closing it changes nothing
+    pg.click('.puzzle-header .chips button:has-text("Rush")'); pg.wait_for_selector('.rush-sheet'); said = text(pg, '.rush-sheet'); pg.keyboard.press('Escape'); time.sleep(0.5)
+    r.check('Three minutes, three mistakes' in said and 'rating does not change' in said and not pg.locator('.rush-clock').count() and solving(status(pg)), 'rush: the chip says the rules, the clock waits for "Start"', said[:120])
+    pg.click('.puzzle-header .chips button:has-text("Rush")'); pg.click('.rush-start'); time.sleep(2)
+    r.check(pg.locator('.puzzle-header .chips button:disabled').count() == 3, 'rush: the other modes wait until it ends', str(pg.locator('.puzzle-header .chips button:disabled').count()))
     r.check('⚡' in text(pg, '.rush-clock') and ':' in text(pg, '.rush-clock'), 'rush: the clock and the strikes in the status line', text(pg, '.rush-clock'))
     res = solve_puzzle(pg, 'clean'); time.sleep(0.8)
     # its chip tapped again while it runs: nothing (it wiped the score and went on with the old clock)
@@ -970,7 +974,7 @@ def goal(b):
         # a low phone the solved puzzle's card takes the modes' place, d2a586e: they are back with the next puzzle)
         if not pg.locator('.rush-chip:visible').count() and h <= 700:
             pg.locator('.panel-buttons button:visible:has-text("Next puzzle")').first.click(); pg.wait_for_selector('.rush-chip:visible', timeout=10000)
-        pg.locator('.rush-chip:visible').first.click(); time.sleep(1.5)
+        pg.locator('.rush-chip:visible').first.click(); pg.click('.rush-start'); time.sleep(1.5)
         for _ in range(3): pg.locator('.panel-buttons button:visible:has-text("Skip")').first.click(); time.sleep(1.2)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(1)
         box = pg.evaluate(BOX, '.rush-over button')  # its button: on a phone on its side the card is taller than the slot
@@ -1036,7 +1040,7 @@ def phone(b):
         r.check(pg.locator('.chips.puzzle-modes').is_visible(), f'{tag}: the next puzzle: the modes are back')
         # a rush over (three skipped): its card whole with no scroll in the panel ("Add the missed" was under the tab bar,
         # the status line half under the buttons), and not green with nothing solved
-        pg.locator('.chips.puzzle-modes .rush-chip').click(); time.sleep(2)
+        pg.locator('.chips.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(2)
         for _ in range(3): pg.locator('.panel-buttons button:visible').nth(0).click(); time.sleep(1.6)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(0.8)
         got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), add = document.querySelector('.rush-over .buttons button'), o = document.querySelector('.rush-over');
@@ -1989,13 +1993,14 @@ def fits(b):
             level = pg.evaluate(OVER, 'aside[data-puzzle-id]')
             pg.locator('.puzzle-modes .chip').nth(1).click(); pg.wait_for_selector('.puzzle-from', timeout=10000); time.sleep(1.2)
             r.check(level == 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: puzzles for my level and from my openings, no scroll in the panel', f"{level} {pg.evaluate(OVER, 'aside[data-puzzle-id]')} {text(pg, '.solution-note')}")
-            # a rush over: nothing of its pinned row past its card (a dark strip under it); its chip can be read while it runs
-            pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
-            light = pg.evaluate("(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; const s = getComputedStyle(document.querySelector('.puzzle-modes .rush-chip')), [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (x + .05) / (y + .05) })()")
+            # a rush over: nothing of its pinned row past its card (a dark strip under it); while it runs the modes are away
+            # (one tap on them ended it with no result), and its clock can be read
+            pg.locator('.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(1.5); modes = pg.locator('.puzzle-modes').count()
+            light = pg.evaluate("(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; const s = getComputedStyle(document.querySelector('.rush-clock')), [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (x + .05) / (y + .05) })()")
             for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
             pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
             past = pg.evaluate("document.querySelector('.rush-over .buttons').getBoundingClientRect().bottom - document.querySelector('.rush-over').getBoundingClientRect().bottom")
-            r.check(light >= 4.5 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: its chip read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
+            r.check(light >= 4.5 and modes == 0 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: no modes under it, its clock read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
             ctx.close()
         # with room, the name of the opening a puzzle comes from is whole, the longest ones too (it was cut to share a line)
         for w, h in ((390, 844), (412, 915), (1280, 850), (1366, 768)):
@@ -2019,7 +2024,7 @@ def fits(b):
             ctx, pg = phone(lang, 360, 640); pg.add_style_tag(content=f'html {{ -webkit-text-size-adjust: {zoom}% !important; text-size-adjust: {zoom}% !important }}'); time.sleep(0.4)
             cut = pg.evaluate("[...document.querySelectorAll('.tab-label')].filter(e => e.scrollHeight > e.getBoundingClientRect().height + 1 || e.scrollWidth > e.clientWidth || e.getBoundingClientRect().bottom > innerHeight).map(e => e.innerText)")
             r.check(not cut and pg.evaluate("document.querySelector('.tabs').offsetHeight") == 60, f'fits {lang}: the names in the tab bar at {zoom}% text', str(cut)); ctx.close()
-        ctx, pg = phone(lang, 390, 844, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(0.8); pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
+        ctx, pg = phone(lang, 390, 844, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(0.8); pg.locator('.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(1.5)
         for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
         pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
         r.check(pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} 390x844: a rush over, the panel whole', str(pg.evaluate(OVER, 'aside[data-puzzle-id]'))); ctx.close()
@@ -2290,7 +2295,8 @@ def layout(b):
         pg.click('[data-tab=drill]'); time.sleep(0.5)
         pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2"), aside button:has-text("Saltar")'); time.sleep(1.5); at('Puzzles, the next one')
-        pg.click('.rush-chip:visible'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
+        pg.click('.rush-chip:visible'); pg.click('.rush-start'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
+        pg.locator('.practice .panel-buttons button').nth(1).click(); time.sleep(0.6)  # end it: the modes are back
         pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
         pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')

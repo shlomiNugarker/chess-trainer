@@ -1625,6 +1625,12 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 /* daily goal */
 .daily-pill.done, .today .daily-btn.done { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .daily-done { color: var(--accent); font-weight: 600; }
+/* a strike in a rush: the next puzzle came at once, with no sign of what happened */
+.rush-clock.strike { animation: strike 0.7s ease-out; }
+@keyframes strike { 0%, 60% { background: var(--error); color: var(--on-bright); } }
+@media (prefers-reduced-motion: reduce) { .rush-clock.strike { animation-timing-function: step-end; } }
+.rush-sheet p { margin: 0 0 10px; }
+.more-like .link { min-height: 0; padding-block: 12px; margin-block: -12px; } /* a finger's height, in a line's room */
 
 /* ---- account panel ---- */
 .account-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--scrim); animation: fade 0.15s ease-out; }
@@ -1910,6 +1916,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     /* solved or shown: the result's card takes the modes' place (the panel scrolled 57px, the modes half under the tab
        bar); they are back with the next puzzle */
     aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
+    aside[data-puzzle-id] .solved-themes:has(~ .more-like) { display: none; } /* three themes took two lines: the link names the first */
     aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
     aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
     /* (its pinned row within the card's own 8px: past them it drew a dark strip under the card) */
@@ -1918,6 +1925,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"); the status line above it and
      the rating's line give it their room (the panel scrolled, 63px on a low phone; on a tall one the modes were cut) */
   aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
+  /* the day's goal just met: its line takes the place of the rating's (the card says the rating; the panel scrolled 33px) */
+  aside[data-puzzle-id]:has(.daily-done) > .puzzle-stats, aside[data-puzzle-id]:has(.daily-done) .solved-themes { display: none; }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
@@ -2054,6 +2063,10 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   }
   aside { min-width: 0; max-height: max(var(--fit-h, 100svh), 180px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
+  /* a solved puzzle's card within its slot, the day's goal in it too */
+  .solved-themes:has(~ .more-like), .more-like:has(~ .daily-done) { display: none; }
+  aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
+  aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status { display: none; } /* as on a phone upright: the card says it */
   /* Basics' map and the lesson picked, side by side: each was the screen's whole width (the 900px rules), so the map
      stood past the right edge and the page scrolled sideways */
   main.basics-home { flex-direction: row; align-items: flex-start; }

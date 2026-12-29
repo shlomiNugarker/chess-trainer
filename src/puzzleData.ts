@@ -81,14 +81,15 @@ function saveStats(s: PuzzleStats) {
  * score: 1 solved, 0.5 solved with a hint (like a draw), 0 failed. A puzzle solved with a hint never lowers the rating
  * (half of an easy one is below what is expected, but "Solved" and a lower rating read as a mistake of the app): it
  * raises it less than a clean solve, or leaves it.
+ * rated: false for a newcomer's first puzzle: it counts as played, the rating stays.
  */
-export function recordResult(p: Puzzle, score: number): { stats: PuzzleStats; delta: number } {
+export function recordResult(p: Puzzle, score: number, rated = true): { stats: PuzzleStats; delta: number } {
   const s = loadStats();
   const solved = score === 1;
   const k = s.played < 30 ? 32 : 16; // move fast while the level is still unknown
   const expected = 1 / (1 + 10 ** ((p.rating - s.rating) / 400));
   const raw = Math.round(k * (score - expected));
-  const delta = score > 0 && raw < 0 ? 0 : raw;
+  const delta = !rated || (score > 0 && raw < 0) ? 0 : raw;
   const streak = solved ? s.streak + 1 : 0;
   const stats: PuzzleStats = {
     rating: Math.max(400, s.rating + delta),
