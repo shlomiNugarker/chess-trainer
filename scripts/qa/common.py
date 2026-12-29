@@ -201,9 +201,20 @@ def confirm_change(pg):
     if pg.locator('.trainer .change-confirm').is_visible(): pg.click('.trainer .change-confirm button.primary'); time.sleep(0.3)
 
 
+def play_setting(pg, i, v):
+    """In the open settings: 0 the mode (two buttons, 'train' or 'play'), then the selects: 1 the opening or the color."""
+    if i == 0: pg.click(f'.trainer .mode-switch [data-mode={v}]')
+    else: pg.locator('.trainer .controls select').nth(i - 1).select_option(v)
+    confirm_change(pg)
+
+
+def play_mode(pg):
+    """The mode chosen in Play's settings (also while they are closed): 'train' or 'play'."""
+    return pg.locator('.trainer .mode-switch [aria-pressed=true]').get_attribute('data-mode')
+
+
 def play_settings(pg, *pairs):
-    """Play's settings open in a window (a bottom sheet on a phone): open it, choose (select index, value), close it."""
+    """Play's settings open in a window (a bottom sheet on a phone): open it, choose (index, value), close it."""
     pg.click('.trainer .settings-toggle'); pg.wait_for_selector('.trainer .controls.open', timeout=10000)
-    sel = pg.locator('.trainer .controls select')
-    for i, v in pairs: sel.nth(i).select_option(v); confirm_change(pg)
+    for i, v in pairs: play_setting(pg, i, v)
     pg.click('.trainer .sheet-done'); time.sleep(0.3)

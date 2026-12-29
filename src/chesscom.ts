@@ -57,7 +57,7 @@ export class ChessComError extends Error {
     this.say = say;
   }
 }
-class NoSuchUser extends ChessComError {}
+export class NoSuchUser extends ChessComError {}
 const noSuchUser = () => new NoSuchUser(() => tr('No Chess.com user with this name.'));
 
 /** Chess.com did not answer: no reply, or a page instead of its data (a Wi-Fi that wants a sign-in, no data left). */

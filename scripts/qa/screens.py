@@ -116,7 +116,7 @@ def learn(pg):
     rows().nth(0).uncheck(); rows().nth(2).uncheck()
     r.check(shown_openings(pg) == before - 2, 'hiding two openings takes them off the list')
     pg.click('.tabs .tab:has-text("Play")'); pg.wait_for_selector('.trainer .controls select', state='attached')  # Play's code comes when it is opened
-    opts = pg.locator('.controls select').nth(1).locator('option').all_inner_texts()
+    opts = pg.locator('.controls select').first.locator('option').all_inner_texts()
     r.check(len(opts) == before - 2, 'hidden openings leave the Play picker', str(opts))
     pg.click('.tabs .tab:has-text("Learn")')
     manage_openings(pg)
@@ -305,7 +305,11 @@ def puzzles(pg):
     pg.click('button:visible:has-text("Next puzzle")'); time.sleep(0.8)
     # the rush: one solved, three skips end it; the score, the best, the missed ones to My mistakes; no rating change
     before = rating()
-    pg.click('.puzzle-header .chips button:has-text("Rush")'); time.sleep(2)
+    # its chip says what a rush is first: the puzzle on the board stays, and closing it changes nothing
+    pg.click('.puzzle-header .chips button:has-text("Rush")'); pg.wait_for_selector('.rush-sheet'); said = text(pg, '.rush-sheet'); pg.keyboard.press('Escape'); time.sleep(0.5)
+    r.check('Three minutes, three mistakes' in said and 'rating does not change' in said and not pg.locator('.rush-clock').count() and solving(status(pg)), 'rush: the chip says the rules, the clock waits for "Start"', said[:120])
+    pg.click('.puzzle-header .chips button:has-text("Rush")'); pg.click('.rush-start'); time.sleep(2)
+    r.check(pg.locator('.puzzle-header .chips button:disabled').count() == 3, 'rush: the other modes wait until it ends', str(pg.locator('.puzzle-header .chips button:disabled').count()))
     r.check('⚡' in text(pg, '.rush-clock') and ':' in text(pg, '.rush-clock'), 'rush: the clock and the strikes in the status line', text(pg, '.rush-clock'))
     res = solve_puzzle(pg, 'clean'); time.sleep(0.8)
     # its chip tapped again while it runs: nothing (it wiped the score and went on with the old clock)
@@ -534,7 +538,7 @@ def review(pg):
     pg.keyboard.press('Home'); time.sleep(0.2)
     tops = set()
     for _ in range(min(moves, 30)):
-        pg.locator('.stepper button.primary').click()
+        pg.locator('.step-next').click()
         tops.add(round(pg.locator('.stepper').bounding_box()['y']))
     r.check(len(tops) == 1, 'game review: the buttons stay in place while stepping through the moves', f'{len(tops)} different positions')
     pg.keyboard.press('End'); time.sleep(0.3)
@@ -600,7 +604,7 @@ def explore(b):
     last_game = lambda: pg.evaluate("() => [...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
     lines = lambda: pg.locator('.engine-lines .engine-line')
     pg.keyboard.press('Home')
-    for _ in range(10): pg.locator('.stepper button.primary').click()
+    for _ in range(10): pg.locator('.step-next').click()
     r.check(wait_until(lambda: lines().count() == 3, 30), 'explore: the engine shows its 3 best moves for the position on the board', str(lines().count()))
     def settled():  # the board once its pieces stopped moving (stepping animates them)
         prev = board()
@@ -636,7 +640,7 @@ def explore(b):
     # the game's own move just steps on
     tap(game_uci); time.sleep(0.4)
     r.check(var() == 0 and last_game() == 10, 'explore: playing the game’s own move steps to the next move', f'move {last_game()}')
-    pg.locator('.stepper button').nth(1).click(); time.sleep(0.3)
+    pg.click('.step-prev'); time.sleep(0.3)
     # both sides: no answer, and a tap on an engine line plays the other side's move
     pg.click('.engine-lines .toggle'); time.sleep(0.2)
     wait_until(lambda: lines().count() == 3, 30)
@@ -677,7 +681,7 @@ def explore(b):
         pg.click('.coach button:has-text("Show the line")'); time.sleep(0.4)
         n = var()
         first = pg.locator('.review-moves li.variation button.move').first.get_attribute('class') or ''
-        pg.locator('.stepper button.primary').click(); time.sleep(0.3)
+        pg.locator('.step-next').click(); time.sleep(0.3)
         second = pg.locator('.review-moves li.variation button.move').nth(1).get_attribute('class') or ''
         r.check(n >= 2 and 'last' in first and 'last' in second, 'show the line: the engine’s line is on the board, and Next steps through it', f'{n} moves')
     else: r.note('  skip', 'retry: no mistake of the user in the last game')
@@ -970,7 +974,7 @@ def goal(b):
         # a low phone the solved puzzle's card takes the modes' place, d2a586e: they are back with the next puzzle)
         if not pg.locator('.rush-chip:visible').count() and h <= 700:
             pg.locator('.panel-buttons button:visible:has-text("Next puzzle")').first.click(); pg.wait_for_selector('.rush-chip:visible', timeout=10000)
-        pg.locator('.rush-chip:visible').first.click(); time.sleep(1.5)
+        pg.locator('.rush-chip:visible').first.click(); pg.click('.rush-start'); time.sleep(1.5)
         for _ in range(3): pg.locator('.panel-buttons button:visible:has-text("Skip")').first.click(); time.sleep(1.2)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(1)
         box = pg.evaluate(BOX, '.rush-over button')  # its button: on a phone on its side the card is taller than the slot
@@ -1002,9 +1006,9 @@ def phone(b):
     pg = ctx.new_page(); r.watch(pg, 'weights'); pg.goto(a.url + '/?basics=1'); pg.wait_for_selector('#basics-board [data-square]', timeout=60000); time.sleep(0.8)
     if pg.locator('.basics-path').count(): pg.locator('.basics-node').nth(1).click(); pg.locator('.basics-pick button.primary').click(); time.sleep(0.8)
     looks['lesson'] = pg.evaluate(ROW_JS, '.basics .panel-buttons .buttons')
-    tab(pg, 3); pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(1.5)
+    tab(pg, 3); pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(1.5)
     looks['puzzle'] = pg.evaluate(ROW_JS, 'aside[data-puzzle-id] .panel-buttons .buttons')
-    pg.locator('.segmented button').nth(1).click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.8)
+    pg.locator('.practice .segmented button').nth(1).click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.8)
     looks['mistakes'] = pg.evaluate(ROW_JS, '.practice .panel-buttons .buttons')
     ctx.close()
     hint = {k: v[1][0][1:3] for k, v in looks.items() if v}  # the first button of each row is Hint
@@ -1020,11 +1024,11 @@ def phone(b):
         tag = f'short-{locale}-{w}x{h}'
         ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); ctx.add_init_script(seed)
         pg = ctx.new_page(); r.watch(pg, tag); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
-        tab(pg, 3); pg.locator('.segmented button').nth(1).click(); time.sleep(1)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(1)
         row = pg.evaluate("""(() => { const r = [...document.querySelectorAll('.panel-buttons .buttons button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
           return [r.length, r.map(x => Math.round(x.height)), new Set(r.map(x => Math.round(x.top))).size]; })()""")
         r.check(row[0] == 3 and all(x >= 44 for x in row[1]) and row[2] == 1, f'{tag}: My mistakes: Hint, Show answer and Remove in one row of 44px', str(row))
-        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000)
+        pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000)
         wait_until(lambda: solving(status(pg)), 15)
         pg.locator('.panel-buttons button:visible:has-text("solution"), .panel-buttons button:visible').nth(1).click(); time.sleep(3)
         got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), c = document.querySelector('.chips.puzzle-modes');
@@ -1036,7 +1040,7 @@ def phone(b):
         r.check(pg.locator('.chips.puzzle-modes').is_visible(), f'{tag}: the next puzzle: the modes are back')
         # a rush over (three skipped): its card whole with no scroll in the panel ("Add the missed" was under the tab bar,
         # the status line half under the buttons), and not green with nothing solved
-        pg.locator('.chips.puzzle-modes .rush-chip').click(); time.sleep(2)
+        pg.locator('.chips.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(2)
         for _ in range(3): pg.locator('.panel-buttons button:visible').nth(0).click(); time.sleep(1.6)
         wait_until(lambda: pg.locator('.rush-over').count() > 0, 5); time.sleep(0.8)
         got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), add = document.querySelector('.rush-over .buttons button'), o = document.querySelector('.rush-over');
@@ -1239,14 +1243,14 @@ def touch(b):
         r.check('20' in pg.locator('.today:visible').inner_text(), f'{tag}: also in "today"', pg.locator('.today:visible').inner_text()[:60].replace('\n', ' '))
         tab(pg, 0); time.sleep(0.5)
         r.check(re.search(r'220', pg.locator('.trainer aside').inner_text()) is not None, f'{tag}: and in Play')
-        tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.8)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
         r.check('20' in pg.locator('.status').last.inner_text() and 'London' not in pg.locator('main').last.inner_text() and '\u05dc\u05d5\u05e0\u05d3\u05d5\u05df' not in pg.locator('main').last.inner_text(),
                 f'{tag}: the practice starts with an opening that is shown', pg.locator('main').last.inner_text()[-120:].replace('\n', ' '))
         stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).length")
         r.check(stored == 235, f'{tag}: nothing was deleted', str(stored))
         pg.evaluate("""() => { const l = JSON.parse(localStorage.getItem('chess-trainer:mistakes')).filter(m => m.repertoire === 'london');
           localStorage.setItem('chess-trainer:mistakes', JSON.stringify(l)); }""")
-        pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.8)
+        pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
         r.check(pg.locator('.drill-empty').count() == 1 and '15' in pg.locator('.drill-empty').inner_text() and pg.locator('.drill-empty p').count() == 1, f'{tag}: only hidden ones left: the empty screen says so',
                 pg.locator('.drill-empty').inner_text()[:120].replace('\n', ' ') if pg.locator('.drill-empty').count() else 'not empty')
         tab(pg, 1); time.sleep(0.5)
@@ -1268,7 +1272,7 @@ def touch(b):
         r.check(hscroll(pg) <= 0, f'{tag}: My review has no horizontal scroll')
         pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
         pg.evaluate('scrollTo(0, 0)')
-        for _ in range(9): pg.locator('.stepper button.primary').click()
+        for _ in range(9): pg.locator('.step-next').click()
         time.sleep(0.5)
         box = pg.evaluate("""() => { const t = (q) => document.querySelector(q).getBoundingClientRect();
           return { coach: t('.game-review .coach').bottom, bar: t('.tabs').top, board: t('.game-review .review-board').width, head: t('.game-review-head').height, scroll: scrollY }; }""")
@@ -1422,7 +1426,7 @@ def languages(b):
         r.check(not cut, f'{tag}: the tab names fit', str(cut))
         tab(pg, 1); time.sleep(0.5)
         r.check('están en inglés' in pg.locator('.learn').inner_text(), f'{tag}: Learn says the explanations are in English')
-        tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.5)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.5)
         r.check('Aún no hay errores guardados' in pg.inner_text('body') and not left(pg), f'{tag}: my mistakes (a first visit)', str(left(pg)[:4]))
         if tag == 'es-desktop':
             tab(pg, 2); pg.fill('.review input', a.chesscom); pg.locator('.review button.primary').first.click()
@@ -1430,7 +1434,7 @@ def languages(b):
             r.check(not left(pg) and 'Desconocida' not in text(pg, '.strengths'), f'{tag}: the whole review is in Spanish', str(left(pg)[:6]))
             pg.screenshot(path=str(SHOTS / f'{tag}-review-full.png'), full_page=True)
             pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
-            for _ in range(3): pg.locator('.stepper button.primary').click()
+            for _ in range(3): pg.locator('.step-next').click()
             r.check(wait_until(lambda: 'Aún se está analizando' not in text(pg, '.coach'), 30) and not left(pg), f'{tag}: game review', f"{text(pg, '.coach')[:90]} {left(pg)[:4]}")
             r.shot(pg, f'{tag}-game-review')
         ctx.close()
@@ -1709,10 +1713,10 @@ def stale(b):
     pg.fill('.review input', user); pg.click('.review .search button.primary')
     r.check(wait_until(lambda: pg.locator('.recent-game').count() > 0, 30) and not pg.locator('.stale-note').count(), 'stale: a good load, no note', str(pg.locator('.recent-game').count()))
     down['on'] = True
-    pg.click('.review .search button.primary')
+    pg.click('.games-refresh')
     r.check(wait_until(lambda: pg.locator('.stale-note').count() == 1, 30) and pg.locator('.recent-game').count() > 0,
             'stale: Chess.com down: the kept games show, and a note says they could not be refreshed', text(pg, '.stale-note')[:90])
-    pg.fill('.review input', 'nobody-here'); ctx.unroute('https://api.chess.com/**')
+    pg.click('.games-change'); pg.fill('.review input', 'nobody-here'); ctx.unroute('https://api.chess.com/**')
     ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=404, body='{}', headers={'access-control-allow-origin': '*'}))
     pg.click('.review .search button.primary')
     r.check(wait_until(lambda: 'No Chess.com user' in text(pg, '.review'), 30) and not pg.locator('.stale-note').count(), 'stale: a name that does not exist is still an error')
@@ -1757,7 +1761,7 @@ def calls(b):
     pg.reload(); pg.wait_for_selector('.tabs'); pg.click('.tabs .tab:has-text("My games")')
     wait_until(lambda: pg.locator('.recent-game').count() > 0, 30); time.sleep(0.5)
     r.check(asked == [] and 'Updated' in text(pg, '.fetched-note'), 'calls: opened again within 10 minutes: no request, and "Updated ... ago"', f'{asked} {text(pg, ".fetched-note")}')
-    pg.click('.review .search button.primary')
+    pg.click('.games-refresh')
     wait_until(lambda: pg.locator('.recent-game').count() > 0 and len(asked) > 0, 30); time.sleep(0.5)
     r.check(asked == [months[-1][-7:]], 'calls: Refresh asks for this month only (the kept list already has it)', str(asked))
     ctx.close()
@@ -1853,7 +1857,7 @@ def swipe(b):
     pg.wait_for_selector('.recent-game', timeout=30000); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
     wait_until(lambda: not pg.locator('.review-progress').count(), 120, 1)
     last = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
-    pg.locator('.game-review .stepper button.primary').click(); time.sleep(0.4)
+    pg.locator('.step-next').click(); time.sleep(0.4)
     m0 = last(); x, y = center(pg, '.game-review .coach')
     drag(cdp, x + 80, y, -160, 0, 6, 150); m1 = last()
     drag(cdp, x - 80, y, 160, 0, 6, 150); m2 = last()
@@ -1989,13 +1993,14 @@ def fits(b):
             level = pg.evaluate(OVER, 'aside[data-puzzle-id]')
             pg.locator('.puzzle-modes .chip').nth(1).click(); pg.wait_for_selector('.puzzle-from', timeout=10000); time.sleep(1.2)
             r.check(level == 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: puzzles for my level and from my openings, no scroll in the panel', f"{level} {pg.evaluate(OVER, 'aside[data-puzzle-id]')} {text(pg, '.solution-note')}")
-            # a rush over: nothing of its pinned row past its card (a dark strip under it); its chip can be read while it runs
-            pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
-            light = pg.evaluate("(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; const s = getComputedStyle(document.querySelector('.puzzle-modes .rush-chip')), [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (x + .05) / (y + .05) })()")
+            # a rush over: nothing of its pinned row past its card (a dark strip under it); while it runs the modes are away
+            # (one tap on them ended it with no result), and its clock can be read
+            pg.locator('.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(1.5); modes = pg.locator('.puzzle-modes').count()
+            light = pg.evaluate("(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(Number).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }); return .2126 * r + .7152 * g + .0722 * b }; const s = getComputedStyle(document.querySelector('.rush-clock')), [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((p, q) => q - p); return (x + .05) / (y + .05) })()")
             for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
             pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
             past = pg.evaluate("document.querySelector('.rush-over .buttons').getBoundingClientRect().bottom - document.querySelector('.rush-over').getBoundingClientRect().bottom")
-            r.check(light >= 4.5 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: its chip read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
+            r.check(light >= 4.5 and modes == 0 and past <= 0 and pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} {w}x{h}: the rush: no modes under it, its clock read easily, its end card closed at its edge', f'contrast {light:.1f}, {past}px')
             ctx.close()
         # with room, the name of the opening a puzzle comes from is whole, the longest ones too (it was cut to share a line)
         for w, h in ((390, 844), (412, 915), (1280, 850), (1366, 768)):
@@ -2019,7 +2024,7 @@ def fits(b):
             ctx, pg = phone(lang, 360, 640); pg.add_style_tag(content=f'html {{ -webkit-text-size-adjust: {zoom}% !important; text-size-adjust: {zoom}% !important }}'); time.sleep(0.4)
             cut = pg.evaluate("[...document.querySelectorAll('.tab-label')].filter(e => e.scrollHeight > e.getBoundingClientRect().height + 1 || e.scrollWidth > e.clientWidth || e.getBoundingClientRect().bottom > innerHeight).map(e => e.innerText)")
             r.check(not cut and pg.evaluate("document.querySelector('.tabs').offsetHeight") == 60, f'fits {lang}: the names in the tab bar at {zoom}% text', str(cut)); ctx.close()
-        ctx, pg = phone(lang, 390, 844, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(0.8); pg.locator('.puzzle-modes .rush-chip').click(); time.sleep(1.5)
+        ctx, pg = phone(lang, 390, 844, path='&tab=drill'); pg.wait_for_selector('aside[data-puzzle-id]', timeout=40000); time.sleep(0.8); pg.locator('.puzzle-modes .rush-chip').click(); pg.click('.rush-start'); time.sleep(1.5)
         for _ in range(3): pg.locator('.practice .panel-buttons button').first.click(); time.sleep(1.2)
         pg.wait_for_selector('.rush-over', timeout=10000); time.sleep(0.5)
         r.check(pg.evaluate(OVER, 'aside[data-puzzle-id]') == 0, f'fits {lang} 390x844: a rush over, the panel whole', str(pg.evaluate(OVER, 'aside[data-puzzle-id]'))); ctx.close()
@@ -2034,7 +2039,7 @@ def fits(b):
         pg.click('[data-tab=review]'); pg.fill('.review input', 'fits-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.recent-game', timeout=20000)
         listed = pg.evaluate(START, '.recent-opp bdi'); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review-head'); time.sleep(0.8)
         r.check(listed == [True, True] and pg.evaluate(START, '.game-review-info bdi') == [True, True], f'fits {lang}: a long name is cut at its end, its beginning seen', f"{listed} {pg.evaluate(START, '.game-review-info bdi')}")
-        small = pg.evaluate("[...document.querySelectorAll('.game-review-head button, .game-review-head a, .stepper button')].map(e => e.getBoundingClientRect()).filter(b => b.width < 44 || b.height < 44).length")
+        small = pg.evaluate("[...document.querySelectorAll('.game-review-head button, .game-review-head a, .stepper button')].map(e => e.getBoundingClientRect()).filter(b => b.width && (b.width < 44 || b.height < 44)).length")
         r.check(small == 0, f'fits {lang}: the review\'s controls are 44px', str(small)); ctx.close()
     # a screen whose code is slow: nothing for a moment, then a word that it is coming
     ctx, pg = phone('he', 360, 640); held = []
@@ -2151,13 +2156,13 @@ def lichess(b):
     r.check('pgnInJson=true' in games_q and 'opening=true' in games_q and 'since=' not in games_q, 'lichess: the first load asks for the games with their openings', games_q)
     txt = pg.locator('.review').inner_text()
     r.check('Your openings as White' in txt and 'London System' in txt and 'Caro Kann Defense' in txt, 'lichess: the review, with the openings named the same way as on Chess.com', txt[:200])
-    pg.click('.games-site button:has-text("Chess.com")'); time.sleep(0.5)
+    pg.click('.games-change'); pg.click('.games-site button:has-text("Chess.com")'); time.sleep(0.5)
     r.check(pg.input_value('.search input') == '' and pg.locator('.recent-game').count() == 0, 'lichess: Chess.com keeps its own (empty) username')
     n_asked = len(asked)
     pg.click('.games-site button:has-text("Lichess")')
     r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20) and len(asked) == n_asked,
             'lichess: back on Lichess within minutes, the kept games, and nothing is asked', f'{pg.locator(".recent-game").count()} games, {len(asked) - n_asked} requests')
-    pg.click('.search button.primary')  # Refresh: asks, for the new games only
+    pg.click('.games-refresh')  # Refresh: asks, for the new games only
     r.check(wait_until(lambda: 'More games' in text(pg, '.recent-games'), 20), 'lichess: Refresh adds the new ones to the kept games', str(pg.locator('.recent-game').count()))
     pg.click('.recent-games button:has-text("More games")'); time.sleep(0.2)
     r.check(pg.locator('.recent-game').count() == 6 and 'Daily · Scotch' in text(pg, '.recent-game'), 'lichess: and the correspondence game that ended since, though it started before', f"{pg.locator('.recent-game').count()} {text(pg, '.recent-game')}")
@@ -2165,7 +2170,7 @@ def lichess(b):
     pg.locator('.recent-game').first.click(); time.sleep(2)
     r.check('Lichess' in text(pg, '.game-review-head a'), 'lichess: a game review links to Lichess', text(pg, '.game-review-head a'))
     pg.click('.game-review-head button'); time.sleep(0.5)
-    pg.fill('.search input', 'nobody'); pg.click('.search button.primary')
+    pg.click('.games-change'); pg.fill('.search input', 'nobody'); pg.click('.search button.primary')
     r.check(wait_until(lambda: 'No Lichess user with this name.' in text(pg, '.review .notice'), 10), 'lichess: an unknown user', text(pg, '.review .notice'))
     r.errors[:] = [e for e in r.errors if not (e.startswith('[lichess]') and '404' in e)]  # the browser logs the 404 of the unknown user
     ctx.close()
@@ -2288,11 +2293,13 @@ def layout(b):
         pg.click('.trainer .settings-toggle'); time.sleep(0.4); at('Play, the settings open'); pg.click('.trainer .sheet-done'); time.sleep(0.4)
         play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1.5); at('Play, a regular game with the win-chance bar')
         pg.click('[data-tab=drill]'); time.sleep(0.5)
-        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
+        pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2"), aside button:has-text("Saltar")'); time.sleep(1.5); at('Puzzles, the next one')
-        pg.click('.rush-chip:visible'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
-        pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
-        pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
+        pg.click('.rush-chip:visible'); pg.click('.rush-start'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
+        pg.locator('.practice .panel-buttons button').nth(1).click(); time.sleep(0.6)  # end it: the modes are back
+        # a low phone has no room for the modes under the rush's card: "Back to puzzles" brings them
+        pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible, .practice .panel-buttons button.quiet').nth(0).click(); time.sleep(1.5)
+        pg.locator('.practice .segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
         # on a phone the puzzles keep less room under the board (one row of buttons and the task): their board may be
@@ -2405,7 +2412,7 @@ def stats(b):
             r.check(not early, f'stats: the first question under the settings, or its own tab tapped ({way}): not left', str(early))
         pg.click(way); pg.wait_for_timeout(500)
         ways = lambda: {k: v for k, v in waits(pg).items() if k.startswith('welcome_')}
-        first = ways(); pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_timeout(300)
+        first = ways(); pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome:visible'); pg.locator('.welcome-answer:visible').nth(2).click(); pg.wait_for_timeout(300)
         r.check(first == ways() == {'welcome_seen': 1, f'welcome_{name}': 1}, f'stats: the first question left by {way}: counted once, with "seen", and an answer after it is not one more', f'{first} {ways()}')
         ctx.close()
     # 12 Dec 2026: where an arrival came from, the time in sight, a test left, help in a puzzle, a screen that fell

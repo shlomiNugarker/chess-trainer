@@ -55,6 +55,7 @@ button.quiet { background: transparent; border-color: transparent; color: var(--
 @media (hover: hover) { button.quiet:hover:not(:disabled) { background: var(--surface-2); color: var(--text); } }
 
 button.small { padding: 3px 10px; font-size: 12px; }
+@media (min-width: 601px) { button.small { padding: 6px 12px; font-size: 13px; } } /* 26px high beside buttons of 43px */
 
 button.link {
   background: none;
@@ -297,6 +298,9 @@ input[type='range'] { width: 100%; direction: ltr; }
 }
 
 .controls > label b { color: var(--text); }
+.app .controls .mode-switch { margin: 0; width: 100%; }
+.controls .mode-switch button, .screen > .stage-head .controls .mode-switch button { flex: 1; justify-content: center; min-height: 44px; white-space: nowrap; }
+.controls .other-game { align-self: flex-start; font-size: 14px; }
 .change-confirm { border: 1px solid var(--warn); border-radius: 10px; padding: 10px 12px; }
 .change-confirm p { margin: 0 0 8px; }
 .change-confirm .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -426,6 +430,8 @@ aside {
 .status-paused { border-color: rgba(224, 108, 95, 0.45); }
 .status-paused .status-dot { background: var(--error); }
 .status-neutral .status-dot { background: var(--text-3); } /* a game lost or drawn: not the green of a win */
+.status-solved { background: var(--accent-soft); border-color: var(--accent); font-size: 16px; } /* solved: not one more "your turn" */
+.status-solved .status-dot { display: none; } /* its own ✓ says it */
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -461,8 +467,8 @@ aside {
 }
 
 .actions .icon { font-size: 16px; line-height: 1; }
-/* "New game" asking before it throws away a game under way */
-.actions button.confirm-new, .buttons button.confirm-new { border-color: var(--warn); color: var(--warn); }
+/* "Resign" asking before it ends a game under way */
+.buttons button.confirm-new { border-color: var(--warn); color: var(--warn); }
 /* beside the board the panel can be narrow (a short window gives the board the width): a label never breaks in
    two; three buttons that do not fit side by side go on two rows instead */
 @media (min-width: 601px) {
@@ -498,6 +504,10 @@ aside {
 .moves-bar { display: flex; flex-direction: column; gap: 6px; }
 .moves-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .moves-nav button { padding: 6px 8px; font-size: 15px; line-height: 1; }
+/* a game under way, ended: the three answers under each other */
+.finish-game p { margin: 0 0 12px; }
+.finish-choices { display: flex; flex-direction: column; gap: 8px; }
+.finish-choices button { min-height: 44px; }
 .status .viewing { margin-inline-start: auto; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
 
 .stats { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -640,6 +650,7 @@ aside {
 .guide li::marker { color: var(--accent); font-weight: 700; }
 .progress-pill { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .notice strong { display: block; margin-bottom: 4px; color: var(--text); }
+.notice .game-result { margin: 0; font-size: 16px; line-height: 1.3; } /* a game's end is said, not noted */
 
 .learn-header {
   display: flex;
@@ -666,7 +677,8 @@ aside {
 .picker-btn-meta { flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .picker-btn-meta.progress-pill { padding: 1px 8px; border-radius: 999px; color: var(--accent); }
 .picker-btn-arrow { flex: none; color: var(--text-3); font-size: 12px; }
-.name-short, .phone-only { display: none; }
+.name-short, .phone-only, .mode-short { display: none; }
+.miss-note { display: none; }
 .chips.puzzle-modes { display: none; } /* the modes' row under the buttons: phones only (see the 600px rules) */
 
 /* the sheets that list the openings and the lines */
@@ -687,6 +699,10 @@ aside {
 .pick-sheet-body > p { margin: 0; font-size: 13px; }
 .sheet-group { display: flex; flex-direction: column; gap: 4px; }
 .sheet-group .picker-label { min-width: 0; margin-bottom: 2px; }
+/* the themes in two columns: fourteen short names were a list of two screens */
+.theme-sheet .sheet-group { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.theme-sheet .sheet-group .picker-label { grid-column: 1 / -1; }
+.theme-sheet .sheet-row { min-width: 0; flex-wrap: wrap; align-content: center; gap: 0 8px; }
 .sheet-row {
   display: flex;
   align-items: center;
@@ -783,15 +799,18 @@ aside {
      under its own buttons, by up to 106px in Spanish at 1024px */
   .panel-info:has(> .learn-done) { height: auto; min-height: var(--info-h); }
   .panel-info > .card:last-child { flex-grow: 1; }
+  .panel-info > .card.puzzle-feedback:last-child { flex-grow: 0; }
   .panel-info .card > .buttons:last-child { position: sticky; bottom: -14px; padding: 8px 0 14px; margin-bottom: -14px; background: var(--surface); box-shadow: 0 0 0 1px var(--surface); }
   .panel-info .learn-move { min-height: 0; }
-  .coach { --coach-h: var(--info-h); }
+  .coach { --coach-h: calc(var(--info-h) + 26px); } /* its buttons go on two rows in English and Spanish */
 
   /* the button rows: one row each, of a fixed height (a label that does not fit is cut, the button keeps its name) */
   .stepper, .actions, .panel-buttons > .buttons { flex: none; }
   .panel-buttons > .buttons { flex-wrap: nowrap; min-height: 43px; }
   .panel-buttons > .buttons > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .today-phone { display: none; }
+  .card:is(.tone-ok, .tone-error) ~ .drill-meta { display: none; } /* My mistakes: the answer's card takes the slot (the three were 15px too tall in English and Spanish) */
+  .remove-position { padding-inline: 8px; }
   .actions button { min-width: 0; overflow: hidden; }
 }
 /* Play on a tablet or a computer: the settings are one row (what is played, "Change"), and open as a window over the
@@ -912,6 +931,15 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .search .games-site-row { flex-basis: 100%; }
 .search .games-site { margin-bottom: 0; }
 .search .games-site button { width: auto; padding: 6px 16px; }
+
+/* the games loaded: whose they are, in a row of their own; the form comes back with "Change" */
+.games-of { display: flex; align-items: center; gap: 4px 8px; padding: 6px 8px; padding-inline-start: 16px; }
+.games-of-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; } /* on a phone "Updated" goes under the name */
+.games-of-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.games-of .fetched-note { font-size: 12px; line-height: 1.25; }
+.games-of button { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; }
+.games-of .games-refresh { font-size: 18px; }
+.search input[aria-invalid] { border-color: var(--error); }
 
 .tips { border-color: var(--accent-line); background: linear-gradient(180deg, rgba(95, 179, 107, 0.08), var(--surface) 70%); }
 
@@ -1226,6 +1254,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .coach-body p { margin: 0; }
 .coach-body > button { align-self: flex-start; }
 .coach-start { display: flex; flex-direction: column; gap: 10px; }
+.retry-task { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .next-mistake { padding: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* exploring: a line of the user's own from a position of the game */
@@ -1286,6 +1315,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .rv-count { text-align: center; font-weight: 700; color: var(--cls); font-variant-numeric: tabular-nums; }
 .rv-count.zero { opacity: 0.35; }
 .review-summary > p { margin-top: 12px; }
+/* a hidden checkbox (the engine's switch) far down the panel made the page itself scroll */
+.game-review aside { position: relative; }
+/* before the first move: the game's numbers, then the engine's lines for the starting position */
+.game-review.at-start aside > .engine-lines, .game-review.at-start aside > .review-moves, .game-review.at-start aside > .review-extra { order: 1; }
 .review-extra { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .review-extra p { margin: 0; }
 
@@ -1307,16 +1340,36 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 }
 @media (min-width: 601px) and (max-width: 700px) { .tab { padding-inline: 10px; } .tab-svg { width: 16px; height: 16px; } }
 
+/* the puzzles' header row: today's goal was past its end, with nothing to say so, and the switch's frame was cut above
+   and below. As on a phone: the rating is in the line under the board, the goal comes first, the frame is drawn inside */
+@media (min-width: 601px) and (max-width: 900px) {
+  .stage-head .segmented { padding: 0; border: none; box-shadow: inset 0 0 0 1px var(--border); }
+  .screen > .puzzle-header .segmented { order: -2; }
+  .screen > .puzzle-header .daily-pill { order: -1; }
+  .screen > .puzzle-header :is(.puzzle-rating, .streak-pill), .puzzle-header .mode-full { display: none; }
+  .puzzle-header .mode-short, .puzzle-stats .phone-only { display: inline; }
+  .puzzle-header .chip { padding-inline: 10px; }
+  /* a long theme's name gives way, not the last mode */
+  .screen > .puzzle-header > .chips { flex: 0 1 auto; min-width: 0; }
+  .puzzle-header .chip:not(:nth-child(3)) { flex: none; }
+  .puzzle-header .chip:nth-child(3) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
 /* upright (a tablet): the buttons right under the board, as on a phone, and the board leaves them their two rows; they
    were under the text, below the screen's edge, and scrolling to them took the board away */
 @media (min-width: 601px) and (max-width: 900px) and (orientation: portrait) {
   .board-wrap { width: min(640px, 100%, calc(max(var(--fit-h, 100dvh) - 114px, 320px) + var(--bar-w))); }
   aside > .panel-buttons { order: -1; }
+  /* a correction in Play: its answer ("Try again") was below the screen, under a list of moves that waits for it */
+  .trainer aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
+  aside[data-puzzle-id]:has(.daily-done) > .puzzle-stats { display: none; } /* as on a phone: the day's goal takes its place */
   /* the panel as wide as the board, under it (its buttons and cards ran past the board's edges, to the screen's), and
      its text as tall as it is: the buttons are above it here, so nothing moves when it grows (a fixed height left a
      gap under a puzzle's line) */
   .app main:not(.basics-home) > aside { width: min(596px, calc(100% - 44px)); margin-inline: auto; position: relative; left: 22px; } /* under the board, not its bar's room (on its left: the board is left to right) */
   .panel-info { height: auto; overflow: visible; }
+  .coach { --coach-h: var(--info-h); }
+  .start-more { display: none; } /* it pushed "To my first mistake" under the screen's edge */
 }
 /* wider than tall (a laptop's browser at half the screen): the panel beside the board, as on a wide screen (a window
    under 500px has its own layout: a phone on its side) */
@@ -1509,6 +1562,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
   aside { gap: 8px; }
   .status { padding: 9px 12px; font-size: 14px; }
+  .status.status-solved { padding-block: 8px; font-size: 16px; line-height: 1.4; }
   .card { padding: 12px; }
   .feedback strong { font-size: 15px; }
   .feedback .hint-text { display: none; } /* the green arrow speaks for itself */
@@ -1584,6 +1638,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .search input { width: 100%; }
   .search button { width: 100%; }
   .search .games-site button { flex: 1; width: auto; }
+  .recent-games-head button { flex: 1 1 100%; }
+  .fold { display: flex; flex-direction: column; }
+  .fold > summary { cursor: pointer; padding: 14px 16px; font-size: 16px; font-weight: 700; }
+  .fold > :not(summary) { margin-top: 12px; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 8px; grid-auto-flow: dense; }
   .tile.wide { grid-column: 1 / -1; } /* "2,403 / 218 / 2,379" broke across two lines in half the width */
   .tile { padding: 12px; }
@@ -1649,6 +1707,12 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 /* daily goal */
 .daily-pill.done, .today .daily-btn.done { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .daily-done { color: var(--accent); font-weight: 600; }
+/* a strike in a rush: the next puzzle came at once, with no sign of what happened */
+.rush-clock.strike { animation: strike 0.7s ease-out; }
+@keyframes strike { 0%, 60% { background: var(--error); color: var(--on-bright); } }
+@media (prefers-reduced-motion: reduce) { .rush-clock.strike { animation-timing-function: step-end; } }
+.rush-sheet p { margin: 0 0 10px; }
+.more-like .link { min-height: 0; padding-block: 12px; margin-block: -12px; } /* a finger's height, in a line's room */
 
 /* ---- account panel ---- */
 .account-backdrop { position: fixed; inset: 0; z-index: 60; background: var(--scrim); animation: fade 0.15s ease-out; }
@@ -1843,7 +1907,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* the opponent's name cut at its own end (in Hebrew its beginning was) */
   .game-review-title .game-review-info { display: flex; gap: 4px; }
   .game-review-title .game-review-info > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
+  .puzzle-feedback { display: none; } /* the status line and .miss-note say it (Puzzles.tsx) */
+  .miss-note { display: block; }
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
   .game-review .coach-scroll { overflow: visible; }
@@ -1912,12 +1977,27 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .chips.puzzle-modes { display: grid; grid-template-columns: 1fr 1fr; }
   .chips.puzzle-modes > .chip { min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* a short phone (375x667, 360x640): the two rows went under the tab bar, only half of the first one in view; one row,
-     to scroll sideways where it does not fit (Spanish), the note above it closer */
+     the note above it closer. The four fit it, by their short names: it scrolled sideways, and the last one (Rush) was
+     cut at the edge or past it, with nothing to say so. A long theme's name gives way */
   @media (max-height: 700px) {
-    .chips.puzzle-modes { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-    .chips.puzzle-modes::-webkit-scrollbar { display: none; }
-    .chips.puzzle-modes > .chip { flex: none; min-height: 44px; padding-block: 4px; padding-inline: 12px; overflow: visible; }
+    /* a game's review: back, "Next" and "Next mistake" in one row (the last was behind the tab bar); the start and the
+       end are a tap on the graph or in the list */
+    .game-review .panel-buttons { flex-direction: row; }
+    .start-more { display: none; }
+    .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
+    .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
+    .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
+    .game-review .next-mistake .name-full { display: none; }
+    .game-review .next-mistake .name-short { display: inline; }
+    aside[data-puzzle-id] .status-paused > .pill:not(.rush-clock) { display: none; } /* a miss, on one line: the second pushed the last line under the tab bar */
+    .best-streak { display: none; } /* the rating's line on one row: its second one was under the tab bar in Spanish */
+    .chips.puzzle-modes { grid-template-columns: auto auto minmax(0, auto) auto; gap: 4px; }
+    .chips.puzzle-modes > .chip { min-height: 44px; padding: 4px 8px; font-size: 12.5px; }
+    .puzzle-modes .mode-full { display: none; }
+    .puzzle-modes .mode-short { display: inline; }
+    .task-theme { display: none; }
     /* one line here only, the opening's name giving way; with more room it wraps, whole */
+    .miss-note { margin: 0; font-size: 12px; line-height: 1.3; }
     .solution-note { display: flex; gap: 4px; margin: 0; font-size: 12px; line-height: 1.3; }
     .puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .puzzle-from + span { flex: none; }
@@ -1929,6 +2009,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     /* solved or shown: the result's card takes the modes' place (the panel scrolled 57px, the modes half under the tab
        bar); they are back with the next puzzle */
     aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
+    aside[data-puzzle-id] .solved-themes:has(~ .more-like) { display: none; } /* three themes took two lines: the link names the first */
     aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
     aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
     /* (its pinned row within the card's own 8px: past them it drew a dark strip under the card) */
@@ -1937,6 +2018,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* a rush over: its card says it all ("Rush over: 3 solved", the best, "Add the missed"); the status line above it and
      the rating's line give it their room (the panel scrolled, 63px on a low phone; on a tall one the modes were cut) */
   aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status, aside[data-puzzle-id]:has(.rush-over) > .puzzle-stats { display: none; }
+  /* the day's goal just met: its line takes the place of the rating's (the card says the rating; the panel scrolled 33px) */
+  aside[data-puzzle-id]:has(.daily-done) > .puzzle-stats, aside[data-puzzle-id]:has(.daily-done) .solved-themes { display: none; }
   .puzzle-stats .phone-only { display: inline; }
   .screen .today-head { display: none; }
   .today-phone { order: -1; margin: 0; } /* first under the buttons, before the move's note */
@@ -1988,7 +2071,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen .panel-info:has(> .feedback:not(.puzzle-feedback)) > .status { display: none; } /* a puzzle's card is not shown on a phone: its status line says it */
   /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
      buttons above and its own buttons below (390x720); the list comes back with the game */
-  .screen aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
+  .screen aside:has(> .panel-info > .feedback) .moves-bar, .trainer aside:has(> .panel-info > .feedback) > .stats { display: none; }
   /* the game's end: its card says the result ("Checkmate! You won.") with "Review this game" pinned under it; the
      status line ("Game over") gives it its room on the screen, and stays for screen readers */
   /* and a test passed with no mistake: "Line finished! No mistakes" stood over "Line mastered", half behind the buttons */
@@ -2012,7 +2095,8 @@ button.link.danger { color: var(--error); }
 .install-text { flex: 1 1 240px; }
 .install-card p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; }
 .install-card .buttons { display: flex; gap: 8px; }
-.review-intro { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.review-intro { display: flex; flex-direction: column; gap: 6px; }
+.review-intro .intro-bot { align-self: flex-start; min-height: 44px; font-size: 14px; }
 .review-intro ul { margin: 0; padding-inline-start: 20px; color: var(--text-2); font-size: 14px; line-height: 1.7; }
 .review-intro p { margin: 0; }
 .install-row p { margin: 0; font-size: 13px; line-height: 1.5; }
@@ -2078,6 +2162,33 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   }
   aside { min-width: 0; max-height: max(var(--fit-h, 100svh), 180px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
+  /* a game's review: its buttons in one row, as on a low phone upright */
+  .game-review .panel-buttons { flex-direction: row; gap: 8px; }
+  .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
+  .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
+  .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
+  .game-review .next-mistake .name-full { display: none; }
+  .game-review .next-mistake .name-short { display: inline; }
+  .game-review .coach { height: 152px; } /* with the buttons, as tall as the board; its own buttons were cut at 128px */
+  .game-review .coach-scroll { padding-block: 6px; gap: 6px; }
+  .game-review .coach button.small { padding: 3px 10px; font-size: 12px; } /* the three in one row */
+  .coach-actions .name-full { display: none; }
+  .coach-actions .name-short { display: inline; }
+  .start-more, .game-review p.muted:has(+ .coach-actions), .status:has(~ .card:is(.tone-ok, .tone-error) ~ .drill-meta) { display: none; }
+  /* a correction in Play: the slot is half of what its text needs, so it takes the panel; what waits for its answer (the
+     buttons, the moves) and the status that repeats it give it their room */
+  .trainer .panel-info:has(> .feedback) { height: auto; max-height: none; overflow: visible; }
+  .trainer .panel-info:has(> .feedback) > .status, .trainer aside:has(> .panel-info > .feedback) > .panel-buttons, .trainer aside:has(> .panel-info > .feedback) > .stats { display: none; }
+  .trainer .panel-info > .feedback { padding-block: 10px; }
+  /* the game's end: its card's first line ("Checkmate! You won.") was scrolled away behind the status that says less */
+  .trainer .panel-info:has(> .notice) > .status.status-over { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .card.play-choice { margin-top: 0; padding-block: 10px; }
+  .controls.open { gap: 10px; padding-block: 12px; max-height: calc(100dvh - 24px); }
+  .controls.open .sheet-done { position: sticky; bottom: 0; flex: none; }
+  /* a solved puzzle's card within its slot, the day's goal in it too */
+  .solved-themes:has(~ .more-like), .more-like:has(~ .daily-done) { display: none; }
+  aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
+  aside[data-puzzle-id]:has(.rush-over) > .panel-info > .status { display: none; } /* as on a phone upright: the card says it */
   /* Basics' map and the lesson picked, side by side: each was the screen's whole width (the 900px rules), so the map
      stood past the right edge and the page scrolled sideways */
   main.basics-home { flex-direction: row; align-items: flex-start; }
@@ -2304,13 +2415,9 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 340px) { .welcome-brand, .welcome-brand .welcome-note { font-size: 12px; } }
 .welcome-brand img { width: 26px; height: 26px; }
 @media (max-width: 600px) { .welcome-brand { display: flex; } }
-/* Play for a beginner: two options, each a card with what it is (the training was a bare button with no word on it) */
-.play-choice { display: flex; flex-direction: column; gap: 12px; max-width: 560px; margin: 12px auto 0; }
-.play-option { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-.play-option h2 { margin: 0; font-size: 18px; }
-.play-option p { margin: 0; color: var(--text-2); }
-.play-option .play-option-level { color: var(--text-3); font-size: 13px; }
-.play-option button { min-height: 48px; }
+/* Play for a beginner: the welcome's question and answers, about a game */
+.play-choice { margin-top: 12px; }
+@media (max-width: 600px) { .play-choice { margin-top: 0; } }
 .welcome-answer { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: start; }
 .welcome-answer strong { font-size: 17px; }
 .welcome-answer span { font-size: 14px; }

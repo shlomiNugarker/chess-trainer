@@ -30,7 +30,7 @@ export default function Practice({ view, onView, due, first, onLesson }: { view:
   );
   return (
     <div className="practice screen">
-      <Suspense fallback={<Loading />}>{view === 'puzzles' ? <Puzzles head={head} /> : <Drill first={first} head={head} onLesson={onLesson} onPuzzles={() => onView('puzzles')} />}</Suspense>
+      <Suspense fallback={<Loading />}>{view === 'puzzles' ? <Puzzles head={head} onMistakes={() => onView('mistakes')} /> : <Drill first={first} head={head} onLesson={onLesson} onPuzzles={() => onView('puzzles')} />}</Suspense>
     </div>
   );
 }

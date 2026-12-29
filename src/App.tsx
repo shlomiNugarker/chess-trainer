@@ -133,6 +133,21 @@ export default function App() {
   // opened (asked for here, from a line, from My games), nor over a game to go on or a line learned
   const [trainingOpen, setTrainingOpen] = useStored('play-training', false);
   const [trainerShown, setTrainerShown] = useState(false);
+  // "Another kind of game" in Play's settings: the choice again, until something is chosen in it (the bot was out of reach
+  // from the day a training was opened)
+  const [playChoice, setPlayChoice] = useStored('play-choice', false);
+  /** The training of openings, or a game against the computer, from the choice. */
+  const openTrainer = (mode: 'train' | 'play') => {
+    writeStored('mode', mode);
+    setTrainRequest(null); // one asked for earlier: the choice made now wins
+    setPlayChoice(false);
+    setTrainingOpen(true);
+  };
+  const requestTraining = (repertoireId: string, focus?: string[]) => {
+    setPlayChoice(false);
+    setTrainRequest({ repertoireId, focus, nonce: Date.now() });
+    goTo('play');
+  };
   // the bot chosen there: its game is shown in Play (the tab bar says Play), until "Back" to the choice
   const [botInPlay, setBotInPlay] = useStored('play-bot', false);
   // an entry of the browser's history: Back (or the phone's gesture) returns to the choice, Forward to the game. Only a
@@ -145,7 +160,7 @@ export default function App() {
   }, [navBot]); // eslint-disable-line react-hooks/exhaustive-deps
   const openBot = () => { setBotInPlay(true); navBotWas.current = true; go({ bot: true }); };
   const closeBot = () => { setBotInPlay(false); navBotWas.current = false; go({ bot: false }); };
-  const offerBot =
+  const offerBot = playChoice ||
     !trainerShown && !trainingOpen && !trainRequest && !readStored('openings-chosen', false) &&
     !hasAnyMastery() && !loadGame();
   if (screen === 'play' && !offerBot && !trainerShown) setTrainerShown(true); // it stays: a game under way is not put away
@@ -278,8 +293,8 @@ export default function App() {
                       <PlayBot onBack={closeBot} onLessons={() => { writeSession('basics-lesson', null); setLearnView('basics'); goTo('learn'); }} onLesson={openLesson} />
                     </Suspense>
                   )
-                : <PlayChoice onBot={openBot} onTraining={() => setTrainingOpen(true)} />
-              : <Suspense fallback={<Loading />}><Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} /></Suspense>}
+                : <PlayChoice onBot={openBot} onGame={() => openTrainer('play')} onTraining={() => openTrainer('train')} />
+              : <Suspense fallback={<Loading />}><Trainer trainRequest={trainRequest} active={screen === 'play'} onLearn={openLearnLine} onChoice={() => { closeBot(); setPlayChoice(true); }} /></Suspense>}
           </ErrorBoundary>
         </div>
       )}
@@ -290,10 +305,7 @@ export default function App() {
           <Suspense fallback={<Loading />}>
           <Review
             active={screen === 'review'}
-            onTrain={(repertoireId, focus) => {
-              setTrainRequest({ repertoireId, focus, nonce: Date.now() });
-              goTo('play');
-            }}
+            onTrain={requestTraining}
             onDrill={(first) => openPractice('mistakes', first)}
             onLearn={openLearnLine}
             onBot={() => openLesson('a16', { visit: true })} // no games yet: the beginners' bot (lesson 16, the first full game)
@@ -327,10 +339,7 @@ export default function App() {
             writeSession('puzzle', id); // Practice opens on it, as on the one left in the middle (Puzzles.tsx)
             openPractice('puzzles');
           }}
-          onTrain={(repertoireId, focus) => {
-            setTrainRequest({ repertoireId, focus, nonce: Date.now() });
-            goTo('play');
-          }}
+          onTrain={requestTraining}
           onDrill={() => openPractice('mistakes')}
         />
         </Suspense>
