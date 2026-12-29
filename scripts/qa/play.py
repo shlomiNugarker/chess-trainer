@@ -168,7 +168,7 @@ with sync_playwright() as p:
           Worker.prototype.postMessage = function (m, ...rest) { return post.call(this, m === 'go movetime 700' ? 'go movetime 3000' : m, ...rest); }; }""")
         pg2.goto(a.url); pg2.wait_for_selector('.tabs', timeout=60000)
         pg2.click('.tabs .tab:has-text("Play")'); pg2.wait_for_selector('.trainer .status-text')
-        arrows = lambda: pg2.evaluate("[...document.querySelectorAll('.trainer svg')].filter(s => s.outerHTML.includes('106, 167, 232')).length")  # the hint's blue
+        arrows = lambda: pg2.evaluate("[...document.querySelectorAll('.trainer svg')].filter(s => s.outerHTML.includes('28, 78, 160')).length")  # the hint's blue
         try:
             settings(pg2, mode='play', color='w')
             first_turn(pg2, 'w')

@@ -3,7 +3,7 @@ import { Chessboard, type Arrow } from 'react-chessboard';
 import type { Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
-import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
+import { BLUE_ARROW, BOARD_THEME, GREEN_ARROW, LAST_MOVE, RED_ARROW, WRONG_MOVE } from '../chessUtils';
 import { useClickToMove } from '../useClickToMove';
 import { playSound, useMoveSound } from '../sound';
 import { useFitBoard } from '../useFitBoard';
@@ -707,13 +707,13 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   if (ex?.arrow && moves === 0 && phase === 'play') arrows.push({ startSquare: ex.arrow[0], endSquare: ex.arrow[1], color: GREEN_ARROW });
   // a counting question: who attacks (red) and who protects (green), drawn while it is asked
   if (ex && phase !== 'solved') {
-    for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: WRONG_MOVE });
+    for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: RED_ARROW });
     for (const [a, b] of ex.guards ?? []) arrows.push({ startSquare: a, endSquare: b, color: GREEN_ARROW });
   }
   const arrowHint = hintShown >= (ex?.hintPiece || stepped ? 3 : 2);
   if (hintMove && phase === 'play' && arrowHint) arrows.push({ startSquare: hintMove[0], endSquare: hintMove[1], color: BLUE_ARROW });
   if (hintMove && phase === 'play' && !arrowHint) squareStyles[hintMove[0]] = { ...squareStyles[hintMove[0]], ...HINT_SQUARE };
-  if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : WRONG_MOVE });
+  if (shown) arrows.push({ startSquare: shown[0], endSquare: shown[1], color: ex?.kind === 'pick' ? BLUE_ARROW : RED_ARROW });
   if (ex?.showAfter && phase === 'solved') for (const [a, b] of ex.showAfter) arrows.push({ startSquare: a, endSquare: b, color: BLUE_ARROW });
 
   const marks = useMemo(() => Object.fromEntries(left.map((s) => [s, tr('star')])), [left]);

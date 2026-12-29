@@ -372,7 +372,7 @@ with sync_playwright() as p:
         for u in ('e2e4', 'd2d3', 'g1f3'): mine(u); turn()
         for _ in range(3): pg.click('.trainer button:has-text("Take back")'); wait(150)
         t = time.time(); pg.click('.trainer button:has-text("Hint")')
-        pg.wait_for_function("[...document.querySelectorAll('.trainer svg')].some(s => s.outerHTML.includes('106, 167, 232'))", timeout=40000)
+        pg.wait_for_function("[...document.querySelectorAll('.trainer svg')].some(s => s.outerHTML.includes('28, 78, 160'))", timeout=40000)
         took = time.time() - t
         r.check(took < 6, 'the hint after three quick take backs waits for one search, not four', f'{took:.1f}s')
         mine('e2e4'); turn()
