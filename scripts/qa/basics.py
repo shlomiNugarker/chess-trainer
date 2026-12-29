@@ -8,7 +8,7 @@ map, that the buttons under the board never move, and that a lesson loads and is
 """
 import json, re, subprocess, time
 from playwright.sync_api import sync_playwright
-from common import ROOT, SHOTS, Report, args, wait_until
+from common import ROOT, SHOTS, Report, args, play_mode, wait_until
 
 a = args('Basics QA')
 r = Report('basics')
@@ -628,14 +628,14 @@ def voice(b):
 @section('playtab')
 def playtab(b):
     """Play for someone of Basics who chose no opening: the friendly bot is offered, not the training of an opening."""
-    # the two options, each a card with what it is (the training was a bare button), both in view, one green
+    # a question and three answers (the bot, a game, the training), each with what it is, all in view, one green
     OPTIONS = """(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight, o = [...document.querySelectorAll('.play-option')];
-      return [o.length, o.map(c => (c.querySelector('p')?.textContent.trim().length ?? 0) > 30 && c.getBoundingClientRect().bottom <= end + 0.5), document.querySelectorAll('.play-choice button.primary').length]; })()"""
+      return [o.length, o.map(c => (c.querySelector('span')?.textContent.trim().length ?? 0) > 20 && c.getBoundingClientRect().bottom <= end + 0.5), document.querySelectorAll('.play-choice button.primary').length]; })()"""
     for w, h, lang in ((390, 844, 'he'), (390, 844, 'en'), (390, 844, 'es'), (375, 667, 'he'), (375, 667, 'en'), (375, 667, 'es')):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, first_visit=True)
         pg = ctx.new_page(); r.watch(pg, f'playchoice-{lang}-{w}'); pg.goto(f'{a.url}/?lang={lang}&tab=play'); pg.wait_for_selector('.play-choice', timeout=20000); time.sleep(0.4)
         got = pg.evaluate(OPTIONS)
-        r.check(got[0] == 2 and all(got[1]) and got[2] == 1, f'play tab, {w}x{h} {lang}: two options, each with what it is, in view, one green', str(got))
+        r.check(got[0] == 3 and all(got[1]) and got[2] == 1 and pg.locator('.play-choice h2').count() == 1, f'play tab, {w}x{h} {lang}: a question and three options, each with what it is, in view, one green', str(got))
         ctx.close()
     for w, h, lang in ((375, 667, 'he'), (1280, 850, 'en'), (320, 568, 'es'), (360, 640, 'es')):
         ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=w < 600, has_touch=w < 600, first_visit=True)
@@ -645,7 +645,7 @@ def playtab(b):
         pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4); tap(pg, 'e1')
         pg.click('.tab[data-tab=play]'); time.sleep(0.5)
         fits = pg.evaluate("(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight; return [...document.querySelectorAll('.play-choice button')].every(x => x.getBoundingClientRect().bottom <= end) && document.documentElement.scrollWidth <= innerWidth; })()")
-        r.check(pg.locator('.play-choice button').count() == 2 and pg.locator('.trainer').count() == 0 and fits, f'play tab, {w}px {lang}: a beginner is offered the bot', pg.locator('.play-choice').inner_text()[:120])
+        r.check(pg.locator('.play-choice button').count() == 3 and pg.locator('.trainer').count() == 0 and fits, f'play tab, {w}px {lang}: a beginner is offered the bot', pg.locator('.play-choice').inner_text()[:120])
         r.shot(pg, f'basics-playtab-{lang}')
         pg.locator('.play-choice button.primary').click(); pg.wait_for_selector('.basics-level', timeout=10000)
         active = pg.get_attribute('.tab.active', 'data-tab')
@@ -713,8 +713,13 @@ def playtab(b):
         pg.locator('.basics-done').count() and pg.locator('.basics .panel-buttons button.primary').first.click(); time.sleep(0.6)
         pg.locator('.basics-back').click(); time.sleep(0.5)
         r.check(pg.locator('.play-choice').count() == 1, f'play tab, {lang}: "Back" returns to the choice')
-        pg.locator('.play-choice button').nth(1).click()
-        r.check(pg.wait_for_selector('.trainer', timeout=10000) is not None and pg.locator('.play-choice').count() == 0, f'play tab, {lang}: the training, when it is asked for')
+        # a game against the computer, then "Another kind of game" in its settings: the choice again, also after a reload
+        pg.locator('.play-choice button').nth(1).click(); pg.wait_for_selector('.trainer', timeout=10000)
+        mode = play_mode(pg); pg.click('.trainer .settings-toggle'); pg.click('.trainer .other-game'); pg.wait_for_selector('.play-choice', timeout=10000)
+        pg.reload(); pg.wait_for_selector('.play-choice, .trainer', timeout=20000)
+        r.check(mode == 'play' and pg.locator('.play-choice').count() == 1 and pg.locator('.trainer').count() == 0, f'play tab, {lang}: a game against the computer, and the choice again from its settings', mode)
+        pg.locator('.play-choice button').nth(2).click()
+        r.check(pg.wait_for_selector('.trainer', timeout=10000) is not None and pg.locator('.play-choice').count() == 0 and play_mode(pg) == 'train', f'play tab, {lang}: the training, when it is asked for')
         pg.reload(); pg.wait_for_selector('.trainer', timeout=20000)
         r.check(pg.locator('.play-choice').count() == 0, f'play tab, {lang}: not asked again')
         ctx.close()
@@ -1262,7 +1267,7 @@ def learnview(b):
         move(pg, 'e2e4', 0.3); wait_until(lambda: pg.locator('.basics .status-text').inner_text() == 'Your move', 25); resign(pg)
         wait_until(lambda: pg.locator('.basics-done').count() > 0, 10)
     ctx, pg = opened('play', {})
-    pg.click('[data-tab=play]'); pg.wait_for_selector('.play-choice'); pg.locator('.play-option button.primary').first.click(); play_and_resign(pg)
+    pg.click('[data-tab=play]'); pg.wait_for_selector('.play-choice'); pg.locator('.play-option.primary').first.click(); play_and_resign(pg)
     pg.click('[data-tab=learn]')
     r.check(view(pg) in ('map', 'lesson'), 'learnview: a first game against the bot in Play, then Learn: Basics', view(pg))
     ctx.close()

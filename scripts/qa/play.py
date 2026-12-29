@@ -6,7 +6,7 @@ positions and screens (`states`), the computer's level (`level`).
 """
 import json, re, time
 from playwright.sync_api import sync_playwright
-from common import Report, args, confirm_change, lines, manage_openings, wait_until
+from common import Report, args, lines, manage_openings, play_setting, wait_until
 
 a = args('Play screen QA')
 r = Report('play')
@@ -74,10 +74,9 @@ def first_turn(pg, color):
 
 def settings(pg, mode=None, rep=None, color=None):
     if pg.locator('.settings-toggle').is_visible(): pg.click('.settings-toggle')  # phone: a bottom sheet
-    sels = pg.locator('.controls select')
-    if mode: sels.nth(0).select_option(mode); confirm_change(pg)
-    if rep: sels.nth(1).select_option(rep); confirm_change(pg)
-    if color: sels.nth(1).select_option(color); confirm_change(pg)
+    if mode: play_setting(pg, 0, mode)
+    if rep: play_setting(pg, 1, rep)
+    if color: play_setting(pg, 1, color)
     if pg.locator('.sheet-done').is_visible(): pg.click('.sheet-done')
 
 
@@ -149,13 +148,21 @@ with sync_playwright() as p:
             pg.click('.trainer button:has-text("Take back")'); time.sleep(0.8)
             r.check(placement(pg) != before and 'Your move' in status(pg), 'take back')
             under_way = placement(pg)
-            pg.click('.trainer button:has-text("New game")'); time.sleep(0.3)
-            r.check(pg.locator('.trainer button.confirm-new:has-text("New game?")').count() == 1 and placement(pg) == under_way,
-                    'new game: in a game under way, the first tap only asks')
-            time.sleep(3.3)
-            r.check(pg.locator('.trainer button.confirm-new').count() == 0, 'and the question goes away by itself')
-            pg.click('.trainer button:has-text("New game")'); time.sleep(0.6); pg.click('.trainer button:has-text("New game?")')
-            r.check(first_turn(pg, 'w'), 'new game')
+            # a game under way: "Finish" in place of "New game". It asks; ended, its review opens ("Not finished", not a draw),
+            # and Back returns to the game's end, with the way to the review again and a move that can be taken back
+            finish = lambda: (pg.click('.trainer .actions button:has-text("Finish")'), pg.wait_for_selector('.finish-game'))
+            finish(); r.check(pg.locator('.finish-game .finish-choices button').count() == 3 and placement(pg) == under_way, 'finish: in a game under way, the first tap only asks')
+            pg.click('.finish-game button:has-text("Keep playing")'); time.sleep(0.5)
+            r.check(pg.locator('.finish-game').count() == 0 and 'Your move' in status(pg) and placement(pg) == under_way, 'finish: "Keep playing" goes on with the game')
+            finish(); pg.click('.finish-game button.primary'); pg.wait_for_selector('.game-review', timeout=15000)
+            r.check('Not finished' in pg.locator('.game-review-info').inner_text(), 'finish: the review of the game opens, "Not finished"', pg.locator('.game-review-info').inner_text()[:80])
+            n = pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || 'null') || '').includes('game_finished')")
+            r.check(not n, 'finish: a game ended by the button is not counted as finished (a mate or a draw)')
+            pg.go_back(); wait_until(lambda: pg.locator('.trainer .notice').is_visible(), 5)
+            r.check('Game over' in status(pg) and pg.locator('.trainer .notice button:has-text("Review this game")').is_visible() and placement(pg) == under_way, 'finish: Back from the review: the game at its end', status(pg))
+            pg.click('.trainer .actions button:has-text("New game")'); r.check(first_turn(pg, 'w'), 'new game after it')
+            for _ in range(3): any_legal(pg, 'w')
+            finish(); pg.click('.finish-game button:has-text("New game")'); r.check(first_turn(pg, 'w'), 'finish: "New game" starts one')
             settings(pg, mode='play', color='b')
             r.check(first_turn(pg, 'b'), 'regular game as Black: the engine opens')
         except Exception as e:
@@ -228,7 +235,7 @@ with sync_playwright() as p:
                 ctx3 = b.new_context(locale='en-US', viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, first_visit=True); ctx3.add_init_script(SPY)
                 lp = ctx3.new_page(); r.watch(lp, f'level-{how}'); lp.goto(a.url); lp.wait_for_selector('.welcome', timeout=60000)
                 if how == 'straight':
-                    lp.click('[data-tab=play]'); lp.locator('.play-option button').last.click()
+                    lp.click('[data-tab=play]'); lp.locator('.play-option').last.click()
                 else:
                     lp.click('[data-tab=play]'); lp.wait_for_selector('.play-choice'); lp.click('[data-tab=learn]')
                     lp.locator('.welcome-answer').last.click(); lp.click('.start-three'); time.sleep(0.5)

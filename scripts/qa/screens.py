@@ -116,7 +116,7 @@ def learn(pg):
     rows().nth(0).uncheck(); rows().nth(2).uncheck()
     r.check(shown_openings(pg) == before - 2, 'hiding two openings takes them off the list')
     pg.click('.tabs .tab:has-text("Play")'); pg.wait_for_selector('.trainer .controls select', state='attached')  # Play's code comes when it is opened
-    opts = pg.locator('.controls select').nth(1).locator('option').all_inner_texts()
+    opts = pg.locator('.controls select').first.locator('option').all_inner_texts()
     r.check(len(opts) == before - 2, 'hidden openings leave the Play picker', str(opts))
     pg.click('.tabs .tab:has-text("Learn")')
     manage_openings(pg)

@@ -30,6 +30,7 @@ import { pickReply } from './humanMovesCore';
 import { humanMoves, loadHumanMoves, userBand, type BandChoice } from './humanMoves';
 import { addCustomLine } from './customLines';
 import StepIcon from './StepIcon';
+import { Sheet } from './LearnSheets';
 
 /** Below this win% loss a non-best move is not worth a remark. */
 const MIN_REMARK_DROP = 2;
@@ -85,10 +86,18 @@ const drawText = (g: Chess): (() => string) => {
 // focus: the opponent's first moves to meet (from the user's games in one opening), while they are in the lines
 export type TrainRequest = { repertoireId: string; focus?: string[]; nonce: number };
 
+/** The computer's level in words: a number from 0 to 20 says nothing by itself. */
+const levelName = (skill: number) =>
+  skill <= 3 ? tr('Beginner') : skill <= 8 ? tr('Casual player') : skill <= 14 ? tr('Club player') : tr('Very strong');
+
+/** From this many moves (both sides') a game is under way: ending it, or changing it, asks first. */
+const UNDER_WAY = 6;
+
 const practiceCount = () => practiceMistakes().length;
 
-/** `onLearn`: opens Learn on a repertoire's line (the ★ branch just added from a game). */
-export default function Trainer({ trainRequest, active = true, onLearn }: { trainRequest?: TrainRequest | null; active?: boolean; onLearn?: (repertoireId: string, moves: string) => void }) {
+/** `onLearn`: opens Learn on a repertoire's line (the ★ branch just added from a game); `onChoice`: Play's first question
+ *  again (the bot, a game, the training). */
+export default function Trainer({ trainRequest, active = true, onLearn, onChoice }: { trainRequest?: TrainRequest | null; active?: boolean; onLearn?: (repertoireId: string, moves: string) => void; onChoice?: () => void }) {
   requireExplanations(); // the openings' names and notes, in Hebrew: loaded on demand (i18n.ts)
   const [saved] = useState(loadGame); // the game a reload interrupted, continued once the engines are up
   // the mode is a setting like the others (kept after a game ends and the app reopens); a game a reload interrupted
@@ -595,6 +604,20 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
 
   const viewing = viewPly !== null && viewPly < history.length;
 
+  /** Ends a game under way (no mate, no draw): not a loss, not counted as finished; its review opens, Back returns to its end. */
+  const finishGame = () => {
+    setAskEnd(false);
+    toGame();
+    moveOn();
+    setFeedback(null);
+    setUndoable(null);
+    setOutside(null);
+    setHint(null);
+    setStatus('over');
+    setNotice(() => tr('You ended the game here.'));
+    reviewGame();
+  };
+
   /** The game just ended, in the game review of My games (every move graded, mistakes to practice); Back returns here. */
   const reviewGame = () => {
     const g = gameRef.current;
@@ -606,7 +629,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
       rated: false,
       color: userColor,
       result: g.isCheckmate() ? (lost ? 'loss' : 'win') : 'draw',
-      reason: g.isCheckmate() ? (lost ? 'checkmated' : 'win') : 'agreed',
+      reason: g.isCheckmate() ? (lost ? 'checkmated' : 'win') : g.isGameOver() ? 'agreed' : 'unfinished',
       opponent: tr(msg`Computer (level ${skill})`),
       opponentRating: 0,
       myRating: 0,
@@ -619,28 +642,19 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     go({ screen: 'review', review: game.url, account: false, sheet: false, privacy: false, overlay: false });
   };
 
-  // "New game" sits next to Hint and Take back: in a game under way, a first tap only asks (for 3 seconds)
-  const [confirmNew, setConfirmNew] = useState(false);
-  useEffect(() => {
-    if (!confirmNew) return;
-    const id = window.setTimeout(() => setConfirmNew(false), 3000);
-    return () => clearTimeout(id);
-  }, [confirmNew]);
+  // the third button beside Hint and Take back: "New game" at a game's start and end, "Finish" while one is under way (it
+  // was thrown away without its review: nothing said a game can end before a mate); a tap on it asks
+  const [askEnd, setAskEnd] = useState(false);
+  const underWay = status !== 'over' && history.length >= UNDER_WAY;
   // a change in the settings that starts a new game (mode, opening, color): in a game under way it asks first, in the
   // settings themselves, as "New game" does; the select keeps showing the game in progress until then
   const [pendingChange, setPendingChange] = useState<{ what: () => string; run: () => void } | null>(null);
   if (!settingsOpen && pendingChange) setPendingChange(null); // the settings closed: the question goes with them
   const changeGame = (what: () => string, run: () => void) => {
-    if (status === 'over' || history.length < 6) {
+    if (!underWay) {
       setPendingChange(null);
       run();
     } else setPendingChange({ what, run });
-  };
-  const askNewGame = () => {
-    if (confirmNew || status === 'over' || history.length < 6) {
-      setConfirmNew(false);
-      newGame();
-    } else setConfirmNew(true);
   };
   const shownPly = viewing ? viewPly : history.length;
   const shownFen = viewing ? (viewPly === 0 ? history[0].before : history[viewPly - 1].after) : fen;
@@ -814,6 +828,8 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
     over: tr('Game over'),
   };
 
+  // training, before the first move of yours: what to do, and what happens off the line
+  const starting = mode === 'train' && phase === 'book' && engineReady && !feedback && !notice && history.length < (userColor === 'b' ? 2 : 1);
   const lastPly = shownPly - 1;
   const won = status === 'over' && gameRef.current.isCheckmate() && gameRef.current.turn() !== userColor;
   const learnedCount = Object.keys(learned).length;
@@ -840,25 +856,31 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           {...(settingsOpen && { role: 'dialog', 'aria-modal': true, 'aria-label': tr('Game settings') })}
         >
           <div className="sheet-handle" aria-hidden />
-          <label>
-            {tr('Mode')}
-            <select
-              value={mode}
-              onChange={(e) => {
-                const m = e.target.value as Mode;
-                changeGame(
-                  () => (m === 'play' ? tr('Regular game') : tr('Opening training')),
-                  () => {
-                    setMode(m);
-                    newGame({ mode: m });
-                  },
-                );
-              }}
-            >
-              <option value="train">{tr('Opening training')}</option>
-              <option value="play">{tr('Regular game')}</option>
-            </select>
-          </label>
+          <div className="segmented mode-switch" role="group" aria-label={tr('Mode')}>
+            {(['train', 'play'] as const).map((m) => {
+              const label = m === 'play' ? tr('Regular game') : tr('Opening training');
+              return (
+                <button
+                  key={m}
+                  data-mode={m}
+                  className={m === mode ? 'active' : ''}
+                  aria-pressed={m === mode}
+                  onClick={() => {
+                    if (m === mode) return setPendingChange(null);
+                    changeGame(
+                      () => (m === 'play' ? tr('Regular game') : tr('Opening training')),
+                      () => {
+                        setMode(m);
+                        newGame({ mode: m });
+                      },
+                    );
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           {mode === 'train' ? (
             <label>
               {tr('Opening')}
@@ -914,10 +936,10 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           )}
           <label>
             <span>
-              {tr('Computer level')} <b>{skill}</b>
+              {tr('Computer level')} <b>{skill} · {levelName(skill)}</b>
               {mode === 'train' && <span className="muted"> · {tr(msg`its own moves from move ${LEARN_UNTIL + 1}`)}</span>}
             </span>
-            <input type="range" min={0} max={20} value={skill} onChange={(e) => setSkill(Number(e.target.value))} />
+            <input type="range" min={0} max={20} value={skill} aria-valuetext={`${skill}, ${levelName(skill)}`} onChange={(e) => setSkill(Number(e.target.value))} />
           </label>
           {/* the basics stay in view; finer control folds away so the screen stays simple */}
           <details className="more-settings">
@@ -952,6 +974,24 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
               )}
             </div>
           </details>
+          {onChoice && (
+            <button
+              className="link other-game"
+              onClick={() =>
+                changeGame(
+                  () => tr('Another kind of game'),
+                  () => {
+                    setSettingsOpen(false);
+                    moveOn();
+                    saveGame(null);
+                    onChoice();
+                  },
+                )
+              }
+            >
+              {tr('Another kind of game')} ›
+            </button>
+          )}
           <button className="primary sheet-done" onClick={() => setSettingsOpen(false)}>{tr('Done')}</button>
         </div>
       </header>
@@ -982,6 +1022,16 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           </div>
         </div>
 
+        {askEnd && active && (
+          <Sheet title={tr('Finish the game?')} onClose={() => setAskEnd(false)} className="finish-game">
+            <p>{tr('The review grades every move and shows where there was better.')}</p>
+            <div className="finish-choices">
+              <button className="primary" onClick={finishGame}>{tr('Finish and review')}</button>
+              <button onClick={() => { setAskEnd(false); newGame(); }}>{tr('New game')}</button>
+              <button className="quiet" onClick={() => setAskEnd(false)}>{tr('Keep playing')}</button>
+            </div>
+          </Sheet>
+        )}
         <aside ref={panelRef}>
           {/* the status and what the coach says, of a fixed height (it scrolls inside): the buttons under it never move */}
           <div className="panel-info">
@@ -1016,7 +1066,13 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
             </div>
           )}
 
-          {info && !feedback && (
+          {starting && (
+            <div className="card notice train-start">
+              <p>{tr(msg`Play your opening from memory: ${repName(rep)}. If you leave the line, the coach stops you and shows the move. Not sure? Tap Hint.`)}</p>
+            </div>
+          )}
+
+          {info && !feedback && !starting && (
             <div className="card line-info">
               <div className="line-info-head">
                 <span aria-hidden>📖</span>
@@ -1082,20 +1138,27 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
             <button onClick={takeBack} disabled={(status !== 'user' && status !== 'over') || history.length < (fen.split(' ')[1] === userColor ? 2 : 1)}>
               <span className="icon" aria-hidden>↶</span>{tr('Take back')}
             </button>
-            <button className={confirmNew ? 'confirm-new' : undefined} onClick={askNewGame}>
-              <span className="icon" aria-hidden>＋</span>{confirmNew ? tr('New game?') : tr('New game')}
-            </button>
+            {underWay ? (
+              <button aria-haspopup="dialog" onClick={() => setAskEnd(true)}>
+                <span className="icon" aria-hidden>⚑</span>{tr('Finish')}
+              </button>
+            ) : (
+              <button onClick={() => newGame()}>
+                <span className="icon" aria-hidden>＋</span>{tr('New game')}
+              </button>
+            )}
           </div>
 
-          {/* looking back and forward: a row above the list; on a phone ‹ and › at the ends of the one-line list. Left to right
-              in every language, like the list itself: back is to the left of it, as the earlier moves are */}
+          {/* looking back and forward: a row above the list; on a phone ‹ and › at the ends of the one-line list. Back and
+              forward on the sides they have in the game review and in Learn (in Hebrew back is on the right); the list
+              itself is left to right in every language */}
           {history.length > 0 && (
-          <div className="moves-bar" dir="ltr">
+          <div className="moves-bar">
             <div className="moves-nav">
-              <button className="nav-start" onClick={() => showPly(0)} disabled={shownPly === 0} aria-label={tr('To the start')}><StepIcon to="start" /></button>
+              <button className="nav-start" onClick={() => showPly(0)} disabled={shownPly === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
               <button className="nav-prev" onClick={() => showPly(shownPly - 1)} disabled={shownPly === 0} aria-label={tr('Previous')}>‹</button>
               <button className="nav-next" onClick={() => showPly(shownPly + 1)} disabled={!viewing} aria-label={tr('Next')}>›</button>
-              <button className="nav-end" onClick={toGame} disabled={!viewing} aria-label={tr('To the end')}><StepIcon to="end" /></button>
+              <button className="nav-end" onClick={toGame} disabled={!viewing} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
             </div>
             <ol className="moves" translate="no" dir="ltr" ref={movesRef}>
               {history.map((m, i) =>
@@ -1116,7 +1179,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           )}
           </div>
 
-          {mode === 'train' && (
+          {mode === 'train' && (learnedCount > 0 || mistakeCount > 0) && (
             <div className="stats">
               <span ref={learnedStat} tabIndex={-1} className="chip-stat" title={tr('Moves you learned in this opening, beyond the book')}>
                 {tr('Moves learned')} <b>{learnedCount}</b>

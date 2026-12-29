@@ -374,7 +374,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const local = isLocalGame(game.url); // a game against the computer in Play: no site to link, no ratings
   const names = { w: me === 'w' ? username : game.opponent, b: me === 'b' ? username : game.opponent };
   const ratings = { w: me === 'w' ? game.myRating : game.opponentRating, b: me === 'b' ? game.myRating : game.opponentRating };
-  const resultText = game.result === 'win' ? tr('Win') : game.result === 'loss' ? tr('Loss') : tr('Draw');
+  const resultText = game.reason === 'unfinished' ? tr('Not finished') : game.result === 'win' ? tr('Win') : game.result === 'loss' ? tr('Loss') : tr('Draw');
   const keyMoments = review.moves.filter((m) => MISTAKE_CLASSES.includes(m.cls));
   const save = (ms: ReviewedMove[]) => {
     const next = new Set(saved);

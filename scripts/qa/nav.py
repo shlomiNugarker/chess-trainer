@@ -5,7 +5,7 @@ when it is slow or cannot load (English, ~3 min).
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
-from common import ROOT, Report, args, confirm_change, play_settings, wait_until
+from common import ROOT, Report, args, play_mode, play_setting, play_settings, wait_until
 
 a = args('Back button and reload QA', lambda p: (p.add_argument('--chesscom', default=os.environ.get('CHESSCOM_USER', ''), help='Chess.com username for the review (or CHESSCOM_USER)'),
                                                      p.add_argument('--channel', default='', help="'chrome': the installed Chrome instead of Playwright's Chromium")))
@@ -36,7 +36,7 @@ def mine(u):
 
 def settings(*pairs):
     pg.click('.settings-toggle'); wait(200)
-    for i, v in pairs: pg.locator('.trainer .controls select').nth(i).select_option(v); confirm_change(pg)
+    for i, v in pairs: play_setting(pg, i, v)
     pg.click('.sheet-done'); wait(1200)
 
 
@@ -116,7 +116,7 @@ with sync_playwright() as p:
             turn(); mine(u1); turn(); mine(u2); turn()
             before = moves(); reload(); turn()
             corner = pg.evaluate("document.querySelector('.trainer [data-square]').dataset.square")
-            r.check(moves() == before and pg.locator('.trainer .controls select').first.input_value() == 'play' and corner == ('a8' if color == 'w' else 'h1'),
+            r.check(moves() == before and play_mode(pg) == 'play' and corner == ('a8' if color == 'w' else 'h1'),
                     f'regular game as {color}: goes on after a reload', f'{before} -> {moves()}')
             r.check(pg.locator('.trainer .notice').count() == 1, 'and says so')
             pg.click('.trainer button:has-text("Take back")'); wait(800)
@@ -139,7 +139,7 @@ with sync_playwright() as p:
         for label, game in (('broken', {'moves': ['e4', 'zz'], 'at': now}), ('day-old', {'moves': ['e4', 'e5'], 'at': now - 90_000_000}), ('finished', {'moves': ['f3', 'e5', 'g4', 'Qh4#'], 'at': now})):
             pg.evaluate('g => localStorage.setItem("chess-trainer:game", g)', json.dumps({'mode': 'play', 'repertoire': 'italian', 'color': 'w', 'phase': 'free', **game}))
             reload(); turn()
-            r.check(moves() == [] and pg.locator('.trainer .controls select').first.input_value() == 'train', f'a {label} saved game starts a new one', str(moves()))
+            r.check(moves() == [] and play_mode(pg) == 'train', f'a {label} saved game starts a new one', str(moves()))
 
     if not a.only or 'ends' in a.only:
         # a game that stands one move before its end (put in the place of a saved game), and the move is played
@@ -383,10 +383,9 @@ with sync_playwright() as p:
         pg.add_init_script("{ const post = Worker.prototype.postMessage; Worker.prototype.postMessage = function (m, ...x) { if (m !== 'uci') return post.call(this, m, ...x); setTimeout(() => post.call(this, m, ...x), 4000); }; }")
         pg.goto(a.url); pg.wait_for_selector('.tabs'); tab(0)
         loading = pg.inner_text('.trainer .status-text')
-        sel = pg.locator('.trainer .controls select')
         play_settings(pg, (1, 'caro'), (1, 'italian'), (0, 'play'), (1, 'b'))
         try:
-            turn(); ok = len(moves()) == 1 and sel.first.input_value() == 'play' and pg.evaluate("document.querySelector('.trainer [data-square]').dataset.square") == 'h1'
+            turn(); ok = len(moves()) == 1 and play_mode(pg) == 'play' and pg.evaluate("document.querySelector('.trainer [data-square]').dataset.square") == 'h1'
         except Exception:
             ok = False
         r.check('Loading' in loading and ok, 'settings chosen before the engine has loaded are kept, and the game starts', f"{loading} -> {pg.inner_text('.trainer .status-text')} {moves()}")
