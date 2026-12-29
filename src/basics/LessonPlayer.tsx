@@ -481,7 +481,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
         const target = ex.stars?.[0];
         setFeedback({ tone: 'error', text: target ? () => tr(missText(m.piece, from, to, target)) : () => tr('Not this time. Try again.') });
         setFlash(true);
-        wait(() => tr('Back to the start…'));
+        wait(() => tr('One more try…'));
         later(1600, () => retry(true));
       } else if (nextLeft.length < left.length) setFeedback({ tone: 'ok', text: () => tr(msg`A star! ${nextLeft.length} left.`) });
       // the moves for three stars are used up: it is not over, say so (or "2/2" without the star looks like a dead end)
