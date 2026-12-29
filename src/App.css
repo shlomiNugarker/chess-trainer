@@ -2061,10 +2061,12 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .screen.basics { --info-h: clamp(110px, 100svh - 160px, 210px); }
   /* in a lesson or a game the tabs give their row to the board (210px of a 360px screen); Back, with its name, stays */
   .app:has(.screen.basics) .topbar { display: none; }
+  .screen.basics > .stage-head { margin-block: 5px 9px; } /* off the screen's edge, by the gap under it */
   .stage-head:has(> .basics-title) .learn-switch { display: none; }
   .screen.basics .basics-intro-title, .screen.basics .basics-skip-card, .screen.basics .basics-retry-start,
   .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs, .screen.basics .basics-on-board, .screen.basics .bot-intro-title { display: none; }
   .screen.basics .basics-skip-btn { display: inline-block; }
+  .screen.basics .basics-intro:has(> .basics-skip:not(.basics-skip-card)) { padding-block: 8px; line-height: 1.35; } /* as on a phone upright: 3px too long */
   .screen.basics .basics-on-board-btn { display: none; }
   .screen.basics .basics-on-board-icon { flex: none; display: grid; place-items: center; width: 44px; height: 40px; padding: 0; font-size: 18px; }
   .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }
