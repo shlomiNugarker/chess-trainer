@@ -1,9 +1,10 @@
 // One good move of a game against the bot, praised with a sentence about that move (stage y7): a capture that won
-// material, a double attack, the mate, castling, a piece out in the opening. Found by code; the engine only vetoes
+// material, a double attack, castling, a piece out in the opening. Found by code; the engine only vetoes
 // (a move that cost something is never praised). No React.
 
 import type { Square } from 'chess.js';
 import { msg, tr } from '../i18n.ts';
+import { moveWords } from './explain.ts';
 import type { GameMove } from './moments.ts';
 import { PIECE_NAMES, game, play } from './rules.ts';
 import { VALUE, captureResult, gainOn } from './see.ts';
@@ -17,14 +18,17 @@ function praiseOf(m: GameMove): { rank: number; text: () => string } | null {
   const p = play(m.fen, m.from, m.to);
   if (!p) return null;
   const { move } = p;
-  const san = move.san;
-  if (game(p.fen).isCheckmate()) return { rank: 0, text: () => tr(msg`${san}: checkmate!`) };
+  if (game(p.fen).isCheckmate()) return null; // the end card's title says it ("Checkmate! You won.")
+  const said = () => {
+    const w = moveWords(move.san);
+    return w.charAt(0).toUpperCase() + w.slice(1); // it begins the sentence
+  };
   // a capture that wins material, even after the captures back
   if (move.captured) {
     const won = captureResult(m.fen, m.from, m.to);
     if (won >= 1) {
       const piece = move.captured;
-      return won >= VALUE[piece] ? { rank: 1, text: () => tr(msg`${san}: you won a ${name(piece)} for free.`, piece) } : { rank: 1, text: () => tr(msg`${san}: a good trade, you won material.`) };
+      return won >= VALUE[piece] ? { rank: 1, text: () => tr(msg`${said()}: you won a ${name(piece)} for free.`, piece) } : { rank: 1, text: () => tr(msg`${said()}: a good trade, you won material.`) };
     }
   }
   // a double attack: after it, the moved piece wins on two squares (or gives check and wins on one)
@@ -34,8 +38,8 @@ function praiseOf(m: GameMove): { rank: number; text: () => string } | null {
     .board()
     .flat()
     .filter((x) => x && x.color === them && x.type !== 'k' && g.attackers(x.square as Square, move.color).includes(m.to as Square) && gainOn(p.fen, x.square, move.color) >= 2);
-  if (targets.length >= 2 || (g.inCheck() && targets.length >= 1)) return { rank: 2, text: () => tr(msg`${san}: one move, two threats.`) };
-  if (move.isKingsideCastle() || move.isQueensideCastle()) return { rank: 3, text: () => tr(msg`${san}: your king is safe, and your rook comes into play.`) };
+  if (targets.length >= 2 || (g.inCheck() && targets.length >= 1)) return { rank: 2, text: () => tr(msg`${said()}: one move, two threats.`) };
+  if (move.isKingsideCastle() || move.isQueensideCastle()) return { rank: 3, text: () => tr(msg`${said()}: your king is safe, and your rook comes into play.`) };
   // a knight or bishop out from its first row, in the first ten moves
   const first = move.color === 'w' ? '1' : '8';
   if ((move.piece === 'n' || move.piece === 'b') && m.from[1] === first && m.ply < 20) {
@@ -44,7 +48,7 @@ function praiseOf(m: GameMove): { rank: number; text: () => string } | null {
     if (move.piece === 'n' && edge) return null;
     // "toward the center" only when it is: past the pawns' row, and not on the edge (Ne2, Bg2 and Bh3 are only out)
     const out = !edge && m.to[1] !== (move.color === 'w' ? '2' : '7');
-    return out ? { rank: 4, text: () => tr(msg`${san}: a piece out, toward the center.`) } : { rank: 5, text: () => tr(msg`${san}: a piece out, ready to play.`) };
+    return out ? { rank: 4, text: () => tr(msg`${said()}: a piece out, toward the center.`) } : { rank: 5, text: () => tr(msg`${said()}: a piece out, ready to play.`) };
   }
   return null;
 }

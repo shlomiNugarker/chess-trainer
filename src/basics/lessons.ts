@@ -56,8 +56,8 @@ export type Exercise = {
   motif?: string; // line: its motif (puzzles.ts), for the mixed review
   hintPiece?: true; // find: the hint in three steps (a sentence, the piece to move, the arrow)
   lesson?: string; // the lesson that teaches it: a link once it is solved (the moments of a game)
-  /** Texts made for this exercise (the moments of a game), said as they are: the move played, why it was not good, the praise. */
-  say?: { played?: string; why?: () => string; praise?: () => string };
+  /** Texts made for this exercise (the moments of a game), said as they are: the move played (and its squares, for its arrow), why it was not good, the praise. */
+  say?: { played?: string; move?: [string, string]; why?: () => string; praise?: () => string };
 };
 
 /** A rule for the right answers of a `find`: chess.js decides if a move meets it. */

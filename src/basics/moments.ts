@@ -6,7 +6,7 @@ import { msg, tr, trKey } from '../i18n.ts';
 import type { Engine } from '../engine.ts';
 import type { Mistake } from '../mistakes.ts';
 import { goodMoves, type EngineFact, type MoveCost } from './engineFacts.ts';
-import { explain } from './explain.ts';
+import { explain, moveWords } from './explain.ts';
 import type { Exercise, Lesson } from './lessons.ts';
 import { play } from './rules.ts';
 
@@ -109,8 +109,9 @@ export function momentsLesson(moments: Moment[], gameId: string): Lesson {
         lesson: m.lesson ?? undefined,
         say: {
           played: m.san,
+          move: [m.from, m.to],
           why: () => explain(m.fact),
-          praise: () => `${tr(msg`In the game you played ${m.san}.`)} ${explain(m.fact)}`,
+          praise: () => `${tr(msg`In the game you played ${moveWords(m.san)}.`)} ${explain(m.fact)}`,
         },
       };
     }),

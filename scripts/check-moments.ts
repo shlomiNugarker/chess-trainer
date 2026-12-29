@@ -54,24 +54,24 @@ function moves(line: string[], costs: Record<number, Partial<MoveCost>> = {}): G
   return out;
 }
 
-// the praise: the mate first; then a free piece; never a moment, nor a move that cost something
+// the praise: not the mate (the end card's title says it); a free piece first; never a moment, nor a move that cost something
 const scholar = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'];
-assert.equal(praiseOfGame(moves(scholar), [])?.text(), 'Qxf7#: checkmate!');
+assert.equal(praiseOfGame(moves(scholar), [])?.text(), 'The bishop to c4: a piece out, toward the center.');
 const freePawn = ['e2e4', 'e7e5', 'g1f3', 'h7h6', 'd2d4', 'a7a6', 'f3e5'];
-assert.equal(praiseOfGame(moves(freePawn), [])?.text(), 'Nxe5: you won a pawn for free.');
+assert.equal(praiseOfGame(moves(freePawn), [])?.text(), 'The knight to e5: you won a pawn for free.');
 const protectedPawn = ['e2e4', 'e7e5', 'g1f3', 'd7d6', 'f1c4', 'h7h6', 'f3e5'];
-assert.equal(praiseOfGame(moves(protectedPawn), [])?.text(), 'Nf3: a piece out, toward the center.'); // Nxe5 loses the knight
+assert.equal(praiseOfGame(moves(protectedPawn), [])?.text(), 'The knight to f3: a piece out, toward the center.'); // Nxe5 loses the knight
 const knightOut = ['g1f3', 'e7e5', 'b1c3', 'a7a6'];
-assert.equal(praiseOfGame(moves(knightOut), [])?.text(), 'Nf3: a piece out, toward the center.');
-assert.equal(praiseOfGame(moves(knightOut), [{ ply: 0 }])?.text(), 'Nc3: a piece out, toward the center.'); // a moment: not praised
-assert.equal(praiseOfGame(moves(knightOut, { 0: { drop: 40 } }), [])?.text(), 'Nc3: a piece out, toward the center.'); // it cost: not praised
+assert.equal(praiseOfGame(moves(knightOut), [])?.text(), 'The knight to f3: a piece out, toward the center.');
+assert.equal(praiseOfGame(moves(knightOut), [{ ply: 0 }])?.text(), 'The knight to c3: a piece out, toward the center.'); // a moment: not praised
+assert.equal(praiseOfGame(moves(knightOut, { 0: { drop: 40 } }), [])?.text(), 'The knight to c3: a piece out, toward the center.'); // it cost: not praised
 assert.equal(praiseOfGame(moves(['a2a3', 'a7a6', 'h2h3', 'h7h6']), []), null);
 // a knight on the edge is not praised (the opening lesson warns of it), and "toward the center" is said only when it is
 assert.equal(praiseOfGame(moves(['g1h3', 'a7a6', 'b1a3', 'h7h6']), []), null);
-assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6']), [])?.text(), 'Ne2: a piece out, ready to play.');
-assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6', 'b1c3', 'b7b6']), [])?.text(), 'Nbc3: a piece out, toward the center.');
+assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6']), [])?.text(), 'The knight to e2: a piece out, ready to play.');
+assert.equal(praiseOfGame(moves(['e2e3', 'a7a6', 'g1e2', 'h7h6', 'b1c3', 'b7b6']), [])?.text(), 'The knight to c3: a piece out, toward the center.');
 const castle = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1'];
-assert.equal(praiseOfGame(moves(castle), [{ ply: 2 }, { ply: 4 }])?.text(), 'O-O: your king is safe, and your rook comes into play.');
+assert.equal(praiseOfGame(moves(castle), [{ ply: 2 }, { ply: 4 }])?.text(), 'Castling: your king is safe, and your rook comes into play.');
 
 // the moments: the costliest three, in the game's order; the move played never an answer, nor one far from the best
 const fool = ['f2f3', 'e7e5', 'g2g4', 'd8h4'];

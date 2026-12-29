@@ -430,7 +430,7 @@ def undo(b):
     r.check(pill() == 'Move 3/10', 'undo: the queen came out on the second move', pill())
     button('Undo').click(); time.sleep(0.6)
     r.check(pill() == 'Move 2/10', 'undo: taken back', pill())
-    quiet = ['g1f3', 'b1c3', 'd2d3', 'f1e2', 'a2a3', 'h2h3', 'c1d2', 'b2b3', 'g2g3', 'a1b1', 'h1g1', 'e1f1', 'a3a4', 'h3h4', 'b1a1', 'c3b1', 'f3g1', 'e1d1', 'f1e1', 'g1h1']
+    quiet = ['g1f3', 'b1c3', 'd2d3', 'f1e2', 'a2a3', 'h2h3', 'c1d2', 'b2b3', 'g2g3', 'a1b1', 'h1g1', 'e1f1', 'a3a4', 'h3h4', 'b1a1', 'c3b1', 'f3g1', 'e1d1', 'f1e1', 'g1h1'] * 3  # (again: a move the bot's own did not allow, a check or a piece taken, may be possible later)
     while quiet and 'principles kept' not in status():
         was = pill(); move(pg, quiet.pop(0), 0.2)
         if status() == 'Sure?': anyway()
@@ -443,7 +443,9 @@ def undo(b):
     r.check(pg.evaluate("sessionStorage.getItem('chess-trainer:basics-game')") is None, 'b3: the game over is not kept')
     button('Lessons').click(); pg.wait_for_selector('.basics-path'); open_lesson(pg, next(l for l in LESSONS if l['id'] == 'b3')['title'])
     r.check(exercise(pg) == 'b3.1', 'b3: "Do it again" opens its first exercise', exercise(pg))
-    pg.evaluate("() => { sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'b3', idx: 5, stars: [3, 3, 3, 3, 3] })); }"); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+    # (its first five solved, as they are on a device that is there)
+    pg.evaluate("""() => { const k = 'chess-trainer:basics', p = JSON.parse(localStorage.getItem(k) || '{}'); for (const n of [1, 2, 3, 4, 5]) p['b3.' + n] = { ...p['b3.6'], best: 3 };
+                           localStorage.setItem(k, JSON.stringify(p)); sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'b3', idx: 5, stars: [3, 3, 3, 3, 3] })); }"""); pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
     r.check(pill() == 'Move 1/10', 'b3: and the game, a new one', pill())
     ctx.close()
 
@@ -975,15 +977,15 @@ def moments(b):
         if status() == 'Sure?':  # the safety question at the low levels: the mate is allowed anyway
             pg.locator('.basics .panel-buttons button', has_text='Play it anyway').click(); time.sleep(0.3)
         wait_until(lambda: status() != 'The bot is thinking…', 15)
-        if not pg.locator('.basics .panel-buttons button.primary', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
+        if not pg.locator('.basics .panel-buttons button', has_text='Play again').count() and not pg.locator('.basics-moments-go').count():
             resign(pg)
         r.check(wait_until(lambda: pg.locator('.basics-moments-go').count() > 0, 60), 'moments: "Find it yourself" after the game', info(pg))
         return ctx, pg
     ctx, pg = fools_mate('moments')
     r.check('1 moment to look at again' in info(pg), 'moments: one moment, counted on the end card', info(pg))
     pg.locator('.basics-moments-go').click(); time.sleep(0.5)
-    r.check('In the game you played g4' in info(pg), 'moments: the position before the move, and the move played', info(pg))
-    r.check('Moment 1/1' in info(pg), 'moments: its number')
+    r.check('In the game you played the move of the red arrow (g4)' in info(pg), 'moments: the position before the move, and the move played', info(pg))
+    r.check(pg.locator('#basics-board svg [stroke], #basics-board svg polygon').count() > 0, 'moments: the move played is drawn')
     move(pg, 'g2g4', 1.4)  # the move played: the bot's answer on the board, then why
     r.check('checkmate' in info(pg).lower() and pg.locator('#basics-board [data-square=h4] [data-piece=bQ]').count() == 1, 'moments: the move played is answered by the mate, and said why', info(pg))
     pg.locator('.basics .panel-buttons button.primary').click(); time.sleep(0.3)
@@ -1000,7 +1002,7 @@ def moments(b):
     if m and saved:
         to = re.findall(r'[a-h][1-8]', saved[0]['correct'])[-1] if re.findall(r'[a-h][1-8]', saved[0]['correct']) else None
         if to: move(pg, m.group(1) + to, 0.6)
-    r.check(phase_solved(pg) and 'In the game you played g4. After this move' in info(pg), 'moments: found, then why the move played was not good', info(pg))
+    r.check(phase_solved(pg) and 'In the game you played the pawn to g4. After this move' in info(pg), 'moments: found, then why the move played was not good', info(pg))
     link = pg.locator('.basics .panel-buttons .basics-lesson-link')  # under the buttons: the text slot above may be full
     r.check(link.count() == 1 and 'Defending against threats' in link.inner_text(), 'moments: the link to its lesson')
     r.check(pg.locator('.basics .panel-buttons button', has_text='The game').count() == 1, 'moments: back to the game')

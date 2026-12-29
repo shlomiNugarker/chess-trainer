@@ -2178,7 +2178,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-done { display: flex; flex-direction: column; gap: 6px; }
 .basics .status-text { min-width: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .basics-star { animation: star-in 0.35s ease-out; }
+  .basics-star, .basics .status-text .stars-on, .lesson-done-stars .stars-on { animation: star-in 0.35s ease-out; }
   @keyframes star-in { from { transform: scale(0.4); opacity: 0; } }
 }
 .stars { display: inline-flex; gap: 1px; letter-spacing: 1px; white-space: nowrap; }
@@ -2193,7 +2193,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (max-width: 600px) and (min-height: 761px) {
   .lesson-done-stars { display: block; }
   .lesson-done-inline-stars { display: none; }
-  .lesson-done .lesson-done-title { font-size: 18px; font-weight: 700; }
+  .basics-done .lesson-done-title { font-size: 18px; font-weight: 700; }
 }
 .lesson-done-next { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .lesson-done-next b { font-weight: 600; color: var(--text); }

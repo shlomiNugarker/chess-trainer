@@ -721,6 +721,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
 
   const arrows: Arrow[] = [];
   if (ex?.arrow && moves === 0 && phase === 'play') arrows.push({ startSquare: ex.arrow[0], endSquare: ex.arrow[1], color: GREEN_ARROW });
+  // a moment of a game: the move played there, while the card speaks of it
+  if (ex?.say?.move && moves === 0 && phase === 'play' && !feedback) arrows.push({ startSquare: ex.say.move[0], endSquare: ex.say.move[1], color: RED_ARROW });
   // a counting question: who attacks (red) and who protects (green), drawn while it is asked
   if (ex && phase !== 'solved') {
     for (const [a, b] of ex.attacks ?? []) arrows.push({ startSquare: a, endSquare: b, color: RED_ARROW });
@@ -899,7 +901,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
               // a moment of a game: the move played there (the board shows the position before it)
               <div className="card notice basics-intro">
                 {idx === 0 && <strong>{tr(lesson.title)}</strong>}
-                <span>{tr(msg`In the game you played ${ex.say.played}. Find a better move.`)}</span>
+                <span>{tr(msg`In the game you played the move of the red arrow (${ex.say.played}). Find a better move.`)}</span>
               </div>
             )}
             {/* the mixed practice: where the puzzle comes from (its slot was empty under the status line), the way to it */}

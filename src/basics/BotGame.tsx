@@ -3,7 +3,7 @@ import { Chessboard, type Arrow } from 'react-chessboard';
 import { Chess, validateFen, type Square } from 'chess.js';
 import { BoardA11y, describePieces } from '../BoardA11y';
 import { msg, tr, trKey } from '../i18n';
-import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, WRONG_MOVE } from '../chessUtils';
+import { BLUE_ARROW, BOARD_THEME, LAST_MOVE, RED_ARROW, WRONG_MOVE } from '../chessUtils';
 import { Engine, winPercent } from '../engine';
 import { useEngineFailed } from '../useEngineFailed';
 import { useClickToMove } from '../useClickToMove';
@@ -21,7 +21,7 @@ import { FeedbackLink } from '../FeedbackLink';
 import { revealAboveTabs } from '../revealAboveTabs';
 import { praiseOfGame, type Praise } from './praise';
 import LessonPlayer from './LessonPlayer';
-import { explain } from './explain';
+import { explain, moveWords } from './explain';
 import { factsOf, type Fact } from './facts';
 import type { Exercise, Lesson } from './lessons';
 import { PIECE_NAMES, game, illegalReason, legalMove, play } from './rules';
@@ -29,7 +29,9 @@ import { readSession, useStored, writeSession } from '../storage';
 import { LESSONS } from './lessons';
 import { go, useBackCloses } from '../nav';
 import type { GameSummary } from '../chesscom';
-import { lessonState, useProgress } from './progress';
+import { lessonState, readProgress, useProgress } from './progress';
+import { Stars } from './Stars';
+import { cheapestTaker } from './see';
 import { OPENING_MOVES, openingChecklist, openingNote, openingSoFar } from './opening';
 
 /** What the safety question asks about: a move that leaves a piece to be won, or allows mate. */
@@ -102,7 +104,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   onFinish: (stars: number) => void;
   onLesson?: (id: string) => void; // opens a lesson of Basics (the link of a moment)
   backLabel?: string; // the top row's way back (in Play: back to the choice of the tab)
-  next?: () => void; // the next lesson, when this game ends its lesson (b3)
+  next?: () => void; // the next lesson, once the game is over (in Play: none)
   onLessons?: () => void; // the game's end, "Lessons": Basics' map (in Basics it is the way back)
 }) {
   const record = useBotRecord();
@@ -123,7 +125,7 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
     const id = window.setTimeout(() => setConfirmResign(false), 3000);
     return () => clearTimeout(id);
   }, [confirmResign]);
-  const [result, setResult] = useState<(Result & { change: -1 | 0 | 1 }) | null>(null);
+  const [result, setResult] = useState<(Result & { change: -1 | 0 | 1; firstWin: boolean }) | null>(null);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [last, setLast] = useState<[string, string] | null>(kept?.last ?? null);
   const [arrows, setArrows] = useState<Arrow[]>([]);
@@ -189,7 +191,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
     setArrows([]);
     // the opening game is not a game for the bot's level, nor for the counts of games
     const change = opening ? 0 : recordGame(end.result, asked.current);
-    setResult({ ...end, change });
+    // three stars are a win's only: without them there was none before
+    setResult({ ...end, change, firstWin: end.result === 'win' && !opening && (readProgress()[ex.id]?.best ?? 0) < 3 });
     if (!opening) {
       // the counts (each a "+1 today", nothing else), and a day of Basics for the streak
       count('bot_game_done');
@@ -351,11 +354,11 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
         count('safety_nudge');
         setPending({ from, to, fact: danger });
         setPhase('confirm');
-        setFeedback({ tone: 'info', text: () => explain(danger) }); // "Sure?" is the status line above it
-        // who would take it, drawn (the move itself as a dotted target)
-        const by = 'by' in danger && danger.by && 'square' in danger.by ? danger.by.square : null;
+        setFeedback({ tone: 'info', text: () => explain(danger, { ask: true }) }); // "Sure?" is the status line above it
+        // who would take it, drawn (a trade that loses: who would take back); the move itself is tinted (squareStyles)
+        const by = danger.kind === 'badTrade' ? cheapestTaker(play(fen, from, to)!.fen, to, 'b')?.square : 'by' in danger ? danger.by.square : null;
         const at = 'square' in danger ? danger.square : 'on' in danger ? danger.on : null;
-        setArrows(by && at ? [{ startSquare: by, endSquare: at, color: WRONG_MOVE }] : []);
+        setArrows(by && at ? [{ startSquare: by, endSquare: at, color: RED_ARROW }] : []);
         return false;
       }
     }
@@ -420,13 +423,13 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
       setArrows([]);
       return setFeedback({ tone: 'info', text: () => tr('No big threat right now. Look for your best move.') });
     }
-    setArrows([{ startSquare: t.uci.slice(0, 2), endSquare: t.uci.slice(2, 4), color: WRONG_MOVE }]);
+    setArrows([{ startSquare: t.uci.slice(0, 2), endSquare: t.uci.slice(2, 4), color: RED_ARROW }]);
     const sq = t.uci.slice(2, 4);
     setFeedback({
       tone: 'info',
       text: t.mates
-        ? () => tr(msg`The bot threatens checkmate: ${t.san}.`)
-        : () => tr(msg`The bot threatens ${t.san}: your ${tr(PIECE_NAMES[t.takes!])} on ${sq} is in danger.`, t.takes!),
+        ? () => tr(msg`The bot threatens checkmate: ${moveWords(t.san)}.`)
+        : () => tr(msg`The bot threatens ${moveWords(t.san)}: your ${tr(PIECE_NAMES[t.takes!])} on ${sq} is in danger.`, t.takes!),
     });
   };
 
@@ -450,6 +453,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
   const squareStyles: Record<string, CSSProperties> = {};
   if (last) for (const s of last) squareStyles[s] = LAST;
   for (const [s, st] of Object.entries(clickStyles)) squareStyles[s] = { ...squareStyles[s], ...st };
+  // "Sure?": the move asked about, from and to (the piece is still where it was)
+  if (phase === 'confirm' && pending) for (const s of [pending.from, pending.to]) squareStyles[s] = { ...squareStyles[s], background: WRONG_MOVE };
   for (const d of dots) squareStyles[d] = { ...squareStyles[d], ...DOT };
   const moveNo = Math.floor(before.length / 2) + 1;
   const marks = useMemo(() => ({}), []);
@@ -497,7 +502,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
         <button className="ghost basics-back" onClick={onBack} aria-label={tr(backLabel)} title={tr(backLabel)}>
           ‹<span className="basics-back-label"> {tr(backLabel)}</span>
         </button>
-        <span className="basics-title">{tr(lesson.title)}</span>
+        {/* (in Play every game is one more, not "your first full game") */}
+        <span className="basics-title">{onLessons ? tr('Play against the bot') : tr(lesson.title)}</span>
         {/* in a game the level is fixed: a tap on it (or a focus) says why, where it was silently off */}
         <span className="basics-level">
           <select
@@ -602,11 +608,15 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             )}
             {phase === 'over' && result && (
               <div className={`card notice basics-done bot-done ${result.result === 'loss' ? '' : 'tone-ok'}`}>
+                {/* a win: its three stars, as a lesson's end has (large and first where a phone has the room) */}
+                {result.result === 'win' && <div className="lesson-done-stars" aria-hidden><Stars n={3} /></div>}
                 <strong className="bot-done-title">
-                  <span>{result.reason()}</span>
+                  <span className={result.result === 'win' ? 'lesson-done-title' : undefined}>{result.reason()}</span>
+                  {result.result === 'win' && <span className="lesson-done-inline-stars"><Stars n={3} /></span>}
                   {/* on a phone "Tell us" is here: under the buttons it was behind the tab bar */}
                   <FeedbackLink where={`bot:${level}`} label={tr('Tell us')} className="feedback-in-card" />
                 </strong>
+                {result.firstWin && <span>{tr('Your first win against the bot!')}</span>}
                 {result.change === 1 && <span>{tr(msg`You move up: next game against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>}
                 {result.change === -1 && <span>{tr(msg`Next game against ${tr(LEVEL_NAMES[level as Level])}: a little easier.`)}</span>}
                 {review === 'looking' && <span className="muted">{tr('Looking at your game…')}</span>}
@@ -644,15 +654,17 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
                     <>
                       <button className="primary basics-moments-go" onClick={() => { count('basics_moments_opened'); setReviewing(true); }}>{tr('Find it yourself')}</button>
                       <button onClick={newGame}>{tr('Play again')}</button>
+                      {/* on to the next lesson, in place of "Lessons" (Back in the header goes there) */}
+                      {next && <button className="quiet" onClick={next}>{tr('Next lesson')}</button>}
                     </>
                   ) : (
                     <>
-                      {/* the opening game ends its lesson: on to the next one, as at the end of any other */}
-                      {checklist && next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
-                      <button className={checklist && next ? '' : 'primary'} onClick={newGame}>{tr('Play again')}</button>
+                      {/* the game ends its lesson: on to the next one, as at the end of any other */}
+                      {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
+                      <button className={next ? '' : 'primary'} onClick={newGame}>{tr('Play again')}</button>
                     </>
                   )}
-                  <button className="quiet" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>
+                  {!(next && review && review !== 'looking' && review.moments.length > 0) && <button className="quiet" onClick={onLessons ?? onBack}>{tr('Lessons')}</button>}
                 </>
               ) : phase === 'confirm' && pending ? (
                 <>
