@@ -2063,6 +2063,10 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .screen.basics .basics-intro-lead, .screen.basics .basics-intro-vs, .screen.basics .basics-on-board, .screen.basics .bot-intro-title { display: none; }
   .screen.basics .basics-skip-btn { display: inline-block; }
   .screen.basics .bot-on-board-icon { display: inline-block; margin-inline-start: 4px; }
+  /* "Tell us" in the end card's title, as on a phone upright: under the buttons it was below the screen */
+  .screen.basics .feedback-under { display: none; }
+  .screen.basics .feedback-in-card { display: inline-flex; margin: 0; margin-inline-start: auto; padding: 2px 6px; min-height: 0; font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .screen.basics .feedback-in-card + .basics-speak-done { margin-inline-start: 2px; }
 }
 
 /* a screen that failed (ErrorBoundary.tsx): what happened and the way back, where the screen was */
@@ -2325,14 +2329,14 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-speak { flex: none; margin-inline-start: 4px; padding: 2px 8px; min-height: 0; font-size: 16px; line-height: 1.2; position: relative; }
 /* a finger's size to tap (it is drawn 25px high, in the status row): the area around it takes the tap too */
 @media (pointer: coarse) { .basics-speak::after { content: ''; position: absolute; inset: -10px -4px; } }
-.basics-done .basics-speak-done { display: none; }
+/* a lesson's end, at every size: its card has the whole slot. The status row above it showed the last exercise's stars
+   beside the lesson's ("★★☆ after a mistake" over "Lesson complete ★★★"), and pushed the card's lines out of view (a
+   phone on its side: the title behind it, the card scrolled); it is kept for a screen reader, and 🔊 is in the card. A
+   game's end too: its card begins with the verdict */
+.screen.basics .panel-info:has(> .lesson-done, > .bot-done) > .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.basics-done > strong:has(> .basics-speak-done), .basics-done > strong:has(> .feedback-in-card) { display: flex; align-items: center; gap: 2px; }
+.basics-done .basics-speak-done { display: inline-block; margin-inline-start: auto; }
 @media (max-width: 600px) {
-  /* a lesson's end: its card has the whole slot under the board. The status row above it only repeated the stars, and
-     pushed the card's last line ("You learned: ...") out of view; it is kept for a screen reader, and 🔊 is in the card */
-  /* (a game's end too: its card begins with the verdict; in Spanish it was 24px past the slot) */
-  .screen.basics .panel-info:has(> .lesson-done, > .bot-done) > .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .basics-done > strong:has(> .basics-speak-done), .basics-done > strong:has(> .feedback-in-card) { display: flex; align-items: center; gap: 2px; }
-  .basics-done .basics-speak-done { display: inline-block; margin-inline-start: auto; }
   .screen.basics .lesson-done { gap: 4px; padding-block: 10px; } /* the longest (the fork, a lesson of track B) by 6px */
   .screen.basics .basics-done { gap: 4px; padding-block: 10px; } /* a game's end too: its verdict and its line in the slot, no scroll */
   .screen.basics .bot-moments-line { font-size: 14px; line-height: 1.35; }
