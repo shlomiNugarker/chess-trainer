@@ -623,6 +623,10 @@ aside {
 .opening-picker .chip { white-space: normal; text-align: start; }
 .picked-note { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 10px 14px; border-color: var(--accent-line); }
 .picked-note p { flex: 1; margin: 0; font-size: 14px; line-height: 1.5; }
+.shared-note { padding-block: 8px; }
+.shared-note .link { display: block; margin-block: -4px -6px; }
+.shared-note .link, .to-lessons { padding-inline: 0; text-align: start; }
+.learn-move p.learn-first { display: none; } /* phones only (the 600px rules) */
 .loading-note { margin: 6px 0 0; font-size: 12px; }
 .guide-picked { margin: 2px 0 0; font-size: 12px; line-height: 1.4; color: var(--accent); }
 /* with that sentence the guide is one line taller: its list a little tighter, so on a phone the board still fits */
@@ -1560,6 +1564,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .learn-move { min-height: 0; }
   .learn-move-head strong { font-size: 16px; }
   .learn-move p { font-size: 14px; }
+  .learn-move p.learn-first { display: block; color: var(--accent); }
   .badge.badge-dot { top: 6px; min-width: 8px; height: 8px; padding: 0; }
   .stepper button { min-height: 48px; }
   .actions.actions-2 button { flex-direction: row; min-height: 46px; font-size: 13px; }
@@ -1973,6 +1978,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* and once a move is shown (Next was pressed, or a move played): what it is for comes first, the guide under it (the
      note was below the screen's edge on every step, behind the guide) */
   .screen aside:has(.learn-move .move-label) > .card.guide { order: 1; }
+  .screen aside:not(:has(.learn-move .move-label)) > .shared-note { order: -1; }
   /* a correction says what happened itself: the status line above it ("Stopped to correct") gives its room to the card */
   .screen .panel-info:has(> .feedback:not(.puzzle-feedback)) > .status { display: none; } /* a puzzle's card is not shown on a phone: its status line says it */
   /* and the moves list's room, while it waits for "Try again" or "Continue": its text was a 70px slit between the
@@ -2431,7 +2437,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   /* the opening and line buttons need the row: in Openings the switch keeps one icon, the way to Basics (its name is
      read out); the view you are in is said by the buttons beside it */
   .learn-header .learn-switch .learn-switch-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .learn-header .learn-switch button { padding-inline: 10px; }
+  .learn-header .learn-switch button { display: grid; place-items: center; min-width: 44px; padding-inline: 10px; }
   .learn-header .learn-switch button.active { display: none; }
   .learn-header .learn-switch { padding: 0; }
   /* in a lesson or a game of Basics: no switch, Back and the lesson's name only. Its one icon (📖, beside Back) left the

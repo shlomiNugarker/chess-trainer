@@ -217,6 +217,9 @@ const he: Record<string, string> = {
 
   // Learn.tsx
   'How to learn here': 'איך לומדים כאן',
+  'Press Next: every move comes with its reason.': 'לחצו "הבא": לכל מהלך יש הסבר.',
+  'New to chess? Start here': 'חדשים בשחמט? התחילו כאן',
+  'Too advanced? To the lessons': 'מתקדם מדי? לשיעורים',
   'step through a line move by move and read why each move is played.': 'עברו על קו מהלך אחר מהלך וקראו למה משחקים כל מהלך.',
   'Test me': 'בחנו אותי',
   'play the line yourself until there are no mistakes (✓).': 'שחקו את הקו בעצמכם עד שאין טעויות (✓).',

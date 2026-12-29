@@ -322,6 +322,7 @@ export default function App() {
             setLearnView('basics');
             go({ lesson }); // now, not when Basics' code has come: on a slow phone Back before it left the app
           }}
+          onLessons={() => setLearnView('basics')}
           onPuzzle={(id) => {
             writeSession('puzzle', id); // Practice opens on it, as on the one left in the middle (Puzzles.tsx)
             openPractice('puzzles');

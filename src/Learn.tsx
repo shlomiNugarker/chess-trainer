@@ -59,6 +59,8 @@ type Props = {
   switcher?: ReactNode;
   /** The first visit's answer, to Basics: the first lesson (a beginner) or the placement test (knows the rules). */
   onBasics?: (answer: Exclude<WelcomeAnswer, 'player'>) => void;
+  /** From the first visit's guide to the lessons of Basics. */
+  onLessons?: () => void;
   /** The puzzle offered under the first question: opens it in Practice. */
   onPuzzle?: (id: string) => void;
 };
@@ -66,7 +68,7 @@ type Props = {
 const dueCount = () => todaysMistakes().length;
 const shortNameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
-export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }: Props) {
+export default function Learn({ onTrain, onDrill, switcher, onBasics, onLessons, onPuzzle }: Props) {
   const [storedRepId, setRepId] = useStored('learn-repertoire', REPERTOIRES[0].id);
   const { hidden, visible, toggle: toggleHidden } = useHiddenRepertoires();
   const [sheet, setSheet] = useState<'opening' | 'line' | null>(null); // the opening or the line picker
@@ -503,10 +505,14 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
                 {current ? <strong className="move-label">{moveLabel(ply - 1, current.san)}</strong> : <strong>{tr('Starting position')}</strong>}
                 {current && <span className="pill">{whose(ply - 1) ? tr('Your move') : tr('Opponent')}</span>}
               </div>
+              {/* a phone's first visit: the guide is under the screen's edge, so what to do is said here, in a line */}
+              {showGuide && !current && <p className="learn-first">{tr('Press Next: every move comes with its reason.')}</p>}
               <p>{note ?? (current ? '' : text.idea)}</p>
+              {/* how to go on: for the first moves; then only which move is next (it was longer than most explanations) */}
               {next && (
                 <p className="muted">
-                  {tr('Next:')} {ltr(moveLabel(ply, next.san))} — {tr('the blue arrow shows it: play it on the board, or press Next.')}
+                  {tr('Next:')} {ltr(moveLabel(ply, next.san))}
+                  {ply < 3 && <> — {tr('the blue arrow shows it: play it on the board, or press Next.')}</>}
                 </p>
               )}
               {!next && <p className="muted">{tr('End of the line.')}</p>}
@@ -626,6 +632,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
                 )}
               </div>
             )}
+          {/* right after the move's text, which it is about: under the guide it was below a phone's screen */}
+          {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
           {/* occasional cards: under the buttons, so they never move the board or the buttons */}
           {/* "Not sure? Recommend for me": which openings were chosen. On a first visit inside the guide (one card, so on a
               phone the board still fits above the tab bar), otherwise a card of its own */}
@@ -641,9 +649,14 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
               <button className="ghost small" onClick={() => { setMissingNote(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
-          {fromLink && !showGuide && (
-            <div className="card picked-note" role="status">
-              <p>{sharedText}</p>
+          {/* on a phone first under the buttons until a move is shown (it was in the guide, below the screen's edge): who
+              came from a friend's link may not play at all, and saw no first question */}
+          {fromLink && !quiz && (
+            <div className="card picked-note shared-note" role="status">
+              <p>
+                {sharedText}
+                {showGuide && onBasics && <button className="link" onClick={() => onBasics('beginner')}>{tr('New to chess? Start here')}</button>}
+              </p>
               <button className="ghost small" onClick={() => { setFromLink(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
             </div>
           )}
@@ -654,9 +667,8 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
               {/* "Got it" beside the title: on a phone the board and its step buttons still fit above the tab bar */}
               <div className="guide-head">
                 <strong>{tr('How to learn here')}</strong>
-                <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); setFromLink(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
+                <button className="ghost small" onClick={() => { setGuideDismissed(true); setPickedForYou(false); focusLater(nextBtn, testBtn); }}>{tr('Got it')}</button>
               </div>
-              {fromLink && <p className="guide-picked" role="status">{sharedText}</p>}
               {pickedForYou && <p className="guide-picked" role="status">{tr(msg`Chosen for you: ${shortNameOf(BEGINNER[0])}, ${shortNameOf(BEGINNER[1])} and ${shortNameOf(BEGINNER[2])}.`)}</p>}
               <ol>
                 <li><b>{tr('Learn')}</b> — {tr('step through a line move by move and read why each move is played.')}</li>
@@ -664,6 +676,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
                 <li><b>{tr('Play')}</b> — {tr('train against the computer; every step off the line is stopped and corrected.')}</li>
                 <li><b>{tr('Practice')}</b> — {tr('daily puzzles, and a few minutes a day on the positions you got wrong.')}</li>
               </ol>
+              {onLessons && <button className="link to-lessons" onClick={onLessons}>{tr('Too advanced? To the lessons')}</button>}
             </div>
           )}
 
@@ -737,8 +750,6 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
               )}
             </section>
           )}
-
-          {!hasExplanations() && <p className="muted lang-note">{explanationsNote()}</p>}
 
           <ol className="moves" translate="no" dir="ltr" ref={movesRef}>
             {moves.map((_, i) =>

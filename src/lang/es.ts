@@ -210,6 +210,9 @@ const es: Record<string, string> = {
 
   // learn
   'How to learn here': 'Cómo aprender aquí',
+  'Press Next: every move comes with its reason.': 'Pulsa «Siguiente»: cada jugada tiene su explicación.',
+  'New to chess? Start here': '¿Nuevo en el ajedrez? Empieza aquí',
+  'Too advanced? To the lessons': '¿Demasiado avanzado? A las lecciones',
   'step through a line move by move and read why each move is played.': 'recorre una línea jugada a jugada y lee por qué se hace cada una.',
   'Test me': 'Ponme a prueba',
   'play the line yourself until there are no mistakes (✓).': 'juega tú la línea hasta no cometer errores (✓).',
