@@ -364,7 +364,7 @@ def mistakes(b):
     saved = pg.evaluate("(JSON.parse(localStorage.getItem('chess-trainer:mistakes') || '[]')).filter(m => m.source === 'basics')")
     r.check(len(saved) == 1 and saved[0]['rule'] == 'mate' and saved[0]['played'] == 'Kh1', 'mistakes: the exercise is saved for practice, with its rule', str(saved))
     pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8)
-    pg.locator('.segmented button').nth(1).click(); time.sleep(0.8)
+    pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
     r.check('From a lesson in Basics' in pg.locator('.drill-meta').inner_text(), 'mistakes: My mistakes shows it, from a lesson')
     pg.locator('[data-square=a1]').first.click(); pg.locator('[data-square=a8]').first.click(); time.sleep(0.8)
     r.check('Solved' in pg.locator('.status-text').first.inner_text(), 'mistakes: the mate is right there too')
@@ -1015,7 +1015,7 @@ def moments(b):
     r.check(pg.locator('.basics-title').inner_text() == 'Defending against threats', 'moments: the link opens the lesson', pg.locator('.basics-title').inner_text())
     # My mistakes: from a game against the bot, the move played, and the link after the answer
     pg.locator('.tabs [data-tab=drill]').click(); time.sleep(0.8)
-    pg.locator('.segmented button').nth(1).click(); time.sleep(0.8)
+    pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
     r.check('From a game against the bot' in pg.locator('.drill-meta').inner_text(), 'moments: My mistakes says where it is from')
     r.check('In the game you played g4' in pg.locator('.panel-info').first.inner_text(), 'moments: and the move played')
     pg.locator('.panel-buttons button', has_text='Show answer').click(); time.sleep(0.5)

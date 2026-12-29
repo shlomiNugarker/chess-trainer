@@ -785,7 +785,7 @@ aside {
   .panel-buttons > .buttons { flex-wrap: nowrap; min-height: 43px; }
   .panel-buttons > .buttons > button { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .today-phone { display: none; }
-  .status:has(~ .card:is(.tone-ok, .tone-error) ~ .drill-meta) { display: none; } /* My mistakes: the answer's card says it all, and the two did not fit the slot */
+  .card:is(.tone-ok, .tone-error) ~ .drill-meta { display: none; } /* My mistakes: the answer's card takes the slot (the three were 15px too tall in English and Spanish) */
   .remove-position { padding-inline: 8px; }
   .actions button { min-width: 0; overflow: hidden; }
 }
@@ -910,10 +910,11 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
 /* the games loaded: whose they are, in a row of their own; the form comes back with "Change" */
 .games-of { display: flex; align-items: center; gap: 4px 8px; padding: 6px 8px; padding-inline-start: 16px; }
-.games-of-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.games-of .fetched-note { flex: 1 1 0; min-width: min-content; font-size: 12px; line-height: 1.25; }
+.games-of-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; } /* on a phone "Updated" goes under the name */
+.games-of-who { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.games-of .fetched-note { font-size: 12px; line-height: 1.25; }
 .games-of button { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; }
-.games-of .games-refresh { margin-inline-start: auto; font-size: 18px; }
+.games-of .games-refresh { font-size: 18px; }
 .search input[aria-invalid] { border-color: var(--error); }
 
 .tips { border-color: var(--accent-line); background: linear-gradient(180deg, rgba(95, 179, 107, 0.08), var(--surface) 70%); }
@@ -2139,7 +2140,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .game-review .coach button.small { padding: 3px 10px; font-size: 12px; } /* the three in one row */
   .coach-actions .name-full { display: none; }
   .coach-actions .name-short { display: inline; }
-  .start-more, .game-review p.muted:has(+ .coach-actions), .card:is(.tone-ok, .tone-error) ~ .drill-meta { display: none; }
+  .start-more, .game-review p.muted:has(+ .coach-actions), .status:has(~ .card:is(.tone-ok, .tone-error) ~ .drill-meta) { display: none; }
   /* a correction in Play: the slot is half of what its text needs, so it takes the panel; what waits for its answer (the
      buttons, the moves) and the status that repeats it give it their room */
   .trainer .panel-info:has(> .feedback) { height: auto; max-height: none; overflow: visible; }

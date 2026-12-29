@@ -1006,9 +1006,9 @@ def phone(b):
     pg = ctx.new_page(); r.watch(pg, 'weights'); pg.goto(a.url + '/?basics=1'); pg.wait_for_selector('#basics-board [data-square]', timeout=60000); time.sleep(0.8)
     if pg.locator('.basics-path').count(): pg.locator('.basics-node').nth(1).click(); pg.locator('.basics-pick button.primary').click(); time.sleep(0.8)
     looks['lesson'] = pg.evaluate(ROW_JS, '.basics .panel-buttons .buttons')
-    tab(pg, 3); pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(1.5)
+    tab(pg, 3); pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000); time.sleep(1.5)
     looks['puzzle'] = pg.evaluate(ROW_JS, 'aside[data-puzzle-id] .panel-buttons .buttons')
-    pg.locator('.segmented button').nth(1).click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.8)
+    pg.locator('.practice .segmented button').nth(1).click(); pg.wait_for_selector('.drill-meta', timeout=10000); time.sleep(0.8)
     looks['mistakes'] = pg.evaluate(ROW_JS, '.practice .panel-buttons .buttons')
     ctx.close()
     hint = {k: v[1][0][1:3] for k, v in looks.items() if v}  # the first button of each row is Hint
@@ -1024,11 +1024,11 @@ def phone(b):
         tag = f'short-{locale}-{w}x{h}'
         ctx = b.new_context(locale=locale, viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True); ctx.add_init_script(seed)
         pg = ctx.new_page(); r.watch(pg, tag); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
-        tab(pg, 3); pg.locator('.segmented button').nth(1).click(); time.sleep(1)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(1)
         row = pg.evaluate("""(() => { const r = [...document.querySelectorAll('.panel-buttons .buttons button')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
           return [r.length, r.map(x => Math.round(x.height)), new Set(r.map(x => Math.round(x.top))).size]; })()""")
         r.check(row[0] == 3 and all(x >= 44 for x in row[1]) and row[2] == 1, f'{tag}: My mistakes: Hint, Show answer and Remove in one row of 44px', str(row))
-        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000)
+        pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-stats', timeout=20000)
         wait_until(lambda: solving(status(pg)), 15)
         pg.locator('.panel-buttons button:visible:has-text("solution"), .panel-buttons button:visible').nth(1).click(); time.sleep(3)
         got = pg.evaluate("""(() => { const a = document.querySelector('aside[data-puzzle-id]'), c = document.querySelector('.chips.puzzle-modes');
@@ -1243,14 +1243,14 @@ def touch(b):
         r.check('20' in pg.locator('.today:visible').inner_text(), f'{tag}: also in "today"', pg.locator('.today:visible').inner_text()[:60].replace('\n', ' '))
         tab(pg, 0); time.sleep(0.5)
         r.check(re.search(r'220', pg.locator('.trainer aside').inner_text()) is not None, f'{tag}: and in Play')
-        tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.8)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
         r.check('20' in pg.locator('.status').last.inner_text() and 'London' not in pg.locator('main').last.inner_text() and '\u05dc\u05d5\u05e0\u05d3\u05d5\u05df' not in pg.locator('main').last.inner_text(),
                 f'{tag}: the practice starts with an opening that is shown', pg.locator('main').last.inner_text()[-120:].replace('\n', ' '))
         stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).length")
         r.check(stored == 235, f'{tag}: nothing was deleted', str(stored))
         pg.evaluate("""() => { const l = JSON.parse(localStorage.getItem('chess-trainer:mistakes')).filter(m => m.repertoire === 'london');
           localStorage.setItem('chess-trainer:mistakes', JSON.stringify(l)); }""")
-        pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.8)
+        pg.reload(); pg.wait_for_selector('.tabs'); tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
         r.check(pg.locator('.drill-empty').count() == 1 and '15' in pg.locator('.drill-empty').inner_text() and pg.locator('.drill-empty p').count() == 1, f'{tag}: only hidden ones left: the empty screen says so',
                 pg.locator('.drill-empty').inner_text()[:120].replace('\n', ' ') if pg.locator('.drill-empty').count() else 'not empty')
         tab(pg, 1); time.sleep(0.5)
@@ -1426,7 +1426,7 @@ def languages(b):
         r.check(not cut, f'{tag}: the tab names fit', str(cut))
         tab(pg, 1); time.sleep(0.5)
         r.check('están en inglés' in pg.locator('.learn').inner_text(), f'{tag}: Learn says the explanations are in English')
-        tab(pg, 3); pg.locator('.segmented:not(.games-site) button').nth(1).click(); time.sleep(0.5)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.5)
         r.check('Aún no hay errores guardados' in pg.inner_text('body') and not left(pg), f'{tag}: my mistakes (a first visit)', str(left(pg)[:4]))
         if tag == 'es-desktop':
             tab(pg, 2); pg.fill('.review input', a.chesscom); pg.locator('.review button.primary').first.click()
@@ -2293,12 +2293,12 @@ def layout(b):
         pg.click('.trainer .settings-toggle'); time.sleep(0.4); at('Play, the settings open'); pg.click('.trainer .sheet-done'); time.sleep(0.4)
         play_settings(pg, (0, 'play'), (1, 'w')); time.sleep(1.5); at('Play, a regular game with the win-chance bar')
         pg.click('[data-tab=drill]'); time.sleep(0.5)
-        pg.locator('.segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
+        pg.locator('.practice .segmented button').nth(0).click(); pg.wait_for_selector('.puzzle-header', timeout=30000); time.sleep(2); at('Puzzles')
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2"), aside button:has-text("Saltar")'); time.sleep(1.5); at('Puzzles, the next one')
         pg.click('.rush-chip:visible'); pg.click('.rush-start'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
         pg.locator('.practice .panel-buttons button').nth(1).click(); time.sleep(0.6)  # end it: the modes are back
         pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
-        pg.locator('.segmented button').nth(1).click(); time.sleep(1.5)
+        pg.locator('.practice .segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
         # on a phone the puzzles keep less room under the board (one row of buttons and the task): their board may be

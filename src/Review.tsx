@@ -348,8 +348,10 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       <div className="review" role="main" hidden={!!reviewing}>
         {folded && (
           <div className="card games-of">
-            <span className="games-of-who"><strong>{SITE_NAMES[site]}</strong> · <bdi>{username}</bdi></span>
-            {games && fetchedAt && !stale && <span className="muted fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</span>}
+            <span className="games-of-text">
+              <span className="games-of-who"><strong>{SITE_NAMES[site]}</strong> · <bdi>{username}</bdi></span>
+              {games && fetchedAt && !stale && <span className="muted fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</span>}
+            </span>
             <button className="quiet games-refresh" onClick={() => void load(username)} disabled={!!loading} aria-label={tr('Refresh')} title={tr('Refresh')}>↻</button>
             <button className="quiet games-change" onClick={change}>{tr('Change')}</button>
           </div>
