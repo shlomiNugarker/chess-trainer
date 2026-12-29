@@ -7,7 +7,7 @@ import { DAILY_REVIEWS, MAX_BOX, SOLUTION_SHOWN, altTolerance, deleteMistake, du
 import { REPERTOIRES, repName } from './repertoire';
 import { formatDate, msg, requireExplanations, tr } from './i18n';
 import { gamePage, isLocalGame } from './chesscom';
-import { BOARD_THEME, GREEN_ARROW, sanToUci, uciToArrow } from './chessUtils';
+import { BOARD_THEME, GREEN_ARROW, WRONG_MOVE, sanToUci, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
@@ -31,6 +31,7 @@ export default function Drill({ first, head, onLesson, onPuzzles }: { first?: Dr
   const [solved, setSolved] = useState(0);
   // 1: the piece to move is marked; 2: and its arrow (as in the puzzles). Found with a hint, a position is not known yet
   const [hint, setHint] = useState(0);
+  const [wrongAt, setWrongAt] = useState<string | null>(null); // where the wrong answer was played: marked beside the right move
   // the position just removed, with where it was in the round, until the next step (for "Undo")
   // (with the answer shown then, and the board: "Undo" puts back the screen as it was, so the count stays right)
   const [removed, setRemoved] = useState<{ m: Mistake; queue: Mistake[]; index: number; answer: Answer | null; fen: string } | null>(null);
@@ -97,6 +98,7 @@ export default function Drill({ first, head, onLesson, onPuzzles }: { first?: Dr
         setAnswer(hint ? { ok: true, text: () => tr('Correct, with a hint. This position stays in practice.') } : res);
       } else {
         playSound('error');
+        setWrongAt(targetSquare);
         setFen(current.fen); // back to the puzzle, with the right move drawn
         setQueue((q) => [...q, current]); // failed cards come back later in this session
         setAnswer({
@@ -241,7 +243,7 @@ export default function Drill({ first, head, onLesson, onPuzzles }: { first?: Dr
   // rather than breaking the screen
   const right = (() => { try { return sanToUci(current.fen, current.correct); } catch { return ''; } })();
   const arrows: Arrow[] = right && ((answer && !answer.ok) || (hint >= 2 && !answer)) ? [uciToArrow(right, GREEN_ARROW)] : [];
-  const squareStyles = hint && !answer && right ? { ...clickStyles, [right.slice(0, 2)]: { ...clickStyles[right.slice(0, 2)], backgroundColor: HINT_SQUARE } } : clickStyles;
+  const squareStyles = answer && !answer.ok && !answer.shown && wrongAt ? { ...clickStyles, [wrongAt]: { backgroundColor: WRONG_MOVE } } : hint && !answer && right ? { ...clickStyles, [right.slice(0, 2)]: { ...clickStyles[right.slice(0, 2)], backgroundColor: HINT_SQUARE } } : clickStyles;
   const rep = REPERTOIRES.find((r) => r.id === current.repertoire);
   if (rep) requireExplanations(); // the opening's name, in Hebrew loaded on demand (i18n.ts)
 
@@ -291,6 +293,19 @@ export default function Drill({ first, head, onLesson, onPuzzles }: { first?: Dr
           <span className="pill">{tr(msg`${queue.length - index - (answer ? 1 : 0)} left`)}</span>
         </div>
 
+        {/* the verdict first, then where the position is from */}
+        {answer && (
+          <div ref={answerCard} className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
+            <strong>{answer.text()}</strong>
+            {!answer.ok && <p className="muted">{tr('The green arrow shows the move. This position comes back at the end of the round.')}</p>}
+            {current.lesson && onLesson && LINKED_TITLES[current.lesson] && (
+              <button className="link drill-lesson" onClick={() => onLesson(current.lesson!)}>
+                {tr(msg`To the lesson: ${tr(LINKED_TITLES[current.lesson])}`)} ›
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="muted drill-meta">
           {current.source === 'basics'
             ? tr('From a lesson in Basics')
@@ -334,18 +349,6 @@ export default function Drill({ first, head, onLesson, onPuzzles }: { first?: Dr
             ? tr('In the test you asked for a hint here.')
             : tr(msg`Last time here you played ${current.played}.`)}
         </div>
-
-        {answer && (
-          <div ref={answerCard} className={answer.ok ? 'card notice tone-ok' : 'card feedback tone-error'}>
-            <strong>{answer.text()}</strong>
-            {!answer.ok && <p className="muted">{tr('The green arrow shows the move. This position comes back at the end of the round.')}</p>}
-            {current.lesson && onLesson && LINKED_TITLES[current.lesson] && (
-              <button className="link drill-lesson" onClick={() => onLesson(current.lesson!)}>
-                {tr(msg`To the lesson: ${tr(LINKED_TITLES[current.lesson])}`)} ›
-              </button>
-            )}
-          </div>
-        )}
 
         {removedNote}
         </div>
