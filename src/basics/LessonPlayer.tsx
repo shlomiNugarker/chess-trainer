@@ -318,16 +318,17 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   };
 
   /** The placement test: an answer given, the next position comes (or the end, with all the answers). */
-  const examAnswer = (right: boolean) => {
+  const examAnswer = (right: boolean, unknown = false) => {
     const all = [...answers, right];
     setAnswers(all);
     setPhase('wait');
-    setWaiting(() => () => (right ? tr('Right.') : tr('Not quite')));
-    if (right) playSound('success', 0.1);
+    setWaiting(() => () => (right ? tr('Right.') : unknown ? tr('That is fine. On we go…') : tr('Not quite')));
+    if (unknown) setFeedback(null);
+    else if (right) playSound('success', 0.1);
     else playSound('error');
     // the last one stays a little longer: its answer is seen on the board before the result
     const last = idx === lesson.exercises.length - 1;
-    later(last ? 1800 : right ? 900 : 1800, () => (last ? exam?.(all) : begin(idx + 1)));
+    later(unknown || (right && !last) ? 900 : 1800, () => (last ? exam?.(all) : begin(idx + 1)));
   };
 
   const solved = (movesUsed: number) => {
@@ -783,7 +784,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
   });
   const total = lesson.exercises.length;
   const lastStars = stars[stars.length - 1] ?? 0;
-  const ending = lesson.exercises[total - 1].praise; // the mini-game's win, said on the lesson's last card too
+  // the mini-game's win, said on the lesson's last card too (another exercise's praise said the same as "You learned")
+  const ending = lesson.exercises[total - 1].praise;
 
   const status: ReactNode = !ex
     ? tr('Lesson complete')
@@ -797,15 +799,14 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
               {starNote && <span className="star-note">{tr(starNote)}</span>}
             </>
           : tr(ex.goal);
-  const pill = exam
-    ? '' // the placement test's card says which position this is
-    : ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play'
-    ? tr(msg`Moves ${`${moves}/${ex.budget}`}`)
-    : ex && lesson.id === 'game'
+  // the moves, where they count; which exercise it is, the bar in the header says
+  const pill = !exam && ex?.kind === 'stars' && ex.budget && ex.budget > 1 && phase === 'play' ? tr(msg`Moves ${`${moves}/${ex.budget}`}`) : '';
+  const stepAt = test ? test.indexOf(idx) : idx;
+  const stepsLabel = test
+    ? tr(msg`Quick check: ${`${stepAt + 1}/3`}`)
+    : lesson.id === 'game'
       ? tr(msg`Moment ${`${idx + 1}/${total}`}`)
-      : ex
-        ? tr(msg`Exercise ${`${idx + 1}/${total}`}`)
-        : '';
+      : tr(msg`Exercise ${`${idx + 1}/${total}`}`);
 
   // a game against the bot inside a lesson (the opening game of b3): the bot's own screen
   if (ex?.opponent === 'bot') return <Suspense fallback={<Loading />}><BotGame key={ex.id} lesson={lesson} ex={ex} head={head} onBack={onBack} next={next}
@@ -820,6 +821,20 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
           ‹<span className="basics-back-label"> {tr(backLabel)}</span>
         </button>
         <span className="basics-title">{tr(lesson.title)}</span>
+        {/* how far the lesson is: a part for each exercise (in the quick check, for each of its three) */}
+        {!exam && total > 1 && (
+          <span className="basics-steps" role="img" aria-label={stepsLabel}>
+            {(test ?? lesson.exercises).map((_, i) => (
+              <span key={i} className={i < stepAt || (i === stepAt && phase === 'solved') || finished ? 'done' : i === stepAt ? 'now' : ''} />
+            ))}
+          </span>
+        )}
+        {/* a phone: "On the board" is here, and the hint has its place under the board */}
+        {!finished && (
+          <button className="ghost basics-on-board-icon" onClick={sayPieces} aria-label={tr('On the board')} title={tr('On the board')}>
+            <span aria-hidden>👁</span>
+          </button>
+        )}
       </header>
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
@@ -876,6 +891,8 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
               <div className="card notice basics-intro">
                 <strong>{tr(msg`Placement test: ${`${idx + 1}/${total}`}`)}</strong>
                 {tr('One answer each, no hints.')}
+                {/* a question's answers are the buttons: "I don't know" is here */}
+                {ex?.kind === 'choice' && <button className="link basics-skip" onClickCapture={holdSecondTap} onClick={() => examAnswer(false, true)}>{tr('I don’t know, next')} ›</button>}
               </div>
             )}
             {ex?.say?.played && moves === 0 && phase === 'play' && !feedback && (
@@ -943,7 +960,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                   )}
                 </strong>
                 {skipped && <span>{tr('You already know this one: three right answers in a row.')}</span>}
-                {ending && !skipped && <span>{tr(ending)}</span>}
+                {ending && !skipped && (!lesson.learned || lesson.exercises[total - 1].kind === 'game') && <span>{tr(ending)}</span>}
                 {ex?.say && feedback && <span>{feedback.text()}</span>}
                 {lesson.learned && <span>{tr(msg`You learned: ${tr(lesson.learned)}`)}</span>}
                 {!next && lesson.track === 'a' && <span className="muted">{tr('More lessons are coming soon.')}</span>}
@@ -958,10 +975,10 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
             )}
           </div>
           <div className="panel-buttons">
-            <div className={`buttons${ex?.kind === 'choice' && !finished && phase !== 'solved' && phase !== 'wrong' ? ' basics-choices' : ''}`} onClickCapture={holdSecondTap}>
+            <div className={`buttons${ex?.kind === 'choice' && !finished && phase !== 'solved' && phase !== 'wrong' ? ' basics-choices' : ''}${finished && next ? ' lesson-done-buttons' : ''}`} onClickCapture={holdSecondTap}>
               {finished ? (
                 <>
-                  {next && <button className="primary" onClick={next}>{tr('Next lesson')}</button>}
+                  {next && <button className="primary" onClick={next}>{nextLesson ? tr(msg`Next lesson: ${tr(nextLesson.title)}`) : tr('Next lesson')}</button>}
                   <button className={next ? '' : 'primary'} onClick={() => { setStars([]); setSkipped(false); begin(0); }}>{tr('Again')}</button>
                   <button className="quiet" onClick={onBack}>{tr(backLabel)}</button>
                 </>
@@ -976,7 +993,10 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
               ) : phase === 'wrong' ? (
                 <button className="primary" onClick={() => retry()}>{tr('Try again', 'basics')}</button>
               ) : exam && ex?.kind !== 'choice' ? (
-                <button onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
+                <>
+                  <button onClick={() => examAnswer(false, true)} disabled={phase !== 'play'}>{tr('I don’t know, next')} ›</button>
+                  <button className="basics-on-board-btn" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
+                </>
               ) : ex?.kind === 'choice' ? (
                 // a question: its answers are the buttons
                 ex.options?.map((o) => (
@@ -990,7 +1010,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                   {/* on a phone, before the first move, "Start over" has nothing to do: "I know this" is in its place (the
                       card's link was under the fold of the text slot). A question's answers are its buttons: its link stays */}
                   {skipOffer && <button className="quiet basics-skip-btn" onClick={skipToTest} title={tr('Already know this? Show it in 3 exercises')}>{tr('I know this')}</button>}
-                  <button onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
+                  <button className="basics-on-board-btn" onClick={sayPieces} title={tr('The pieces on the board, in words (on the board: P)')}>👁 {tr('On the board')}</button>
                 </>
               )}
             </div>

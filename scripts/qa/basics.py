@@ -84,6 +84,12 @@ def info(pg):
     return pg.locator('.basics .panel-info').inner_text().replace('\n', ' | ')
 
 
+def step(pg):
+    """Where the lesson is ("Exercise 4/10"): the bar's name for a screen reader, beside the lesson's name."""
+    bar = pg.locator('.stage-head .basics-steps')
+    return bar.get_attribute('aria-label') if bar.count() else ''
+
+
 def phase_solved(pg):
     return pg.locator('.basics .status-text .stars').count() > 0
 
@@ -336,7 +342,7 @@ def skip(b):
             open_lesson(pg, lesson['title'])
             pg.locator('.basics-skip-btn').click(); time.sleep(0.4)
             first = [e for e in lesson['exercises'] if not e['game']][-3]
-            r.check(exercise(pg) == first['id'] and 'Quick check: 1/3' in info(pg), 'skip, phone: "I know this" starts the quick check', info(pg)[:90])
+            r.check(exercise(pg) == first['id'] and 'Quick check: 1/3' in step(pg), 'skip, phone: "I know this" starts the quick check', step(pg))
         ctx.close()
 
 
