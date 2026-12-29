@@ -211,7 +211,11 @@ input[type='range'] { width: 100%; direction: ltr; }
   box-shadow: inset 0 0 0 1px var(--border);
 }
 
-.tab-icon { font-size: 15px; opacity: 0.85; }
+.tab-icon { display: grid; place-items: center; height: 22.5px; } /* a line of 15px text, as the emoji were: the bar keeps its height */
+.tab-svg { width: 20px; height: 20px; fill-opacity: 0; }
+/* the tab chosen: its icon is green and tinted too, for all of them alike (settings: while they are open) */
+.tab.active .tab-icon, .account-tab.open .tab-icon { color: var(--accent); }
+.tab.active .tab-svg, .account-tab.open .tab-svg { fill-opacity: 0.22; }
 
 /* the account / settings button sits at the end of the tabs, set slightly apart */
 .lang-switch { margin-inline-start: 6px; box-shadow: inset 0 0 0 1px var(--border); }
@@ -1281,7 +1285,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 @media (min-width: 601px) and (max-width: 900px) {
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-@media (min-width: 601px) and (max-width: 700px) { .tab { padding-inline: 10px; } }
+@media (min-width: 601px) and (max-width: 700px) { .tab { padding-inline: 10px; } .tab-svg { width: 16px; height: 16px; } }
 
 /* upright (a tablet): the buttons right under the board, as on a phone, and the board leaves them their two rows; they
    were under the text, below the screen's edge, and scrolling to them took the board away */
@@ -1375,7 +1379,9 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .tab.active,
   .tab.active:hover:not(:disabled) { background: none; box-shadow: none; color: var(--accent); }
   .tab:hover:not(:disabled) { background: none; }
-  .tab-icon { font-size: 20px; opacity: 1; }
+  .tab-icon { height: 24px; }
+  .tab-svg { width: 24px; height: 24px; max-height: 100%; }
+  .account-tab.open { color: var(--accent); }
   .lang-switch { margin: 0; box-shadow: none; flex: 0.8; }
 
   /* beside the icon, not on it: "235" is wider than the icon */
@@ -2449,6 +2455,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .sheet-row.active,
   .rush-chip.active,
   .feedback-vote button.active { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
+  .tab.active .tab-icon { color: inherit; } /* its own green on the highlight */
   .toggle-track { border: 1px solid CanvasText; }
   .toggle-track::after { background: CanvasText; forced-color-adjust: none; }
   .toggle input:checked + .toggle-track { forced-color-adjust: none; background: Highlight; }

@@ -31,6 +31,7 @@ import { storageLost } from './memoryStorage';
 import { go, goTo, useNav, type Screen } from './nav';
 import ErrorBoundary from './ErrorBoundary';
 import Loading from './Loading';
+import TabIcon from './TabIcon';
 import { startStats } from './stats';
 import './App.css';
 import { MASTERY_CHANGED, hasAnyMastery, linesToRefresh } from './mastery';
@@ -180,12 +181,12 @@ export default function App() {
   const puzzlesToday = usePuzzlesToday();
   const puzzlesLeft = puzzlesToday < DAILY_GOAL && (puzzlesToday > 0 || daysPlayed() > 0);
 
-  const tabs: { id: Screen; label: string; icon: string; badge?: number; badgeText?: string; dot?: boolean }[] = [
+  const tabs: { id: Screen; label: string; badge?: number; badgeText?: string; dot?: boolean }[] = [
     // Learn is the home screen, so it comes first
-    { id: 'learn', label: tr('Learn'), icon: '📖', badge: linesDue, badgeText: linesDue === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${linesDue} lines`) },
-    { id: 'play', label: tr('Play'), icon: '♟' },
-    { id: 'drill', label: tr('Practice'), icon: '🧩', badge: due, dot: puzzlesLeft },
-    { id: 'review', label: tr('My games'), icon: '▦' },
+    { id: 'learn', label: tr('Learn'), badge: linesDue, badgeText: linesDue === 1 ? tr('Refresh 1 line') : tr(msg`Refresh ${linesDue} lines`) },
+    { id: 'play', label: tr('Play') },
+    { id: 'drill', label: tr('Practice'), badge: due, dot: puzzlesLeft },
+    { id: 'review', label: tr('My games') },
   ];
 
   return (
@@ -210,7 +211,7 @@ export default function App() {
               className={t.id === screen ? 'tab active' : 'tab'}
               onClick={() => goTo(t.id)}
             >
-              <span className="tab-icon" aria-hidden>{t.icon}</span>
+              <span className="tab-icon" aria-hidden><TabIcon of={t.id} /></span>
               <span className="tab-label">{t.label}</span>
               {/* a screen reader hears what the number or the dot is for, not "Practice17" */}
               {t.badge ? (
@@ -230,9 +231,9 @@ export default function App() {
           ))}
           </div>
           {/* account (Google sign-in, sync), language and install, in one panel (a fifth item in the phone tab bar) */}
-          <button className="tab lang-switch account-tab" onClick={() => go({ account: true })} aria-haspopup="dialog">
+          <button className={accountOpen ? 'tab lang-switch account-tab open' : 'tab lang-switch account-tab'} onClick={() => go({ account: true })} aria-haspopup="dialog">
             <span className="tab-icon" aria-hidden>
-              {cloud.user?.photo ? <img className="avatar avatar-sm" src={cloud.user.photo} alt="" referrerPolicy="no-referrer" /> : '👤'}
+              {cloud.user?.photo ? <img className="avatar avatar-sm" src={cloud.user.photo} alt="" referrerPolicy="no-referrer" /> : <TabIcon of="account" />}
             </span>
             <span className="tab-label">{cloud.enabled ? tr('Account') : tr('Settings')}</span>
           </button>
