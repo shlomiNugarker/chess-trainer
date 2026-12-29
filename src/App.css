@@ -1139,7 +1139,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   height: 22px;
   border-radius: 50%;
   background: var(--cls);
-  color: #fff;
+  color: #111; /* on every mark's color 5.8:1 or more, as on .result-badge (white was 1.9:1 on amber) */
   font-weight: 800;
   font-size: 11px;
   line-height: 1;
@@ -1149,7 +1149,6 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .cls-icon svg { width: 62%; height: 62%; }
 .cls-icon-sm { width: 16px; height: 16px; font-size: 9px; }
 .cls-icon-lg { width: 34px; height: 34px; font-size: 15px; }
-.cls-good .cls-icon, .cls-icon.cls-good, .cls-icon.cls-excellent { color: #14210f; }
 .review-moves .cls-icon { margin-inline-start: 4px; vertical-align: -3px; }
 
 /* on the board: the mark on the top corner of the square the piece moved to, sized with the board */
