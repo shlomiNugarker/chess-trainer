@@ -1,7 +1,7 @@
 """QA: the Back button, a game that survives a reload, the daily goal, the keyboard in dialogs, and the engine
 when it is slow or cannot load (English, ~3 min).
 
-    python scripts/qa/nav.py [--url URL] [--only back,keep,reload,ends,computer,drag,history,goal,keys,engine]
+    python scripts/qa/nav.py [--url URL] [--only back,first,keep,reload,ends,computer,drag,history,goal,keys,engine]
 """
 import json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
@@ -86,6 +86,35 @@ with sync_playwright() as p:
         r.check(pg.locator('.game-review').count() == 0 and pg.locator('.review .recent-game:visible').count() > 0, 'Back after a reload leaves the review to the list', cur())
         back()
         r.check(pg.locator('.tabs').count() == 1, 'Back after a reload stays in the app', cur())
+
+    if not a.only or 'first' in a.only:
+        # a first visit: Back from each step after each answer returns to the step before, and leaves only from the first
+        # one ("I already play", then Back, closed the app); a choice made is not asked again, and takes no Back of its own
+        AT = """(() => { const v = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length);
+          return location.href === 'about:blank' ? 'out' : v('.welcome') ? 'question' : v('.picker-start') ? 'three' : v('.opening-picker') ? 'list'
+            : v('.basics-path') ? 'map' : v('#basics-board') ? 'lesson' : v('.learn .stepper') ? 'study' : document.querySelector('.tab.active')?.dataset.tab; })()"""
+        answer = lambda n: f'.welcome-answer:nth-of-type({n})'
+        for name, steps in (
+            ('a beginner', [(answer(1), 'lesson'), ('<', 'map'), ('<', 'out')]),
+            ('knows the rules', [(answer(2), 'lesson'), ('<', 'map'), ('<', 'out')]),
+            ('a player, then another answer', [(answer(3), 'three'), ('<', 'question'), (answer(1), 'lesson'), ('<', 'map'), ('<', 'out')]),
+            ('a player, the whole list', [(answer(3), 'three'), ('.choose-own', 'list'), ('<', 'three'), ('<', 'question'), ('<', 'out')]),
+            ('the buttons back', [(answer(3), 'three'), ('.choose-own', 'list'), ('.picker-back', 'three'), ('.picker-back', 'question'), ('<', 'out')]),
+            ('chosen from the three', [(answer(3), 'three'), ('.start-three', 'study'), ('<', 'out')]),
+            ('chosen from the list', [(answer(3), 'three'), ('.choose-own', 'list'), ('.recommend-btn', 'study'), ('<', 'out')]),
+            ('another tab on the way', [(answer(3), 'three'), ('[data-tab=play]', 'play'), ('[data-tab=review]', 'review'), ('[data-tab=learn]', 'three'), ('.start-three', 'study'), ('<', 'review'), ('<', 'play')]),
+            ('from the list to Basics', [(answer(3), 'three'), ('.choose-own', 'list'), ('.learn-switch button:first-child', 'map'), ('<', 'out')])):
+            c1 = b.new_context(locale='en-US', viewport={'width': 360, 'height': 640}, is_mobile=True, has_touch=True, first_visit=True); p1 = c1.new_page(); r.watch(p1, 'first')
+            p1.goto('about:blank'); p1.goto(a.url); p1.wait_for_selector('.welcome', timeout=60000)
+            went = []
+            for do, want in steps:
+                p1.wait_for_timeout(500)  # (a tap at once where the last one was is a double tap: clickGuard.ts)
+                if do == '<': p1.go_back()
+                else: p1.locator(do).first.click()
+                wait_until(lambda: p1.evaluate(AT) == want, 8); went.append(p1.evaluate(AT))
+                if went[-1] != want: break
+            r.check(went == [w for _, w in steps], f'first visit, Back: {name}', ' > '.join(str(w) for w in went))
+            c1.close()
 
     if not a.only or 'keep' in a.only:
         # a reload keeps the place inside a screen: the move in a Learn line, the puzzle, the account panel

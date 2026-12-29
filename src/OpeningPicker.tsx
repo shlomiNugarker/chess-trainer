@@ -11,12 +11,15 @@ const nameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
  * "Choose from all the openings" (31 names at once were a lot for a first screen). In the list, "Not sure?" picks the
  * same three and "Show all" keeps every one.
  */
-export function OpeningPicker({ onDone }: { onDone: (hidden: string[], recommended?: boolean) => void }) {
+export function OpeningPicker({ list, onList, onDone }: {
+  list: boolean; // the whole list, or the three first (Learn.tsx: a step of the browser's history)
+  onList: () => void;
+  onDone: (hidden: string[], recommended?: boolean) => void;
+}) {
   const [picked, setPicked] = useState<string[]>([]);
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const only = (ids: string[], recommended = false) => onDone(REPERTOIRES.filter((r) => !ids.includes(r.id)).map((r) => r.id), recommended);
   const [white, vsE4, vsD4] = BEGINNER;
-  const [list, setList] = useState(false);
   const title = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!list) return;
@@ -40,7 +43,7 @@ export function OpeningPicker({ onDone }: { onDone: (hidden: string[], recommend
           )}
         </ul>
         <button className="primary start-three" onClick={() => only(BEGINNER, true)}>{tr('Start with these three')}</button>
-        <button className="choose-own" onClick={() => setList(true)}>{tr(msg`Choose from all ${REPERTOIRES.length} openings`)}</button>
+        <button className="choose-own" onClick={() => onList()}>{tr(msg`Choose from all ${REPERTOIRES.length} openings`)}</button>
       </div>
     );
 

@@ -28,6 +28,7 @@ import Welcome, { type WelcomeAnswer } from './basics/Welcome';
 import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
 import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
+import { go as goNav, replace as replaceNav, useNav } from './nav';
 import StepIcon from './StepIcon';
 
 const START = new Chess().fen();
@@ -121,8 +122,15 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
   const showGuide = !guideDismissed && !anyMastery && !showPicker;
   // before the picker, "do you already play?" (Welcome.tsx): not after anything was done in Basics, but a game against the
   // bot tried from My games (its star, a16.1) is no answer
-  const [playerSaid, setPlayerSaid] = useState(false);
-  const showWelcome = showPicker && !playerSaid && !!onBasics && !Object.keys(readStored<object>('basics', {})).some((id) => id !== 'a16.1');
+  const asksFirst = showPicker && !!onBasics && !Object.keys(readStored<object>('basics', {})).some((id) => id !== 'a16.1');
+  // the answer "I already play", and the whole list opened from the three, are entries of the browser's history: Back (or
+  // the phone's gesture) returns to the step before; it left the app
+  const pick = useNav().pick ?? null;
+  const showWelcome = asksFirst && !pick;
+  // an entry of that choice reached after it was made (Forward, or made on another device): there is no choice there now
+  useEffect(() => {
+    if (pick && !showPicker) replaceNav({ pick: null });
+  }, [pick, showPicker]);
   // not before the app was of use: a line passed without a mistake, or puzzles on two days
   const offerInstall = useMemo(() => hasMastered() || daysUsed() >= 2, [masteryVersion]); // eslint-disable-line react-hooks/exhaustive-deps
   // "today": the streak and the positions to review, when there are any (the daily puzzles are on the Practice tab)
@@ -336,7 +344,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
             <p>{tr('The shared line was not found: the link may be cut, or from a newer version of the app.')}</p>
           </div>
         )}
-        <Welcome onAnswer={(a) => (a === 'player' ? setPlayerSaid(true) : onBasics!(a))} onPuzzle={onPuzzle} />
+        <Welcome onAnswer={(a) => (a === 'player' ? goNav({ pick: 'three' }) : onBasics!(a))} onPuzzle={onPuzzle} />
       </div>
     );
 
@@ -349,9 +357,20 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
     return (
       <div className="learn">
         {/* the way back to Basics: a learner who only looks at the openings is not shut in the list of them */}
-        {switcher && <header className="stage-head picker-head">{switcher}</header>}
+        <header className="stage-head picker-head">
+          {/* the step before, for who does not use the phone's Back */}
+          {(pick === 'all' || asksFirst) && (
+            <button className="ghost picker-back" onClick={() => goNav({ pick: pick === 'all' && asksFirst ? 'three' : null })}>
+              <span aria-hidden>‹</span> <span className="picker-back-name">{tr('Back')}</span>
+            </button>
+          )}
+          {switcher}
+        </header>
         <OpeningPicker
+          list={pick === 'all'}
+          onList={() => goNav({ pick: 'all' })}
           onDone={(next, recommended) => {
+            goNav({ pick: null });
             setHidden(next);
             setOpeningsChosen(true);
             count('openings_chosen');

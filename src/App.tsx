@@ -113,7 +113,11 @@ export default function App() {
   const [basicsVisit, setBasicsVisit] = useState(() => readSession('basics-visit', false));
   const visitBasics = (on: boolean) => { setBasicsVisit(on); writeSession('basics-visit', on || null); };
   useEffect(() => { if (screen !== 'learn') visitBasics(false); }, [screen]);
-  const setLearnView = (v: LearnView) => { visitBasics(false); storeLearnView(v); };
+  const setLearnView = (v: LearnView) => {
+    visitBasics(false);
+    storeLearnView(v);
+    if (v === 'basics') go({ pick: null }); // from the choice of openings to Basics: that step is not under Basics
+  };
   // a link's view from the first render (the effect below keeps it): a link to a lesson rendered the openings for a
   // moment first, and they asked for the openings' texts (Hebrew: 58KB) that the lesson does not need
   const linkedView = useRef<LearnView | null>(basicsLinked() ? 'basics' : openedFromLink || linkMissing ? 'openings' : null);
@@ -312,9 +316,11 @@ export default function App() {
           switcher={learnSwitch}
           onBasics={(answer) => {
             // Basics opens on the first lesson, or on the placement test (Basics.tsx reads where, once)
-            writeSession('basics-lesson', answer === 'beginner' ? 'a1' : 'placement');
+            const lesson = answer === 'beginner' ? 'a1' : 'placement';
+            writeSession('basics-lesson', lesson);
             writeStored('welcome-answer', answer); // the first puzzles' level of a beginner (puzzleStart.ts)
             setLearnView('basics');
+            go({ lesson }); // now, not when Basics' code has come: on a slow phone Back before it left the app
           }}
           onPuzzle={(id) => {
             writeSession('puzzle', id); // Practice opens on it, as on the one left in the middle (Puzzles.tsx)
