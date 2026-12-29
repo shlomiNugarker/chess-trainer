@@ -72,6 +72,7 @@ button.link {
 /* ---------- form controls ---------- */
 
 select,
+textarea,
 input[type='text'],
 input:not([type]) {
   font: inherit;
@@ -84,6 +85,7 @@ input:not([type]) {
 }
 
 select:focus-visible,
+textarea:focus-visible,
 input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* a select looks the same in every browser: Safari drew its own grey box (no rounded corners, no dark background), so
    the arrow is drawn here, at the end of the box (the left in Hebrew) */
@@ -99,9 +101,11 @@ select {
 [dir='rtl'] select { background-position: left 10px center; }
 /* a finger's screen: under 16px an iPhone zooms the page in when a select is tapped */
 @media (pointer: coarse) { select { font-size: 16px; } }
+textarea { border-color: var(--control-border); } /* a large empty box: with the fields' faint edge it was not seen as one to write in */
+::placeholder { color: var(--text-3); opacity: 1; }
 
 /* sliders run low -> high left to right, also in the Hebrew UI (the fill is drawn on the correct side) */
-input[type='range'] { accent-color: var(--accent); width: 100%; direction: ltr; }
+input[type='range'] { width: 100%; direction: ltr; }
 
 /* iOS-style switch on top of a real checkbox */
 .toggle {
@@ -1766,7 +1770,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 .learn-done-idea { display: none; }
 .feedback-vote { display: flex; gap: 8px; margin: 8px 0; }
 .feedback-vote button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.feedback-text textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; resize: vertical; }
+.feedback-text textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; resize: vertical; }
 .feedback-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; margin: 4px 0 8px; }
 .feedback-errors { display: flex; gap: 6px; align-items: center; font-size: 13px; margin-bottom: 8px; }
 .feedback-error { color: var(--error, #e06c5a); }
@@ -1774,7 +1778,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
 .feedback-thanks { font-size: 16px; margin: 8px 0 14px; }
 .import-card { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
 .import-card h3 { font-size: 15px; }
-.import-card textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-md, 10px); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: 14px/1.5 var(--mono); resize: vertical; }
+.import-card textarea { width: 100%; padding: 10px 12px; border-radius: var(--r-md, 10px); font: 14px/1.5 var(--mono); resize: vertical; }
 .import-results { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .import-results .ok { color: var(--accent); }
 .import-results .warn { color: #e0a85f; }
@@ -2369,7 +2373,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 }
 
 /* an error report the clipboard refused: shown, to copy by hand */
-.error-report { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; resize: vertical; }
+.error-report { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; padding: 8px; resize: vertical; }
 .error-log-row { flex-wrap: wrap; }
 
 /* iPhone: tapping a field whose text is under 16px zooms the page in, and it stays zoomed. On touch screens fields

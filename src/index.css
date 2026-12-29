@@ -1,6 +1,7 @@
 /* Design tokens — one dark theme, built around the board. */
 :root {
   color-scheme: dark;
+  accent-color: var(--accent); /* checkboxes and sliders: the browser's own was a bright blue */
 
   --bg: #16181d;
   --surface: #1f2229;
