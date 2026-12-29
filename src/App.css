@@ -1952,6 +1952,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
+    overflow-anchor: none; /* a card that moves under the text (the guide, after the first Next) does not scroll the panel */
     padding-bottom: 12px;
     position: relative; /* hidden labels for screen readers inside it stay inside, and do not lengthen the page */
     scrollbar-width: none; /* no bar beside the buttons: the text cut at the bottom says there is more */

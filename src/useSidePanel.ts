@@ -7,9 +7,12 @@ import { useLayoutEffect, useState } from 'react';
  * When the panel does not scroll (phones and tablets, where it sits under the board) it does nothing.
  * The text slot at the top of the panel (`.panel-info`, of a fixed height) scrolls inside too: new text shows from its
  * top, and a card that appears in it is scrolled to (under the status line, which stays on top).
+ * `step`: what the text is about (Learn: the line and the move). On a phone the panel scrolls under its buttons: when the
+ * step changes while the text's start is hidden behind them (scrolled down to read the guide, then "Next"), it goes back
+ * to the top, at once.
  * Returns a callback ref for the `<aside>`.
  */
-export function useSidePanel<T extends HTMLElement>() {
+export function useSidePanel<T extends HTMLElement>(step?: string) {
   const [el, setEl] = useState<T | null>(null);
 
   useLayoutEffect(() => {
@@ -47,6 +50,14 @@ export function useSidePanel<T extends HTMLElement>() {
     mo.observe(el, { childList: true, subtree: true, characterData: true });
     return () => mo.disconnect();
   }, [el]);
+
+  useLayoutEffect(() => {
+    if (!el || step === undefined) return;
+    const pinned = el.querySelector<HTMLElement>(':scope > .panel-buttons');
+    const info = el.querySelector<HTMLElement>(':scope > .panel-info');
+    if (!pinned || !info || getComputedStyle(pinned).position !== 'sticky') return;
+    if (info.getBoundingClientRect().top < pinned.getBoundingClientRect().bottom) el.scrollTop = 0;
+  }, [el, step]);
 
   return setEl;
 }

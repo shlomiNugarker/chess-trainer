@@ -268,7 +268,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
     onMove,
   );
   const boardRef = useFitBoard<HTMLDivElement>();
-  const panelRef = useSidePanel<HTMLElement>();
+  const panelRef = useSidePanel<HTMLElement>(`${repId}:${lineIdx}:${ply}:${!!quiz}:${showGuide}`);
   const movesRef = useScrollToMove<HTMLOListElement>(`${lineIdx}:${ply}`);
   useMoveSound(fen);
 
