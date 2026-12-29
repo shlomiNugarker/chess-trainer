@@ -707,6 +707,8 @@ aside {
 .learn-move-head .move-label { font-family: var(--mono); direction: ltr; }
 .learn-move p { color: var(--text); font-size: 15px; }
 .learn-move p.muted { color: var(--text-3); font-size: 13px; }
+.hint-cost { margin: 0; padding-inline: 4px; font-size: 13px; }
+.test-start p { margin: 2px 0 0; font-size: 14px; }
 
 .stepper {
   display: grid;
@@ -2050,6 +2052,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .brand-mark { width: 28px; height: 28px; }
   .tab { padding: 6px 12px; }
+  .test-start { display: none; } /* the slot is small here, and the row above the board names the line */
   main { flex-direction: row; align-items: flex-start; }
   .board-wrap, .game-review .board-wrap {
     width: min(calc(max(var(--fit-h, 100svh), 180px) + var(--bar-w, 0px)), 55%);

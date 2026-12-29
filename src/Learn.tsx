@@ -513,6 +513,20 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onPuzzle }
             </div>
           )}
 
+          {/* what a hint costs, before it is used and after: it was said nowhere, and the test ended with a mistake never made */}
+          {quiz && !done && !quiz.wrong && (
+            <p className="muted hint-cost">{hintLevel ? tr('The hint was counted as a mistake.') : tr('A hint counts as a mistake in the test.')}</p>
+          )}
+          {/* the start of a test: which line it is (several begin alike), and who plays what */}
+          {quiz && !quiz.wrong && ply < 2 && (
+            <div className="card test-start">
+              <strong>{text.name}</strong>
+              <p className="muted">
+                {rep.userColor === 'w' ? tr('You play White, the computer answers for Black.') : tr('You play Black, the computer answers for White.')}
+              </p>
+            </div>
+          )}
+
           {quiz?.wrong && (
             <div ref={wrongCard} className="card feedback tone-error">
               <strong>{tr('You played')} {ltr(quiz.wrong.san)}</strong>
