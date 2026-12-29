@@ -2090,7 +2090,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-path-arrow:disabled { visibility: hidden; }
 .basics-nodes { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); align-content: start; gap: 22px 4px; }
 .basics-node { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; background: transparent; border: 1px solid transparent; border-radius: var(--r-md); }
-/* on a touch screen the arrows' areas are a finger's, past what is drawn (36px, and the lesson's Back 34px, on a phone) */
+/* on a touch screen the arrows' areas are a finger's, past what is drawn (the lesson's Back is 34px on a phone) */
 @media (pointer: coarse) {
   .basics-path-arrow, .basics-back { position: relative; }
   .basics-path-arrow::after, .basics-back::after { content: ''; position: absolute; inset: 0 -5px; }
@@ -2131,7 +2131,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .basics-path { padding: 10px; gap: 6px; max-height: none; }
   .basics-nodes { flex: none; overflow-y: visible; }
   .basics-path-title p { display: none; }
-  .basics-path-arrow { width: 36px; height: 36px; font-size: 22px; }
+  .basics-path-arrow { font-size: 22px; } /* 44px round: at 36px wide the touch rule's height made it an oval */
   .basics-nodes { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 0; align-content: start; }
   .basics-node { padding: 3px 1px; gap: 1px; }
   .basics-node-dot { width: 32px; height: 32px; font-size: 13px; }
