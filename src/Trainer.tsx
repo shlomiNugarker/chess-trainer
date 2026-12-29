@@ -815,6 +815,7 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
   };
 
   const lastPly = shownPly - 1;
+  const won = status === 'over' && gameRef.current.isCheckmate() && gameRef.current.turn() !== userColor;
   const learnedCount = Object.keys(learned).length;
   const toggle = (checked: boolean, onChange: (v: boolean) => void, label: string) => (
     <label className="toggle">
@@ -1034,8 +1035,8 @@ export default function Trainer({ trainRequest, active = true, onLearn }: { trai
           )}
 
           {notice && !feedback && (
-            <div ref={noticeCard} className={`card notice${undoable ? ' tone-warn' : ''}`}>
-              <p>{notice.say()}</p>
+            <div ref={noticeCard} className={`card notice${undoable ? ' tone-warn' : won ? ' tone-ok' : ''}`}>
+              {status === 'over' ? <strong className="game-result">{notice.say()}</strong> : <p>{notice.say()}</p>}
               {status === 'over' && history.length >= 2 && (
                 <div className="buttons">
                   <button className="primary" onClick={reviewGame}>{tr('Review this game ›')}</button>

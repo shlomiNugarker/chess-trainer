@@ -48,6 +48,13 @@ export const pvToSan = (fen: string, pv: string[], plies = 4) => {
   return out.join(' ');
 };
 
+/** Where a mark sits on the board: the top corner of a square (.board-badge), as the side `below` sees it. */
+export const badgeSpot = (square: string, below: 'w' | 'b') => {
+  const file = square.charCodeAt(0) - 97;
+  const rank = Number(square[1]);
+  return { left: `${((below === 'w' ? file : 7 - file) + 1) * 12.5}%`, top: `${(below === 'w' ? 8 - rank : rank - 1) * 12.5}%` };
+};
+
 // ---- board look (shared by every board in the app) ----
 // arrows: solid and darker than the app's green and blue, which were lost on the board (1.2-1.5:1 on its squares). With
 // ARROW_OPACITY these are 4.8:1 or more on a light square and about 2:1 on a dark one

@@ -422,6 +422,8 @@ aside {
 .status-paused { border-color: rgba(224, 108, 95, 0.45); }
 .status-paused .status-dot { background: var(--error); }
 .status-neutral .status-dot { background: var(--text-3); } /* a game lost or drawn: not the green of a win */
+.status-solved { background: var(--accent-soft); border-color: var(--accent); font-size: 16px; } /* solved: not one more "your turn" */
+.status-solved .status-dot { display: none; } /* its own ✓ says it */
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 
@@ -622,6 +624,7 @@ aside {
 .guide li::marker { color: var(--accent); font-weight: 700; }
 .progress-pill { color: var(--accent); background: rgba(95, 179, 107, 0.12); }
 .notice strong { display: block; margin-bottom: 4px; color: var(--text); }
+.notice .game-result { font-size: 16px; line-height: 1.4; } /* a game's end is said, not noted */
 
 .learn-header {
   display: flex;
@@ -649,6 +652,7 @@ aside {
 .picker-btn-meta.progress-pill { padding: 1px 8px; border-radius: 999px; color: var(--accent); }
 .picker-btn-arrow { flex: none; color: var(--text-3); font-size: 12px; }
 .name-short, .phone-only, .mode-short { display: none; }
+.miss-note { display: none; }
 .chips.puzzle-modes { display: none; } /* the modes' row under the buttons: phones only (see the 600px rules) */
 
 /* the sheets that list the openings and the lines */
@@ -1482,6 +1486,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
   aside { gap: 8px; }
   .status { padding: 9px 12px; font-size: 14px; }
+  .status.status-solved { padding-block: 8px; font-size: 16px; line-height: 1.4; }
   .card { padding: 12px; }
   .feedback strong { font-size: 15px; }
   .feedback .hint-text { display: none; } /* the green arrow speaks for itself */
@@ -1814,7 +1819,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* the opponent's name cut at its own end (in Hebrew its beginning was) */
   .game-review-title .game-review-info { display: flex; gap: 4px; }
   .game-review-title .game-review-info > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .puzzle-feedback { display: none; } /* the status line says it (Puzzles.tsx) */
+  .puzzle-feedback { display: none; } /* the status line and .miss-note say it (Puzzles.tsx) */
+  .miss-note { display: block; }
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
   .game-review .coach-scroll { overflow: visible; }
@@ -1892,6 +1898,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     .puzzle-modes .mode-short { display: inline; }
     .task-theme { display: none; }
     /* one line here only, the opening's name giving way; with more room it wraps, whole */
+    .miss-note { margin: 0; font-size: 12px; line-height: 1.3; }
     .solution-note { display: flex; gap: 4px; margin: 0; font-size: 12px; line-height: 1.3; }
     .puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .puzzle-from + span { flex: none; }

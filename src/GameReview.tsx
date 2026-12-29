@@ -13,7 +13,7 @@ import {
   MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
 } from './gameAnalysis';
-import { BOARD_THEME, GREEN_ARROW, ltr, pvToSan, uciToArrow, uciToSan } from './chessUtils';
+import { BOARD_THEME, GREEN_ARROW, badgeSpot, ltr, pvToSan, uciToArrow, uciToSan } from './chessUtils';
 import { useFitBoard } from './useFitBoard';
 import { useEngineFailed } from './useEngineFailed';
 import { useSidePanel } from './useSidePanel';
@@ -368,14 +368,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   // the class mark sits on the top corner of the square the piece moved to
   const badgeMove = answered ? explore!.moves[explore!.at - 2] : lastMove;
   const badgeCls = answered ? mine?.cls : current?.cls;
-  const badgeAt = (() => {
-    if (!badgeMove || !badgeCls) return null;
-    const file = badgeMove.to.charCodeAt(0) - 97;
-    const rank = Number(badgeMove.to[1]);
-    const col = orientation === 'white' ? file : 7 - file;
-    const row = orientation === 'white' ? 8 - rank : rank - 1;
-    return { left: `${(col + 1) * 12.5}%`, top: `${row * 12.5}%` };
-  })();
+  const badgeAt = badgeMove && badgeCls ? badgeSpot(badgeMove.to, game.color) : null;
   const me = game.color;
   const onLichess = game.url.startsWith('https://lichess.org/');
   const local = isLocalGame(game.url); // a game against the computer in Play: no site to link, no ratings

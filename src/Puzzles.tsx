@@ -32,7 +32,7 @@ import { SOLUTION_SHOWN, saveMistake } from './mistakes';
 import { DAILY_GOAL, dayStreak, recordPuzzleDay, usePuzzlesToday, daysLabel } from './daily';
 import { readSession, useStored, writeSession } from './storage';
 import { msg, requireExplanations, tr } from './i18n';
-import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, uciToArrow } from './chessUtils';
+import { BOARD_THEME, GREEN_ARROW, LAST_MOVE, WRONG_MOVE, badgeSpot, uciToArrow } from './chessUtils';
 import { useClickToMove } from './useClickToMove';
 import { playSound, useMoveSound } from './sound';
 import { useFitBoard } from './useFitBoard';
@@ -80,8 +80,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const [failed, setFailed] = useState(false); // a mistake or "show solution" — rated as not solved
   const [wrong, setWrong] = useState<string | null>(null); // the right move's UCI after a second wrong try
   const [missed, setMissed] = useState(0); // wrong tries at this move: the first one gets another chance
+  const [wrongAt, setWrongAt] = useState<string | null>(null); // the square of the last wrong try: marked until the next tap
   const [rightSoFar, setRightSoFar] = useState(false); // a right move in the middle: said, so the answer is not taken for a mistake
   const [hint, setHint] = useState(0); // 1: the piece to move is marked; 2: and where it goes
+  const [hintLast, setHintLast] = useState(false); // the hint came after the last wrong try: the status line speaks of it
   const [usedHint, setUsedHint] = useState(false); // solved after a hint: rated half, like a draw
   const [delta, setDelta] = useState<number | null>(null);
   const today = usePuzzlesToday(); // follows every puzzle, and midnight when the app stays open
@@ -102,6 +104,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     clearTimers();
     setPuzzle(p ?? null);
     setWrong(null);
+    setWrongAt(null);
     setMissed(0);
     setRightSoFar(false);
     setHint(0);
@@ -202,6 +205,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       // like Lichess: the first wrong try counts as a miss but gives another chance; the second one shows the move
       setMissed(missed + 1);
       if (missed >= 1) setWrong(right);
+      setWrongAt(to);
+      setHintLast(false);
       if (!failed) {
         // the position comes back in "My mistakes"
         saveMistake({ fen, played: san, correct: applyUci(fen, right).san, source: 'puzzle', repertoire: 'puzzle', puzzleId: puzzle.id });
@@ -216,6 +221,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     setFen(after);
     setLastMove({ uci: played, san: mine.san });
     setWrong(null);
+    setWrongAt(null);
     setMissed(0);
     setHint(0);
     const next = ply + 1;
@@ -304,6 +310,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     if (!puzzle || status !== 'solving' || hint >= 2) return;
     if (!usedHint) count('puzzle_hint'); // once a puzzle
     setHint(hint + 1);
+    setHintLast(true);
+    setWrongAt(null);
     setUsedHint(true); // solving it now counts half
   };
 
@@ -323,6 +331,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     fail(puzzle);
     setStatus('shown');
     setWrong(null);
+    setWrongAt(null);
     setMissed(0);
     setHint(0);
     let f = fen;
@@ -471,11 +480,15 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   if (lastMove) for (const sq of [lastMove.uci.slice(0, 2), lastMove.uci.slice(2, 4)]) squareStyles[sq] = { backgroundColor: LAST_MOVE };
   if (hint && status === 'solving') squareStyles[puzzle.moves[ply].slice(0, 2)] = { backgroundColor: HINT_SQUARE };
   if (hint >= 2 && status === 'solving') squareStyles[puzzle.moves[ply].slice(2, 4)] = { backgroundColor: HINT_SQUARE };
+  // the piece jumped back: where it was tried stays marked, as in Play and Learn (nothing on the board said so)
+  if (wrongAt && status === 'solving' && !selected) squareStyles[wrongAt] = { backgroundColor: WRONG_MOVE };
   Object.assign(squareStyles, clickStyles);
   const arrows: Arrow[] = wrong ? [uciToArrow(wrong, GREEN_ARROW)] : [];
   const done = finished;
-  const solutionCosts = !rush && status === 'solving' && !failed;
-  const missedNow = status === 'solving' && missed > 0;
+  // from the start and between the moves too: a line that comes and goes moved the modes under it
+  const solutionCosts = !rush && !done && !failed;
+  const hinted = status === 'solving' && hint > 0 && hintLast;
+  const missedNow = status === 'solving' && missed > 0 && !hinted;
   const themes = themeNames(puzzle, mode === 'theme' && !rush ? theme : undefined);
   const side = me === 'w' ? tr('White') : tr('Black');
   // "From my openings": which of them the puzzle comes from (one the user plays first)
@@ -499,6 +512,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           : tr('Solved ✓')
       : status === 'shown'
         ? tr('That is the solution')
+        : hinted
+          ? hint === 1
+            ? tr('Move the marked piece')
+            : tr('Move it to the marked square')
         : missedNow
           ? wrong
             ? tr(msg`Not that move — the right one: ${applyUci(fen, wrong).san}`)
@@ -528,7 +545,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
       {themePicker}
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
-          <div className="board" translate="no">
+          <div className="board review-board" translate="no">
             <Chessboard
               options={{
                 id: 'puzzle',
@@ -547,6 +564,12 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
               hint={verdict ?? (!hint || status !== 'solving' ? undefined : hint === 1
                 ? tr(msg`Hint: the piece on ${puzzle.moves[ply].slice(0, 2)}`)
                 : tr(msg`Hint: from ${puzzle.moves[ply].slice(0, 2)} to ${puzzle.moves[ply].slice(2, 4)}`))} />
+            {/* solved with no wrong move: a check mark on the last move, in the look of the game review's marks */}
+            {status === 'solved' && !failed && !rush && lastMove && (
+              <div className="board-badge" style={badgeSpot(lastMove.uci.slice(2, 4), me)} aria-hidden>
+                <span className="cls-icon cls-best cls-icon-lg">✓</span>
+              </div>
+            )}
           </div>
         </div>
         <aside ref={panelRef} data-puzzle-id={puzzle.id}>
@@ -554,12 +577,12 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           <div className="panel-info">
           {/* a wrong try shows in the status line too: on a phone the card with the details is not shown (it would sit
               under the tab bar), the status line under the board always is */}
-          <div className={rush?.over ? 'status status-opponent' : missedNow ? 'status status-paused' : done || status === 'solving' ? 'status status-user' : 'status status-opponent'}>
+          <div className={rush?.over ? 'status status-opponent' : missedNow ? 'status status-paused' : status === 'solved' && !failed ? 'status status-solved' : done ? 'status status-neutral' : status === 'solving' ? 'status status-user' : 'status status-opponent'}>
             <span className="status-dot" aria-hidden />
             <span className="status-text">
               {statusText}
               {/* on a low phone the theme's chip, just below, says it (the task on two lines pushed the rest 14px out) */}
-              {taskTheme && status === 'solving' && !missedNow && !rightSoFar && <span className="task-theme"> · {taskTheme}</span>}
+              {taskTheme && status === 'solving' && !missedNow && !hinted && !rightSoFar && <span className="task-theme"> · {taskTheme}</span>}
             </span>
             {rush ? (
               <span className="pill rush-clock" aria-live="off">
@@ -648,10 +671,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
 
           {/* the solution costs rating like a wrong move: said before it is asked for, not after */}
           {/* with the opening the puzzle comes from, on one line (two did not fit a low phone: the panel scrolled) */}
+          {/* after a wrong move, on a phone (its card with the details is not shown there): what it cost, in the same line */}
+          {failed && !done && !rush && delta !== null && (
+            <p className="muted small-print miss-note">{tr(msg`Counted as a miss (${delta}) · saved to My mistakes`)}</p>
+          )}
           {(fromRep || solutionCosts) && (
             <p className="muted small-print solution-note">
               {fromRep && <span className="puzzle-from">{tr(msg`From your opening: ${repName(fromRep)}`)}</span>}{' '}
-              {solutionCosts && <span>{fromRep ? `· ${tr('The solution counts as a miss')}` : tr('Showing the solution counts as a miss for your rating.')}</span>}
+              {solutionCosts && <span>{fromRep ? `· ${tr('The solution counts as a miss')}` : tr('Hint: half credit · Solution: counts as a miss')}</span>}
             </p>
           )}
           {modeChips('panel')}
