@@ -894,7 +894,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                 <strong>{tr(msg`Placement test: ${`${idx + 1}/${total}`}`)}</strong>
                 {tr('One answer each, no hints.')}
                 {/* a question's answers are the buttons: "I don't know" is here */}
-                {ex?.kind === 'choice' && <button className="link basics-skip" onClickCapture={holdSecondTap} onClick={() => examAnswer(false, true)}>{tr('I don’t know, next')} ›</button>}
+                {ex?.kind === 'choice' && <button className="link basics-skip basics-exam-skip" onClickCapture={holdSecondTap} onClick={() => examAnswer(false, true)}>{tr('I don’t know, next')} ›</button>}
               </div>
             )}
             {ex?.say?.played && moves === 0 && phase === 'play' && !feedback && (

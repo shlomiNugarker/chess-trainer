@@ -2477,3 +2477,5 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   .review:not(:has(> .review-intro)) .search label { flex: 0 1 280px; }
   .review:not(:has(> .review-intro)) .search input { width: 100%; }
 }
+/* the placement test's "I don't know" under a question: 44px to tap, over the card's padding (the card was 6-15px too tall) */
+@media (pointer: coarse) { .screen.basics .basics-intro > .basics-skip.basics-exam-skip { margin-block: -10px; } }
