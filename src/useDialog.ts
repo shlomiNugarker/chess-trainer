@@ -1,6 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
-const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), a[href], summary';
+const FOCUSABLE = 'button:not(:disabled), select:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], summary';
 
 /** Is a dialog open? Keys that step through a line or a game belong to it then, not to the page behind. */
 export const dialogOpen = () => document.querySelector('[aria-modal="true"]') !== null;

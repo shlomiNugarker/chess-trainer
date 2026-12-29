@@ -2579,6 +2579,13 @@ def feedback(b):
     r.check(send.is_disabled(), 'feedback: nothing to send while it is empty')
     pg.click('.feedback-vote button >> nth=1')
     pg.fill('.feedback-sheet textarea', 'The rook lesson was unclear')
+    # with the keyboard: Tab reaches the box, and Send after it (the box was missing from the dialog's list, so Tab went
+    # around past it, and from it back to Close)
+    here = "(document.activeElement.closest('.feedback-sheet') && (document.activeElement.matches('textarea') ? 'box' : document.activeElement.matches('.primary') ? 'send' : 'other')) || 'outside'"
+    pg.locator('.feedback-sheet .icon-btn').focus(); path = []
+    for _ in range(5): pg.keyboard.press('Tab'); path.append(pg.evaluate(here))
+    pg.keyboard.press('Shift+Tab'); path.append(pg.evaluate(here))
+    r.check(path == ['other', 'other', 'box', 'send', 'other', 'send'], 'feedback: Tab goes on to the box, then to Send, and around; Shift+Tab back', str(path))
     send.click()
     # the page asked first: the route's handler runs only while Playwright is called (the send leaves after App Check)
     r.check(wait_until(lambda: pg.locator('.feedback-thanks').count() == 1 and len(sent) == 1, 10), 'feedback: sent, and thanked', str(len(sent)))
