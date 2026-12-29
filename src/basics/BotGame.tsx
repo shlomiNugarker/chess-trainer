@@ -563,8 +563,8 @@ export default function BotGame({ lesson, ex, head, onBack, onFinish, onLesson, 
             </div>
             {before.length === 0 && phase === 'play' && !feedback && (
               <div className="card notice basics-intro">
-                {/* on a phone on its side its name is whole in the header (upright, beside the level, it is cut) */}
-                <strong className="bot-intro-title">{tr(lesson.title)}</strong>
+                {/* the lesson's name (on a phone on its side it is whole in the header; in Play the game is not a lesson) */}
+                {!onLessons && <strong className="bot-intro-title">{tr(lesson.title)}</strong>}
                 <span>{tr(ex.rules ?? lesson.intro)}</span>
                 {/* on a phone the level is in the header's list and the status says "Your move": the line was cut */}
                 <span className="muted basics-intro-vs">{tr(msg`You play White against ${tr(LEVEL_NAMES[level as Level])}.`)}</span>

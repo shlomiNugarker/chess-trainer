@@ -2347,8 +2347,8 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 @media (min-width: 601px) { .screen.basics .panel-buttons > .buttons.bot-buttons:lang(es) > button { font-size: 14px; padding-inline: 2px; white-space: nowrap; } }
 /* a tall phone has room for it: the card's words larger too */
 @media (max-width: 600px) and (min-height: 761px) { .screen.basics .panel-info > .card { font-size: 16px; } }
-/* a low one in Spanish: a mini-game's rules were 16px longer than the slot */
-@media (max-width: 600px) and (max-height: 760px) { .screen.basics .basics-intro:lang(es) { padding-block: 8px; gap: 2px; line-height: 1.35; } }
+/* a low one in Spanish and English: a mini-game's rules were 16px longer than the slot */
+@media (max-width: 600px) and (max-height: 760px) { .screen.basics .basics-intro:is(:lang(es), :lang(en)) { padding-block: 8px; gap: 2px; line-height: 1.35; } }
 /* a lesson's end: the next lesson by its name, the widest of the three */
 .screen.basics .panel-buttons > .buttons.lesson-done-buttons { grid-auto-flow: row; grid-template-columns: 1.6fr 1fr 1fr; }
 /* a tablet upright: the task between the board and the buttons (it was the last thing on the screen, under them), in a
