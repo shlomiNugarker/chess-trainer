@@ -2297,7 +2297,8 @@ def layout(b):
         pg.click('aside button:has-text("Skip"), aside button:has-text("\u05d3\u05dc\u05d2"), aside button:has-text("Saltar")'); time.sleep(1.5); at('Puzzles, the next one')
         pg.click('.rush-chip:visible'); pg.click('.rush-start'); time.sleep(2); at('Puzzles, a rush')  # on a phone the modes are under the buttons
         pg.locator('.practice .panel-buttons button').nth(1).click(); time.sleep(0.6)  # end it: the modes are back
-        pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible').nth(0).click(); time.sleep(1.5)
+        # a low phone has no room for the modes under the rush's card: "Back to puzzles" brings them
+        pg.locator('.puzzle-header .chips button:visible, .puzzle-modes button:visible, .practice .panel-buttons button.quiet').nth(0).click(); time.sleep(1.5)
         pg.locator('.practice .segmented button').nth(1).click(); time.sleep(1.5)
         if pg.locator('.drill-meta').count(): at('My mistakes')
         ref = seen['Learn']
@@ -2411,7 +2412,7 @@ def stats(b):
             r.check(not early, f'stats: the first question under the settings, or its own tab tapped ({way}): not left', str(early))
         pg.click(way); pg.wait_for_timeout(500)
         ways = lambda: {k: v for k, v in waits(pg).items() if k.startswith('welcome_')}
-        first = ways(); pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome'); pg.locator('.welcome-answer').nth(2).click(); pg.wait_for_timeout(300)
+        first = ways(); pg.click('.tab[data-tab=learn]'); pg.wait_for_selector('.welcome:visible'); pg.locator('.welcome-answer:visible').nth(2).click(); pg.wait_for_timeout(300)
         r.check(first == ways() == {'welcome_seen': 1, f'welcome_{name}': 1}, f'stats: the first question left by {way}: counted once, with "seen", and an answer after it is not one more', f'{first} {ways()}')
         ctx.close()
     # 12 Dec 2026: where an arrival came from, the time in sight, a test left, help in a puzzle, a screen that fell

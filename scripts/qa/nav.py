@@ -78,7 +78,7 @@ with sync_playwright() as p:
         for _ in range(5): pg.locator('.game-review .step-next').click(); wait(150)
         at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
         before = at()
-        pg.reload(); pg.wait_for_selector('.tabs'); wait(800)
+        pg.reload(); pg.wait_for_selector('.tabs'); pg.wait_for_selector('.game-review', timeout=20000); wait(400)
         r.check(cur() == 'My games' and pg.locator('.game-review').count() == 1 and at() == before, 'reload in a review: the same game, on the same move', f'move {before} -> {at()}')
         back()
         try: pg.wait_for_selector('.review .recent-game', state='visible', timeout=120000)  # the games load again after a reload

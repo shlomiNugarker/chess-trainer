@@ -155,7 +155,7 @@ with sync_playwright() as p:
             pg.click('.finish-game button:has-text("Keep playing")'); time.sleep(0.5)
             r.check(pg.locator('.finish-game').count() == 0 and 'Your move' in status(pg) and placement(pg) == under_way, 'finish: "Keep playing" goes on with the game')
             finish(); pg.click('.finish-game button.primary'); pg.wait_for_selector('.game-review', timeout=15000)
-            r.check('Not finished' in pg.locator('.game-review-info').inner_text(), 'finish: the review of the game opens, "Not finished"', pg.locator('.game-review-info').inner_text()[:80])
+            r.check('Not finished' in pg.locator('.game-review-head').inner_text(), 'finish: the review of the game opens, "Not finished"', pg.locator('.game-review-head').inner_text()[:80])
             n = pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('chess-trainer:stats-queue') || 'null') || '').includes('game_finished')")
             r.check(not n, 'finish: a game ended by the button is not counted as finished (a mate or a draw)')
             pg.go_back(); wait_until(lambda: pg.locator('.trainer .notice').is_visible(), 5)
@@ -208,7 +208,7 @@ with sync_playwright() as p:
             r.check(placement(pg2) == before, 'hiding an opening does not restart a regular game', f'{before} -> {placement(pg2)}')
 
             # the "To review" count follows changes made elsewhere
-            count = lambda: int(re.search(r'Positions to review\s*(\d+)', pg2.locator('.trainer').inner_text()).group(1))
+            count = lambda: int((re.search(r'Positions to review\s*(\d+)', pg2.locator('.trainer').inner_text()) or [0, 0])[1])  # none yet: not shown
             settings(pg2, mode='train'); pg2.wait_for_timeout(1500)
             was = count()
             pg2.evaluate("""() => { const k = 'chess-trainer:mistakes', l = JSON.parse(localStorage.getItem(k) || '[]');
@@ -238,7 +238,7 @@ with sync_playwright() as p:
                     lp.click('[data-tab=play]'); lp.locator('.play-option').last.click()
                 else:
                     lp.click('[data-tab=play]'); lp.wait_for_selector('.play-choice'); lp.click('[data-tab=learn]')
-                    lp.locator('.welcome-answer').last.click(); lp.click('.start-three'); time.sleep(0.5)
+                    lp.locator('.welcome-answer').last.click(); time.sleep(0.6); lp.click('.start-three'); time.sleep(0.5)
                     lp.click('[data-tab=drill]'); wait_until(lambda: lp.locator('.trainer').count() == 1, 10)
                     r.check(lp.locator('.trainer').count() == 1, 'level: Play is kept ready behind Practice', str(lp.locator('.trainer').count()))
                     lp.click('[data-tab=play]')
