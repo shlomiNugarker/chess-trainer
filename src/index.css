@@ -21,10 +21,38 @@
   --error: #e06c5f; /* mistake, out of the line */
   --info: #6aa7e8; /* book, hint */
 
+  --surface-3: #30353e; /* a button under the mouse */
+  --accent-soft: rgba(95, 179, 107, 0.18); /* chosen, done */
+  --accent-line: rgba(95, 179, 107, 0.4); /* the edge of a green card */
+  --on-bright: #111; /* on a bright fill: red, a result, a move's mark */
+  --star: #f4c430;
+  --scrim: rgba(0, 0, 0, 0.5); /* behind a sheet or a dialog */
+
+  /* text sizes, spaces and times: a new rule takes one of these, an old one moves to them as its screen is worked on */
+  --fs-xs: 11px; /* tab names, badges */
+  --fs-sm: 13px; /* notes */
+  --fs-md: 14px; /* buttons, rows */
+  --fs-body: 15px; /* explanations */
+  --fs-lg: 16px; /* card titles, fields */
+  --fs-xl: 18px; /* sheet titles */
+  --fs-2xl: 24px; /* numbers */
+  --lh-tight: 1.25;
+  --lh: 1.5;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --dur-1: 0.15s;
+  --dur-2: 0.2s;
+
+  --r-xs: 4px;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
+  --r-full: 999px;
   --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.45); /* a sheet or a dialog over the page */
 
   --font: 'Heebo', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
