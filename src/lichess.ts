@@ -27,7 +27,7 @@ export const FIRST_LOAD = 500;
 /** As on Chess.com: enough for every statistic. */
 const MAX_KEPT = 5000;
 
-class NoSuchUser extends GamesError {}
+export class NoSuchUser extends GamesError {}
 const noSuchUser = () => new NoSuchUser(() => tr('No Lichess user with this name.'));
 
 const SPEEDS: Record<string, TimeClass> = { ultraBullet: 'bullet', bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', classical: 'rapid', correspondence: 'daily' };

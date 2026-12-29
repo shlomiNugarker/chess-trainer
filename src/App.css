@@ -900,6 +900,14 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .search .games-site { margin-bottom: 0; }
 .search .games-site button { width: auto; padding: 6px 16px; }
 
+/* the games loaded: whose they are, in a row of their own; the form comes back with "Change" */
+.games-of { display: flex; align-items: center; gap: 4px 8px; padding: 6px 8px; padding-inline-start: 16px; }
+.games-of-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.games-of .fetched-note { flex: 1 1 0; min-width: 0; font-size: 12px; line-height: 1.25; }
+.games-of button { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; }
+.games-of .games-refresh { margin-inline-start: auto; font-size: 18px; }
+.search input[aria-invalid] { border-color: var(--error); }
+
 .tips { border-color: var(--accent-line); background: linear-gradient(180deg, rgba(95, 179, 107, 0.08), var(--surface) 70%); }
 
 .tips ol {
@@ -1213,6 +1221,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .coach-body p { margin: 0; }
 .coach-body > button { align-self: flex-start; }
 .coach-start { display: flex; flex-direction: column; gap: 10px; }
+.retry-task { display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .next-mistake { padding: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* exploring: a line of the user's own from a position of the game */
@@ -1273,6 +1282,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .rv-count { text-align: center; font-weight: 700; color: var(--cls); font-variant-numeric: tabular-nums; }
 .rv-count.zero { opacity: 0.35; }
 .review-summary > p { margin-top: 12px; }
+/* a hidden checkbox (the engine's switch) far down the panel made the page itself scroll */
+.game-review aside { position: relative; }
+/* before the first move: the game's numbers, then the engine's lines for the starting position */
+.game-review.at-start aside > .engine-lines, .game-review.at-start aside > .review-moves, .game-review.at-start aside > .review-extra { order: 1; }
 .review-extra { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .review-extra p { margin: 0; }
 
@@ -1569,6 +1582,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .search input { width: 100%; }
   .search button { width: 100%; }
   .search .games-site button { flex: 1; width: auto; }
+  .recent-games-head button { flex: 1 1 100%; }
+  .fold { display: flex; flex-direction: column; }
+  .fold > summary { cursor: pointer; padding: 14px 16px; font-size: 16px; font-weight: 700; }
+  .fold > :not(summary) { margin-top: 12px; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 8px; grid-auto-flow: dense; }
   .tile.wide { grid-column: 1 / -1; } /* "2,403 / 218 / 2,379" broke across two lines in half the width */
   .tile { padding: 12px; }
@@ -1907,6 +1924,15 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
      the note above it closer. The four fit it, by their short names: it scrolled sideways, and the last one (Rush) was
      cut at the edge or past it, with nothing to say so. A long theme's name gives way */
   @media (max-height: 700px) {
+    /* a game's review: back, "Next" and "Next mistake" in one row (the last was behind the tab bar); the start and the
+       end are a tap on the graph or in the list */
+    .game-review .panel-buttons { flex-direction: row; }
+    .start-more { display: none; }
+    .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
+    .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
+    .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
+    .game-review .next-mistake .name-full { display: none; }
+    .game-review .next-mistake .name-short { display: inline; }
     .chips.puzzle-modes { grid-template-columns: auto auto minmax(0, auto) auto; gap: 4px; }
     .chips.puzzle-modes > .chip { min-height: 44px; padding: 4px 8px; font-size: 12.5px; }
     .puzzle-modes .mode-full { display: none; }
@@ -2007,7 +2033,8 @@ button.link.danger { color: var(--error); }
 .install-text { flex: 1 1 240px; }
 .install-card p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; }
 .install-card .buttons { display: flex; gap: 8px; }
-.review-intro { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.review-intro { display: flex; flex-direction: column; gap: 6px; }
+.review-intro .intro-bot { align-self: flex-start; min-height: 44px; font-size: 14px; }
 .review-intro ul { margin: 0; padding-inline-start: 20px; color: var(--text-2); font-size: 14px; line-height: 1.7; }
 .review-intro p { margin: 0; }
 .install-row p { margin: 0; font-size: 13px; line-height: 1.5; }
@@ -2072,6 +2099,16 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   }
   aside { min-width: 0; max-height: max(var(--fit-h, 100svh), 180px); overflow-y: auto; overscroll-behavior: contain; }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
+  /* a game's review: its buttons in one row, as on a low phone upright */
+  .game-review .panel-buttons { flex-direction: row; gap: 8px; }
+  .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
+  .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
+  .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
+  .game-review .next-mistake .name-full { display: none; }
+  .game-review .next-mistake .name-short { display: inline; }
+  .game-review .coach { height: 152px; } /* with the buttons, as tall as the board; its own buttons were cut at 128px */
+  .game-review .coach-scroll { padding-block: 6px; gap: 6px; }
+  .start-more, .card:is(.tone-ok, .tone-error) ~ .drill-meta, .status:has(~ .card:is(.tone-ok, .tone-error) ~ .drill-meta) { display: none; } /* My mistakes: the answer's card says it all */
   /* a correction in Play: the slot is half of what its text needs, so it takes the panel; what waits for its answer (the
      buttons, the moves) and the status that repeats it give it their room */
   .trainer .panel-info:has(> .feedback) { height: auto; max-height: none; overflow: visible; }

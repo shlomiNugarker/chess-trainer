@@ -75,7 +75,7 @@ with sync_playwright() as p:
         pg.locator('.game-review-head button').click(); wait(500)
         r.check(pg.locator('.recent-game').count() > 0, 'the review has its own way back')
         pg.locator('.recent-game').nth(1).click(); pg.wait_for_selector('.game-review')
-        for _ in range(5): pg.locator('.game-review .stepper button.primary').click(); wait(150)
+        for _ in range(5): pg.locator('.game-review .step-next').click(); wait(150)
         at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
         before = at()
         pg.reload(); pg.wait_for_selector('.tabs'); wait(800)

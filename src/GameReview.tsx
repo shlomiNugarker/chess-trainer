@@ -375,6 +375,9 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const names = { w: me === 'w' ? username : game.opponent, b: me === 'b' ? username : game.opponent };
   const ratings = { w: me === 'w' ? game.myRating : game.opponentRating, b: me === 'b' ? game.myRating : game.opponentRating };
   const resultText = game.reason === 'unfinished' ? tr('Not finished') : game.result === 'win' ? tr('Win') : game.result === 'loss' ? tr('Loss') : tr('Draw');
+  // the card's own button leads: to the first mistake, or to retry this one; one green on the screen, not two
+  const toFirst = ply === 0 && !explore && !progress && myMistakes.length > 0;
+  const lead = toFirst || (!inLine && !explore && !!coachMove && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls));
   const keyMoments = review.moves.filter((m) => MISTAKE_CLASSES.includes(m.cls));
   const save = (ms: ReviewedMove[]) => {
     const next = new Set(saved);
@@ -402,7 +405,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     if (x.at === 0)
       return (
         <div className="coach-start">
-          <p className="coach-line">{tr(msg`Find a better move than ${moveName(mistake.ply, mistake.san)}.`)}</p>
+          <p className="coach-line retry-task status-user"><span className="status-dot" aria-hidden />{tr(msg`Find a better move than ${moveName(mistake.ply, mistake.san)}.`)}</p>
           <div className="buttons">
             <button className="small" onClick={best}>{tr('Show the best move')}</button>
           </div>
@@ -453,7 +456,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     );
 
   return (
-    <div className="game-review screen">
+    <div className={ply === 0 && !explore ? 'game-review screen at-start' : 'game-review screen'}>
       <header className="game-review-head stage-head">
         <button className="ghost" onClick={onClose} aria-label={local ? tr('Back to the game') : tr('Back to games')}>
           ‹ <span className="wide-only">{local ? tr('Back to the game') : tr('Back to games')}</span>
@@ -522,7 +525,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                     ? tr(msg`Your line from ${moveName(explore.from - 1, parsed.moves[explore.from - 1].san)}`)
                     : tr('Your line from the start')}
                 </span>
-                <button className="small primary" onClick={() => toGame()}>{tr('Back to the game')}</button>
+                {/* while retrying the task leads, not the way out of it */}
+                <button className={explore.retry ? 'small quiet' : 'small primary'} onClick={() => toGame()}>{tr('Back to the game')}</button>
               </div>
             )}
             {explore?.retry ? (
@@ -573,11 +577,26 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
               <p className="muted">{tr('Still analyzing this move…')}</p>
             ) : (
               <div className="coach-start">
-                <p className="coach-line">{tr('Let’s go through the game: every move gets the engine’s verdict, and the green arrow shows the better move.')}</p>
-                <p className="muted">{analysisDone ? tr('At any move you can play another one on the board: the engine answers, and “Back to the game” returns.') : tr('Once the analysis is done, you can also play other moves on the board.')}</p>
+                {!progress && review.sides[me].accuracy !== null ? (
+                  // the result first: it was under the engine's lines and the graph, a screen down on a phone
+                  <>
+                    <p className="coach-line"><strong>{myMistakes.length ? tr(msg`Your accuracy: ${Math.round(review.sides[me].accuracy!)}`) : tr('No mistakes of yours in this game 🎉')}</strong></p>
+                    <p className="muted">
+                      {myMistakes.length
+                        ? tr(msg`Blunders: ${review.sides[me].counts.blunder} · mistakes: ${review.sides[me].counts.mistake + review.sides[me].counts.miss} · inaccuracies: ${review.sides[me].counts.inaccuracy}`)
+                        : tr(msg`Your accuracy: ${Math.round(review.sides[me].accuracy!)}`)}
+                    </p>
+                    <p className="muted start-more">{tr('At any move you can play another one on the board: the engine answers, and “Back to the game” returns.')}</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="coach-line">{engineFailed ? tr('The engine did not load') : progress ? tr(msg`Analyzing the game… ${ltr(`${progress.done}%`)}`) : tr('Game review')}</p>
+                    <p className="muted">{tr('Every move gets the engine’s verdict, and the green arrow shows the better move.')}</p>
+                  </>
+                )}
                 <div className="buttons">
-                  {/* the way to the first mistake is the bar under the buttons ("My next mistake (2)"): not twice */}
-                  <button className="primary" onClick={() => go(1)}>{tr('Start review')}</button>
+                  {toFirst && <button className="primary to-first" onClick={nextMistake}>{myMistakes.length === 1 ? tr('To my mistake ›') : tr('To my first mistake ›')}</button>}
+                  <button className={toFirst ? '' : 'primary'} onClick={() => go(1)}>{toFirst ? tr('From the start') : tr('Start review')}</button>
                 </div>
               </div>
             )}
@@ -594,22 +613,23 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           <div className="panel-buttons">
           <div className="stepper">
             <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
-            <button onClick={() => step(-1)} disabled={!explore && ply === 0}>‹ {tr('Previous')}</button>
-            <button className="primary" onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
+            <button className="step-prev" onClick={() => step(-1)} disabled={!explore && ply === 0} aria-label={tr('Previous')}>‹ <span className="step-word">{tr('Previous')}</span></button>
+            <button className={lead || explore?.retry ? 'step-next' : 'step-next primary'} onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
             <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
           </div>
-          </div>
+          {/* with the step buttons, in sight: under them it was behind the tab bar on a low phone, and below a tablet's screen */}
           <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>
             {progress && engineFailed
               ? tr('The engine did not load')
               : progress
               ? myMistakes.length
-                ? tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}%`}`)
-                : tr(msg`Analyzing the game… ${`${progress.done}%`}`)
+                ? fullShort(tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}%`}`), tr(msg`Next mistake (${myMistakes.length})`))
+                : fullShort(tr(msg`Analyzing the game… ${`${progress.done}%`}`), tr(msg`Analyzing ${`${progress.done}%`}`))
               : myMistakes.length
-                ? tr(msg`My next mistake (${myMistakes.length})`)
-                : tr('No mistakes of yours in this game 🎉')}
+                ? fullShort(tr(msg`My next mistake (${myMistakes.length})`), tr(msg`Next mistake (${myMistakes.length})`))
+                : fullShort(tr('No mistakes of yours in this game 🎉'), tr('No mistakes 🎉'))}
           </button>
+          </div>
 
           {/* not while retrying: the engine's moves would give the answer away */}
           {analysisDone && !explore?.retry && (

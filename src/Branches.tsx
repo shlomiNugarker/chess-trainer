@@ -154,7 +154,7 @@ export default function Branches({
                     <b>{repName(rep(d.repId))}</b> · <span dir="ltr">{ltr(movesText(d.prefix))}</span>{' '}
                     <span className="muted">· {gamesLabel(d.count)}</span>
                   </span>
-                  <button className="small primary" onClick={() => addBranch(d)} disabled={working !== null}>
+                  <button className="small" onClick={() => addBranch(d)} disabled={working !== null}>
                     {working === key ? tr('Stockfish is thinking…') : tr('Add a branch')}
                   </button>
                 </li>

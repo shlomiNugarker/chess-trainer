@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { gamePage, isLocalGame, openingName, openingNameAs, ChessComError, fetchGames, type GameSummary, type TimeClass } from './chesscom';
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import Loading from './Loading';
+import { gamePage, isLocalGame, openingName, openingNameAs, ChessComError, NoSuchUser, fetchGames, type GameSummary, type TimeClass } from './chesscom';
 import { glide } from './motion';
-import { fetchLichessGames } from './lichess';
+import { NoSuchUser as NoSuchLichessUser, fetchLichessGames } from './lichess';
 import { DRILL_DROP, Engine } from './engine';
 import { getAnalysis, saveAnalysis } from './analysisCache';
 import { knownMistake, saveMistake, type DrillFirst } from './mistakes';
@@ -73,9 +74,11 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [loading, setLoading] = useState<{ fraction: number; count: number } | null>(null);
   const [partial, setPartial] = useState(false);
+  const [formOpen, setFormOpen] = useState(false); // "Change": the name's form, which folds into one row once games are loaded
+  const nameField = useRef<HTMLInputElement>(null);
   const [stale, setStale] = useState(false); // the site could not be reached: the games kept on this device
   const [fetchedAt, setFetchedAt] = useState<number | null>(null); // when the site was last asked for these games
-  const [error, setError] = useState<{ say: () => string } | null>(null); // said at render: it follows a change of language
+  const [error, setError] = useState<{ say: () => string; name?: boolean } | null>(null); // `name`: no such user. Said at render: it follows a change of language
   const [timeClass, setTimeClass] = useState<TimeClass | 'all'>('all');
   const download = useRef(new AbortController());
   const { review: reviewUrl } = useNav();
@@ -153,6 +156,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
       setFetchedAt(cached ? stamps[key] : stale ? null : Date.now());
       (from === 'lichess' ? setLichessUser : setChesscomUser)(user);
       setGames(all);
+      setFormOpen(false);
       setPartial(partial);
       setStale(!!stale);
       setTimeClass('all');
@@ -161,7 +165,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
     } catch (e) {
       if (token.signal.aborted) return;
       count('games_load_failed');
-      setError({ say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
+      setError({ name: e instanceof NoSuchUser || e instanceof NoSuchLichessUser, say: e instanceof ChessComError ? e.say : () => tr('Something went wrong while loading the games.') });
       if (before?.games) {
         setGames(before.games);
         setDeep(before.deep);
@@ -201,6 +205,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
     setLoading(null);
     const name = next === 'lichess' ? lichessUser : chesscomUser;
     setInput(name);
+    setFormOpen(false);
     autoLoaded.current = true;
     if (name) void load(name, next, false, false);
   };
@@ -309,12 +314,26 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
     window.scrollTo({ top: 0 });
   };
 
+  // the games are here (or on their way): whose they are, in one row. A name still to be found, or no games: the form
+  const folded = !formOpen && !!username && !error && !(games && !games.length);
+  const change = () => {
+    setInput(username);
+    setFormOpen(true);
+    requestAnimationFrame(() => nameField.current?.focus());
+  };
+  const otherSiteHelp = (
+    <>
+      <p className="muted">{tr('Check the spelling of the username: it is the one in your profile’s address.')}</p>
+      <button className="link review-other-site" onClick={() => switchSite(otherSite)}>{tr(msg`Play on ${SITE_NAMES[otherSite]}? Switch to ${SITE_NAMES[otherSite]}`)}</button>
+    </>
+  );
+
   // the list stays rendered (hidden) while a game is open: back to it is instant, nothing is computed again,
   // and it opens where it was left
   return (
     <>
       {reviewing && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Loading />}>
         <GameReview
           key={reviewing.url}
           game={reviewing}
@@ -327,7 +346,16 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
         </Suspense>
       )}
       <div className="review" role="main" hidden={!!reviewing}>
+        {folded && (
+          <div className="card games-of">
+            <span className="games-of-who"><strong>{SITE_NAMES[site]}</strong> · <bdi>{username}</bdi></span>
+            {games && fetchedAt && !stale && <span className="muted fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</span>}
+            <button className="quiet games-refresh" onClick={() => void load(username)} disabled={!!loading} aria-label={tr('Refresh')} title={tr('Refresh')}>↻</button>
+            <button className="quiet games-change" onClick={change}>{tr('Change')}</button>
+          </div>
+        )}
         <form
+          hidden={folded}
           className="search"
           onSubmit={(e) => {
             e.preventDefault();
@@ -345,7 +373,8 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
           </div>
           <label>
             {site === 'lichess' ? tr('Your Lichess username') : tr('Your Chess.com username')}
-            <input dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder={tr('username')} autoComplete="off" />
+            <input ref={nameField} dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder={tr('name or profile link')} aria-invalid={error?.name || undefined}
+              autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
           </label>
           <button className="primary" type="submit" disabled={!input.trim() || !!loading}>
             {games && input.trim().toLowerCase() === username.toLowerCase() ? tr('Refresh') : tr('Load games')}
@@ -372,7 +401,7 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
             <Progress value={loading.fraction} />
           </div>
         )}
-        {games && fetchedAt && !stale && (
+        {games && fetchedAt && !stale && !folded && (
           <p className="muted small-print fetched-note">{tr(msg`Updated ${updatedAgo(fetchedAt)}`)}</p>
         )}
         {/* not with an error: the name typed after them was not found, so Chess.com did answer ('could not be reached' was about them) */}
@@ -389,24 +418,26 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
           </p>
         )}
         {error && (
-          <div className="notice" role="alert">
-            {error.say()}
-            {/* the games of the name loaded before are still here: say whose they are */}
-            {games && games.length > 0 && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
+          <div className="card notice tone-error" role="alert">
+            <p>
+              {error.say()}
+              {/* the games of the name loaded before are still here: say whose they are */}
+              {games && games.length > 0 && username && ` ${tr(msg`Below: the games of ${username}.`)}`}
+            </p>
+            {error.name && otherSiteHelp}
           </div>
         )}
         {/* no games in the archive (a new account, a name of another site, a typo): ways forward, and what the screen
             gives once there are games (it showed only one line, with Refresh). Read out by the status line above */}
         {games && !games.length && !loading && (
-          <div className="notice review-empty">
+          <div className="card notice review-empty">
             <p>{tr('No standard chess games found for this user.')}</p>
             {onBot && (
               <div className="buttons">
                 <button className="primary" onClick={onBot}>♟ {tr('Play a game against the bot')}</button>
               </div>
             )}
-            <button className="link review-other-site" onClick={() => switchSite(otherSite)}>{tr(msg`Play on ${SITE_NAMES[otherSite]}? Switch to ${SITE_NAMES[otherSite]}`)}</button>
-            <p className="muted">{tr('Check the spelling of the username: it is the one in your profile’s address.')}</p>
+            {otherSiteHelp}
           </div>
         )}
         {/* also after a load that failed (a name mistyped): the card stayed, and the screen jumped to the bar of loaded
@@ -420,6 +451,8 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
               <li>{tr('Where your games leave your opening lines, and your big mistakes as practice positions.')}</li>
             </ul>
             <p className="muted">{tr('Only your public games are read, and they are analyzed on this device.')}</p>
+            {/* (the card above has its own button to the bot when an account has no games) */}
+            {onBot && !games && <button className="link intro-bot" onClick={onBot}>{tr('No account? Play a game against the bot')} ›</button>}
           </div>
         )}
 
@@ -458,6 +491,41 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
               </ol>
             </section>
 
+            <section className="card" id="deep">
+              <h2>{tr('Engine analysis of your recent games')}</h2>
+              <p className="muted">
+                {tr('Stockfish goes over each of your moves and finds mistakes. Every big mistake goes to "Practice → My mistakes". It takes 10 to 30 seconds per game; a game already analyzed is not analyzed again.')}
+              </p>
+              <div className="buttons">
+                <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => {
+                  // the results of this many games, of those analyzed already (they stayed those of the count before)
+                  const n = Number(e.target.value);
+                  setDeepCount(n);
+                  setDeep(analyzedOf(filtered, n));
+                }} disabled={deepRunning}>
+                  {[5, 10, 20].map((n) => (
+                    <option key={n} value={n}>{tr(msg`Last ${n} games`)}</option>
+                  ))}
+                </select>
+                {deepRunning ? (
+                  <button onClick={stopDeep}>{tr('Stop')}</button>
+                ) : (
+                  <button className="primary" onClick={runDeep} disabled={pending === 0 && !!deep?.length}>
+                    {pending === 0
+                      ? tr('All analyzed ✓')
+                      : pending === lastPlayed(filtered, deepCount).length
+                        ? tr('Analyze')
+                        : pending === 1
+                          ? tr('Analyze 1 new game')
+                          : tr(msg`Analyze ${pending} new games`)}
+                  </button>
+                )}
+              </div>
+              <DeepProgress store={progress} />
+              {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} onOpen={openAt} />}
+            </section>
+
+            <Fold title={tr('Statistics')}>
             <section className="tiles">
               <Tile label={tr('Games')} value={overview.total.games.toLocaleString(locale())} />
               <Tile
@@ -499,11 +567,6 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
 
             <Strengths overview={overview} />
 
-            <div className="grid2">
-              <OpeningTable title={tr('Your openings as White')} color="w" rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
-              <OpeningTable title={tr('Your openings as Black')} color="b" rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
-            </div>
-
             {overview.total.losses > 0 && (
               <section className="card">
                 <h2>{tr('How you lose')}</h2>
@@ -516,42 +579,18 @@ export default function Review({ active, onTrain, onDrill, onLearn, onBot }: Pro
                 </p>
               </section>
             )}
+            </Fold>
+
+            <Fold title={tr('Your openings')}>
+            <div className="grid2">
+              <OpeningTable title={tr('Your openings as White')} color="w" rows={overview.openings.w} average={overview.byColor.w.score} onTrain={onTrain} />
+              <OpeningTable title={tr('Your openings as Black')} color="b" rows={overview.openings.b} average={overview.byColor.b.score} onTrain={onTrain} />
+            </div>
+
+            </Fold>
 
             <Branches games={filtered} onLearn={onLearn} onDrill={onDrill} />
 
-            <section className="card" id="deep">
-              <h2>{tr('Engine analysis of your recent games')}</h2>
-              <p className="muted">
-                {tr('Stockfish goes over each of your moves and finds mistakes. Every big mistake goes to "Practice → My mistakes". It takes 10 to 30 seconds per game; a game already analyzed is not analyzed again.')}
-              </p>
-              <div className="buttons">
-                <select aria-label={tr('Games to analyze')} value={deepCount} onChange={(e) => {
-                  // the results of this many games, of those analyzed already (they stayed those of the count before)
-                  const n = Number(e.target.value);
-                  setDeepCount(n);
-                  setDeep(analyzedOf(filtered, n));
-                }} disabled={deepRunning}>
-                  {[5, 10, 20].map((n) => (
-                    <option key={n} value={n}>{tr(msg`Last ${n} games`)}</option>
-                  ))}
-                </select>
-                {deepRunning ? (
-                  <button onClick={stopDeep}>{tr('Stop')}</button>
-                ) : (
-                  <button className="primary" onClick={runDeep} disabled={pending === 0 && !!deep?.length}>
-                    {pending === 0
-                      ? tr('All analyzed ✓')
-                      : pending === lastPlayed(filtered, deepCount).length
-                        ? tr('Analyze')
-                        : pending === 1
-                          ? tr('Analyze 1 new game')
-                          : tr(msg`Analyze ${pending} new games`)}
-                  </button>
-                )}
-              </div>
-              <DeepProgress store={progress} />
-              {deepSummary && <DeepResults summary={deepSummary} onDrill={onDrill} onOpen={openAt} />}
-            </section>
           </>
         )}
       </div>
@@ -571,6 +610,26 @@ function usernameOf(typed: string): string {
     /(?:chess\.com\/(?:member|games\/archive)|lichess\.org\/@)\/([\w-]+)/i.exec(s) ??
     /chess\.com\/stats\/(?:[\w-]+\/)*([\w-]+)\/?(?:[?#].*)?$/i.exec(s);
   return link ? link[1] : s.replace(/^@/, '');
+}
+
+const PHONE = '(max-width: 600px)';
+
+/** A part of the page: open on a computer; on a phone (the page was 6.7 screens long) its name, opened by a tap. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [phone, setPhone] = useState(() => matchMedia(PHONE).matches);
+  useEffect(() => {
+    const m = matchMedia(PHONE);
+    const on = () => setPhone(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  if (!phone) return children;
+  return (
+    <details className="fold">
+      <summary className="card">{title}</summary>
+      {children}
+    </details>
+  );
 }
 
 type Deep = { game: number; total: number; pos: number; posTotal: number };
@@ -611,9 +670,8 @@ function RecentGames({ games, onReview }: { games: GameSummary[]; onReview: (g: 
         {/* the last one with moves: one left before a move has nothing to review */}
         <button className="primary" onClick={() => onReview(recent.find((g) => g.moveCount > 0) ?? recent[0])}>{tr('Review my last game')}</button>
       </div>
-      <p className="muted">
-        {tr('Every move gets the engine’s verdict (book, best, inaccuracy, mistake, blunder), with the better move and both players’ accuracy. No daily limit — the engine runs on your device.')}
-      </p>
+      {/* what a review is: until one was opened */}
+      {!recent.some((g) => isReviewed(g.url)) && <p className="muted">{tr('Every move gets the engine’s verdict, with the better move. No daily limit.')}</p>}
       <ul className="recent-list">
         {recent.slice(0, shown).map((g) => (
           <li key={g.url}>

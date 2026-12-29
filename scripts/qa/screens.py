@@ -538,7 +538,7 @@ def review(pg):
     pg.keyboard.press('Home'); time.sleep(0.2)
     tops = set()
     for _ in range(min(moves, 30)):
-        pg.locator('.stepper button.primary').click()
+        pg.locator('.step-next').click()
         tops.add(round(pg.locator('.stepper').bounding_box()['y']))
     r.check(len(tops) == 1, 'game review: the buttons stay in place while stepping through the moves', f'{len(tops)} different positions')
     pg.keyboard.press('End'); time.sleep(0.3)
@@ -604,7 +604,7 @@ def explore(b):
     last_game = lambda: pg.evaluate("() => [...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
     lines = lambda: pg.locator('.engine-lines .engine-line')
     pg.keyboard.press('Home')
-    for _ in range(10): pg.locator('.stepper button.primary').click()
+    for _ in range(10): pg.locator('.step-next').click()
     r.check(wait_until(lambda: lines().count() == 3, 30), 'explore: the engine shows its 3 best moves for the position on the board', str(lines().count()))
     def settled():  # the board once its pieces stopped moving (stepping animates them)
         prev = board()
@@ -640,7 +640,7 @@ def explore(b):
     # the game's own move just steps on
     tap(game_uci); time.sleep(0.4)
     r.check(var() == 0 and last_game() == 10, 'explore: playing the game’s own move steps to the next move', f'move {last_game()}')
-    pg.locator('.stepper button').nth(1).click(); time.sleep(0.3)
+    pg.click('.step-prev'); time.sleep(0.3)
     # both sides: no answer, and a tap on an engine line plays the other side's move
     pg.click('.engine-lines .toggle'); time.sleep(0.2)
     wait_until(lambda: lines().count() == 3, 30)
@@ -681,7 +681,7 @@ def explore(b):
         pg.click('.coach button:has-text("Show the line")'); time.sleep(0.4)
         n = var()
         first = pg.locator('.review-moves li.variation button.move').first.get_attribute('class') or ''
-        pg.locator('.stepper button.primary').click(); time.sleep(0.3)
+        pg.locator('.step-next').click(); time.sleep(0.3)
         second = pg.locator('.review-moves li.variation button.move').nth(1).get_attribute('class') or ''
         r.check(n >= 2 and 'last' in first and 'last' in second, 'show the line: the engine’s line is on the board, and Next steps through it', f'{n} moves')
     else: r.note('  skip', 'retry: no mistake of the user in the last game')
@@ -1272,7 +1272,7 @@ def touch(b):
         r.check(hscroll(pg) <= 0, f'{tag}: My review has no horizontal scroll')
         pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
         pg.evaluate('scrollTo(0, 0)')
-        for _ in range(9): pg.locator('.stepper button.primary').click()
+        for _ in range(9): pg.locator('.step-next').click()
         time.sleep(0.5)
         box = pg.evaluate("""() => { const t = (q) => document.querySelector(q).getBoundingClientRect();
           return { coach: t('.game-review .coach').bottom, bar: t('.tabs').top, board: t('.game-review .review-board').width, head: t('.game-review-head').height, scroll: scrollY }; }""")
@@ -1434,7 +1434,7 @@ def languages(b):
             r.check(not left(pg) and 'Desconocida' not in text(pg, '.strengths'), f'{tag}: the whole review is in Spanish', str(left(pg)[:6]))
             pg.screenshot(path=str(SHOTS / f'{tag}-review-full.png'), full_page=True)
             pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
-            for _ in range(3): pg.locator('.stepper button.primary').click()
+            for _ in range(3): pg.locator('.step-next').click()
             r.check(wait_until(lambda: 'Aún se está analizando' not in text(pg, '.coach'), 30) and not left(pg), f'{tag}: game review', f"{text(pg, '.coach')[:90]} {left(pg)[:4]}")
             r.shot(pg, f'{tag}-game-review')
         ctx.close()
@@ -1713,10 +1713,10 @@ def stale(b):
     pg.fill('.review input', user); pg.click('.review .search button.primary')
     r.check(wait_until(lambda: pg.locator('.recent-game').count() > 0, 30) and not pg.locator('.stale-note').count(), 'stale: a good load, no note', str(pg.locator('.recent-game').count()))
     down['on'] = True
-    pg.click('.review .search button.primary')
+    pg.click('.games-refresh')
     r.check(wait_until(lambda: pg.locator('.stale-note').count() == 1, 30) and pg.locator('.recent-game').count() > 0,
             'stale: Chess.com down: the kept games show, and a note says they could not be refreshed', text(pg, '.stale-note')[:90])
-    pg.fill('.review input', 'nobody-here'); ctx.unroute('https://api.chess.com/**')
+    pg.click('.games-change'); pg.fill('.review input', 'nobody-here'); ctx.unroute('https://api.chess.com/**')
     ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=404, body='{}', headers={'access-control-allow-origin': '*'}))
     pg.click('.review .search button.primary')
     r.check(wait_until(lambda: 'No Chess.com user' in text(pg, '.review'), 30) and not pg.locator('.stale-note').count(), 'stale: a name that does not exist is still an error')
@@ -1761,7 +1761,7 @@ def calls(b):
     pg.reload(); pg.wait_for_selector('.tabs'); pg.click('.tabs .tab:has-text("My games")')
     wait_until(lambda: pg.locator('.recent-game').count() > 0, 30); time.sleep(0.5)
     r.check(asked == [] and 'Updated' in text(pg, '.fetched-note'), 'calls: opened again within 10 minutes: no request, and "Updated ... ago"', f'{asked} {text(pg, ".fetched-note")}')
-    pg.click('.review .search button.primary')
+    pg.click('.games-refresh')
     wait_until(lambda: pg.locator('.recent-game').count() > 0 and len(asked) > 0, 30); time.sleep(0.5)
     r.check(asked == [months[-1][-7:]], 'calls: Refresh asks for this month only (the kept list already has it)', str(asked))
     ctx.close()
@@ -1857,7 +1857,7 @@ def swipe(b):
     pg.wait_for_selector('.recent-game', timeout=30000); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review')
     wait_until(lambda: not pg.locator('.review-progress').count(), 120, 1)
     last = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves > li:not(.variation) button.move')].findIndex(b => b.classList.contains('last'))")
-    pg.locator('.game-review .stepper button.primary').click(); time.sleep(0.4)
+    pg.locator('.step-next').click(); time.sleep(0.4)
     m0 = last(); x, y = center(pg, '.game-review .coach')
     drag(cdp, x + 80, y, -160, 0, 6, 150); m1 = last()
     drag(cdp, x - 80, y, 160, 0, 6, 150); m2 = last()
@@ -2039,7 +2039,7 @@ def fits(b):
         pg.click('[data-tab=review]'); pg.fill('.review input', 'fits-qa'); pg.locator('.review button.primary').first.click(); pg.wait_for_selector('.recent-game', timeout=20000)
         listed = pg.evaluate(START, '.recent-opp bdi'); pg.locator('.recent-game').first.click(); pg.wait_for_selector('.game-review-head'); time.sleep(0.8)
         r.check(listed == [True, True] and pg.evaluate(START, '.game-review-info bdi') == [True, True], f'fits {lang}: a long name is cut at its end, its beginning seen', f"{listed} {pg.evaluate(START, '.game-review-info bdi')}")
-        small = pg.evaluate("[...document.querySelectorAll('.game-review-head button, .game-review-head a, .stepper button')].map(e => e.getBoundingClientRect()).filter(b => b.width < 44 || b.height < 44).length")
+        small = pg.evaluate("[...document.querySelectorAll('.game-review-head button, .game-review-head a, .stepper button')].map(e => e.getBoundingClientRect()).filter(b => b.width && (b.width < 44 || b.height < 44)).length")
         r.check(small == 0, f'fits {lang}: the review\'s controls are 44px', str(small)); ctx.close()
     # a screen whose code is slow: nothing for a moment, then a word that it is coming
     ctx, pg = phone('he', 360, 640); held = []
@@ -2156,13 +2156,13 @@ def lichess(b):
     r.check('pgnInJson=true' in games_q and 'opening=true' in games_q and 'since=' not in games_q, 'lichess: the first load asks for the games with their openings', games_q)
     txt = pg.locator('.review').inner_text()
     r.check('Your openings as White' in txt and 'London System' in txt and 'Caro Kann Defense' in txt, 'lichess: the review, with the openings named the same way as on Chess.com', txt[:200])
-    pg.click('.games-site button:has-text("Chess.com")'); time.sleep(0.5)
+    pg.click('.games-change'); pg.click('.games-site button:has-text("Chess.com")'); time.sleep(0.5)
     r.check(pg.input_value('.search input') == '' and pg.locator('.recent-game').count() == 0, 'lichess: Chess.com keeps its own (empty) username')
     n_asked = len(asked)
     pg.click('.games-site button:has-text("Lichess")')
     r.check(wait_until(lambda: pg.locator('.recent-game').count() == 4, 20) and len(asked) == n_asked,
             'lichess: back on Lichess within minutes, the kept games, and nothing is asked', f'{pg.locator(".recent-game").count()} games, {len(asked) - n_asked} requests')
-    pg.click('.search button.primary')  # Refresh: asks, for the new games only
+    pg.click('.games-refresh')  # Refresh: asks, for the new games only
     r.check(wait_until(lambda: 'More games' in text(pg, '.recent-games'), 20), 'lichess: Refresh adds the new ones to the kept games', str(pg.locator('.recent-game').count()))
     pg.click('.recent-games button:has-text("More games")'); time.sleep(0.2)
     r.check(pg.locator('.recent-game').count() == 6 and 'Daily · Scotch' in text(pg, '.recent-game'), 'lichess: and the correspondence game that ended since, though it started before', f"{pg.locator('.recent-game').count()} {text(pg, '.recent-game')}")
@@ -2170,7 +2170,7 @@ def lichess(b):
     pg.locator('.recent-game').first.click(); time.sleep(2)
     r.check('Lichess' in text(pg, '.game-review-head a'), 'lichess: a game review links to Lichess', text(pg, '.game-review-head a'))
     pg.click('.game-review-head button'); time.sleep(0.5)
-    pg.fill('.search input', 'nobody'); pg.click('.search button.primary')
+    pg.click('.games-change'); pg.fill('.search input', 'nobody'); pg.click('.search button.primary')
     r.check(wait_until(lambda: 'No Lichess user with this name.' in text(pg, '.review .notice'), 10), 'lichess: an unknown user', text(pg, '.review .notice'))
     r.errors[:] = [e for e in r.errors if not (e.startswith('[lichess]') and '404' in e)]  # the browser logs the 404 of the unknown user
     ctx.close()

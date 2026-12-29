@@ -66,7 +66,7 @@ with sync_playwright() as p:
     r.check(wait_until(lambda: not pg.locator('.review-progress').count(), 300, 1), 'the game is analyzed')
     time.sleep(1)
     for i in range(3):
-        under(pg, f'next move {i + 1}', lambda: pg.locator('.game-review .stepper button.primary').click(), 120, 0.6)
+        under(pg, f'next move {i + 1}', lambda: pg.locator('.game-review .step-next').click(), 120, 0.6)
     under(pg, 'back to the games', lambda: pg.click('.game-review-head > button'), 150)
     r.check(abs(pg.evaluate('scrollY') - y) <= 2, 'back to the games: the list is where it was left', f'{y} -> {pg.evaluate("scrollY")}')
     under(pg, 'open a reviewed game', lambda: (pg.locator('.recent-game').nth(0).click(), pg.wait_for_selector('.game-review')), 400)
