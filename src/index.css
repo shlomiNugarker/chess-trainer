@@ -6,6 +6,7 @@
   --surface: #1f2229;
   --surface-2: #272b33; /* raised: tiles, inputs, hover */
   --border: #2f343d;
+  --control-border: #747b88; /* the edge of a control, seen on --surface (3.7:1); --border is only decoration there */
 
   --text: #e8e6e3;
   --text-2: #a7abb3;

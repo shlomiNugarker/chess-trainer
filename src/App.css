@@ -1453,9 +1453,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
     display: block;
     align-self: center;
     width: 40px;
+    flex: none; /* a tall sheet (the openings, the privacy page) squashed it to a hairline of 1px */
     height: 4px;
     border-radius: 2px;
-    background: var(--border);
+    background: var(--control-border);
   }
   /* the handle is 4px tall to see, ~28px to grab: a swipe down from it closes the sheet (useSheetSwipe.ts) */
   .sheet-handle { position: relative; touch-action: none; }
