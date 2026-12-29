@@ -1915,7 +1915,7 @@ def translated(b):
     r.check(not fell(), 'translated: My mistakes')
     pg.click('.tab[data-tab=learn]'); time.sleep(0.5); pg.locator('.learn [role=tab]', has_text='Basics').first.click(); pg.wait_for_selector('.basics-path'); time.sleep(0.8)
     pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.6)
-    for sq in ('a1', 'e4', 'd5', 'c3'): pg.click(f'#basics-board [data-square="{sq}"]'); time.sleep(2)
+    for sq in ('a1', 'e1', 'e4', 'c3'): pg.click(f'#basics-board [data-square="{sq}"]'); time.sleep(2)
     r.check(not fell() and pg.locator('#basics-board').count() == 1, 'translated: an exercise of Basics, missed and solved', text(pg, '.panel-info:visible')[:120])
     pg.click('.account-tab'); time.sleep(0.5); pg.keyboard.press('Escape'); time.sleep(0.4)
     r.check(not fell(), 'translated: the settings open and close')

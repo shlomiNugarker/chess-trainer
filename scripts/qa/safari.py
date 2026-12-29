@@ -46,8 +46,8 @@ with sync_playwright() as p:
             seen = {'welcome': pg.evaluate(PROBLEMS)}
             pg.locator('.welcome-answer').nth(0).tap(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.8)
             seen['first exercise'] = pg.evaluate(PROBLEMS)
-            pg.locator('#basics-board [data-square=e4]').tap(); time.sleep(1.2)
-            r.check(pg.locator('.basics .status-text .stars').count() > 0 or pg.get_attribute('.basics', 'data-exercise') != 'a1.1', f'{tag}: the first exercise solved by a tap')
+            pg.locator('#basics-board [data-square=e1]').tap(); time.sleep(1.2)  # lesson 1 opens with the king
+            r.check(pg.locator('.basics .status-text .stars').count() > 0 or pg.get_attribute('.basics', 'data-exercise') != 'a1.6', f'{tag}: the first exercise solved by a tap')
             pg.locator('.basics-back').tap(); pg.wait_for_selector('.basics-path'); time.sleep(0.5)
             seen['lesson map'] = pg.evaluate(PROBLEMS)
             pg.locator('.basics-node').nth(15).tap(); pg.locator('.basics-pick button.primary').tap(); pg.wait_for_selector('.basics-level'); time.sleep(0.8)

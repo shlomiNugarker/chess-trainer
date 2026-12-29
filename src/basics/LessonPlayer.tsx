@@ -91,7 +91,7 @@ const resumable = (lesson: Lesson, exam: boolean) => !exam && LESSONS.some((l) =
  * Where a lesson opens: where it was left in this session, or else at its first exercise never solved when some
  * are (the stars of the ones before are their best ones); from the start when it was finished or never begun.
  */
-function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]; answers?: boolean[] } {
+function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]; answers?: boolean[]; gap?: boolean } {
   if (exam) {
     // the placement test left in the middle: on from the next position, with the answers given
     const e = readSession<{ id: string; answers: boolean[] } | null>(EXAM_KEY, null);
@@ -100,13 +100,17 @@ function resumeAt(lesson: Lesson, exam: boolean): { idx: number; stars: number[]
   }
   if (!resumable(lesson, exam)) return { idx: 0, stars: [] };
   const n = lesson.exercises.length;
-  const at = readSession<{ id: string; idx: number; stars: number[] } | null>(AT_KEY, null);
-  if (at && at.id === lesson.id && Number.isInteger(at.idx) && at.idx > 0 && at.idx < n && Array.isArray(at.stars) && at.stars.length === at.idx)
-    return { idx: at.idx, stars: at.stars };
   const p = readProgress();
   const first = lesson.exercises.findIndex((e) => !p[e.id]);
-  if (first <= 0) return { idx: 0, stars: [] };
-  return { idx: first, stars: lesson.exercises.slice(0, first).map((e) => p[e.id].best) };
+  // an exercise never solved, and a later one that was: the lesson was begun when its order was another one (lesson 1
+  // begins with the king since 29.12.2026), and a place kept as a number is not the exercise that was left there
+  const gapBefore = (i: number) => first >= 0 && first < i && lesson.exercises.slice(i).some((e) => p[e.id]);
+  const at = readSession<{ id: string; idx: number; stars: number[] } | null>(AT_KEY, null);
+  if (at && at.id === lesson.id && Number.isInteger(at.idx) && at.idx > 0 && at.idx < n && Array.isArray(at.stars) && at.stars.length === at.idx && !gapBefore(at.idx))
+    return { idx: at.idx, stars: at.stars };
+  const gap = first >= 0 && lesson.exercises.slice(first).some((e) => p[e.id]);
+  if (first <= 0) return { idx: 0, stars: [], gap };
+  return { idx: first, stars: lesson.exercises.slice(0, first).map((e) => p[e.id].best), gap };
 }
 
 /**
@@ -256,6 +260,17 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
       });
     }
   };
+  /**
+   * On to the next exercise. In a lesson taken up with a gap (`resumeAt`), to the next one never solved: the ones
+   * between keep their best stars, and are not asked again.
+   */
+  const goOn = () => {
+    const p = readProgress();
+    const to = start.gap ? lesson.exercises.findIndex((e, i) => i > idx && !p[e.id]) : idx + 1;
+    if (to <= idx + 1) return begin(idx + 1);
+    setStars((s) => [...s, ...lesson.exercises.slice(idx + 1, to).map((e) => p[e.id].best)]);
+    begin(to);
+  };
   // a lesson (or a review) that opens with a puzzle: its first move is played as for any other
   useEffect(() => {
     if (lesson.exercises[start.idx].kind === 'line') begin(start.idx);
@@ -366,7 +381,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     // the pace: a clean solve goes on by itself (not a mini-game's win, nor an exercise that shows something after),
     // after time enough to read the praise (a long one gets more, up to 4 seconds)
     const praiseLen = text().length;
-    if (s === 3 && ex.kind !== 'game' && !ex.showAfter && !ex.say) later(Math.min(4000, 1300 + Math.max(0, praiseLen - 30) * 35), () => begin(idx + 1)); // a moment: its why is read first
+    if (s === 3 && ex.kind !== 'game' && !ex.showAfter && !ex.say) later(Math.min(4000, 1300 + Math.max(0, praiseLen - 30) * 35), goOn); // a moment: its why is read first
   };
 
   const wrong = (text: () => string, arrow: Line | null = null) => {
@@ -630,7 +645,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
     if (ex.picks?.includes(sq)) {
       if (picked.includes(sq)) return;
       const all = [...picked, sq];
-      setPicked(all);
+      setPicked(ex.showAll ? ex.picks : all);
       setShown(null);
       if (all.length === ex.picks.length || ex.pickOne) solved(1);
       else setFeedback({ tone: 'ok', text: () => tr(msg`Right. ${ex.picks!.length - all.length} more.`) });
@@ -649,7 +664,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
       // who guards it, drawn: written in the exercise, or (your own pieces, "which are unprotected?") found
       const guard = ex.pickGuard?.[sq] ?? (ex.pickBy === 'unprotected' ? defendersOf(fen, sq)[0]?.square : undefined);
       setShown(guard ? [guard, sq] : null); // who guards it, drawn
-      setFeedback({ tone: 'error', text: why ? () => tr(why) : ex.pickSquares ? () => tr(msg`That is ${sq}.`) : () => tr('Not this one.') });
+      setFeedback({ tone: 'error', text: why ? () => tr(why) : ex.pickSquares ? () => tr(msg`That is ${sq}: column ${sq[0]}, row ${sq[1]}.`) : () => tr('Not this one.') });
     }
   };
 
@@ -954,7 +969,7 @@ export default function LessonPlayer({ lesson, head, next, nextLesson, onBack, o
                 <button className="primary" onClick={toLesson}>{tr('To the lesson')} ›</button>
               ) : phase === 'solved' ? (
                 <>
-                  <button className="primary" onClick={() => begin(idx + 1)}>{tr('Next')} ›</button>
+                  <button className="primary" onClick={goOn}>{tr('Next')} ›</button>
                   {/* a question already answered teaches nothing the second time: no "again" for one */}
                   {lastStars < 3 && ex?.kind !== 'choice' && <button onClick={redo}>{tr('Again, for 3 stars')}</button>}
                 </>

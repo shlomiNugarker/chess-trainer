@@ -1,6 +1,6 @@
 """QA: Basics (learning chess from zero, src/basics/), opened with ?basics=1 while it is a preview.
 
-    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,hints,missed,learnview,slips]
+    python scripts/qa/basics.py [--url URL] [--only lessons,phone,keyboard,progress,skip,mistakes,bot,undo,layout,voice,playtab,welcome,placement,mix,moments,offline,link,order,hints,missed,learnview,slips]
 
 Solves every lesson that is built to the end by tapping (on a computer and on a phone), solves one exercise with the keyboard only
 and reads the board with P / S / G and Shift+row, checks that the stars are kept after a reload and shown on the
@@ -180,7 +180,7 @@ def progress(b):
     r.check('Start here' in pg.locator('.basics-pick').inner_text(), 'progress: a first visit is told where to start')
     r.check('The goal and the board' in pg.locator('.basics-pick').inner_text(), 'progress: and it is the first lesson')
     pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4)
-    tap(pg, 'e4'); time.sleep(1.6); tap(pg, 'd5'); time.sleep(0.5)
+    tap(pg, 'e1'); next_exercise(pg, 'a1.6'); tap(pg, 'e4'); time.sleep(0.5)  # the king, then e4
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.5)
     if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
     r.check('Continue' in pg.locator('.basics-pick').inner_text(), 'progress: after a reload, "continue" the lesson started')
@@ -488,7 +488,7 @@ def layout(b):
     # in a lesson on a phone: Back and the lesson's name only (the switch's one icon, beside Back, left for Openings)
     r.check(not pg.locator('.learn-switch').is_visible() and pg.locator('.basics-back').is_visible() and pg.locator('.basics-title').is_visible(), 'layout he 375x667: in a lesson, Back and its name, no switch')
     red = lambda sq: pg.evaluate("s => document.querySelector(`#basics-board [data-square=${s}]`).outerHTML.includes('224, 108, 95')", sq)
-    tap(pg, 'a1')
+    tap(pg, 'e1'); next_exercise(pg, 'a1.6'); tap(pg, 'a1')  # (the lesson opens with the king)
     r.check(exercise(pg) == 'a1.1' and red('a1'), 'layout: a wrong square tapped is tinted on the board', str(exercise(pg)))
     tap(pg, 'e4', 0.6)
     r.check(wait_until(lambda: phase_solved(pg), 3) and not red('a1'), 'layout: the right square then: solved, no tint left', str(exercise(pg)))
@@ -558,7 +558,7 @@ def layout(b):
         if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
         open_lesson(pg, pg.locator('.basics-node-name').first.inner_text().strip())
         over = pg.evaluate("(() => { const a = document.querySelector('.basics aside'); return a.scrollHeight - a.clientHeight; })()")
-        r.check(exercise(pg) == 'a1.1' and over <= 0, f'layout {lang} 360x640: a1.1 with no scroll in the panel', str(over))
+        r.check(exercise(pg) == 'a1.6' and over <= 0, f'layout {lang} 360x640: a1.6 with no scroll in the panel', str(over))
         ctx.close()
     ctx, pg = open_basics(b, 'layout-switch', 375, 667, True)
     if not pg.locator('.basics-path').count(): pg.locator('.basics-back').click(); pg.wait_for_selector('.basics-path')
@@ -609,7 +609,7 @@ def voice(b):
     pg = ctx.new_page(); r.watch(pg, 'voice'); pg.goto(a.url + '/?basics=1&lang=en'); pg.wait_for_selector('.basics-path')
     said = lambda: (pg.locator('.basics-speak').click(), time.sleep(0.2), pg.evaluate('window.__said.at(-1)'))[2]
     open_lesson(pg, 'The goal and the board'); s = said()
-    r.check('Tap the square e 4' in s and 'Already know' not in s and 'Hint' not in s, 'voice: the task, in words, without the links', s)
+    r.check('Tap the white king' in s and 'Already know' not in s and 'Hint' not in s, 'voice: the task, in words, without the links', s)
     open_lesson(pg, 'Stalemate'); s = said()
     r.check(s.endswith('Checkmate. Stalemate. Neither.') and '?.' not in s, 'voice: a question is read with its answers', s)
     pg.locator('.basics .panel-buttons button').first.click(); time.sleep(0.5); s = said()
@@ -634,7 +634,7 @@ def playtab(b):
         ctx.add_init_script("localStorage.setItem('chess-trainer:stats-qa', '\"demo-chess\"')")  # the feedback link, as the live site
         ctx.route('https://firestore.googleapis.com/**', lambda route: route.fulfill(status=200, body='{}', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
         pg = ctx.new_page(); r.watch(pg, f'playtab-{lang}'); pg.goto(f'{a.url}/?lang={lang}&basics=1'); pg.wait_for_selector('.basics-pick')
-        pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4); tap(pg, 'e4')
+        pg.locator('.basics-pick button.primary').click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.4); tap(pg, 'e1')
         pg.click('.tab[data-tab=play]'); time.sleep(0.5)
         fits = pg.evaluate("(() => { const t = document.querySelector('.tabs').getBoundingClientRect(), end = t.top > 100 ? t.top : innerHeight; return [...document.querySelectorAll('.play-choice button')].every(x => x.getBoundingClientRect().bottom <= end) && document.documentElement.scrollWidth <= innerWidth; })()")
         r.check(pg.locator('.play-choice button').count() == 2 and pg.locator('.trainer').count() == 0 and fits, f'play tab, {w}px {lang}: a beginner is offered the bot', pg.locator('.play-choice').inner_text()[:120])
@@ -729,8 +729,8 @@ def welcome(b):
     r.shot(pg, 'basics-welcome')
     t0 = time.time()
     pg.locator('.welcome-answer').nth(0).click(); pg.wait_for_selector('#basics-board [data-square=e4]'); time.sleep(0.3)
-    r.check(exercise(pg) == 'a1.1', 'welcome: "just starting" opens the first lesson at once', str(exercise(pg)))
-    tap(pg, 'e4')
+    r.check(exercise(pg) == 'a1.6', 'welcome: "just starting" opens the first lesson at once, on the king', str(exercise(pg)))
+    tap(pg, 'e1')
     r.check(wait_until(lambda: phase_solved(pg), 3) and time.time() - t0 < 30, f'welcome: the first star in {time.time() - t0:.1f}s (under 30)')
     pg.reload(); pg.wait_for_selector('.basics'); time.sleep(0.4)
     r.check(pg.locator('.welcome').count() == 0, 'welcome: not asked again once Basics was started')
@@ -1077,6 +1077,34 @@ def link(new_context):
 
 
 
+@section('order')
+def order(b):
+    """Lesson 1 opens with the king since 29.12.2026 (a1.6 was sixth). A device that began it in the old order is asked the
+    king, then goes on where it stopped: what it solved is not asked again, its stars stay, and a finished lesson is finished."""
+    a1 = next(l for l in LESSONS if l['id'] == 'a1'); ids = [e['id'] for e in a1['exercises']]
+    r.check(ids[0] == 'a1.6' and sorted(ids) == [f'a1.{n}' for n in range(1, 9)], 'order: lesson 1 begins with the king, its exercises the same ones', str(ids))
+    for name, done, at, want in (
+        ('three solved, the tab still open', ['a1.1', 'a1.2', 'a1.3'], 3, ['a1.6', 'a1.4', 'a1.5', 'a1.7', 'a1.8']),
+        ('three solved, a new tab', ['a1.1', 'a1.2', 'a1.3'], None, ['a1.6', 'a1.4', 'a1.5', 'a1.7', 'a1.8']),
+        ('six solved', ['a1.1', 'a1.2', 'a1.3', 'a1.4', 'a1.5', 'a1.6'], 6, ['a1.7', 'a1.8'])):
+        ctx, pg = open_basics(b, 'order', 375, 667, True)
+        pg.evaluate("""([ids, at]) => { localStorage.setItem('chess-trainer:basics', JSON.stringify(Object.fromEntries(ids.map(i => [i, { best: 2, at: 1, tries: 1 }]))));
+          if (at !== null) sessionStorage.setItem('chess-trainer:basics-at', JSON.stringify({ id: 'a1', idx: at, stars: Array(at).fill(2) })); sessionStorage.setItem('chess-trainer:basics-lesson', '"a1"'); }""", [done, at])
+        pg.reload(); pg.wait_for_selector('#basics-board [data-square]'); time.sleep(0.5)
+        asked = []
+        for _ in range(8):
+            asked.append(exercise(pg)); solve(pg, next(e for e in a1['exercises'] if e['id'] == asked[-1]), 'order')
+            if pg.locator('.lesson-done').count(): break
+            next_exercise(pg, asked[-1])
+        kept = pg.evaluate("Object.values(JSON.parse(localStorage.getItem('chess-trainer:basics'))).map(v => v.best).sort()")
+        r.check(asked == want and pg.locator('.lesson-done').count() == 1 and kept == [2] * len(done) + [3] * len(want), f'order: {name}: the king if it was not solved, then only what was left, to the end card', f'{asked} {kept}')
+        ctx.close()
+    ctx, pg = open_basics(b, 'order-done')
+    pg.evaluate("ids => localStorage.setItem('chess-trainer:basics', JSON.stringify(Object.fromEntries(ids.map(i => [i, { best: 3, at: 1, tries: 1 }]))))", ids); pg.reload(); pg.wait_for_selector('.basics-path')
+    r.check(pg.locator('.basics-node.done').count() == 1 and 'The rook' in pg.locator('.basics-pick').inner_text(), 'order: a lesson 1 finished before stays finished', pg.locator('.basics-pick').inner_text()[:40])
+    ctx.close()
+
+
 @section('hints')
 def hints(b):
     """The first hint of an exercise with no sentence written for it (67 of them): it repeated the exercise's own words; now
@@ -1084,7 +1112,7 @@ def hints(b):
     has just come in place of the one pressed."""
     ctx, pg = open_basics(b, 'hints', 375, 740, True)
     open_lesson(pg, 'The goal and the board')
-    for ex_id, sq in (('a1.1', 'e4'), ('a1.2', 'd5')):
+    for ex_id, sq in (('a1.6', 'e1'), ('a1.1', 'e4'), ('a1.2', 'd5')):
         tap(pg, sq); next_exercise(pg, ex_id)
     r.check(exercise(pg) == 'a1.3', 'hints: at the corner square h8', exercise(pg))
     pg.locator('.basics .panel-buttons button', has_text='Hint').click(); time.sleep(0.4)
@@ -1128,7 +1156,7 @@ def hints(b):
     pg.mouse.click(x, y); pg.wait_for_timeout(450); pg.mouse.click(x, y); time.sleep(0.8)  # tapped twice "to be sure", half a second apart
     r.check(pg.locator('.basics-done').count() == 1, 'hints: the last answer tapped twice: the end card stays ("Again", come in its place, not pressed)', exercise(pg) + ' ' + info(pg)[:60])
     pg.locator('.basics .panel-buttons button', has_text='Again').click(); time.sleep(0.6)
-    r.check(exercise(pg) == 'a1.1' and pg.locator('.basics-done').count() == 0, 'hints: "Again" pressed on purpose begins the lesson anew', exercise(pg))
+    r.check(exercise(pg) == 'a1.6' and pg.locator('.basics-done').count() == 0, 'hints: "Again" pressed on purpose begins the lesson anew', exercise(pg))
     ctx.close()
 
 
@@ -1295,7 +1323,7 @@ with sync_playwright() as p:
         return ctx
     b.new_context = map_context
     link(raw_context)
-    hints(b); missed(b); learnview(b); slips(b)
+    order(b); hints(b); missed(b); learnview(b); slips(b)
     lessons(b); phone(b); keyboard(b); progress(b); skip(b); mistakes(b); bot(b); undo(b); layout(b); voice(b); playtab(b); welcome(b); placement(b); mix(b); moments(b); offline(b)
     b.close()
 r.done()

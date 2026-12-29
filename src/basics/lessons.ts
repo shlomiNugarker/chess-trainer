@@ -36,6 +36,7 @@ export type Exercise = {
   picks?: string[];
   pickSquares?: true; // the picks are squares (empty ones too); a wrong one is named
   pickOne?: true; // any one of the picks answers
+  showAll?: true; // with pickOne: once it is solved all the picks are tinted (the whole row, of which one square was tapped)
   pickBy?: 'unprotected' | 'checkers' | 'captures' | 'undeveloped' | 'hanging' | 'pinned'; // the picks are exactly these pieces (check-basics); all but captures: White's own (hanging: attacked, unprotected)
   pickWrong?: string; // said for a wrong pick that has no pickWhy
   pickWhy?: Record<string, string>;
@@ -143,12 +144,12 @@ export const LESSONS: Lesson[] = [
     intro: trKey('The goal: checkmate the opponent’s king. White moves first, and each side moves one piece in turn.'),
     learned: trKey('The board has columns a to h and rows 1 to 8. White moves first, and the goal is checkmate.'),
     exercises: [
+      { id: 'a1.6', kind: 'pick', fen: START, goal: trKey('Tap the white king.'), picks: ['e1'], pickSquares: true, pickWrong: trKey('That is not the king. The king is the tall piece with a cross on top.'), praise: trKey('The king: the piece the whole game is about.') },
       { id: 'a1.1', kind: 'pick', fen: EMPTY, goal: trKey('Tap the square e4: column e, row 4.'), picks: ['e4'], pickSquares: true, hint: trKey('The letters are under the board, the numbers beside it.'), praise: trKey('Column e, row 4: that is e4.') },
       { id: 'a1.2', kind: 'pick', fen: EMPTY, goal: trKey('Tap the square d5.'), picks: ['d5'], pickSquares: true, hint: trKey('The letters are under the board, the numbers beside it.'), praise: trKey('Column d, row 5: d5.') },
       { id: 'a1.3', kind: 'pick', fen: EMPTY, goal: trKey('Tap the corner square h8.'), picks: ['h8'], pickSquares: true, praise: trKey('h8: the last column, the last row.') },
-      { id: 'a1.4', kind: 'pick', fen: EMPTY, goal: trKey('Tap every square of row 4.'), picks: row(4), pickSquares: true, hint: trKey('A row goes across the board, from a to h.'), praise: trKey('A row goes across the board.') },
-      { id: 'a1.5', kind: 'pick', fen: EMPTY, goal: trKey('Tap every square of column c.'), picks: column('c'), pickSquares: true, hint: trKey('A column goes up and down, from 1 to 8.'), praise: trKey('A column goes up and down.') },
-      { id: 'a1.6', kind: 'pick', fen: START, goal: trKey('Tap the white king.'), picks: ['e1'], pickSquares: true, pickWrong: trKey('That is not the king. The king is the tall piece with a cross on top.'), praise: trKey('The king: the piece the whole game is about.') },
+      { id: 'a1.4', kind: 'pick', fen: EMPTY, goal: trKey('Tap any square of row 4.'), picks: row(4), pickSquares: true, pickOne: true, showAll: true, hint: trKey('A row goes across the board, from a to h.'), praise: trKey('A row goes across the board.') },
+      { id: 'a1.5', kind: 'pick', fen: EMPTY, goal: trKey('Tap any square of column c.'), picks: column('c'), pickSquares: true, pickOne: true, showAll: true, hint: trKey('A column goes up and down, from 1 to 8.'), praise: trKey('A column goes up and down.') },
       {
         id: 'a1.7', kind: 'choice', fen: START, goal: trKey('Who makes the first move in a game?'), answer: 'w',
         options: [{ id: 'w', label: trKey('White') }, { id: 'b', label: trKey('Black'), why: trKey('White always moves first.') }],
