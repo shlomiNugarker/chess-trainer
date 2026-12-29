@@ -749,16 +749,16 @@ def welcome(b):
     pg.locator('.welcome-answer').nth(2).click()
     r.check(pg.wait_for_selector('.opening-picker', timeout=5000) is not None, 'welcome: "I already play" leads to the opening picker')
     ctx.close()
-    # the puzzle under the answers: whole and in sight, nothing cut, at every size; a low window has its words only
+    # the puzzle under the answers: whole and in sight, nothing cut, at every size; under 580px it has its words only
     CARD = """(() => { const R = (e) => e.getBoundingClientRect(), c = document.querySelector('.welcome-puzzle'), pic = c.querySelector('.board-picture'), t = R(document.querySelector('.tabs'));
       const words = [...document.querySelectorAll('.welcome, .welcome *')].filter((e) => !e.closest('svg') && e.clientWidth);
       return { card: [R(c).top, R(c).bottom], end: t.top > 100 ? t.top : innerHeight, page: [document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth],
         cut: words.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName),
         picture: pic.offsetParent ? R(pic).left < R(c.querySelector('strong')).left ? 'left' : 'right' : 'none', answers: document.querySelectorAll('.welcome-answer').length }; })()"""
-    for w, h in ((390, 844), (390, 664), (375, 667), (360, 640), (1280, 850), (360, 639), (360, 560), (320, 568), (740, 360)):
+    for w, h in ((390, 844), (390, 664), (375, 667), (360, 640), (1280, 850), (360, 639), (390, 600), (360, 580), (360, 560), (320, 568), (740, 360)):
         for lang in ('he', 'en', 'es'):
             ctx, pg = first_visit(b, f'welcome-puzzle-{w}x{h}-{lang}', w, h, w < 1000, lang); time.sleep(0.4)
-            m = pg.evaluate(CARD); side = 'none' if h < 640 else 'left' if lang == 'he' else 'right'
+            m = pg.evaluate(CARD); side = 'none' if h < 580 else 'left' if lang == 'he' else 'right'
             ok = m['answers'] == 3 and not m['cut'] and m['page'][1] <= 0 and m['picture'] == side
             if (w, h) in ((320, 568), (740, 360)):  # the page may scroll: the card is reached whole
                 pg.evaluate('scrollTo(0, document.documentElement.scrollHeight)'); time.sleep(0.2); m['card'] = pg.evaluate(CARD)['card']
