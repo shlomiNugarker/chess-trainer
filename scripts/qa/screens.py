@@ -8,7 +8,7 @@ so by default it is checked on the live site.
 """
 import json, os, pathlib, re, sys, time
 from playwright.sync_api import sync_playwright
-from common import (LIVE, ROOT, play_settings, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
+from common import (LIVE, ROOT, pgn_tools, play_settings, SHOTS, Report, args, close_sheet, current_line, hscroll, line_names, lines, manage_openings, open_opening, pick_line,
                     puzzles_by_board, shown_openings, wait_until)
 
 
@@ -129,7 +129,7 @@ def learn(pg):
     # PGN import (from the opening list): a new opponent move in the London (2...a6), a contradicting one, then remove the branch
     open_opening(pg, london)
     n_lines = len(line_names(pg))
-    pg.click('.opening-btn'); pg.click('.pick-sheet .import-link')
+    pgn_tools(pg); pg.click('.pick-sheet .import-link')
     pg.fill('.import-card textarea', '1. d4 d5 2. Bf4 a6 3. e3 Nf6 4. Nf3')
     pg.click('.import-card button.primary'); time.sleep(0.5)
     names = line_names(pg)
@@ -137,7 +137,7 @@ def learn(pg):
     r.check(len(names) == n_lines + 1 and star, 'PGN import adds a ★ branch', text(pg, '.import-results'))
     # PGN export (the opening list): the London with the new branch, as one tree; read back by the import
     pg.click('.import-card button.ghost')
-    pg.click('.opening-btn')
+    pgn_tools(pg)
     with pg.expect_download() as dl: pg.click('.pick-sheet .export-pgn')
     path = dl.value.path(); exported = open(path, encoding='utf-8').read()
     r.check(dl.value.suggested_filename == 'london.pgn' and '[Event "London System' in exported and '(2...a6' in exported and exported.count('(') >= n_lines - 1,
@@ -793,7 +793,7 @@ def importcard(b):
         ctx = b.new_context(locale=locale, viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
         pg = ctx.new_page(); r.watch(pg, f'import-{locale}'); pg.goto(a.url); pg.wait_for_selector('.tabs', timeout=60000)
         tab(pg, 1); open_opening(pg, data[0]['id'])
-        pg.click('.opening-btn'); pg.locator('.pick-sheet .import-link').first.click(); time.sleep(1)
+        pgn_tools(pg); pg.locator('.pick-sheet .import-link').first.click(); time.sleep(1)
         got = pg.evaluate("(() => { const c = document.querySelector('.import-card textarea').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(); return [Math.round(c.top), Math.round(c.bottom), Math.round(t.top), document.activeElement.tagName]; })()")
         r.check(got[0] >= 0 and got[1] <= got[2] and got[3] == 'TEXTAREA', f'add your own lines, phone {locale}: the box in view, ready for the paste', str(got))
         pg.fill('.import-card textarea', '1. e4 e5 2. f4 exf4'); pg.click('.import-card button.primary'); time.sleep(0.5)

@@ -235,6 +235,7 @@ const es: Record<string, string> = {
   'Puzzles {0}': 'Problemas {0}',
   'Test me on this line': 'Ponme a prueba', // its name in the guide ("Cómo aprender aquí"); the whole one was cut on a computer
   'Choose which openings to show': 'Elegir qué aperturas mostrar',
+  'Import and export': 'Importar y exportar',
   'Lines you passed in a test with no mistakes': 'Líneas que superaste en una prueba sin errores',
   'Play this opening': 'Jugar esta apertura',
   'Choose an opening': 'Elige una apertura',
@@ -1286,8 +1287,8 @@ const es: Record<string, string> = {
   "Learn the pieces and the rules, step by step, with short exercises.": "Aprende las piezas y las reglas, paso a paso, con ejercicios cortos.",
   "I know the rules": "Conozco las reglas",
   "Six quick positions show where to start.": "Seis posiciones rápidas muestran por dónde empezar.",
-  "I already play": "Ya juego",
   "Free. No sign-up.": "Gratis. Sin registro.",
+  "I already play": "Ya juego",
   "Choose your openings and learn their lines.": "Elige tus aperturas y aprende sus líneas.",
   "Or solve a puzzle": "O resuelve un problema",
   "White to move: mate in one. Can you find it?": "Juegan las blancas: mate en 1. ¿Lo encuentras?",

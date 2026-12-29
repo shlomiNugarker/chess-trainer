@@ -82,6 +82,12 @@ def open_opening(pg, rep_id):
     close_sheet(pg); pg.click('.opening-btn'); pg.click(f'.pick-sheet .sheet-row[data-rep="{rep_id}"]'); pg.wait_for_timeout(250)
 
 
+def pgn_tools(pg):
+    """Opens the opening list with "Import and export" unfolded (.import-link, .export-pgn, .export-all)."""
+    if not pg.locator('.pick-sheet').count(): pg.click('.opening-btn')
+    if not pg.locator('.pick-sheet .pgn-tools[open]').count(): pg.click('.pick-sheet .pgn-tools summary')
+
+
 def shown_openings(pg):
     """How many openings the opening list offers (the ones not hidden)."""
     close_sheet(pg); pg.click('.opening-btn'); n = pg.locator('.pick-sheet .sheet-row[data-rep]').count(); close_sheet(pg)

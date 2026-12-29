@@ -705,6 +705,10 @@ aside {
 .sheet-line .hardest { font-size: 13px; padding-inline-start: 12px; }
 .sheet-foot { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
 .sheet-foot button { text-align: start; }
+/* (.more-settings: Play's folded options look the same) */
+.pgn-tools { align-self: stretch; }
+.pgn-tools summary { min-height: 44px; padding: 11px 12px; }
+.pgn-tools > button { display: block; width: 100%; margin-bottom: 6px; }
 .sheet-foot.sheet-actions { padding: 0 0 10px; border-top: none; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
 .sheet-wide { width: 100%; }
 
@@ -1564,6 +1568,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
   .learn-move { min-height: 0; }
   .learn-move-head strong { font-size: 16px; }
   .learn-move p { font-size: 14px; }
+  .learn-done.tone-ok > strong { font-size: 18px; }
   .learn-move p.learn-first { display: block; color: var(--accent); }
   .badge.badge-dot { top: 6px; min-width: 8px; height: 8px; padding: 0; }
   .stepper button { min-height: 48px; }
@@ -1986,6 +1991,8 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen aside:has(> .panel-info > .feedback) .moves-bar { display: none; }
   /* the game's end: its card says the result ("Checkmate! You won.") with "Review this game" pinned under it; the
      status line ("Game over") gives it its room on the screen, and stays for screen readers */
+  /* and a test passed with no mistake: "Line finished! No mistakes" stood over "Line mastered", half behind the buttons */
+  .screen .panel-info:has(> .learn-done.tone-ok) > .status,
   .screen .panel-info:has(> .notice) > .status.status-over { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* the game's three buttons on one line, the icon beside the label (as Learn's), not above it: room for the text */
   .screen .panel-buttons .actions button { flex-direction: row; gap: 6px; min-height: 46px; padding: 6px 4px; font-size: 13px; }

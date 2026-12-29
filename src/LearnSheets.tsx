@@ -139,6 +139,9 @@ export function OpeningSheet(props: {
         <button className="ghost manage-chip" onClick={() => setManaging(true)}>
           ⚙ {tr('Choose which openings to show')}{hidden.length ? ` (${hidden.length === 1 ? tr('1 hidden') : tr(msg`${hidden.length} hidden`)})` : ''}
         </button>
+        {/* for the few who know what a PGN is: folded, four buttons stood above the openings themselves */}
+        <details className="more-settings pgn-tools">
+        <summary>{tr('Import and export')}</summary>
         <button className="ghost import-link" onClick={onImport}>＋ {tr('Add your own lines (PGN)')}</button>
         {currentRep && (
           <button className="ghost import-link export-pgn" onClick={async () => setExported(await exportPgn(pgnOf(currentRep), `${currentRep.id}.pgn`))}>
@@ -149,6 +152,7 @@ export function OpeningSheet(props: {
           {'⬇\uFE0E'} {tr('Export all my openings')}
         </button>
         {exported && <p className="muted export-note" role="status">{exported}</p>}
+        </details>
       </div>
       {GROUPS.map((g) => {
         const reps = pickerOrder(visible.filter(g.of));
@@ -210,7 +214,8 @@ export function LineSheet(props: {
                 {st.rate === null ? tr('Not tested yet') : tr(msg`${`${st.rate}%`} · ${st.clean} of ${st.tries} clean`)}
               </span>
             </button>
-            {st.hardest && (
+            {/* not on a line never tested: the miss is another line's, which begins the same */}
+            {st.hardest && st.tries > 0 && (
               <button className="link hardest" onClick={() => onPick(i, st.hardest!.ply)}>
                 {tr('Hardest:')} <span dir="ltr">{st.hardest.label}</span>{' '}
                 {st.hardest.misses === 1 ? tr('(missed once)') : tr(msg`(missed ${st.hardest.misses} times)`)}
