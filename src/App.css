@@ -648,7 +648,7 @@ aside {
 .picker-btn-meta { flex: none; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .picker-btn-meta.progress-pill { padding: 1px 8px; border-radius: 999px; color: var(--accent); }
 .picker-btn-arrow { flex: none; color: var(--text-3); font-size: 12px; }
-.name-short, .phone-only { display: none; }
+.name-short, .phone-only, .mode-short { display: none; }
 .chips.puzzle-modes { display: none; } /* the modes' row under the buttons: phones only (see the 600px rules) */
 
 /* the sheets that list the openings and the lines */
@@ -1883,11 +1883,14 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .chips.puzzle-modes { display: grid; grid-template-columns: 1fr 1fr; }
   .chips.puzzle-modes > .chip { min-width: 0; padding-inline: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* a short phone (375x667, 360x640): the two rows went under the tab bar, only half of the first one in view; one row,
-     to scroll sideways where it does not fit (Spanish), the note above it closer */
+     the note above it closer. The four fit it, by their short names: it scrolled sideways, and the last one (Rush) was
+     cut at the edge or past it, with nothing to say so. A long theme's name gives way */
   @media (max-height: 700px) {
-    .chips.puzzle-modes { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-    .chips.puzzle-modes::-webkit-scrollbar { display: none; }
-    .chips.puzzle-modes > .chip { flex: none; min-height: 44px; padding-block: 4px; padding-inline: 12px; overflow: visible; }
+    .chips.puzzle-modes { grid-template-columns: auto auto minmax(0, auto) auto; gap: 4px; }
+    .chips.puzzle-modes > .chip { min-height: 44px; padding: 4px 8px; font-size: 12.5px; }
+    .puzzle-modes .mode-full { display: none; }
+    .puzzle-modes .mode-short { display: inline; }
+    .task-theme { display: none; }
     /* one line here only, the opening's name giving way; with more room it wraps, whole */
     .solution-note { display: flex; gap: 4px; margin: 0; font-size: 12px; line-height: 1.3; }
     .puzzle-from { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

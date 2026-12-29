@@ -345,6 +345,7 @@ const he: Record<string, string> = {
   // Puzzles.tsx
   'For my level': 'לרמה שלי',
   'From my openings': 'מהפתיחות שלי',
+  'My level': 'הרמה שלי',
   'Mates': 'מטים',
   'Your puzzle rating': 'הדירוג שלכם בפאזלים',
   'Rating': 'דירוג',

@@ -360,9 +360,10 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
     nextPuzzle('theme', t);
   };
 
-  const modes: { id: PuzzleMode; label: string }[] = [
-    { id: 'level', label: tr('For my level') },
-    { id: 'openings', label: tr('From my openings') },
+  // `short`: on a low phone, where the four modes share one row
+  const modes: { id: PuzzleMode; label: string; short: string }[] = [
+    { id: 'level', label: tr('For my level'), short: tr('My level') },
+    { id: 'openings', label: tr('From my openings'), short: tr('Openings') },
   ];
 
   // solved on a phone: the rating card and "Next puzzle" come in under the board, below the tab bar; bring them up
@@ -384,12 +385,14 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
   const modeChips = (where: 'head' | 'panel') => (
       <div className={where === 'head' ? 'chips' : 'chips puzzle-modes'} role="group" aria-label={tr('Puzzles')}>
         {modes.map((m) => (
-          <button key={m.id} className={m.id === mode && !rush ? 'chip active' : 'chip'} aria-pressed={m.id === mode && !rush} onClick={() => changeMode(m.id)}>
-            {m.label}
+          <button key={m.id} className={m.id === mode && !rush ? 'chip active' : 'chip'} aria-pressed={m.id === mode && !rush} aria-label={m.label} onClick={() => changeMode(m.id)}>
+            <span className="mode-full">{m.label}</span>
+            <span className="mode-short">{m.short}</span>
           </button>
         ))}
-        <button className={mode === 'theme' && !rush ? 'chip active' : 'chip'} aria-pressed={mode === 'theme' && !rush} aria-haspopup="dialog" onClick={() => setPicker(true)}>
-          {mode === 'theme' ? `${tr('Theme')}: ${themeLabel(theme)}` : tr('Theme')} ▾
+        <button className={mode === 'theme' && !rush ? 'chip active' : 'chip'} aria-pressed={mode === 'theme' && !rush} aria-haspopup="dialog" aria-label={mode === 'theme' ? `${tr('Theme')}: ${themeLabel(theme)}` : tr('Theme')} onClick={() => setPicker(true)}>
+          <span className="mode-full">{mode === 'theme' ? `${tr('Theme')}: ${themeLabel(theme)}` : tr('Theme')} ▾</span>
+          <span className="mode-short">{mode === 'theme' ? themeLabel(theme) : tr('Theme')}</span>
         </button>
         <button className={rush ? 'chip active rush-chip' : 'chip rush-chip'} aria-pressed={!!rush} onClick={startRush}>
           ⚡ {tr('Rush')}
@@ -507,9 +510,7 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
           : status === 'solving'
           ? mateIn
             ? tr(msg`Find mate in ${mateIn} for ${side}`)
-            : taskTheme
-              ? `${tr(msg`Find the best move for ${side}`)} · ${taskTheme}`
-              : tr(msg`Find the best move for ${side}`)
+            : tr(msg`Find the best move for ${side}`)
           : tr('Opponent is moving…');
   // a verdict, for the live region: once, as it happens (with the rating's change after a puzzle)
   const ratingText = delta === null ? '' : delta >= 0 ? tr(msg`Your rating: ${stats.rating} (${'+' + delta})`) : tr(msg`Your rating: ${stats.rating} (${delta})`);
@@ -557,6 +558,8 @@ export default function Puzzles({ head }: { head?: ReactNode }) {
             <span className="status-dot" aria-hidden />
             <span className="status-text">
               {statusText}
+              {/* on a low phone the theme's chip, just below, says it (the task on two lines pushed the rest 14px out) */}
+              {taskTheme && status === 'solving' && !missedNow && !rightSoFar && <span className="task-theme"> · {taskTheme}</span>}
             </span>
             {rush ? (
               <span className="pill rush-clock" aria-live="off">
