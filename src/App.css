@@ -6,6 +6,7 @@
   max-width: 1180px;
   margin: 0 auto;
   padding: 0 20px 24px;
+  padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right)); /* an iPhone on its side: past the notch */
 }
 
 a { color: var(--info); text-decoration: none; }
@@ -1315,7 +1316,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
   body { font-size: 14px; }
 
-  .app { padding: 8px 8px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
+  .app { padding: 8px 8px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); padding-inline: max(8px, env(safe-area-inset-left), env(safe-area-inset-right)); }
 
   .topbar {
     position: fixed;
