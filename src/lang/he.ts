@@ -1300,6 +1300,7 @@ const he: Record<string, string> = {
   "I know the rules": "יודעים את החוקים",
   "Six quick positions show where to start.": "שש עמדות קצרות יראו מאיפה להתחיל.",
   "I already play": "כבר משחקים",
+  "Free. No sign-up.": "חינם. בלי הרשמה.",
   "Choose your openings and learn their lines.": "בחרו את הפתיחות שלכם ולמדו את הקווים שלהן.",
   "Or solve a puzzle": "או פתרו פאזל",
   "White to move: mate in one. Can you find it?": "לבן משחק: מט במהלך אחד. מוצאים?",

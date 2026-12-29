@@ -62,11 +62,15 @@ export default function Welcome({ onAnswer, onPuzzle }: { onAnswer: (a: WelcomeA
   return (
     <div className="card welcome" role="main">
       {/* on a phone there is no top bar: the app's name, for who just opened it from a link (the h1 says it to a screen reader) */}
-      <div className="welcome-brand" aria-hidden>
-        <img src="/favicon.svg" alt="" width={34} height={34} />
-        <span>{tr('Chess Trainer')}</span>
+      <div className="welcome-brand">
+        <span aria-hidden>
+          <img src="/favicon.svg" alt="" width={34} height={34} />
+          {tr('Chess Trainer')}
+        </span>
+        <span className="welcome-note">{tr('Free. No sign-up.')}</span>
       </div>
       <h2>{tr('Welcome! Do you already know how to play?')}</h2>
+      <p className="welcome-note">{tr('Free. No sign-up.')}</p>
       <button className="welcome-answer primary" onClick={() => answer('beginner')}>
         <strong>🌱 {tr('I’m just starting')}</strong>
         <span>{tr('Learn the pieces and the rules, step by step, with short exercises.')}</span>

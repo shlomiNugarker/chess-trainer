@@ -1287,6 +1287,7 @@ const es: Record<string, string> = {
   "I know the rules": "Conozco las reglas",
   "Six quick positions show where to start.": "Seis posiciones rápidas muestran por dónde empezar.",
   "I already play": "Ya juego",
+  "Free. No sign-up.": "Gratis. Sin registro.",
   "Choose your openings and learn their lines.": "Elige tus aperturas y aprende sus líneas.",
   "Or solve a puzzle": "O resuelve un problema",
   "White to move: mate in one. Can you find it?": "Juegan las blancas: mate en 1. ¿Lo encuentras?",
