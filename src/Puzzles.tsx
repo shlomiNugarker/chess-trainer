@@ -729,7 +729,7 @@ export default function Puzzles({ head, onMistakes }: { head?: ReactNode; onMist
             {stats.played > 0 && (
               <>
                 {tr(msg`Solved ${stats.solved} of ${stats.played}`)}
-                {stats.best > 1 && ` · ${tr(msg`Best streak: ${stats.best}`)}`}
+                {stats.best > 1 && <span className="best-streak">{` · ${tr(msg`Best streak: ${stats.best}`)}`}</span>}
                 {' · '}
               </>
             )}
