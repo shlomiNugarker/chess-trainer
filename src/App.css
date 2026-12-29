@@ -2115,6 +2115,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
 .basics-path-dots > span.on { background: var(--accent); }
 .basics-pick { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; border-color: var(--accent); }
 .basics-pick-label { font-size: 13px; color: var(--accent); font-weight: 700; }
+.basics-pick-at { display: none; }
 .basics-pick-title { font-size: 18px; }
 .basics-pick p { margin: 0; color: var(--text-2); font-size: 14px; }
 .basics-pick .stars { font-size: 18px; }
@@ -2154,6 +2155,7 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   /* not sticky: scrolled, it covered the map's title, its arrows and first row (the map is whole now, a short scroll) */
   .basics-home-side > .basics-pick { order: 0; }
   .basics-pick-state { display: none; }
+  .basics-pick-at { display: inline; }
 }
 .basics-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .basics-lesson { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: start; padding: 14px; }

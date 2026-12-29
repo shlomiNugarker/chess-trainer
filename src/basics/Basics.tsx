@@ -261,6 +261,8 @@ function LessonMap({ head, progress, due, streak, canMix, onLesson, onDrill, onO
             <div className="card basics-pick" ref={pickCard}>
               <span className="basics-pick-label">
                 {go?.lesson.id === sel.id ? (go.started ? tr('Continue') : begun ? tr('Continue here') : tr('Start here')) : tr(msg`Lesson ${sel.order}`)}
+                {/* how far it is, where the line under it is not shown (a low phone) */}
+                {selState.done > 0 && selState.stars === null && <span className="basics-pick-at"> · {`${selState.done}/${selState.total}`}</span>}
               </span>
               <strong className="basics-pick-title">
                 {tr(sel.title)}

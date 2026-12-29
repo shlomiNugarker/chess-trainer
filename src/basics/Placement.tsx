@@ -84,7 +84,7 @@ export default function Placement({ head, onBack, onLesson, onOpenings }: {
             <p>{tr('You know the rules and see the tactics: go on to the openings, or play a full game first.')}</p>
             <div className="buttons">
               <button className="primary" onClick={leave(onOpenings)}>{tr('To the openings')}</button>
-              <button onClick={leave(() => onLesson('a16'))}>{tr(lesson.title)}</button>
+              <button onClick={leave(() => onLesson('a16'))}>{tr(msg`To the lesson: ${tr(lesson.title)}`)}</button>
             </div>
           </>
         ) : (
@@ -95,7 +95,7 @@ export default function Placement({ head, onBack, onLesson, onOpenings }: {
                 : tr(msg`Start with the lesson “${tr(lesson.title)}”. The lessons before it are marked as known.`)}
             </p>
             <div className="buttons">
-              <button className="primary" onClick={leave(() => onLesson(start.lesson))}>{tr(lesson.title)} ›</button>
+              <button className="primary" onClick={leave(() => onLesson(start.lesson))}>{tr(msg`To the lesson: ${tr(lesson.title)}`)} ›</button>
               <button className="ghost" onClick={leave(onBack)}>{tr('Lessons')}</button>
             </div>
           </>
