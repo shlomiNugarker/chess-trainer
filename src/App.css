@@ -1640,7 +1640,7 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .account-panel:not(.privacy-panel) { max-height: calc(100dvh - 88px); overflow-y: auto; overscroll-behavior: contain; }
 .account-panel:not(.privacy-panel) > * { flex-shrink: 0; }
 .account-head { display: flex; align-items: center; justify-content: space-between; }
-.account-head h2 { font-size: 18px; }
+.account-head h2 { margin: 0; font-size: 18px; } /* level with its ✕ (.card h2 has a margin under it) */
 .privacy-panel { max-height: calc(100dvh - 96px); }
 .privacy-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; line-height: 1.6; color: var(--text-2); }
 .privacy-body h3 { margin: 14px 0 2px; font-size: 15px; color: var(--text); }
@@ -1650,7 +1650,8 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 
 .account-user { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; }
 .account-user > button { grid-column: 1 / -1; }
-.account-user > button.delete-data { justify-self: start; padding: 0; color: var(--error); font-size: 13px; }
+button.link.delete-data { color: var(--error); font-size: 13px; }
+.account-user > button.delete-data { justify-self: start; padding: 0; }
 .deleted-note { color: var(--text-2); }
 .confirm-backdrop { z-index: 70; }
 .confirm-dialog {
