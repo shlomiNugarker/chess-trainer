@@ -119,7 +119,7 @@ with sync_playwright() as p:
     if not a.only or 'keep' in a.only:
         # a reload keeps the place inside a screen: the move in a Learn line, the puzzle, the account panel
         tab(1); wait(500)
-        if pg.locator('.opening-picker button.ghost').count(): pg.locator('.opening-picker button.ghost').click(); wait(300)
+        if pg.locator('.opening-picker .show-all').count(): pg.locator('.opening-picker .show-all').click(); wait(300)
         for _ in range(5): pg.locator('.learn .stepper button.primary').click(); wait(120)
         last = lambda: pg.locator('.learn .move.last').all_inner_texts()
         before = last(); pg.reload(); pg.wait_for_selector('.tabs'); wait(800)

@@ -1143,7 +1143,7 @@ def touch(b):
             pg.wait_for_selector('.opening-btn'); chips = shown_openings(pg)
             r.check(pg.locator('.opening-picker').count() == 0 and chips == 2 and pg.locator('.guide').count() == 1, f'first visit, {locale}: only the two chosen openings, then the guide', str(chips))
         else:
-            pg.click('.opening-picker button.ghost'); time.sleep(0.5)
+            pg.click('.opening-picker .show-all'); time.sleep(0.5)
             pg.wait_for_selector('.opening-btn')
             r.check(shown_openings(pg) == len(data), f'first visit, {locale}: "Show all" keeps every opening')
         pg.reload(); pg.wait_for_selector('.learn .stepper')

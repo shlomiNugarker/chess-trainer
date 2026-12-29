@@ -6,7 +6,7 @@ import { BEGINNER, GROUPS, pickerOrder, shortName } from './openingGroups';
 const nameOf = (id: string) => shortName(REPERTOIRES.find((r) => r.id === id)!);
 
 /**
- * The first visit to Learn: which openings do you play? Only those are shown (the others are hidden, not deleted, and
+ * The first visit to Learn: which openings to study? Only those are shown (the others are hidden, not deleted, and
  * come back from ⚙). First only the three for a beginner, one tap to start with them; the whole list is behind
  * "Choose from all the openings" (31 names at once were a lot for a first screen). In the list, "Not sure?" picks the
  * same three and "Show all" keeps every one.
@@ -30,8 +30,8 @@ export function OpeningPicker({ list, onList, onDone }: {
   if (!list)
     return (
       <div className="card opening-picker picker-start" role="main">
-        <strong>{tr('Which openings do you play?')}</strong>
-        <p className="muted">{tr('Not sure? These three are a simple start:')}</p>
+        <strong>{tr('Let’s start with three openings')}</strong>
+        <p className="muted">{tr('A simple start for White and for Black. You can change them any time.')}</p>
         <ul className="picker-three">
           {GROUPS.flatMap((g) =>
             REPERTOIRES.filter((r) => BEGINNER.includes(r.id) && g.of(r)).map((r) => (
@@ -73,9 +73,9 @@ export function OpeningPicker({ list, onList, onDone }: {
       ))}
       <div className="buttons">
         <button className="primary" disabled={!picked.length} onClick={() => only(picked)}>
-          {tr('Show these')}
+          {!picked.length ? tr('Choose at least one') : picked.length === 1 ? tr('Continue with 1 opening') : tr(msg`Continue with ${picked.length} openings`)}
         </button>
-        <button className="ghost" onClick={() => onDone([])}>{tr('Show all')}</button>
+        <button className="quiet show-all" onClick={() => onDone([])}>{tr('Show all')}</button>
       </div>
     </div>
   );
