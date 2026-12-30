@@ -127,7 +127,9 @@ def lessons(b, phone=False):
                 elif s.startswith('choose:'):
                     pg.locator('.basics .panel-buttons button').nth(ex['options'].index(s[7:])).click(); time.sleep(0.3)
                 else: move(pg, s, 1.1 if ex['game'] or ex['kind'] == 'line' else 0.45)
-            solved = wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
+            # (or it went on already: a clean solve goes on by itself after 1.3s or more, and on a machine out of memory the page
+            # stood still that long, the stars drawn and gone at once; the exercise changes only when it is solved)
+            solved = wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0 or exercise(pg) != before, 4)
             r.check(solved, f"{tag} {ex['id']}: solved", info(pg))
             if not solved:
                 r.shot(pg, f"basics-{tag}-{ex['id']}"); break
@@ -893,12 +895,13 @@ def placement(b):
 
 def solve(pg, ex, tag):
     """Plays an exercise of the dump (lessons.py's own loop, for one)."""
+    before = exercise(pg)
     if ex.get('pre'): time.sleep(1.0)
     for st in ex['steps']:
         if st.startswith('tap:'): tap(pg, st[4:])
         elif st.startswith('choose:'): pg.locator('.basics .panel-buttons button').nth(ex['options'].index(st[7:])).click(); time.sleep(0.3)
         else: move(pg, st, 1.1 if ex['kind'] == 'line' or ex['game'] else 0.45)
-    return wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0, 4)
+    return wait_until(lambda: phase_solved(pg) or pg.locator('.basics-done').count() > 0 or exercise(pg) != before, 4)  # as in the lessons' loop
 
 
 def text_of(pg, sel):
