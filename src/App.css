@@ -2003,14 +2003,17 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
     .puzzle-from + span { flex: none; }
     .chips.puzzle-modes { margin-top: 0; }
     /* the rating's line too, without a scroll inside the panel (it was 24px short, and under the tab bar) */
-    aside[data-puzzle-id] { gap: 6px; padding-bottom: 0; }
+    .screen aside[data-puzzle-id] { gap: 6px; padding-bottom: 0; } /* (with .screen: the panel's own 12px, set later, won) */
+    /* the rating line's link has a finger's height by reaching past its line: under it, at the panel's end, that made
+       the panel scroll 11-13px after a puzzle solved by theme or from my openings. Here it reaches up, not down */
+    @media (pointer: coarse) { aside[data-puzzle-id] > .puzzle-stats a { padding: 21px 6px 3px; margin: -21px -6px -3px; } }
     /* and the board gives the last few pixels (14 at 375x667, 28 at 390x600; the modes 44px, a finger's): all of the panel in view, no scroll in it */
     .screen:has(> .puzzle-header) { --below-board: 180px; }
     /* solved or shown: the result's card takes the modes' place (the panel scrolled 57px, the modes half under the tab
        bar); they are back with the next puzzle */
     aside[data-puzzle-id]:has(> .panel-info > .card.notice) > .chips.puzzle-modes { display: none; }
     aside[data-puzzle-id] .solved-themes:has(~ .more-like) { display: none; } /* three themes took two lines: the link names the first */
-    aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 8px; gap: 2px; }
+    aside[data-puzzle-id] > .panel-info > .card.notice { padding-block: 7px; gap: 2px; }
     aside[data-puzzle-id] > .panel-info > .card.notice p { margin: 2px 0 0; line-height: 1.35; }
     /* (its pinned row within the card's own 8px: past them it drew a dark strip under the card) */
     aside[data-puzzle-id] > .panel-info > .rush-over > .buttons:last-child { margin: 6px 0 -8px; padding-bottom: 8px; bottom: -8px; }

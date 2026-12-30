@@ -614,7 +614,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           <div className="stepper">
             <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
             <button className="step-prev" onClick={() => step(-1)} disabled={!explore && ply === 0} aria-label={tr('Previous')}>‹ <span className="step-word">{tr('Previous')}</span></button>
-            <button className={lead || explore?.retry ? 'step-next' : 'step-next primary'} onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
+            <button className={lead || explore || ply === 0 ? 'step-next' : 'step-next primary'} onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
             <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
           </div>
           {/* with the step buttons, in sight: under them it was behind the tab bar on a low phone, and below a tablet's screen */}

@@ -91,7 +91,7 @@ with sync_playwright() as p:
         # a first visit: Back from each step after each answer returns to the step before, and leaves only from the first
         # one ("I already play", then Back, closed the app); a choice made is not asked again, and takes no Back of its own
         AT = """(() => { const v = (q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length);
-          return location.href === 'about:blank' ? 'out' : v('.welcome') ? 'question' : v('.picker-start') ? 'three' : v('.opening-picker') ? 'list'
+          return location.href === 'about:blank' ? 'out' : v('.welcome:not(.play-choice)') ? 'question' : v('.picker-start') ? 'three' : v('.opening-picker') ? 'list'
             : v('.basics-path') ? 'map' : v('#basics-board') ? 'lesson' : v('.learn .stepper') ? 'study' : document.querySelector('.tab.active')?.dataset.tab; })()"""
         answer = lambda n: f'.welcome-answer:nth-of-type({n})'
         for name, steps in (
