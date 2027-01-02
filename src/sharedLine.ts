@@ -5,6 +5,7 @@
 import { REPERTOIRES } from './repertoire';
 import { writeStored } from './storage';
 import { hiddenIds, setHidden } from './hiddenReps';
+import { fromPage } from './arrival';
 
 /** The line a link asks for (lineIdx -1: no such line any more; repId '': no such opening), and the query without it. */
 export function sharedLineFromSearch(search: string): { repId: string; lineIdx: number; rest: string } | null {
@@ -45,6 +46,9 @@ function open(): boolean {
   writeStored('learn-line', Math.max(0, asked.lineIdx));
   const hidden = hiddenIds();
   if (hidden.includes(asked.repId)) setHidden(hidden.filter((id) => id !== asked.repId)); // a hidden opening is shown again
+  // from one of our pages about openings: who read it and chose to practise it has answered the first visit's question
+  // (a shared line has not: the question waits for the next visit, as before)
+  if (fromPage()) writeStored('openings-chosen', true);
   return true;
 }
 
