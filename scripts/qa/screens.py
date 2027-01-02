@@ -653,14 +653,14 @@ def review_page(b):
         was = pg.evaluate("() => { scrollTo({ top: 9999, behavior: 'instant' }); const g = document.querySelector('.eval-graph svg'), b = g.getBoundingClientRect(); g.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + 20 })); return scrollY; }")
         r.check(wait_until(lambda: y(pg) == 0, 3) and was > 0, f'{tag}: and a point on the graph', str(y(pg)))
         # the mistake: its reason, with the board, the reason and the green button on the screen together
-        pg.locator('.review-moves button.move').nth(5).tap(); wait_until(lambda: y(pg) == 0, 3); wait_until(lambda: pg.locator('.coach-reason').count(), 10); time.sleep(0.3)
+        pg.evaluate("document.querySelectorAll('.review-moves button.move')[5].click()"); wait_until(lambda: y(pg) == 0, 3); wait_until(lambda: pg.locator('.coach-reason').count(), 10); time.sleep(0.3)
         fit = pg.evaluate("""() => { const q = (s) => document.querySelector(s)?.getBoundingClientRect(), g = [...document.querySelectorAll('.game-review button.primary')].filter(e => e.offsetWidth);
           return { board: q('.review-board').top, reason: q('.coach-reason')?.bottom, green: g[0]?.getBoundingClientRect().bottom, n: g.length, bar: q('.tabs').top }; }""")
         r.check('Qxf7#' in text(pg, '.coach-reason') and fit['n'] == 1, f'{tag}: the mistake says why, and one button is green', f"{text(pg, '.coach-reason')} {fit}")
         r.check(fit['board'] >= 0 and fit['reason'] <= fit['bar'] and (w < 360 or fit['green'] <= fit['bar']), f'{tag}: the board, the reason and the green button on one screen', str(fit))
         r.shot(pg, f'review-page-{lang}-{w}')
         # Retry: a piece dragged does not scroll the page
-        pg.locator('.coach-actions button.primary').tap(); time.sleep(0.6)
+        pg.evaluate("document.querySelector('.coach-actions button.primary').click()"); time.sleep(0.6)
         sq = lambda n: pg.locator(f'.review-board [data-square="{n}"]').bounding_box()
         f, t = sq('g7'), sq('g6')
         x0, y0, x1, y1 = f['x'] + f['width'] / 2, f['y'] + f['height'] / 2, t['x'] + t['width'] / 2, t['y'] + t['height'] / 2
