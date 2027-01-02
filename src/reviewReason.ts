@@ -143,7 +143,7 @@ function rawNet(fen: string, line: string[]): number {
 /**
  * Whether `piece` falls in a line by what its first move does, or only further on, and naming that move would puzzle.
  * Not by it: after a trade for its like on the first square; where a piece is taken first and the one named falls
- * elsewhere; after a quiet first move that neither attacks it nor takes it within two moves.
+ * elsewhere; after a quiet first move that does not attack it.
  */
 function byFirst(fen: string, line: string[], piece: string): boolean {
   const g = game(fen);
@@ -155,7 +155,6 @@ function byFirst(fen: string, line: string[], piece: string): boolean {
   let first = 0; // what the first move took
   let attacked = false;
   let there = false; // the piece falls on that square
-  let at = -1;
   for (const [i, uci] of line.entries()) {
     let m;
     try {
@@ -170,14 +169,11 @@ function byFirst(fen: string, line: string[], piece: string): boolean {
     on = on && m.to === to && !!m.captured;
     if (on) trade += (m.color === me ? 1 : -1) * VALUE[m.captured!];
     if (on && i === 1) back = true;
-    if (m.color === me && m.captured === piece) {
-      if (on) there = true;
-      if (at < 0) at = i;
-    }
+    if (on && m.color === me && m.captured === piece) there = true;
   }
   if (first && back && trade <= 0 && trade >= -1) return false;
   if (first >= 3) return there;
-  return first > 0 || attacked || at <= 2;
+  return first > 0 || attacked;
 }
 
 /** After the capture `reply` in `fen`, a plain count of the exchange says to take back there, and the line's `next` does not. */
@@ -249,13 +245,34 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
     if (net(all) >= 3 || (prior.captured === 'p' && net(all) >= 1)) return { kind: 'missedWin', move, ...all };
     return before.pv[0].slice(2, 4) === prior.to ? { kind: 'takeBack', square: prior.to } : null;
   };
+  const isLeft = (f: Fact, piece: string) =>
+    (f.kind === 'hangsMoved' || f.kind === 'leftHanging') && f.square === reply.slice(2, 4) && f.piece === piece &&
+    // "nothing protects it": not where a king or a pinned piece stands by it and cannot take back (it seems to)
+    (f.guarded || !g.attackers(f.square as never, played.color).length);
+  // a queen or another piece the reply simply takes, in a line that never comes to rest: by the plain count on its square
+  const leftToTake = (): Reason | null => {
+    const gives = captureOf(g.fen(), reply);
+    if (played.captured || gives < 3) return null;
+    const [from, to] = [reply.slice(0, 2), reply.slice(2, 4)];
+    const size = captureResult(g.fen(), from, to);
+    const back = after.pv[1];
+    const end = game(g.fen());
+    const taken = end.move({ from, to, promotion: reply[4] }).captured!;
+    if (size < 3 || (back && back.slice(2, 4) !== to && captureOf(end.fen(), back) >= 3)) return null; // won back elsewhere at once
+    if (drop < 0.6 * size || size < 0.35 * Math.min(drop, 9) || -cpOf(after) / 100 > was - size + 1.5) return null;
+    const about = factsOf(fen, uci.slice(0, 2), uci.slice(2, 4)).find((f) => isLeft(f, taken));
+    if (about) return { kind: 'fact', fact: about };
+    const taker = game(g.fen()).get(from as never)!.type;
+    if (size === gives) return canTakeBack(g.fen(), reply, back) ? null : { kind: 'loses', move: replySan, lost: [taken], won: [] };
+    return size === gives - VALUE[taker] && back?.slice(2, 4) === to ? { kind: 'loses', move: replySan, lost: [taken], won: [taker] } : null;
+  };
   // a piece there to take, worth as much as what falls after the move, or more: that is the thing to say
   if (takes >= 3 && could >= 3 && could >= -got) {
     const first = notWon();
     if (first?.kind === 'missedWin') return first;
   }
 
-  if (!mine) return notWon();
+  if (!mine) return notWon() ?? leftToTake();
 
   // a capture, taken back at once, that gave a dearer piece (a bishop for a pawn): said also where a pawn or two comes
   // back further on, or where the capture is a check
@@ -267,9 +284,7 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
   // lost: in the best line nothing is (or a pawn, where a piece falls here)
   if (got <= (best ? -1 : -3) && mine.sure && !scattered(mine) && could > (got <= -2 ? -2 : -1) && explains(-got) && -cpOf(after) / 100 <= was + got + 1.5) {
     const about = factsOf(fen, uci.slice(0, 2), uci.slice(2, 4)).find((f) => {
-      if (f.kind === 'hangsMoved' || f.kind === 'leftHanging')
-        // "nothing protects it": not where a king or a pinned piece stands by it and cannot take back (it seems to)
-        return f.square === reply.slice(2, 4) && mine.lost[0] === f.piece && (f.guarded || !g.attackers(f.square as never, played.color).length);
+      if (f.kind === 'hangsMoved' || f.kind === 'leftHanging') return isLeft(f, mine.lost[0]);
       if (f.kind === 'badTrade') return f.on === reply.slice(2, 4) && mine.lost[0] === f.gave;
       if (f.kind === 'forkAllowed') return f.move === replySan && f.targets.some((t) => t.piece === mine.lost[0]);
       return false;
@@ -281,7 +296,7 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
     return canTakeBack(g.fen(), reply, after.pv[1]) ? null : { kind: 'loses', move: replySan, ...mine };
   }
 
-  return notWon();
+  return notWon() ?? leftToTake();
 }
 
 const name = (piece: string) => tr(PIECE_NAMES[piece]);
