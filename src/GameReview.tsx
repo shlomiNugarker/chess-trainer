@@ -193,9 +193,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     window.scrollTo(0, 0);
     return () => window.scrollTo(0, 0);
   }, [active]);
-  /** Called by everything that puts another position on the board: on a phone the page goes back up to it. */
+  /** Called by everything that puts another position on the board: on a phone the page goes back up to it.
+   * A frame later, with the new position drawn: Safari drops a smooth scroll when the page gets shorter under it. */
   const showBoard = () => {
-    if (window.scrollY > 0 && onPhone()) window.scrollTo({ top: 0, behavior: glide() });
+    if (window.scrollY > 0 && onPhone()) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: glide() }));
   };
   /** Where the board is playing to, move by move (the next moment), or null; any other step stops it. */
   const [playTo, setPlayTo] = useState<{ ply: number; ms: number } | null>(null);
@@ -675,7 +676,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 </label>
               </div>
               {!lines ? (
-                <p className="muted">{tr('The engine is thinking…')}</p>
+                <p className="muted engine-thinking">{tr('The engine is thinking…')}</p>
               ) : lines.length === 0 ? (
                 <p className="muted">{tr('The game is over in this position.')}</p>
               ) : (

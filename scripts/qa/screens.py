@@ -1333,7 +1333,7 @@ def touch(b):
         r.check('20' in pg.locator('.today:visible').inner_text(), f'{tag}: also in "today"', pg.locator('.today:visible').inner_text()[:60].replace('\n', ' '))
         tab(pg, 0); time.sleep(0.5)
         r.check(re.search(r'220', pg.locator('.trainer aside').inner_text()) is not None, f'{tag}: and in Play')
-        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); time.sleep(0.8)
+        tab(pg, 3); pg.locator('.practice .segmented button').nth(1).click(); wait_until(lambda: '20' in pg.locator('.status').last.inner_text(), 10); time.sleep(0.3)
         r.check('20' in pg.locator('.status').last.inner_text() and 'London' not in pg.locator('main').last.inner_text() and '\u05dc\u05d5\u05e0\u05d3\u05d5\u05df' not in pg.locator('main').last.inner_text(),
                 f'{tag}: the practice starts with an opening that is shown', pg.locator('main').last.inner_text()[-120:].replace('\n', ' '))
         stored = pg.evaluate("JSON.parse(localStorage.getItem('chess-trainer:mistakes')).length")

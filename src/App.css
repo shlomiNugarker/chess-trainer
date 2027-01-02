@@ -2107,6 +2107,7 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* all of the moves, not one line that scrolls sideways */
   .game-review .review-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; overflow: visible; white-space: normal; }
   .game-review .review-moves > li { display: flex; align-items: center; min-width: 0; }
+  .engine-lines .engine-thinking { min-height: 144px; } /* the three lines to come (44px each, 6px between): what is under them does not jump */
   .game-review aside > .review-moves { order: 2; } /* the longest part, after the repertoire and the mistakes to practice */
   /* the keyboard's focus is not hidden behind the tab bar */
   .game-review :is(button, a, input) { scroll-margin-block: 12px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
