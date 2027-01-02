@@ -260,6 +260,7 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
     const taken = end.move({ from, to, promotion: reply[4] }).captured!;
     if (size < 3 || (back && back.slice(2, 4) !== to && captureOf(end.fen(), back) >= 3)) return null; // won back elsewhere at once
     if (drop < 0.6 * size || size < 0.35 * Math.min(drop, 9) || -cpOf(after) / 100 > was - size + 1.5) return null;
+    if (rawNet(g.fen(), after.pv) >= size + 3) return null; // a dearer piece falls too: naming this one would hide it
     const about = factsOf(fen, uci.slice(0, 2), uci.slice(2, 4)).find((f) => isLeft(f, taken));
     if (about) return { kind: 'fact', fact: about };
     const taker = game(g.fen()).get(from as never)!.type;
