@@ -11,7 +11,8 @@ export const WORDS = {
   crumbs: 'איפה אתם',
   more: 'פתיחות נוספות',
   all: 'לכל הפתיחות',
-  practise: 'לתרגל את הפתיחה',
+  /** For who lands on a page that does not explain the letters (`:letters`). */
+  letters: '**האותיות:** `N` פרש, `B` רץ, `R` צריח, `Q` מלכה, `K` מלך. בלי אות, זה רגלי. שלוש נקודות לפני מהלך: שחור משחק.',
   asWhite: 'ללבן',
   asBlack: 'לשחור',
   foot: 'חינם, בלי הרשמה ובלי פרסומות.',

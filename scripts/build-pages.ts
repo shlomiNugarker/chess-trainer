@@ -6,6 +6,7 @@
 //   :moves main 4-11          these moves of a line
 //   :board main 7...          the board after Black's 7th move of it ("7." after White's) | what it shows | the words under it
 //   :practise rep/line | text a button that opens this line of the app
+//   :letters                  what the letters of the moves mean
 //   :openings                 the list of the pages
 //   `f7`, `...Nc6`            a square or a move, written left to right; a move has to be in one of the page's lines
 //   `@trap 4.Nxe5 Qg5`        moves that follow the line `trap` up to there (no name: `main`)
@@ -234,6 +235,7 @@ function render(slug: string): Page {
       return `<figure>${board(l.fens[plies], l.moves[plies - 1], side, rest[0].replace(/`/g, ''))}${rest[1] ? `<figcaption>${inline(rest[1])}</figcaption>` : ''}</figure>`;
     }
     if (what === ':practise') return `<p class="go"><a class="button" href="${esc(lineLink(name))}">${inline(rest[0])}</a></p>`;
+    if (what === ':letters') return `<p>${inline(WORDS.letters)}</p>`;
     if (what === ':openings') return openings(ORDER);
     throw new Error(`what is ${row}?`);
   };
