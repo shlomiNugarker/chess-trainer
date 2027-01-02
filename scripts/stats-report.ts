@@ -107,7 +107,7 @@ section('Arrivals: devices, and where they came from (each arrival from a link; 
 row('visits (a device a day)', 'visit');
 row('new devices', 'new');
 row('visits back (first came another day)', 'visit_back', n('visit'), 'of visits');
-for (const [label, k] of [['Chess Israel post', 'from_fb_chess'], ['second chess group post', 'from_fb_chess2'], ['parents (homeschool) post', 'from_fb_homeschool'], ['teachers post', 'from_fb_teachers'], ['posts in English', 'from_fb_en'], ['another link with utm', 'from_link_other'], ['a shared line', 'from_shared_line']])
+for (const [label, k] of [['Chess Israel post', 'from_fb_chess'], ['second chess group post', 'from_fb_chess2'], ['parents (homeschool) post', 'from_fb_homeschool'], ['teachers post', 'from_fb_teachers'], ['posts in English', 'from_fb_en'], ['our page: Italian', 'from_page_italian'], ['our page: London', 'from_page_london'], ['our page: Caro-Kann', 'from_page_caro'], ['our page: Queen’s Gambit', 'from_page_qg'], ['our page: Sicilian', 'from_page_sicilian'], ['another link with utm', 'from_link_other'], ['a shared line', 'from_shared_line']])
   row(label, k);
 row('phone / desktop', 'phone'); console.log(`  ${''.padEnd(34)} ${String(n('desktop')).padStart(6)}  desktop`);
 row('opened from the installed app', 'installed');

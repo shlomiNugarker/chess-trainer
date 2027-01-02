@@ -45,6 +45,8 @@ export const DAY_COUNTERS = [
   'basics_skip_tried', 'basics_skip_passed',
   // 17 Dec 2026: the first visit's question left without an answer, by the puzzle under it or by another tab (FIRST_WAY)
   'welcome_puzzle', 'welcome_tab',
+  // 2 Jan 2027: an arrival from one of our pages about openings (/openings, pages/he): each arrival
+  'from_page_italian', 'from_page_london', 'from_page_caro', 'from_page_qg', 'from_page_sicilian',
 ] as const;
 /**
  * The counters of the old layout (all of a day in one document): versions of the app still cached on devices send
