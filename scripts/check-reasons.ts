@@ -33,7 +33,7 @@ const CASES: Case[] = [
   ['a pawn taken, and a queen that was there', 'rn3rk1/p5p1/2p2q1p/1pp4Q/4Nn2/3P4/PPP2PPP/4RRK1 w - - 8 18', 'h5c5', cp(730, 'e4f6 f8f6 h5c5'), cp(320, 'f6g6 g2g3 f4h3 g1h1'), 'missedWin', /Nxf6.* would have won a queen for a knight/],
   ['the queen left for a bishop, in a line that never comes to rest', 'rnb2rk1/ppp2ppp/8/3pq3/2B3Q1/7P/PPP2PP1/RNB2RK1 w - - 0 11', 'c4b3', cp(550, ''), cp(610, 'c8g4 h3g4'), 'loses', /Bxg4.* you lose a queen for a bishop/],
   // traps
-  ['a bishop taken, and the queen behind it falls too', 'r4rk1/1pp1b1pp/3pb3/4q3/8/1B1Q4/P4PPP/4RRK1 b - - 1 22', 'e5f5', cp(50, ''), cp(700, 'b3e6 g8h8 e6f5'), null],
+  ['a rook taken, and another one falls in the same line', 'r3kQnr/pp2p2p/2np2p1/2q3N1/8/8/PPbB1PPP/RN2KB1R b KQkq - 0 10', 'e8d7', cp(39, 'e8f8 g5e6 f8f7 e6c5 d6c5 f1c4 e7e6 f2f3'), cp(749, 'f8a8 c5b6 f1e2 b6b2 e1g1 g8f6 a8h8 c6d4'), null],
   ['a rook that falls after other pieces are traded', 'r1bq1rk1/p4ppp/1p2nb2/2pB4/8/2PP1Q1N/PP3PPP/R1B1R1K1 b - - 0 14', 'e6g5', cp(-100, 'c8b7'), cp(600, 'h3g5 f6g5 c1g5 c8g4 d5a8'), null],
   ['knights traded, and another one falls later', 'r4r2/ppp3pp/4k3/4p3/3nN1n1/3K4/PPPB2PP/R3R3 b - - 5 16', 'g4f2', cp(100, 'g4h2 e1h1'), cp(250, 'e4f2 f8f2 d2e3 f2f5 e3d4'), null],
   ['the same, not played', 'r4r2/ppp3pp/4k3/4p3/3nN3/3K4/PPPB1nPP/R3R3 w - - 6 17', 'd3c4', cp(250, 'e4f2 f8f2 d2e3 f2f5 e3d4'), cp(150, 'f2e4 e1e4'), null, undefined, { to: 'f2' }],
