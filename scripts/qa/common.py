@@ -166,7 +166,8 @@ class Report:
         # the browser's harmless note that a resize was handled a frame later (WebKit reports it as an error; the app
         # ignores it too: errorLog.ts NOISE)
         page.on('pageerror', lambda e: str(e).startswith('ResizeObserver loop') or self.errors.append(f'[{tag}] pageerror: {e}'))
-        page.on('console', lambda m: m.type == 'error' and not _missing_month(m) and self.errors.append(f'[{tag}] console: {m.text[:300]}'))
+        # and the browser's note that the board's library tried to cancel a touch which was a scroll by then
+        page.on('console', lambda m: m.type == 'error' and not _missing_month(m) and 'cancel a touchend event' not in m.text and self.errors.append(f'[{tag}] console: {m.text[:300]}'))
 
     def shot(self, page, name):
         try:

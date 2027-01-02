@@ -1914,12 +1914,12 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   /* one scroll, not a scroll inside a scroll: the coach card grows with its text (never shorter than before) */
   .game-review .coach { height: auto; min-height: var(--coach-h); }
   .game-review .coach-scroll { overflow: visible; }
-  /* the next best move in a line of one's own: pinned to the bottom of the scrolling panel, as it is pinned under the
-     coach's own scroll on a desktop (clip, not hidden: hidden would make the card the scroller and undo the pin) */
+  /* the next best move in a line of one's own: pinned above the tab bar while its card is cut there, as it is pinned
+     under the coach's own scroll on a desktop (clip, not hidden: hidden would make the card the scroller and undo the pin) */
   .game-review .coach { overflow: clip; }
   .game-review .coach > .explore-next {
     position: sticky;
-    bottom: 0;
+    bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     z-index: 1;
     background: linear-gradient(rgba(95, 179, 107, 0.14), rgba(95, 179, 107, 0.14)), var(--surface);
     box-shadow: 0 -6px 10px var(--surface);
@@ -2090,6 +2090,26 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
   .screen .panel-buttons .actions .icon { font-size: 16px; }
   /* a card's own buttons (try again, continue, next line) stay in sight at the bottom while its text scrolls */
   .screen aside .card > .buttons:last-child { position: sticky; bottom: -12px; z-index: 1; margin-bottom: -12px; padding: 8px 0 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--surface); /* no seam around the pinned row (a layer at a fractional position) */ }
+}
+/* but a game's review is read: the whole page scrolls, the board too, and the review has all of the screen. What puts
+   another position on the board brings it back (GameReview.tsx). Every other screen keeps the layout above */
+@media (max-width: 600px) {
+  .screen.game-review { height: auto; margin-bottom: 0; }
+  .screen.game-review > main { flex: none; }
+  /* as large as the board on the other tabs, but by the smallest height of the screen (svh) and not the one now: in a
+     browser the address bar goes away while the page scrolls, and the board grew under the finger. 84px: the header
+     above it and its gap (--fit-h without them, useFitBoard.ts) */
+  .screen.game-review .board-wrap { width: min(100%, max(220px, calc(100svh - 84px - var(--tabbar-h) - env(safe-area-inset-bottom) - var(--below-board)))); }
+  .screen.game-review aside { flex: none; overflow: visible; overscroll-behavior: auto; overflow-anchor: auto; padding-bottom: 0; }
+  .screen.game-review aside > .panel-buttons { position: static; }
+  /* a scroll may begin on a piece; one that can move is dragged instead (its own rule, GameReview.tsx) */
+  .game-review .review-board [data-piece] { touch-action: manipulation !important; }
+  /* all of the moves, not one line that scrolls sideways */
+  .game-review .review-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; overflow: visible; white-space: normal; }
+  .game-review .review-moves > li { display: flex; align-items: center; min-width: 0; }
+  .game-review aside > .review-moves { order: 2; } /* the longest part, after the repertoire and the mistakes to practice */
+  /* the keyboard's focus is not hidden behind the tab bar */
+  .game-review :is(button, a, input) { scroll-margin-block: 12px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 12px); }
 }
 
 .lang-note { font-size: 12px; line-height: 1.5; }

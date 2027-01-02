@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
 import { glide } from './motion';
 import { BoardA11y } from './BoardA11y';
@@ -104,6 +105,18 @@ function ClassIcon({ cls, size = 'md' }: { cls: MoveClass; size?: 'sm' | 'md' | 
   return <span className={`cls-icon cls-${cls} cls-icon-${size}`} role="img" title={classLabel(cls)} aria-label={classLabel(cls)}>{glyph}</span>;
 }
 
+/** A phone upright: one column, and the review scrolls as one page, its board too (App.css). */
+const onPhone = () => matchMedia('(max-width: 600px)').matches;
+
+/** The squares whose piece has a move. */
+function movableFrom(fen: string): Set<string> {
+  try {
+    return new Set(new Chess(fen).moves({ verbose: true }).map((m) => m.from));
+  } catch {
+    return new Set();
+  }
+}
+
 type Props = {
   game: GameSummary;
   username: string;
@@ -141,7 +154,6 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   });
   const boardRef = useFitBoard<HTMLDivElement>();
   const panelRef = useSidePanel<HTMLElement>();
-  const aside = useRef<HTMLElement | null>(null);
   // a sideways swipe on the coach card steps through the game, or the line being explored (not while retrying)
   const coachCard = useRef<HTMLDivElement>(null);
 
@@ -175,9 +187,20 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const review = useMemo(() => (parsed ? buildReview(parsed, evals, book?.plies ?? 0) : null), [parsed, evals, book]);
   const byPly = useMemo(() => new Map((review?.moves ?? []).map((m) => [m.ply, m])), [review]);
   const total = parsed?.moves.length ?? 0;
+  // a phone: a review opens at its top, and the page's place in it is not left to the screen that comes after it
+  useLayoutEffect(() => {
+    if (!active || !onPhone()) return;
+    window.scrollTo(0, 0);
+    return () => window.scrollTo(0, 0);
+  }, [active]);
+  /** Called by everything that puts another position on the board: on a phone the page goes back up to it. */
+  const showBoard = () => {
+    if (window.scrollY > 0 && onPhone()) window.scrollTo({ top: 0, behavior: glide() });
+  };
   /** Where the board is playing to, move by move (the next moment), or null; any other step stops it. */
   const [playTo, setPlayTo] = useState<{ ply: number; ms: number } | null>(null);
   const go = (p: number) => {
+    showBoard();
     setPlayTo(null);
     setPly(Math.max(0, Math.min(total, p)));
   };
@@ -185,6 +208,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
 
   // ---- exploring: other moves from any position of the game, with the engine's verdict and (by default) answer ----
   const [explore, setExplore] = useState<Explore | null>(null);
+  const exploreAt = (x: Explore) => {
+    showBoard();
+    setExplore(x);
+  };
   const [bothSides, setBothSides] = useStored('review-both-sides', false);
   const playing = playTo && !explore && ply < playTo.ply ? playTo : null; // a move on the board stops it too
   useEffect(() => {
@@ -199,15 +226,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     import('./reviewReason').then(setReasons, () => {}); // offline before it was ever loaded: the engine's line is shown
   }, []);
   const movesRef = useScrollToMove<HTMLOListElement>(shownKey);
-  // on a phone the panel under the board scrolls: when the board shows another move, back to its top, or the coach
-  // card of that move would stay half hidden under the step buttons (scrolled down to reach a button lower in it)
-  useEffect(() => {
-    const el = aside.current;
-    if (el && el.scrollTop > 0 && matchMedia('(max-width: 600px)').matches) el.scrollTo({ top: 0, behavior: glide() });
-  }, [shownKey]);
   const analysisDone = !!parsed && !progress; // the board moves only then: one engine at a time
   const shownFen = !parsed ? '' : explore ? (explore.moves[explore.at - 1]?.fen ?? explore.fen) : parsed.fens[ply];
   useMoveSound(shownFen, active);
+  const touchedAt = useRef<number | null>(null); // where the page was when the finger now on the board came down
+  const movable = useMemo(() => movableFrom(shownFen), [shownFen]);
   /** The FEN after `k` moves of the variation (0 = the game's position it starts from). */
   const xFen = (k: number) => (k === 0 ? explore!.fen : explore!.moves[k - 1].fen);
   const prevFen = explore && explore.at > 0 ? xFen(explore.at - 1) : null;
@@ -250,10 +273,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
       if (g && g.from + g.to + (g.promotion ?? '') === m.uci) {
         setExplore(null);
         go(base + 1);
-      } else setExplore({ from: base, fen: parsed.fens[base], moves: [m], at: 1 });
+      } else exploreAt({ from: base, fen: parsed.fens[base], moves: [m], at: 1 });
       return true;
     }
-    setExplore({ ...explore, moves: [...explore.moves.slice(0, explore.at), m], at: explore.at + 1 });
+    exploreAt({ ...explore, moves: [...explore.moves.slice(0, explore.at), m], at: explore.at + 1 });
     return true;
   };
   // the engine answers the user's move with its best one, found by the search of the position after it
@@ -276,7 +299,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     if (!explore) return go(ply + d);
     const at = explore.at + d;
     if (at < 0) return toGame(explore.from - 1);
-    setExplore({ ...explore, at: Math.min(explore.moves.length, at) });
+    exploreAt({ ...explore, at: Math.min(explore.moves.length, at) });
   };
   useSwipeStep(coachCard, () => step(-1), () => step(1), !explore?.retry);
   /** To the move at `target`: the moves up to it play quickly, to see how the game got there (about 3 seconds at most). */
@@ -303,10 +326,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
       fen = x.fen;
     }
     if (moves.length < at) return;
-    setExplore(inVariation && explore ? { ...explore, moves, at, retry: false } : { from: m.ply, fen: parsed.fens[m.ply], moves, at });
+    exploreAt(inVariation && explore ? { ...explore, moves, at, retry: false } : { from: m.ply, fen: parsed.fens[m.ply], moves, at });
   };
   /** "Retry": back to the position before a mistake of the user's, to look for a better move (the engine does not answer). */
-  const retry = (m: ReviewedMove) => parsed && setExplore({ from: m.ply, fen: parsed.fens[m.ply], moves: [], at: 0, retry: true });
+  const retry = (m: ReviewedMove) => parsed && exploreAt({ from: m.ply, fen: parsed.fens[m.ply], moves: [], at: 0, retry: true });
   const { onSquareClick, onDrop, clickStyles, selected, clearSelection } = useClickToMove(shownFen, canMove, (from, to) => play(from, to));
 
   useEffect(() => {
@@ -317,8 +340,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
         // inside the variation: Home is the game's position it started from, End its last move
         if (e.key === 'ArrowRight') step(1);
         else if (e.key === 'ArrowLeft') step(-1);
-        else if (e.key === 'Home') setExplore({ ...explore, at: 0 });
-        else if (e.key === 'End') setExplore({ ...explore, at: explore.moves.length });
+        else if (e.key === 'Home') exploreAt({ ...explore, at: 0 });
+        else if (e.key === 'End') exploreAt({ ...explore, at: explore.moves.length });
         else return;
       } else if (e.key === 'ArrowRight') go(ply + 1);
       else if (e.key === 'ArrowLeft') go(ply - 1);
@@ -437,10 +460,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
         </div>
         <div className="buttons coach-actions">
           {right ? (
-            <button className="small primary" onClick={() => setExplore({ ...x, retry: false })}>{tr('Continue from here')}</button>
+            <button className="small primary" onClick={() => exploreAt({ ...x, retry: false })}>{tr('Continue from here')}</button>
           ) : (
             <>
-              <button className="small primary" onClick={() => setExplore({ ...x, moves: [], at: 0 })}>{tr('Try again')}</button>
+              <button className="small primary" onClick={() => exploreAt({ ...x, moves: [], at: 0 })}>{tr('Try again')}</button>
               <button className="small" onClick={best}>{tr('Show the best move')}</button>
             </>
           )}
@@ -458,7 +481,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           const no = p % 2 === 0 ? `${p / 2 + 1}.` : k === 0 ? `${(p + 1) / 2}...` : '';
           const v = xVerdict(k + 1);
           return (
-            <button key={k} className={`move${explore.at === k + 1 ? ' last' : ''}${v ? ` cls-${v.cls}` : ''}`} onClick={() => setExplore({ ...explore, at: k + 1 })}>
+            <button key={k} className={`move${explore.at === k + 1 ? ' last' : ''}${v ? ` cls-${v.cls}` : ''}`} onClick={() => exploreAt({ ...explore, at: k + 1 })}>
               {no}
               {m.san}
               {v && MISTAKE_CLASSES.includes(v.cls) && <ClassIcon cls={v.cls} size="sm" />}
@@ -489,7 +512,9 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
       <main>
         <div className="board-wrap" dir="ltr" ref={boardRef}>
           <EvalBar white={Number.isNaN(white) ? null : white} orientation={orientation} />
-          <div className="board review-board" translate="no">
+          <div className="board review-board" translate="no" onTouchStartCapture={() => (touchedAt.current = window.scrollY)} onTouchEnd={() => (touchedAt.current = null)}>
+            {/* a phone scrolls the page from the board too, but not from a piece that can move: that one is dragged */}
+            {analysisDone && <style>{[...movable].filter(() => canMove(turn)).map((s) => `.review-board [data-square="${s}"] [data-piece]`).join(',') + '{touch-action:none!important}'}</style>}
             <Chessboard
               options={{
                 id: 'game-review',
@@ -501,9 +526,10 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 ...BOARD_THEME,
                 allowDragging: analysisDone,
                 allowDrawingArrows: false,
-                canDragPiece: ({ piece }) => canMove(piece.pieceType[0] as 'w' | 'b'),
+                canDragPiece: ({ piece, square }) => canMove(piece.pieceType[0] as 'w' | 'b') && (!onPhone() || (!!square && movable.has(square))),
                 onPieceDrop: ({ sourceSquare, targetSquare }) => onDrop(sourceSquare, targetSquare),
-                onSquareClick,
+                // the page scrolled under the finger, which began on the board: not a tap on that square (the library says it is)
+                onSquareClick: (s) => (touchedAt.current === null || Math.abs(window.scrollY - touchedAt.current) < 4) && onSquareClick(s),
               }}
             />
             <BoardA11y id="game-review" fen={fen} selected={selected} onCancel={clearSelection} lastMove={lastMove?.san} />
@@ -515,12 +541,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           </div>
         </div>
 
-        <aside
-          ref={(el) => {
-            panelRef(el);
-            aside.current = el;
-          }}
-        >
+        <aside ref={panelRef}>
           {/* fixed height: stepping through the game never moves the buttons below; longer text scrolls inside */}
           <div ref={coachCard} className={`card coach${coachMove ? ` cls-${coachMove.cls}` : ''}`} data-best={coachMove?.bestUci}>
             {progress && (

@@ -598,6 +598,90 @@ def review(pg):
     pg.click('.game-review-head button')
     pg.reload(); pg.click('.tabs .tab:has-text("My games")')
     r.check(wait_until(lambda: pg.locator('.review .tile-value').count() > 0, 60), 'the review reloads by itself after a page reload')
+    review_page(b)
+
+
+# a screen's scrolling: how far the page goes, what scrolls up and down inside it, and how far its last card ends under
+# the tab bar once it is scrolled to its end
+ONE_SCROLL_JS = """() => { const was = scrollY, page = document.scrollingElement.scrollHeight - innerHeight;
+  const inner = [...document.querySelectorAll('.screen, .screen *')].filter(e => e.offsetWidth && /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(e => e.className);
+  scrollTo({ top: 99999, behavior: 'instant' }); const cards = [...document.querySelectorAll('.game-review aside > *')].filter(e => e.offsetHeight);
+  const over = Math.round(Math.max(...cards.map(e => e.getBoundingClientRect().bottom), 0) - document.querySelector('.tabs').getBoundingClientRect().top);
+  scrollTo({ top: was, behavior: 'instant' }); return { page, inner, over }; }"""
+
+
+def review_page(b):
+    """A game's review on a phone: the whole page scrolls, the board too; what changes the position brings the board back;
+    nothing is left of it on the other screens. A simulated Chess.com user (no network): a very short game, lost by the
+    user's last move but one, which has its reason in words."""
+    user = 'qa-page'
+    pgn = chr(10).join(['[Event "x"]', '[White "opp"]', f'[Black "{user}"]', '[Result "1-0"]', '', '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# 1-0'])
+    games = [{'url': f'https://www.chess.com/game/live/{4000 + i}', 'pgn': pgn, 'rules': 'chess', 'time_class': 'blitz', 'rated': True, 'end_time': 1795000000 + i, 'eco': '',
+              'white': {'username': 'opp', 'rating': 1000, 'result': 'win'}, 'black': {'username': user, 'rating': 1000, 'result': 'checkmated'}} for i in range(12)]
+    month = f'https://api.chess.com/pub/player/{user}/games/2026/11'
+    y = lambda pg: pg.evaluate('Math.round(scrollY)')
+    for lang, w, h in (('he', 360, 640), ('en', 320, 568), ('es', 375, 667), ('en', 412, 915)):
+        tag = f'review page {lang} {w}x{h}'
+        ctx = b.new_context(locale='en-US', viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+        ctx.route('https://api.chess.com/**', lambda route: route.fulfill(status=200, body=json.dumps({'archives': [month]} if route.request.url.endswith('/archives') else {'games': games}),
+                                                                       headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+        pg = ctx.new_page(); r.watch(pg, tag); pg.goto(f'{a.url}/?lang={lang}'); pg.wait_for_selector('.tabs', timeout=60000)
+        pg.click('[data-tab=review]'); pg.fill('.review input', user); pg.locator('.review button.primary').first.click()
+        pg.wait_for_selector('.recent-game', timeout=30000); time.sleep(0.5)
+        pg.locator('.recent-game').nth(4).scroll_into_view_if_needed(); time.sleep(0.3); listed = y(pg)
+        pg.evaluate("document.querySelectorAll('.recent-game')[4].click()"); pg.wait_for_selector('.game-review .coach')
+        r.check(wait_until(lambda: not pg.locator('.review-progress').count(), 120, 1) and y(pg) == 0, f'{tag}: a review opens at its top', str(y(pg)))
+        lay = pg.evaluate(ONE_SCROLL_JS)
+        r.check(lay['page'] > 100 and not lay['inner'] and lay['over'] <= 0 and hscroll(pg) <= 0, f'{tag}: the page scrolls, nothing inside it does, and its end is above the tab bar', str(lay))
+        # reading: a swipe up on a card, and one that begins on the board, on a piece that has no move
+        cdp = ctx.new_cdp_session(pg)
+        def swipe(x, y0, dy):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y0}]})
+            for i in range(1, 9): time.sleep(0.02); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y0 + dy * i / 8}]})
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); time.sleep(0.8)
+        box = pg.locator('.review-board [data-square="a8"]').bounding_box()
+        swipe(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2, -50); on_piece = y(pg)
+        r.check(on_piece > 15 and not pg.locator('.explore-head').count(), f'{tag}: a scroll may begin on the board', str(on_piece))
+        pg.evaluate("scrollTo({ top: 300, behavior: 'instant' })"); time.sleep(1.2)
+        r.check(abs(y(pg) - min(300, lay['page'])) <= 2, f'{tag}: what is scrolled to stays', str(y(pg)))
+        # the next moment, a move in the list, a point on the graph: the board comes back (clicks, not taps: the browser
+        # drops now and then the first tap after a touch scroll sent by a script, wherever on the page that began)
+        pg.evaluate("document.querySelector('.next-moment').click()")
+        r.check(wait_until(lambda: y(pg) == 0, 3), f'{tag}: "Next key moment" brings the board back', str(y(pg)))
+        pg.evaluate("scrollTo({ top: 9999, behavior: 'instant' }); document.querySelectorAll('.review-moves button.move')[1].click()")
+        r.check(wait_until(lambda: y(pg) == 0, 3), f'{tag}: so does a move in the list', str(y(pg)))
+        was = pg.evaluate("() => { scrollTo({ top: 9999, behavior: 'instant' }); const g = document.querySelector('.eval-graph svg'), b = g.getBoundingClientRect(); g.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + 20 })); return scrollY; }")
+        r.check(wait_until(lambda: y(pg) == 0, 3) and was > 0, f'{tag}: and a point on the graph', str(y(pg)))
+        # the mistake: its reason, with the board, the reason and the green button on the screen together
+        pg.locator('.review-moves button.move').nth(5).tap(); wait_until(lambda: y(pg) == 0, 3); wait_until(lambda: pg.locator('.coach-reason').count(), 10); time.sleep(0.3)
+        fit = pg.evaluate("""() => { const q = (s) => document.querySelector(s)?.getBoundingClientRect(), g = [...document.querySelectorAll('.game-review button.primary')].filter(e => e.offsetWidth);
+          return { board: q('.review-board').top, reason: q('.coach-reason')?.bottom, green: g[0]?.getBoundingClientRect().bottom, n: g.length, bar: q('.tabs').top }; }""")
+        r.check('Qxf7#' in text(pg, '.coach-reason') and fit['n'] == 1, f'{tag}: the mistake says why, and one button is green', f"{text(pg, '.coach-reason')} {fit}")
+        r.check(fit['board'] >= 0 and fit['reason'] <= fit['bar'] and (w < 360 or fit['green'] <= fit['bar']), f'{tag}: the board, the reason and the green button on one screen', str(fit))
+        r.shot(pg, f'review-page-{lang}-{w}')
+        # Retry: a piece dragged does not scroll the page
+        pg.locator('.coach-actions button.primary').tap(); time.sleep(0.6)
+        sq = lambda n: pg.locator(f'.review-board [data-square="{n}"]').bounding_box()
+        f, t = sq('g7'), sq('g6')
+        x0, y0, x1, y1 = f['x'] + f['width'] / 2, f['y'] + f['height'] / 2, t['x'] + t['width'] / 2, t['y'] + t['height'] / 2
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x0, 'y': y0}]})
+        for i in range(1, 9): time.sleep(0.04); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x0 + (x1 - x0) * i / 8, 'y': y0 + (y1 - y0) * i / 8}]})
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); time.sleep(0.6)
+        r.check(y(pg) == 0 and pg.locator('.review-moves li.variation button.move').count() == 1, f'{tag}: retry, a piece is dragged and the page stays', f"{y(pg)} {pg.locator('.review-moves li.variation button.move').count()}")
+        # the other tabs keep their layout, and nothing of the scroll; the review opens again at its top
+        pg.evaluate("scrollTo({ top: 9999, behavior: 'instant' })")
+        for other in ('learn', 'play', 'drill'):
+            pg.click(f'[data-tab={other}]'); time.sleep(0.7)
+            r.check(y(pg) == 0 and pg.evaluate("document.querySelector('.screen:not(.game-review)') === null || getComputedStyle(document.querySelector('.screen:not(.game-review)')).height !== 'auto'"), f'{tag}: {other} starts at its top', str(y(pg)))
+            if other == 'play':
+                still = pg.evaluate("() => { const m = [...document.querySelectorAll('.screen > main')].find(e => e.offsetWidth); return m ? [document.scrollingElement.scrollHeight - innerHeight, getComputedStyle(m.querySelector('aside')).overflowY] : null; }")
+                r.check(still is None or (still[0] <= 0 and still[1] == 'auto'), f'{tag}: {other} keeps its fixed board and its panel', str(still))
+        pg.click('[data-tab=review]'); time.sleep(0.6)
+        r.check(y(pg) == 0 and pg.locator('.game-review').count() == 1, f'{tag}: back to the review, at its top', str(y(pg)))
+        pg.evaluate("scrollTo({ top: 9999, behavior: 'instant' })"); time.sleep(0.2)
+        pg.locator('.game-review-head button').first.click(); pg.wait_for_selector('.recent-game:visible'); time.sleep(0.5)
+        r.check(abs(y(pg) - listed) <= 2, f'{tag}: the list is where it was left', f'{listed} -> {y(pg)}')
+        ctx.close()
 
 
 @section('explore')
@@ -707,17 +791,10 @@ def explore(b):
     he = text(pg, '.coach') + ' ' + text(pg, '.engine-lines')
     r.check(not re.search(r'(Your|line|engine|Back|game|both|sides|thinking)', he), 'explore, phone in Hebrew: no English left', he[:160])
     r.shot(pg, 'explore-phone-he')
-    # a small phone: the page never scrolls; the board and the step buttons stay put and the panel under them scrolls,
-    # ending at the tab bar (nothing is hidden under it)
+    # a small phone: the page scrolls, whole, and nothing inside it does
     pg.set_viewport_size({'width': 375, 'height': 667}); time.sleep(0.8)
-    tops = lambda: pg.evaluate("() => ['.review-board', '.game-review .stepper'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top))")
-    before = tops()
-    lay = pg.evaluate("""() => { const p = document.querySelector('.game-review aside'), t = document.querySelector('.tabs').getBoundingClientRect();
-      const page = document.scrollingElement.scrollHeight - innerHeight; p.scrollTop = p.scrollHeight; window.scrollTo(0, 9999);
-      return { page, scrolls: p.scrollHeight > p.clientHeight, moved: p.scrollTop > 0, gap: Math.round(t.top - p.getBoundingClientRect().bottom), y: scrollY }; }""")
-    time.sleep(0.3)
-    r.check(lay['page'] <= 0 and lay['y'] == 0 and lay['scrolls'] and lay['moved'] and 0 <= lay['gap'] <= 2 and tops() == before,
-            'explore, small phone: the page does not scroll, the panel under the board does, the board and the buttons stay put', f'{lay}, {before} -> {tops()}')
+    lay = pg.evaluate(ONE_SCROLL_JS)
+    r.check(lay['page'] > 200 and not lay['inner'] and lay['over'] <= 0, 'explore, small phone: the page scrolls, and no panel inside it', str(lay))
     ctx.close()
 
 
