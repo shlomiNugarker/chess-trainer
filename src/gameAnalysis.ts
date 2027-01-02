@@ -13,6 +13,8 @@ import { bookKey, followBook, pathTo, posKey, type Repertoire } from './repertoi
 export type Eval = Pick<Analysis, 'cp' | 'mate' | 'bestMove' | 'pv'> & { second?: Pick<Analysis, 'cp' | 'mate'> };
 export type MoveClass = 'book' | 'great' | 'best' | 'excellent' | 'good' | 'inaccuracy' | 'mistake' | 'miss' | 'blunder';
 export const MISTAKE_CLASSES: MoveClass[] = ['inaccuracy', 'mistake', 'miss', 'blunder'];
+/** The mistakes that are moments of the game, and that get a reason in words: not the inaccuracies. */
+export const SERIOUS: MoveClass[] = ['mistake', 'miss', 'blunder'];
 
 export type ParsedGame = {
   moves: Move[]; // verbose, in order
@@ -184,6 +186,20 @@ export function buildReview(game: ParsedGame, evals: (Eval | undefined)[], bookP
   sides.w.accuracy = gameAccuracy(accs.w);
   sides.b.accuracy = gameAccuracy(accs.b);
   return { moves, white, sides };
+}
+
+/** A start from the repertoire shorter than that is no moment of its own: every game has one or two such moves. */
+const BOOK_MOMENT = 4;
+
+/**
+ * The moments of a game worth stopping at, by both sides, in order (the plies of the moves): where it left the repertoire,
+ * every mistake, miss and blunder, every great move, and the last move. Inaccuracies are left out. `total`: the number
+ * of moves of the game; while it is still analyzed, the moments known so far.
+ */
+export function momentsOf(moves: ReviewedMove[], bookPlies: number, total: number): number[] {
+  return moves
+    .filter((m) => m.cls === 'great' || SERIOUS.includes(m.cls) || (bookPlies >= BOOK_MOMENT && m.ply === bookPlies - 1) || m.ply === total - 1)
+    .map((m) => m.ply);
 }
 
 /**

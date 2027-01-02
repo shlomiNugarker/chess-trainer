@@ -10,13 +10,14 @@ import { shortName } from './openingGroups';
 import { withCustom } from './customLines';
 import { loadMistakes, savedMistake, saveMistake, type DrillFirst } from './mistakes';
 import {
-  MISTAKE_CLASSES, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, parseGame, saveReview,
+  MISTAKE_CLASSES, SERIOUS, analyzePositions, bookInfo, buildReview, classify, cpLossOf, dropOf, isGreat, isMiss, loadReview, momentsOf, parseGame, saveReview,
   type Eval, type MoveClass, type ReviewedMove,
 } from './gameAnalysis';
 import { BOARD_THEME, GREEN_ARROW, badgeSpot, ltr, pvToSan, uciToArrow, uciToSan } from './chessUtils';
 import { useFitBoard } from './useFitBoard';
 import { useEngineFailed } from './useEngineFailed';
 import { useSidePanel } from './useSidePanel';
+import { useMoveSound } from './sound';
 import { useScrollToMove } from './useScrollToMove';
 import { useSwipeStep } from './useSwipeStep';
 import { useClickToMove } from './useClickToMove';
@@ -174,7 +175,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const review = useMemo(() => (parsed ? buildReview(parsed, evals, book?.plies ?? 0) : null), [parsed, evals, book]);
   const byPly = useMemo(() => new Map((review?.moves ?? []).map((m) => [m.ply, m])), [review]);
   const total = parsed?.moves.length ?? 0;
-  /** Where the board is playing to, move by move (the next mistake), or null; any other step stops it. */
+  /** Where the board is playing to, move by move (the next moment), or null; any other step stops it. */
   const [playTo, setPlayTo] = useState<{ ply: number; ms: number } | null>(null);
   const go = (p: number) => {
     setPlayTo(null);
@@ -192,6 +193,11 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     return () => clearTimeout(t);
   }, [playing, ply]);
   const shownKey = explore ? `${explore.from}:${explore.at}:${explore.retry ? 'r' : ''}` : ply;
+  // the sentence on a mistake comes with its own code, once the review is on the screen
+  const [reasons, setReasons] = useState<typeof import('./reviewReason') | null>(null);
+  useEffect(() => {
+    import('./reviewReason').then(setReasons, () => {}); // offline before it was ever loaded: the engine's line is shown
+  }, []);
   const movesRef = useScrollToMove<HTMLOListElement>(shownKey);
   // on a phone the panel under the board scrolls: when the board shows another move, back to its top, or the coach
   // card of that move would stay half hidden under the step buttons (scrolled down to reach a button lower in it)
@@ -201,6 +207,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   }, [shownKey]);
   const analysisDone = !!parsed && !progress; // the board moves only then: one engine at a time
   const shownFen = !parsed ? '' : explore ? (explore.moves[explore.at - 1]?.fen ?? explore.fen) : parsed.fens[ply];
+  useMoveSound(shownFen, active);
   /** The FEN after `k` moves of the variation (0 = the game's position it starts from). */
   const xFen = (k: number) => (k === 0 ? explore!.fen : explore!.moves[k - 1].fen);
   const prevFen = explore && explore.at > 0 ? xFen(explore.at - 1) : null;
@@ -272,16 +279,17 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
     setExplore({ ...explore, at: Math.min(explore.moves.length, at) });
   };
   useSwipeStep(coachCard, () => step(-1), () => step(1), !explore?.retry);
-  const nextMistake = () => {
-    if (!myMistakes.length) return;
-    const from = explore?.from ?? playing?.ply ?? ply;
-    const next = myMistakes.find((m) => m.ply + 1 > from) ?? myMistakes[0];
-    const target = next.ply + 1;
-    if (target <= from) return toGame(target); // back to the first one: no need to watch the game backwards
-    // forward: the moves up to it play quickly on the board, to see how the game got there (about 3 seconds at most)
-    toGame(from);
-    setPlayTo({ ply: target, ms: Math.max(120, Math.min(350, 3000 / (target - from))) });
+  /** To the move at `target`: the moves up to it play quickly, to see how the game got there (about 3 seconds at most). */
+  const playOnTo = (target: number) => {
+    const from = playing?.ply ?? ply;
+    toGame(target <= from ? target : from); // back: no need to watch the game backwards
+    if (target > from) setPlayTo({ ply: target, ms: Math.max(120, Math.min(350, 3000 / (target - from))) });
   };
+  // the moments of the game: from the move the review was at, so after a retry or a line shown it goes on, past that mistake
+  const moments = momentsOf(review?.moves ?? [], book?.plies ?? 0, total);
+  const nextMoment = moments.find((p) => p + 1 > (playing?.ply ?? ply));
+  /** Pressed while the moves are still playing: there at once. After the last moment, back to the start, where the result is. */
+  const toNextMoment = () => (playing ? go(playing.ply) : nextMoment === undefined ? toGame(0) : playOnTo(nextMoment + 1));
   /** Play the engine's line for move `m` (a move of the game, or of the variation) on the board, from the position before it. */
   const showLine = (m: ReviewedMove, fenBeforeMove: string, inVariation: boolean, k = explore?.at ?? 0) => {
     if (!parsed) return;
@@ -375,9 +383,14 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
   const names = { w: me === 'w' ? username : game.opponent, b: me === 'b' ? username : game.opponent };
   const ratings = { w: me === 'w' ? game.myRating : game.opponentRating, b: me === 'b' ? game.myRating : game.opponentRating };
   const resultText = game.reason === 'unfinished' ? tr('Not finished') : game.result === 'win' ? tr('Win') : game.result === 'loss' ? tr('Loss') : tr('Draw');
-  // the card's own button leads: to the first mistake, or to retry this one; one green on the screen, not two
-  const toFirst = ply === 0 && !explore && !progress && myMistakes.length > 0;
-  const lead = toFirst || (!inLine && !explore && !!coachMove && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls));
+  // one green button on the screen: the card's own (to start, to retry this mistake, back to the game) or the next moment
+  const lead = !!explore || ply === 0 || (!!coachMove && coachMove.color === me && MISTAKE_CLASSES.includes(coachMove.cls));
+  const momentReady = nextMoment !== undefined || !progress;
+  // why the move was a mistake, where the engine's lines show it: the user's own moves, in the game itself
+  const reason =
+    reasons && coachMove && !inLine && coachMove.color === me && SERIOUS.includes(coachMove.cls)
+      ? reasons.reasonFor(coachFenBefore, coachMove.uci, evals[coachMove.ply]!, evals[coachMove.ply + 1]!, parsed.moves[coachMove.ply - 1])
+      : null;
   const keyMoments = review.moves.filter((m) => MISTAKE_CLASSES.includes(m.cls));
   const save = (ms: ReviewedMove[]) => {
     const next = new Set(saved);
@@ -543,7 +556,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                 {answered && <p className="muted explore-answer">{tr('The engine answered')} <b dir="ltr">{ltr(lastMove!.san)}</b></p>}
                 {!['great', 'best', 'book'].includes(coachMove.cls) && (
                   <div className="coach-body">
-                    <p>
+                    <p className={lead ? 'coach-best brief' : 'coach-best'}>
                       {tr('The best move was')} <b>{ltr(coachMove.best)}</b>
                       {coachMove.drop >= 2 ? (
                         <span className="muted"> · {tr('lost')} {ltr(`${Math.round(coachMove.drop)}%`)} {tr('of the win chances')}</span>
@@ -551,7 +564,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                         <span className="muted"> · {tr(msg`gave away ${(coachMove.cpLoss / 100).toFixed(1)} pawns in a game already decided`)}</span>
                       )}
                     </p>
-                    {coachMove.pv.length > 1 && (
+                    {reason ? <p className="coach-reason">{reason}</p> : coachMove.pv.length > 1 && (
                       <p className="muted">{tr('Line:')} <span dir="ltr">{pvToSan(coachFenBefore, coachMove.pv, 6)}</span></p>
                     )}
                     <div className="buttons coach-actions">
@@ -595,8 +608,8 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                   </>
                 )}
                 <div className="buttons">
-                  {toFirst && <button className="primary to-first" onClick={nextMistake}>{myMistakes.length === 1 ? tr('To my mistake ›') : tr('To my first mistake ›')}</button>}
-                  <button className={toFirst ? '' : 'primary'} onClick={() => go(1)}>{toFirst ? tr('From the start') : tr('Start review')}</button>
+                  <button className="primary to-start" onClick={() => (progress || nextMoment === undefined ? go(1) : toNextMoment())}>{tr('Start review')}</button>
+                  {!progress && myMistakes.length > 0 && <button className="to-first" onClick={() => playOnTo(myMistakes[0].ply + 1)}>{myMistakes.length === 1 ? tr('To my mistake ›') : tr('To my first mistake ›')}</button>}
                 </div>
               </div>
             )}
@@ -613,21 +626,19 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
           <div className="panel-buttons">
           <div className="stepper">
             <button onClick={() => toGame(0)} disabled={!explore && ply === 0} aria-label={tr('To the start')}><StepIcon to="start" flip /></button>
-            <button className="step-prev" onClick={() => step(-1)} disabled={!explore && ply === 0} aria-label={tr('Previous')}>‹ <span className="step-word">{tr('Previous')}</span></button>
-            <button className={lead || explore || ply === 0 ? 'step-next' : 'step-next primary'} onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total}>{tr('Next')} ›</button>
+            <button className="step-prev" onClick={() => step(-1)} disabled={!explore && ply === 0} aria-label={tr('Previous move')} title={tr('Previous move')}>‹</button>
+            <button className={lead || momentReady ? 'step-next' : 'step-next primary'} onClick={() => step(1)} disabled={explore ? explore.at === explore.moves.length : ply === total} aria-label={tr('Next move')} title={tr('Next move')}>›</button>
             <button onClick={() => toGame(total)} disabled={!explore && ply === total} aria-label={tr('To the end')}><StepIcon to="end" flip /></button>
           </div>
           {/* with the step buttons, in sight: under them it was behind the tab bar on a low phone, and below a tablet's screen */}
-          <button className="next-mistake" onClick={nextMistake} disabled={!myMistakes.length}>
-            {progress && engineFailed
-              ? tr('The engine did not load')
-              : progress
-              ? myMistakes.length
-                ? fullShort(tr(msg`My next mistake (${myMistakes.length}) · analyzing ${`${progress.done}%`}`), tr(msg`Next mistake (${myMistakes.length})`))
-                : fullShort(tr(msg`Analyzing the game… ${`${progress.done}%`}`), tr(msg`Analyzing ${`${progress.done}%`}`))
-              : myMistakes.length
-                ? fullShort(tr(msg`My next mistake (${myMistakes.length})`), tr(msg`Next mistake (${myMistakes.length})`))
-                : fullShort(tr('No mistakes of yours in this game 🎉'), tr('No mistakes 🎉'))}
+          <button className={lead || !momentReady ? 'next-moment' : 'next-moment primary'} onClick={toNextMoment} disabled={(!momentReady && !playing) || (nextMoment === undefined && ply === 0 && !explore)}>
+            {nextMoment !== undefined
+              ? <>{fullShort(tr('Next key moment'), tr('Next moment'))} ›</>
+              : !progress
+                ? tr('To the result')
+                : engineFailed
+                  ? tr('The engine did not load')
+                  : fullShort(tr(msg`Analyzing the game… ${`${progress.done}%`}`), tr(msg`Analyzing ${`${progress.done}%`}`))}
           </button>
           </div>
 
@@ -733,7 +744,7 @@ export default function GameReview({ game, username, active, onClose, onLearn, o
                         ? tr('Add my big mistake to practice')
                         : tr(msg`Add my ${realMistakes.length} big mistakes to practice`)}
                     </button>
-                    {/* "My next mistake" counts the smaller ones too: say why the two numbers differ */}
+                    {/* the card at the start counts the smaller ones too: say why the two numbers differ */}
                     {realMistakes.length < myMistakes.length && (
                       <p className="muted small-print">{tr('The smaller ones stay out; each can be added from its own move.')}</p>
                     )}

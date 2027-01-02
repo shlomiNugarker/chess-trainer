@@ -1254,8 +1254,10 @@ aside > .picked-note, aside > .guide, aside > .install-card, aside > .import-car
 .coach-body p { margin: 0; }
 .coach-body > button { align-self: flex-start; }
 .coach-start { display: flex; flex-direction: column; gap: 10px; }
+.coach-reason { font-weight: 600; }
+.game-review .stepper button:is(.step-prev, .step-next) { font-size: 22px; line-height: 1; } /* ‹ and › alone: one move */
 .retry-task { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-.next-mistake { padding: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-moment { padding: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* exploring: a line of the user's own from a position of the game */
 .explore-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -1980,15 +1982,18 @@ button.progress-pill { border: none; cursor: pointer; font: inherit; }
      the note above it closer. The four fit it, by their short names: it scrolled sideways, and the last one (Rush) was
      cut at the edge or past it, with nothing to say so. A long theme's name gives way */
   @media (max-height: 700px) {
-    /* a game's review: back, "Next" and "Next mistake" in one row (the last was behind the tab bar); the start and the
-       end are a tap on the graph or in the list */
+    /* a game's review: back, one move on and "Next moment" in one row (the last was behind the tab bar); the start and
+       the end are a tap on the graph or in the list */
     .game-review .panel-buttons { flex-direction: row; }
     .start-more { display: none; }
-    .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
-    .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
-    .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
-    .game-review .next-mistake .name-full { display: none; }
-    .game-review .next-mistake .name-short { display: inline; }
+    .game-review .stepper { flex: none; grid-template-columns: 56px 56px; }
+    .game-review .stepper > :is(:first-child, :last-child) { display: none; }
+    .game-review .next-moment { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+    .game-review .next-moment .name-full { display: none; }
+    .game-review .next-moment .name-short { display: inline; }
+    /* a mistake of the user's: how much was lost took a second line, and the card's buttons were behind the tab bar */
+    .game-review .coach-best.brief > .muted { display: none; }
+    .game-review .coach-scroll { padding-block: 10px; gap: 6px; }
     aside[data-puzzle-id] .status-paused > .pill:not(.rush-clock) { display: none; } /* a miss, on one line: the second pushed the last line under the tab bar */
     .best-streak { display: none; } /* the rating's line on one row: its second one was under the tab bar in Spanish */
     .chips.puzzle-modes { grid-template-columns: auto auto minmax(0, auto) auto; gap: 4px; }
@@ -2167,11 +2172,11 @@ button:not(.move):active:not(:disabled) { transform: scale(0.98); }
   aside > * { flex-shrink: 0; } /* the cards keep their height; the panel scrolls */
   /* a game's review: its buttons in one row, as on a low phone upright */
   .game-review .panel-buttons { flex-direction: row; gap: 8px; }
-  .game-review .stepper { flex: 1.5 1 0; grid-template-columns: 48px 1fr; }
-  .game-review .stepper > :is(:first-child, :last-child), .game-review .step-word { display: none; }
-  .game-review .next-mistake { flex: 1.4 1 0; min-width: 0; padding-inline: 6px; }
-  .game-review .next-mistake .name-full { display: none; }
-  .game-review .next-mistake .name-short { display: inline; }
+  .game-review .stepper { flex: none; grid-template-columns: 52px 52px; }
+  .game-review .stepper > :is(:first-child, :last-child) { display: none; }
+  .game-review .next-moment { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+  .game-review .next-moment .name-full { display: none; }
+  .game-review .next-moment .name-short { display: inline; }
   .game-review .coach { height: 152px; } /* with the buttons, as tall as the board; its own buttons were cut at 128px */
   .game-review .coach-scroll { padding-block: 6px; gap: 6px; }
   .game-review .coach button.small { padding: 3px 10px; font-size: 12px; } /* the three in one row */

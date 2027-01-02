@@ -71,7 +71,8 @@ for (const f of readdirSync('src/lang').filter((x) => !x.startsWith('repertoire.
   for (const [k, at] of missing) problems.push(`${f}: no translation of ${JSON.stringify(k)} (${at})`);
   for (const [k, v] of Object.entries(dict)) {
     // a piece as the context (explain.ts: tr(text, 'q')), for the languages whose words agree with the piece
-    const used = keys.has(k) || [...keys.keys()].some((x) => x.split('|')[0] === k) || (/\|[kqrbnp]$/.test(k) && keys.has(k.slice(0, -2)));
+    // (two of them: a text that names two pieces)
+    const used = keys.has(k) || [...keys.keys()].some((x) => x.split('|')[0] === k) || (/\|[kqrbnp]{1,2}$/.test(k) && keys.has(k.slice(0, k.lastIndexOf('|'))));
     if (!used) problems.push(`${f}: translates a text that is not in the app: ${JSON.stringify(k)}`);
     else if (slots(k) !== slots(v)) problems.push(`${f}: the values do not match: ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);
     else if (!v.trim() || (hebrew.test(v) && f !== 'he.ts')) problems.push(`${f}: not a translation: ${JSON.stringify(k)} -> ${JSON.stringify(v)}`);

@@ -708,3 +708,16 @@ assert.deepEqual([dv.mine[0].repId, dv.mine[0].played, dv.mine[0].expected, dv.m
 }
 
 console.log('check-review: all good');
+
+// the moments "Next key moment" stops at: both sides' mistakes and great moves, where the repertoire ended, the last move
+{
+  const { momentsOf } = await import('../src/gameAnalysis.ts');
+  const game = (...cls: string[]) => cls.map((c, ply) => ({ ply, cls: c, color: ply % 2 ? 'b' : 'w' })) as unknown as Parameters<typeof momentsOf>[0];
+  const m = game('book', 'book', 'book', 'book', 'inaccuracy', 'blunder', 'miss', 'best', 'great', 'mistake', 'good');
+  assert.deepEqual(momentsOf(m, 4, 11), [3, 5, 6, 8, 9, 10]); // no inaccuracies
+  assert.deepEqual(momentsOf(m, 2, 11), [5, 6, 8, 9, 10]); // two known moves: no moment
+  assert.deepEqual(momentsOf(game('good', 'best'), 0, 2), [1]); // no key moments, a very short game: the last move
+  assert.deepEqual(momentsOf(game('good', 'blunder'), 0, 2), [1]); // the last move once
+  assert.deepEqual(momentsOf(m.slice(0, 7), 4, 11), [3, 5, 6]); // still analyzing: what is known, not the end
+  assert.deepEqual(momentsOf([], 0, 0), []);
+}

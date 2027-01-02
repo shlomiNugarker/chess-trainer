@@ -78,6 +78,7 @@ npm test        # just the checks:
                 #   scripts/check-human-moves.ts  the opponent's choice by rating, and the data file if present
                 #   scripts/check-basics.ts       every Basics exercise: legal, solvable in its budget, its answers and mini-games
                 #   scripts/check-explain.ts      the facts behind the "why" sentences (by hand, mirrored, and against the puzzles)
+                #   scripts/check-reasons.ts      why a mistake of a reviewed game was one: the sentence, and when there is none
                 #   scripts/check-moments.ts      after a game against the bot: its moments, their lessons, the move praised
                 #   scripts/check-bot.ts          the beginner bot's choices and levels
 ```

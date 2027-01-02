@@ -543,22 +543,34 @@ def review(pg):
     r.check(len(tops) == 1, 'game review: the buttons stay in place while stepping through the moves', f'{len(tops)} different positions')
     pg.keyboard.press('End'); time.sleep(0.3)
     r.check(pg.locator('.review-moves button.move.last').count() == 1, 'game review: End jumps to the last move')
-    nm = pg.locator('.next-mistake')
-    if not nm.is_disabled():
-        # forward, the moves up to the mistake play on the board one by one (about 3 seconds at most), not one jump
-        pg.keyboard.press('Home'); time.sleep(0.2)
-        nm.click()
-        at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves button.move')].findIndex(b => b.classList.contains('last'))")
-        seen = set()
-        for _ in range(16):
-            seen.add(at()); time.sleep(0.1)
-        time.sleep(3)
-        end = at()
-        r.check(end > 0 and len([x for x in seen if 0 <= x < end]) >= min(2, end), 'game review: "my next mistake" plays the moves up to it on the board', f'seen {sorted(seen)}, ends at {end}')
-        pg.keyboard.press('End'); time.sleep(0.3)
-        nm.click(); time.sleep(0.4)
+    # the green button: from one key moment to the next (both sides' mistakes and great moves, no inaccuracy), the moves
+    # between them playing on the board one by one; after the last move, to the result at the start
+    nm = pg.locator('.next-moment')
+    at = lambda: pg.evaluate("[...document.querySelectorAll('.review-moves button.move')].findIndex(b => b.classList.contains('last'))")
+    green = lambda: pg.evaluate("[...document.querySelectorAll('.game-review button.primary')].filter(b => b.offsetWidth).length")
+    classes = pg.evaluate("[...document.querySelectorAll('.review-moves button.move')].map(b => (b.className.match(/cls-(\\w+)/) ?? [])[1])")
+    key = [i for i, c in enumerate(classes) if c in ('mistake', 'miss', 'blunder', 'great')]
+    pg.keyboard.press('Home'); time.sleep(0.2)
+    stops, greens, seen = [], [green()], set()
+    for _ in range(moves + 1):
+        nm.click(); prev = None
+        for _ in range(60):
+            cur = at(); seen.add(cur)
+            if cur == prev: break
+            prev = cur; time.sleep(0.5)
+        stops.append(at()); greens.append(green())
+        if at() == moves - 1: break
+    other = [classes[i] for i in stops if i not in key and i != moves - 1]
+    r.check(set(key) <= set(stops) and stops[-1] == moves - 1 and other in ([], ['book']), 'game review: "Next key moment" stops at every mistake and great move, and at the last move, and nowhere else', f'{stops} / {key} {other}')
+    r.check(len(seen - set(stops)) >= 1 or len(stops) == moves, 'game review: the moves up to a moment play on the board', str(sorted(seen)))
+    r.check(set(greens) == {1}, 'game review: one green button at every stop', str(greens))
+    nm.click(); time.sleep(0.4)
+    r.check(at() == -1 and 'Your accuracy' in text(pg, '.coach'), 'game review: after the last moment, the result', text(pg, '.coach')[:80])
+    if pg.locator('.to-first').count():
+        pg.locator('.to-first').click(); time.sleep(0.2)
+        r.check(wait_until(lambda: 'Retry' in text(pg, '.coach'), 8), 'game review: to my first mistake')
         card = text(pg, '.coach')
-        r.check(any(k in card for k in ['an inaccuracy', 'a mistake', 'a miss', 'a blunder']) and 'The best move was' in card and pg.locator('.board-badge .cls-icon').count() == 1, 'game review: "my next mistake" shows the verdict, the better move and the mark on the board', card[:100])
+        r.check(any(k in card for k in ['an inaccuracy', 'a mistake', 'a miss', 'a blunder']) and 'The best move was' in card and pg.locator('.board-badge .cls-icon').count() == 1, 'game review: a mistake shows the verdict, the better move and the mark on the board', card[:100])
         badge = lambda: int(text(pg, '.tabs .tab:has-text("Practice") .badge') or 0)
         b0 = badge()
         btn = pg.locator('.coach button:has-text("Practice this position")')
@@ -658,8 +670,9 @@ def explore(b):
     r.check(wait_until(lambda: var() >= 1, 10), 'explore: a move made with the keyboard (Enter on the squares)', f'{var()} moves')
     # Retry a mistake: the same move again is still a mistake; the engine's move is right, and the game can go on from it
     pg.click('.explore-head button'); time.sleep(0.3)
-    if not pg.locator('.next-mistake').is_disabled():
-        pg.click('.next-mistake'); time.sleep(0.4)
+    pg.keyboard.press('Home'); time.sleep(0.3)
+    if pg.locator('.to-first').count():
+        pg.click('.to-first'); time.sleep(0.4)
         wait_until(lambda: 'Retry' in text(pg, '.coach'), 6)  # the moves up to it play first
         mistake = last_game()
         played = pg.locator('.review-moves > li:not(.variation) button.move').nth(mistake).get_attribute('data-uci')

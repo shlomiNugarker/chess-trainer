@@ -705,7 +705,7 @@ def playtab(b):
             graded = wait_until(lambda: pg.locator('.game-review .cls-icon').count() >= 1, 90, 1)
             who = text_of(pg, '.game-review-info')
             r.check(graded and '200' in who and pg.get_attribute('.tab.active', 'data-tab') == 'review', f'the bot\'s game, {w}px {lang}: its review, every move graded, against the bot', f"{graded} {pg.get_attribute('.tab.active', 'data-tab')} {pg.locator('.game-review .cls-icon').count()} {who[:60]}")
-            nm = pg.locator('.game-review button:has-text("mistake"), .game-review .next-mistake')
+            nm = pg.locator('.game-review .to-first')
             if lang == 'en' and nm.count() and nm.first.is_enabled():
                 nm.first.click(); time.sleep(0.6)
                 save = pg.locator('.coach button[aria-label="Practice this position"]')
