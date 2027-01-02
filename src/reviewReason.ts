@@ -124,11 +124,60 @@ function sanOf(fen: string, uci: string | undefined): string {
 /** What a move takes, in pawns (0: nothing). */
 const captureOf = (fen: string, uci: string) => VALUE[game(fen).get(uci.slice(2, 4) as never)?.type ?? ''] ?? 0;
 
-/** A line that begins with a piece traded for its like: what it wins comes from a later move, not from the first. */
-function evenTrade(fen: string, [first, back, again]: string[]): boolean {
-  const to = first.slice(2, 4);
-  const taken = captureOf(fen, first);
-  return taken > 0 && back?.slice(2, 4) === to && again?.slice(2, 4) !== to && Math.abs(taken - VALUE[game(fen).get(first.slice(0, 2) as never)!.type]) <= 1;
+/** What falls for the side to move in `fen` along a line, as it comes: for a line that has no count of its own. */
+function rawNet(fen: string, line: string[]): number {
+  const g = game(fen);
+  const me = g.turn();
+  let sum = 0;
+  for (const uci of line) {
+    try {
+      const m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+      if (m.captured) sum += (m.color === me ? 1 : -1) * VALUE[m.captured];
+    } catch {
+      break;
+    }
+  }
+  return sum;
+}
+
+/**
+ * Whether `piece` falls in a line by what its first move does, or only further on, and naming that move would puzzle.
+ * Not by it: after a trade for its like on the first square; where a piece is taken first and the one named falls
+ * elsewhere; after a quiet first move that neither attacks it nor takes it within two moves.
+ */
+function byFirst(fen: string, line: string[], piece: string): boolean {
+  const g = game(fen);
+  const me = g.turn();
+  const to = line[0].slice(2, 4);
+  let on = true; // still on the square of the first move
+  let trade = 0;
+  let back = false;
+  let first = 0; // what the first move took
+  let attacked = false;
+  let there = false; // the piece falls on that square
+  let at = -1;
+  for (const [i, uci] of line.entries()) {
+    let m;
+    try {
+      m = g.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    } catch {
+      break;
+    }
+    if (i === 0) {
+      first = m.captured ? VALUE[m.captured] : 0;
+      attacked = g.isCheck() || g.board().flat().some((p) => p && p.color !== me && p.type === piece && g.attackers(p.square, me).includes(to as never));
+    }
+    on = on && m.to === to && !!m.captured;
+    if (on) trade += (m.color === me ? 1 : -1) * VALUE[m.captured!];
+    if (on && i === 1) back = true;
+    if (m.color === me && m.captured === piece) {
+      if (on) there = true;
+      if (at < 0) at = i;
+    }
+  }
+  if (first && back && trade <= 0 && trade >= -1) return false;
+  if (first >= 3) return there;
+  return first > 0 || attacked || at <= 2;
 }
 
 /** After the capture `reply` in `fen`, a plain count of the exchange says to take back there, and the line's `next` does not. */
@@ -174,19 +223,24 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
   if (played.promotion || !replySan) return null;
   const mine = countLine(fen, [uci, ...after.pv], SOON + 1);
   const best = countLine(fen, before.pv, SOON);
-  if (!mine || !best) return null;
+  if (!mine && !best) return null;
   const drop = (cpOf(before) + cpOf(after)) / 100;
   const was = balance(fen);
-  const [got, could] = [net(mine), net(best)];
+  // a line with no count (what it ends with settles late): its captures as they come, and it is never the one that is told
+  const got = mine ? net(mine) : rawNet(fen, [uci, ...after.pv]);
+  const could = best ? net(best) : Math.min(0, rawNet(fen, before.pv));
+  const takes = before.pv[0] ? captureOf(fen, before.pv[0]) : 0;
   /** The evaluation fell by about what the sentence says was lost: not much less, and not for something far bigger. */
   const explains = (size: number, end = got) => size >= 1 && drop >= 0.6 * size && size >= 0.35 * Math.min(drop, 9) && could - end >= 0.5 * size;
 
   // not won: the best line wins something that the line after the move does not
   const notWon = (): Reason | null => {
-    if (could < 1 || !best.sure || scattered(best) || got >= 1 || !explains(could) || cpOf(before) / 100 < was + could - 1.5) return null;
+    if (!best || could < 1 || !best.sure || scattered(best) || !explains(could) || cpOf(before) / 100 < was + could - 1.5) return null;
     // the same piece was taken, with another piece: "you could have taken" would be wrong
     if (played.captured && before.pv[0].slice(2, 4) === played.to) return null;
-    if (evenTrade(fen, before.pv)) return null;
+    // (a pawn taken, and a queen left: that too)
+    if ((got >= 1 || !mine) && !(takes >= 3 && could - got >= 3)) return null;
+    if (!byFirst(fen, before.pv, best.won[0])) return null;
     const move = sanOf(fen, before.pv[0]);
     if (!prior?.captured) return { kind: 'missedWin', move, ...best };
     // the opponent had just taken something: taking back wins nothing, it makes things even
@@ -196,11 +250,12 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
     return before.pv[0].slice(2, 4) === prior.to ? { kind: 'takeBack', square: prior.to } : null;
   };
   // a piece there to take, worth as much as what falls after the move, or more: that is the thing to say
-  const takes = captureOf(fen, before.pv[0]);
   if (takes >= 3 && could >= 3 && could >= -got) {
     const first = notWon();
     if (first?.kind === 'missedWin') return first;
   }
+
+  if (!mine) return notWon();
 
   // a capture, taken back at once, that gave a dearer piece (a bishop for a pawn): said also where a pawn or two comes
   // back further on, or where the capture is a check
@@ -210,7 +265,7 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
     return { kind: 'fact', fact: { kind: 'badTrade', gave: played.piece, got: played.captured!, on: played.to } };
 
   // lost: in the best line nothing is (or a pawn, where a piece falls here)
-  if (got <= -1 && mine.sure && !scattered(mine) && could > (got <= -2 ? -2 : -1) && explains(-got) && -cpOf(after) / 100 <= was + got + 1.5) {
+  if (got <= (best ? -1 : -3) && mine.sure && !scattered(mine) && could > (got <= -2 ? -2 : -1) && explains(-got) && -cpOf(after) / 100 <= was + got + 1.5) {
     const about = factsOf(fen, uci.slice(0, 2), uci.slice(2, 4)).find((f) => {
       if (f.kind === 'hangsMoved' || f.kind === 'leftHanging')
         // "nothing protects it": not where a king or a pinned piece stands by it and cannot take back (it seems to)
@@ -220,7 +275,8 @@ export function reasonOf(fen: string, uci: string, before: Score, after: Score, 
       return false;
     });
     if (about) return { kind: 'fact', fact: about };
-    if (evenTrade(g.fen(), after.pv)) return null;
+    if (!byFirst(g.fen(), after.pv, mine.lost[0])) return null;
+    if (!best && !captureOf(g.fen(), reply)) return null; // nothing to compare with: only what is taken at once
     // it can be taken back, for all the board shows, and the line does not: true, and it reads as a mistake of ours
     return canTakeBack(g.fen(), reply, after.pv[1]) ? null : { kind: 'loses', move: replySan, ...mine };
   }

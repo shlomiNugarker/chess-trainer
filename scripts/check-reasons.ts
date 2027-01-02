@@ -29,7 +29,10 @@ const CASES: Case[] = [
   ['a bishop for a pawn, with check', 'rnbqk2r/ppppbppp/5n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', 'c4f7', cp(120, 'f3e5 e8g8 d2d4'), cp(300, 'e8f7 f3e5 f7e8 d2d4 d7d6'), 'fact', /pawn on f7 was protected.*bishop.*for a .*pawn/],
   ['a bishop for a pawn, and a pawn back later', 'r2qkb1r/ppp1n1pp/2np1p2/4p1B1/2B1P1b1/3P1N2/PPP2PPP/RN1Q1RK1 w kq - 2 7', 'g5f6', cp(-20, 'g5e3 d8d7'), cp(380, 'g7f6 b1c3 f8g7'), 'fact', /pawn on f6 was protected/],
   ['a queen there to take comes before a rook lost', 'r3kb1r/ppp1n1p1/6p1/3qp3/3P3Q/6P1/PPP2P1P/R1B2RK1 b kq - 1 17', 'e8c8', cp(900, 'h8h4 g3h4 d5d4'), cp(390, 'h4h8 d5d4'), 'missedWin', /Rxh4.* would have won a queen/],
+  ['the queen left to be taken, where the best line has no count', '1k1rr3/1p6/1p4p1/1N1n3p/4Q3/b6P/P4PP1/2R2RK1 w - - 1 28', 'c1c2', cp(940, ''), cp(-10, 'e8e4 b5a3 d5b4'), 'loses', /Rxe4.* you lose a queen/],
+  ['a pawn taken, and a queen that was there', 'rn3rk1/p5p1/2p2q1p/1pp4Q/4Nn2/3P4/PPP2PPP/4RRK1 w - - 8 18', 'h5c5', cp(730, 'e4f6 f8f6 h5c5'), cp(320, 'f6g6 g2g3 f4h3 g1h1'), 'missedWin', /Nxf6.* would have won a queen for a knight/],
   // traps
+  ['a rook that falls after other pieces are traded', 'r1bq1rk1/p4ppp/1p2nb2/2pB4/8/2PP1Q1N/PP3PPP/R1B1R1K1 b - - 0 14', 'e6g5', cp(-100, 'c8b7'), cp(600, 'h3g5 f6g5 c1g5 c8g4 d5a8'), null],
   ['knights traded, and another one falls later', 'r4r2/ppp3pp/4k3/4p3/3nN1n1/3K4/PPPB2PP/R3R3 b - - 5 16', 'g4f2', cp(100, 'g4h2 e1h1'), cp(250, 'e4f2 f8f2 d2e3 f2f5 e3d4'), null],
   ['the same, not played', 'r4r2/ppp3pp/4k3/4p3/3nN3/3K4/PPPB1nPP/R3R3 w - - 6 17', 'd3c4', cp(250, 'e4f2 f8f2 d2e3 f2f5 e3d4'), cp(150, 'f2e4 e1e4'), null, undefined, { to: 'f2' }],
   ['two pawns that fall at different moments', 'rnbqkbnr/ppp1p3/5p1p/3p2p1/3P2P1/2N2N2/PPP1PP1P/R1BQKB1R w KQkq - 0 5', 'c3b5', cp(50, 'h2h3 c7c6'), cp(150, 'c8g4 h2h4 d8d7 c2c4 d5c4'), null],
