@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { COHORT_COUNTERS, DAY_COUNTERS, LEGACY_DAY_COUNTERS, MAX_STEP, addUse, commitBody, dayKey, record, weekKey, type Queue } from '../src/statsCore.ts';
-import { arrivalSource } from '../src/arrival.ts';
+import { arrivalSource, fromPage } from '../src/arrival.ts';
 import { statsRules } from './stats-rules.ts';
 
 const q = (): Queue => ({ day: {}, cohort: {} });
@@ -147,6 +147,14 @@ assert.equal(arrivalSource('?utm_source=fb-en-group'), 'from_fb_en');
 assert.equal(arrivalSource('?utm_source=reddit'), 'from_link_other');
 assert.equal(arrivalSource('?line=london%2Fmain'), 'from_shared_line');
 assert.equal(arrivalSource(''), null);
+// our pages about openings: a counter each, also with a line in the link; one that is not known counts as another link
+for (const p of ['italian', 'london', 'caro', 'qg', 'sicilian']) {
+  assert.equal(arrivalSource(`?lang=he&line=x%2Fy&utm_source=page-${p}`), `from_page_${p}`);
+  assert.ok((DAY_COUNTERS as readonly string[]).includes(`from_page_${p}`), p);
+  assert.ok(!(LEGACY_DAY_COUNTERS as readonly string[]).includes(`from_page_${p}`), p);
+}
+assert.equal(arrivalSource('?utm_source=page-other'), 'from_link_other');
+assert.ok(fromPage('?utm_source=page-other') && !fromPage('?utm_source=fb-en') && !fromPage('?line=london'));
 for (const c of ['from_fb_chess', 'from_fb_chess2', 'from_fb_homeschool', 'from_fb_teachers', 'from_fb_en', 'from_link_other', 'from_shared_line'])
   assert.ok((DAY_COUNTERS as readonly string[]).includes(c), c);
 // the old layout keeps the counters it had: a version cached on a device sends no other

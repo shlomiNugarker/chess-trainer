@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 /** The commit built (Vercel's, else the local one): sent with a feedback, to know which version it is about. */
@@ -83,9 +83,20 @@ function hebrewFirst() {
   }
 }
 
+/** /openings and its pages: plain HTML from pages/he. A process of its own, as it reads the app's code (src/). */
+function openingPages() {
+  return {
+    name: 'opening-pages',
+    apply: 'build' as const,
+    closeBundle() {
+      execFileSync(process.execPath, ['--experimental-strip-types', 'scripts/build-pages.ts'], { stdio: 'inherit' })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), hebrewFirst(), englishPage()],
+  plugins: [react(), hebrewFirst(), englishPage(), openingPages()],
   // built by Vercel (its system variable): only there is Web Analytics served, at /_vercel/insights
   define: {
     'import.meta.env.VITE_ON_VERCEL': JSON.stringify(process.env.VERCEL ? '1' : ''),

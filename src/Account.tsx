@@ -136,6 +136,7 @@ export default function Account({ onClose }: { onClose: () => void }) {
         {/* GPL: whoever gets the app (and the Stockfish engine in it) can get the source */}
         <p className="muted account-foot">
           <button className="link" onClick={() => go({ privacy: true })}>{tr('Privacy')}</button> ·{' '}
+          {lang === 'he' && <><a href="/openings">{tr('Pages about openings')}</a> ·{' '}</>}
           {/* kept apart: in Hebrew its closing parenthesis, between "GPL-3.0" and the link "GitHub", joined their left-to-right
               run and was drawn out of place */}
           <bdi>{tr('Open source (GPL-3.0)')}</bdi> ·{' '}

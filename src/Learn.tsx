@@ -28,6 +28,8 @@ import Welcome, { type WelcomeAnswer } from './basics/Welcome';
 import { BEGINNER, shortName } from './openingGroups';
 import { LineSheet, OpeningSheet } from './LearnSheets';
 import { linkMissing, openedFromLink, shareUrl } from './sharedLine';
+import { fromPage } from './arrival';
+import { ARTICLES } from './articles';
 import { go as goNav, replace as replaceNav, useNav } from './nav';
 import StepIcon from './StepIcon';
 
@@ -155,7 +157,9 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onLessons,
   const sharedText =
     linkMissing === 'line'
       ? tr(msg`The shared line is no longer in the app. Here is its opening: ${shortName(rep)}.`)
-      : tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
+      : fromPage()
+        ? tr(msg`From the page you read: ${shortName(rep)} — ${text.name}.`)
+        : tr(msg`A line shared with you: ${shortName(rep)} — ${text.name}.`);
   const note = current ? text.notes[moveLabel(ply - 1, current.san)] : undefined;
 
   const go = (p: number) => {
@@ -804,6 +808,7 @@ export default function Learn({ onTrain, onDrill, switcher, onBasics, onLessons,
               {shared && shared !== 'copied' && (
                 <input dir="ltr" readOnly value={shared} aria-label={tr('Share this line')} onFocus={(e) => e.target.select()} />
               )}
+              {lang === 'he' && ARTICLES[rep.id] && <a href={`/openings/${ARTICLES[rep.id]}`}>{tr('Read about this opening')}</a>}
             </p>
           )}
         </aside>

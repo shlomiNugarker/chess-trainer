@@ -1,5 +1,6 @@
 // Offline support: the app (and the Stockfish engine) keep working without internet.
 // - pages: network first, so a new version arrives as soon as you are online; the cached copy offline
+// - /openings (the pages about openings): the network only; offline, the app
 // - /assets (hashed names, all of them kept: see cacheIndex — the Heebo font files too), /engine, icons: cache first —
 //   their content never changes under the same name
 // - anything on another site (the Chess.com API, Google sign-in, Firestore) and Web Analytics is left alone
@@ -107,6 +108,16 @@ self.addEventListener('fetch', (event) => {
   // a file opened by its address (a picture, sitemap.xml) is not the app: it was kept as the app's page, and opened
   // in its place offline
   if (req.mode === 'navigate' && /\.\w+$/.test(url.pathname)) return;
+
+  // the pages about openings (/openings, scripts/build-pages.ts) are not the app: always the server's answer, however slow
+  // (after NAV_TIMEOUT the app opened in their place), and never kept as the app's page. Without a connection: the app, at
+  // its own address
+  if (req.mode === 'navigate' && url.origin === location.origin && /^\/openings(\/|$)/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req).catch(async () => ((await (await caches.open(CACHE)).match('/')) ? Response.redirect(`${location.origin}/`, 302) : Response.error())),
+    );
+    return;
+  }
 
   if (req.mode === 'navigate' && url.origin === location.origin) {
     event.respondWith(

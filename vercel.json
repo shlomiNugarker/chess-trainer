@@ -40,6 +40,22 @@
     {
       "source": "/en",
       "destination": "/en/index.html"
+    },
+    {
+      "source": "/openings",
+      "destination": "/openings/index.html"
+    },
+    {
+      "source": "/openings/",
+      "destination": "/openings/index.html"
+    },
+    {
+      "source": "/openings/:name(italian-game|london-system|caro-kann|queens-gambit|sicilian-defense)",
+      "destination": "/openings/:name/index.html"
+    },
+    {
+      "source": "/openings/:name(italian-game|london-system|caro-kann|queens-gambit|sicilian-defense)/",
+      "destination": "/openings/:name/index.html"
     }
   ],
   "headers": [

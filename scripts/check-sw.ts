@@ -14,13 +14,17 @@ type Handler = (e: unknown) => void;
 function world() {
   const kept = new Map<string, Response>();
   const path = (r: string | { url: string }) => new URL(typeof r === 'string' ? r : r.url, ORIGIN).pathname;
-  const server = { now: version('A'), online: true, status: 200, blocked: (_: string) => false, manifest: true, portal: false, hold: null as Promise<void> | null };
+  const server = { now: version('A'), online: true, status: 200, blocked: (_: string) => false, manifest: true, portal: false, hold: null as Promise<void> | null, article: '<h1>An opening</h1>' };
   const fetched = async (r: string | { url: string }) => {
     const p = path(r);
     const { now } = server;
     if (!server.online) throw new TypeError('Failed to fetch');
     if (server.portal) return new Response('<h1>Sign in to the Wi-Fi</h1>');
     if (p === '/') return server.status === 200 ? new Response(now.page) : new Response('Service Unavailable', { status: server.status });
+    if (/^\/openings(\/|$)/.test(p)) {
+      if (server.hold) await server.hold;
+      return p === '/openings/none' ? new Response('not found', { status: 404 }) : new Response(server.article);
+    }
     if (p === '/asset-manifest.json') return server.manifest ? Response.json({ a: { file: now.files[0], css: [now.files[2]] }, b: { file: now.files[1], assets: [now.files[3]] } }) : new Response('', { status: 404 });
     if (p.startsWith('/assets/')) {
       if (server.blocked(p)) throw new TypeError('Failed to fetch');
@@ -43,7 +47,7 @@ function world() {
   };
   const handlers: Record<string, Handler> = {};
   const self = { addEventListener: (t: string, h: Handler) => (handlers[t] = h), skipWaiting: async () => {}, clients: { claim: async () => {} }, navigator: { get onLine() { return server.online; } } };
-  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches: { open: async () => cache, keys: async () => ['chess-trainer-v5'], delete: async () => true }, fetch: fetched, location: { origin: ORIGIN }, URL, Response, Set, Promise, setTimeout, Error });
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), { self, caches: { open: async () => cache, keys: async () => ['chess-trainer-v5'], delete: async () => true }, fetch: fetched, location: { origin: ORIGIN }, URL, Response, Set, Promise, setTimeout: (f: () => void) => setTimeout(f, 30), Error }); // the worker's 4 seconds are 30ms here
   /** An event of the worker, with everything it waits for. The answer, and whether the work ended well. */
   const event = async (type: string, props: object = {}) => {
     const waits: Promise<unknown>[] = [];
@@ -54,7 +58,7 @@ function world() {
     for (let i = 0; i < waits.length; i++) await waits[i].catch(() => (ok = false));
     return { res, ok };
   };
-  const open = () => event('fetch', { request: { method: 'GET', mode: 'navigate', url: `${ORIGIN}/`, headers: new Headers() } });
+  const open = (p = '/') => event('fetch', { request: { method: 'GET', mode: 'navigate', url: `${ORIGIN}${p}`, headers: new Headers() } });
   const file = (p: string) => event('fetch', { request: { method: 'GET', mode: 'no-cors', url: ORIGIN + p, headers: new Headers() } });
   /** Opened with no network: the version that opens, with every one of its files. */
   const offline = async () => {
@@ -146,5 +150,31 @@ assert.equal(w.kept.has('/'), false);
 w.server.status = 200;
 assert.ok((await w.event('install')).ok);
 assert.equal(await w.offline(), 'A');
+
+// the pages about openings: the article, however slow the network is; the app's own page in no case takes its place while
+// there is a connection, and the article never takes the app's, whatever it links to
+w = world();
+await w.event('install');
+for (const article of ['<h1>An opening</h1>', '<link rel="stylesheet" href="/assets/index-A.js"><h1>An opening</h1>']) {
+  w.server.article = article;
+  for (const p of ['/openings', '/openings/', '/openings/italian-game', '/openings/italian-game?utm_source=x']) assert.equal(await (await w.open(p)).res!.text(), article, p);
+  assert.equal(await w.offline(), 'A', 'the app is still what opens offline');
+}
+assert.equal([...w.kept.keys()].some((p) => p.startsWith('/openings')), false);
+assert.equal((await w.open('/openings/none')).res!.status, 404);
+let arrive = () => {};
+w.server.hold = new Promise<void>((done) => (arrive = done));
+setTimeout(() => arrive(), 120); // four times what the app's own page waits
+assert.match(await (await w.open('/openings/italian-game')).res!.text(), /An opening/, 'a slow network: still the article');
+w.server.hold = null;
+// offline: the app, at its own address (the page that opens there is the kept one)
+w.server.online = false;
+const away = (await w.open('/openings/italian-game')).res!;
+assert.equal(away.status, 302);
+assert.equal(away.headers.get('location'), `${ORIGIN}/`);
+assert.match(await (await w.open()).res!.text(), /index-A/);
+w.server.online = true;
+// an address that only begins alike is the app's, as before
+assert.match(await (await w.open('/openingsx')).res!.text(), /openingsx/);
 
 console.log('check-sw: all good');

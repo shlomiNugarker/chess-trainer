@@ -81,6 +81,7 @@ npm test        # just the checks:
                 #   scripts/check-reasons.ts      why a mistake of a reviewed game was one: the sentence, and when there is none
                 #   scripts/check-moments.ts      after a game against the bot: its moments, their lessons, the move praised
                 #   scripts/check-bot.ts          the beginner bot's choices and levels
+                #   scripts/check-pages.ts        the built pages about openings: addresses, links, pictures, sitemap, no script (after a build)
 ```
 
 The same checks run on every push and pull request (GitHub Actions), and Vercel runs `npm run check` as its build, so a failing check is never deployed.
@@ -131,6 +132,7 @@ A new version of a data file gets a new name (`-v6`, `-v2`): the service worker 
 | `src/i18n.ts`, `src/lang/` | The languages, without a library: `tr('English')` in place, and a dictionary per language. Hebrew: the interface and the opening explanations; Spanish: the interface (the explanations show in English) |
 | `src/install.ts`, `src/InstallCard.tsx` | Installing the app: when it can be, and the suggestion in Learn and in the account panel |
 | `index.html`, `scripts/make-og-image.py` | The link preview of social networks (static tags, and `public/og-image.png`, made from the running app) |
+| `pages/he/`, `scripts/build-pages.ts`, `scripts/make-page-images.py` | The pages about openings at `/openings`, in Hebrew, for who searches for one: a small Markdown file each, made into plain HTML with no script by `npm run build`; every move in them is played, and an illegal one fails the build. `src/articles.ts`: which opening of the app links to which page |
 | `public/engine/` | Stockfish 19 lite (WASM) |
 | `public/sw.js` | Offline cache |
 | `scripts/check-*.ts` | The checks of `npm test` |
