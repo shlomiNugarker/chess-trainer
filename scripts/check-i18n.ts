@@ -2,7 +2,7 @@
 // Reads the code itself: the English text of each tr('Close') is the dictionary's key ('Step {0}' for msg`Step ${n}`,
 // 'Practice|verb' for tr('Practice', 'verb')). Fails on a missing or unused translation, on values that do not match,
 // on an English word hidden inside a value (it would stay English in every language), and on Hebrew anywhere but in
-// src/lang/. `--missing` prints what to translate.
+// src/lang/ and pages/he/ (the texts of the pages about openings). `--missing` prints what to translate.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { parseSync } from 'vite';
@@ -80,7 +80,7 @@ for (const f of readdirSync('src/lang').filter((x) => !x.startsWith('repertoire.
 
 // the project is in English; Hebrew is one of its translations
 const scan = (path: string) => {
-  if (!existsSync(path) || /(^|\/)(node_modules|dist|out|lang|__pycache__)$/.test(path)) return;
+  if (!existsSync(path) || path === 'pages/he' || /(^|\/)(node_modules|dist|out|lang|__pycache__)$/.test(path)) return;
   if (statSync(path).isDirectory()) return readdirSync(path).forEach((x) => scan(`${path}/${x}`));
   if (!/\.(tsx?|css|html|md|py|json|yml|webmanifest|js)$/.test(path) || /package-lock|puzzles-v/.test(path)) return;
   // except the link preview of index.html and its title: the crawlers of Facebook and others read it without running the app; and its words for code that did not come (data-he), as no dictionary came either
@@ -88,7 +88,7 @@ const scan = (path: string) => {
   const preview = (l: string) => path === 'index.html' && / data-he>|<title>|<meta (name|property)="(description|og:[a-z:_]+|twitter:[a-z]+)" content=/.test(l);
   readFileSync(path, 'utf8').split('\n').forEach((l, i) => hebrew.test(l) && !preview(l) && problems.push(`${path}:${i + 1}: Hebrew outside src/lang/`));
 };
-for (const p of ['src', 'scripts', 'docs', '.github', 'index.html', 'public/manifest.webmanifest', 'public/sw.js', ...readdirSync('.').filter((x) => /\.(md|json)$/.test(x))]) scan(p);
+for (const p of ['src', 'scripts', 'pages', 'docs', '.github', 'index.html', 'public/manifest.webmanifest', 'public/sw.js', ...readdirSync('.').filter((x) => /\.(md|json)$/.test(x))]) scan(p);
 
 // the language of a link: ?lang=he wins, an unknown one is ignored, and the other parameters stay
 {
